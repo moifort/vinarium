@@ -8,6 +8,10 @@ struct CellarView: View {
     @State private var cellarCreationShown = false
     @State private var premiumShown = false
     @State private var selectedWineId: String?
+    /// The trigger last loaded for: a task restarts each time the cellar reappears,
+    /// on the way back from a wine's sheet too, which asks nothing unless the
+    /// sheet changed something (`onRemoved`, `onUpdated`).
+    @State private var loadedTrigger: UUID?
     @State private var wineForConsumption: CellarRowItem?
     @State private var wineForGift: CellarRowItem?
     @State private var wineForRemovalChoice: CellarRowItem?
@@ -60,7 +64,11 @@ struct CellarView: View {
             // Over last session's snapshot when the disk had one: the bottles show at
             // once and move into place when the server answers.
             .task(id: refreshTrigger) {
+                guard loadedTrigger != refreshTrigger else { return }
+                loadedTrigger = refreshTrigger
                 await viewModel.load()
+                // Left before the answer (a sheet pushed at once): ask again next time.
+                if Task.isCancelled { loadedTrigger = nil }
             }
             .sheet(isPresented: $cellarCreationShown) {
                 NewCellarView(

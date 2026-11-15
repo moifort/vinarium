@@ -10,6 +10,11 @@ struct DashboardView: View {
     @State private var openedWine: OpenedWine?
     @State private var showSettings = false
     @State private var showAdmin = false
+    /// Whether the home has asked the server since it appeared: a task restarts
+    /// each time the page reappears, on the way back from a wine's sheet too,
+    /// which asks nothing unless the sheet changed something (`onRemoved`,
+    /// `onUpdated`). 118 reads were spent on every return before.
+    @State private var hasLoaded = false
     @Environment(\.isAdmin) private var isAdmin
 
     var body: some View {
@@ -48,7 +53,11 @@ struct DashboardView: View {
             // Over last session's snapshot when the disk had one: the page shows at
             // once and settles on the server's figures when they arrive.
             .task {
+                guard !hasLoaded else { return }
+                hasLoaded = true
                 await viewModel.load()
+                // Left before the answer (a sheet pushed at once): ask again next time.
+                if Task.isCancelled { hasLoaded = false }
             }
             // The view stays alive inside the TabView: without this, coming back to the
             // home tab after a scan or a mutation would show stale stats.

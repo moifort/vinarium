@@ -9,6 +9,10 @@ struct WineListView: View {
 
     @State private var viewModel = WineListViewModel()
     @State private var selectedWineId: String?
+    /// The trigger last loaded for: a task restarts each time the list reappears,
+    /// on the way back from a wine's sheet too, which asks nothing unless the
+    /// sheet changed something (`onRemoved`, `onUpdated`).
+    @State private var loadedTrigger: UUID?
 
     var body: some View {
         NavigationStack {
@@ -36,7 +40,11 @@ struct WineListView: View {
             // view/sort/filter changes go through the ViewModel's didSet hooks
             // (scheduleReload).
             .task(id: refreshTrigger) {
+                guard loadedTrigger != refreshTrigger else { return }
+                loadedTrigger = refreshTrigger
                 await viewModel.load()
+                // Left before the answer (a sheet pushed at once): ask again next time.
+                if Task.isCancelled { loadedTrigger = nil }
             }
             .pushesDetail(item: Binding(
                 get: { selectedWineId.map { WineIdWrapper(id: $0) } },
