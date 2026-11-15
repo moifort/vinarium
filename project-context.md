@@ -94,9 +94,8 @@ ont un `.example` à côté. `SENTRY_AUTH_TOKEN` vit dans `.env`, jamais affich�
   affiché par l'écran de lancement système ; `LaunchCurtain` fait ensuite apparaître en fondu une
   surface de vin dessinée par un shader Metal compilé sur l'appareil : le Xcode de la machine n'a
   pas le Metal Toolchain (téléchargement à part, `xcodebuild -downloadComponent MetalToolchain`),
-  un fichier `.metal` ferait échouer le build. L'icône du rideau est `LaunchIcon.imageset`, une copie réduite (360 px)
-  de `AppIcon.png` : à refaire si l'icône change, car une icône d'app ne se charge pas comme
-  image. Le simulateur met en cache l'écran de lancement : désinstaller l'app pour en voir un
+  un fichier `.metal` ferait échouer le build. L'étiquette du rideau ne porte plus l'icône (retirée
+  le 15 novembre 2026, avec `LaunchIcon.imageset`). Le simulateur met en cache l'écran de lancement : désinstaller l'app pour en voir un
   nouveau.
 - **Schéma GraphQL édité à la main** : `bun run generate:graphql` reformate tout le fichier et
   noie les vrais changements. On édite les changements sémantiques à la main et on vérifie

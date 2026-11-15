@@ -6,7 +6,7 @@ three files, unmasked: iOS applies the rounded mask.
 
 | File | Appearance | Rendered to |
 |---|---|---|
-| `AppIcon.svg` | Default (light) | `ios/Vinarium/Assets.xcassets/AppIcon.appiconset/AppIcon.png`, `LaunchIcon.imageset` (360 px), `site/icon-256.png`, `site/favicon.png` (64 px) |
+| `AppIcon.svg` | Default (light) | `ios/Vinarium/Assets.xcassets/AppIcon.appiconset/AppIcon.png`, `site/icon-256.png`, `site/favicon.png` (64 px) |
 | `AppIcon-Dark.svg` | Dark | `AppIcon.appiconset/AppIcon-Dark.png` |
 | `AppIcon-Tinted.svg` | Tinted (grey, the system applies the tint) | `AppIcon.appiconset/AppIcon-Tinted.png` |
 

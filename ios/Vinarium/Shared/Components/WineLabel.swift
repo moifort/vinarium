@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The opening's label: Vinarium dressed as a château's own, on cream paper
-/// framed in a double gold rule, the app icon standing in for the engraving of
-/// the house, and the vintage it is handed.
+/// The opening's label: Vinarium dressed as a domaine's own, on cream paper
+/// framed in a double gold rule, with the vintage it is handed. Words only: the
+/// app's mark stays on the Home Screen.
 ///
 /// The words stay in French in every language the app speaks, as they would
 /// on any bottle of French wine: the label is a picture, not copy.
@@ -16,7 +16,6 @@ struct WineLabel: View {
     private static let air: CGFloat = 1.4
     /// Narrow enough that the wine shows on either side.
     static let width: CGFloat = 280
-    private static let iconSize: CGFloat = 78 * scale
     private static let paper = Color(red: 0.95, green: 0.92, blue: 0.85)
     private static let ink = Color(red: 0.29, green: 0.05, blue: 0.10)
     private static let gold = Color(red: 0.72, green: 0.57, blue: 0.25)
@@ -25,12 +24,6 @@ struct WineLabel: View {
         VStack(spacing: 0) {
             smallCaps("Grand Vin")
                 .padding(.bottom, 14 * Self.air)
-            Image("LaunchIcon")
-                .resizable()
-                .frame(width: Self.iconSize, height: Self.iconSize)
-                .clipShape(RoundedRectangle(cornerRadius: Self.iconSize * 0.2237, style: .continuous))
-                .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
-                .padding(.bottom, 16 * Self.air)
             Text(verbatim: "Domaine")
                 .font(.custom("Didot-Italic", size: 15 * Self.scale))
                 .foregroundStyle(Self.ink.opacity(0.8))

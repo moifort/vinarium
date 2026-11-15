@@ -82,12 +82,11 @@ Key conventions:
 
 ### The opening
 
-The system launch screen (`UILaunchScreen` keys in `Info.plist`, no storyboard) is the icon's bare
+The system launch screen (`UILaunchScreen` keys in `Info.plist`, no storyboard) is the bare
 charcoal, `LaunchBackground.colorset`. The first SwiftUI frame is `LaunchCurtain`
 (`Shared/Components/LaunchCurtain.swift`), on the same colour, with a wine label in the middle
-(`WineLabel`): Vinarium dressed as a château on cream paper framed in a double gold rule, the app
-icon (`LaunchIcon`, a copy of the App Store icon) for its engraving, and this year for its
-vintage. The label holds still, as on a bottle: all the movement is the wine's. Its words stay in French in every language, as on any French bottle. Behind it, `WineSurface` (`Shared/Components/WineSurface.swift`) fills the screen
+(`WineLabel`): Vinarium dressed as a domaine on cream paper framed in a double gold rule, in words
+only, with this year for its vintage. The label holds still, as on a bottle: all the movement is the wine's. Its words stay in French in every language, as on any French bottle. Behind it, `WineSurface` (`Shared/Components/WineSurface.swift`) fills the screen
 with red wine seen from very close: a Metal fragment shader, a height field of warped noise coloured
 by its height and slope, with no reflection, drawn every frame. Its source is compiled on the device, off the main thread,
 the first time the curtain shows: the build needs no Metal toolchain, which Xcode 26 ships as a
