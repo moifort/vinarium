@@ -90,7 +90,7 @@ ont un `.example` à côté. `SENTRY_AUTH_TOKEN` vit dans `.env`, jamais affich�
   `Black-M`, toutes les lignes guides requises dès qu'un groupe porte une transformation, et le
   moteur de rendu ignore les styles de trait et la règle de remplissage : les traits doivent être
   pré-étendus et les trous enroulés en sens inverse.
-- **Écran de lancement** : fond `LaunchBackground` = anthracite de l'icône, `#26272C`, seul
+- **Écran de lancement** : fond `LaunchBackground` = anthracite `#26272C` (celui de l'ancienne icône aux capsules), seul
   affiché par l'écran de lancement système ; `LaunchCurtain` fait ensuite apparaître en fondu une
   surface de vin dessinée par un shader Metal compilé sur l'appareil : le Xcode de la machine n'a
   pas le Metal Toolchain (téléchargement à part, `xcodebuild -downloadComponent MetalToolchain`),

@@ -21,7 +21,7 @@ struct LaunchCurtain: View {
     /// The wine's shader is compiled on the device: it fades in once ready.
     @State private var wineReady = false
 
-    /// The icon's charcoal, the launch screen's `UIColorName` too.
+    /// The opening's charcoal, the launch screen's `UIColorName` too.
     static let background = Color("LaunchBackground")
     /// Long enough for the wine to fade in and be seen moving: a launch query
     /// answered in a hundred milliseconds must not cut the opening.
