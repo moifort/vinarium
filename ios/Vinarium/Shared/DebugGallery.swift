@@ -19,6 +19,10 @@ struct DebugGallery: View {
 
     var body: some View {
         switch Self.directScreen {
+        case "login":
+            LoginView()
+        case "welcome":
+            WelcomePage(onNext: {})
         case "adminHome":
             NavigationStack { AdminDashboard() }
         case "adminSheet":

@@ -10,6 +10,14 @@ three files, unmasked: iOS applies the rounded mask.
 | `AppIcon-Dark.svg` | Dark | `AppIcon.appiconset/AppIcon-Dark.png` |
 | `AppIcon-Tinted.svg` | Tinted (grey, the system applies the tint) | `AppIcon.appiconset/AppIcon-Tinted.png` |
 
+The glass alone, without the tile, is the mark of the login and onboarding screens (`BrandLogo`):
+the same drawing cropped to `246 136 532 760`, shown at 70 × 100 pt.
+
+| File | Appearance | Rendered to |
+|---|---|---|
+| `BrandGlass.svg` | Default (light) | `ios/Vinarium/Assets.xcassets/BrandGlass.imageset/BrandGlass{,@2x,@3x}.png` (transparent) |
+| `BrandGlass-Dark.svg` | Dark | `BrandGlass.imageset/BrandGlass-Dark{,@2x,@3x}.png` (transparent) |
+
 To change the icon: edit the SVG, render it at 1024 × 1024 with a headless browser, and save it
 as an opaque PNG (no alpha channel, or App Store Connect refuses the upload). Redo the smaller
 copies from the light render.

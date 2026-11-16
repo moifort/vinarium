@@ -1,25 +1,25 @@
 import SwiftUI
 
-/// Branding mark for the login/onboarding screens: the capsule mosaic of
-/// `BrandMark`, cascading in with a one-shot entrance animation (no continuous
-/// loop).
+/// Branding for the login and onboarding screens: the tilted wine glass of the
+/// app icon, without its tile, settling in once with a short spring (no loop).
+/// Drawn from `design/app-icon/BrandGlass.svg` and its dark variant.
 struct BrandLogo: View {
-    var capsuleSize: CGFloat = 34
+    var height: CGFloat = 100
 
     @State private var appeared = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        BrandMark(capsuleSize: capsuleSize) { slot in
-            BrandCapsule(slot: slot)
-                .scaleEffect(appeared ? 1 : 0.3)
-                .opacity(appeared ? 1 : 0)
-                .animation(
-                    .spring(duration: 0.5, bounce: 0.4)
-                        .delay(Double(slot.row + slot.column) * 0.06),
-                    value: appeared
-                )
-        }
-        .onAppear { appeared = true }
+        Image(.brandGlass)
+            .resizable()
+            .scaledToFit()
+            .frame(height: height)
+            .scaleEffect(appeared || reduceMotion ? 1 : 0.85, anchor: .bottom)
+            .opacity(appeared ? 1 : 0)
+            .animation(.spring(duration: 0.6, bounce: 0.3), value: appeared)
+            .accessibilityElement()
+            .accessibilityLabel(Text(verbatim: "Vinarium"))
+            .onAppear { appeared = true }
     }
 }
 

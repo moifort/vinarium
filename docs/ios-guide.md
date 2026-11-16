@@ -96,9 +96,9 @@ snapshots, or the blank screen a failed launch leaves. `AuthRoot` holds the curt
 from its first frame (long enough to see the wine move), then plays the exit (`revealing`), a dissolve
 into the screen underneath, and drops the view. A sign-in from the login lowers it again for that account's launch query.
 
-One capsule is drawn by `CapsuleDrawing` into a `GraphicsContext`, for the login's
-`BrandLogo`; its shadow is a gradient disc, not a shadow filter, which would render
-the whole canvas offscreen once per capsule.
+The login and the onboarding's welcome page show `BrandLogo`: the app icon's tilted glass
+without its tile, rendered from `design/app-icon/BrandGlass.svg` (and its dark variant) into the
+`BrandGlass` image set.
 
 ### Screens that reopen on their snapshot
 
