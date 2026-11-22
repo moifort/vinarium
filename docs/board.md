@@ -98,9 +98,11 @@ parent, whatever it says, is the go-ahead: the parent starts every waiting child
 the message. It never asks for a keyword. After a clear, the waiting threads are the open ones
 sent to Claude with no child (`ArtifactComments`, `read`).
 
-The parent stays light (it only dispatches, one line per comment) and is cleared every morning
-at 6:00: the scheduled task `vinarium-clear-parent` sends it "Clear du matin", and it calls
-`clear_session` on itself (CLAUDE.md, Board, rule 6).
+The parent stays light: it dispatches, checks every ticket against the commits and the thread,
+keeps one session on `main` and the others in worktrees, and never codes (CLAUDE.md, Board,
+rules 6 to 8). At every lull, and at least once a day, it writes its state to the memory file
+`orchestrator-state.md` and clears itself (rule 9). Standbys are briefed with one line pointing
+at [reserve-brief.md](reserve-brief.md).
 
 ## Capturing artboards
 

@@ -123,14 +123,44 @@ synchronisés. Le board d'abord, la zone de prototypage, les variantes et les ca
    on modifie, on montre, on redemande, sans toucher à iOS tant que l'utilisateur ne dit pas de le
    construire. Chaque brief d'enfant dit dans quelle zone est l'artboard ancré et donc où
    s'arrêter.
-6. **La session parente reste légère et repart à vide chaque matin.** Elle ne fait que répartir :
-   sur un commentaire, le transmettre à l'enfant de son thème (règle 4), ou à défaut démarrer ou
-   proposer l'enfant (règle 2), en une ligne, sans lire le board, sans capture, sans résumé. Le
-   travail, même petit, va à une session enfant. Chaque matin à 6 h, la tâche planifiée
-   `vinarium-clear-parent` lui envoie « Clear du matin » : elle appelle alors `clear_session` sur
-   `self`, sans rien écrire d'autre. Ses enfants se retrouvent ensuite par `list_sessions`
-   (`linked: true`). Si le clear est refusé (Remote Control actif, travail en cours), elle le dit en
-   une ligne et ne réessaie pas.
+6. **La session parente orchestre et ne code jamais ; les réserves codent sur Opus.** La parente
+   (la session « Vinarium ») distribue les tickets, les vérifie, recycle les réserves et garde le
+   dépôt propre. Elle ne modifie aucun code de l'app, ne compile rien, n'ouvre aucun simulateur :
+   les seuls fichiers qu'elle écrit sont les règles et la documentation de ce fonctionnement. Une
+   demande directe de l'utilisateur qui devient une modification de code est un ticket pour une
+   réserve : diagnostiquer au plus en lisant, puis envoyer. Les réserves tournent sur Opus 5.5
+   (`set_session_model`), jamais sur Sonnet ; la parente n'en monte une sur Fable que pour un
+   ticket difficile (une chasse aux lenteurs, un bug qui traverse plusieurs écrans, une migration
+   de données) et la remet sur Opus en la recyclant. Une réserve tient un ticket à la fois ; quand
+   toutes sont occupées, la parente garde la file et le dit en une ligne. Une réserve est briefée
+   d'une ligne qui renvoie à [docs/reserve-brief.md](docs/reserve-brief.md), jamais le texte
+   entier, et ne finit un tour que lorsqu'elle a quelque chose à montrer ou à demander.
+7. **La parente vérifie chaque ticket.** Une enfant reçoit parfois un ticket et n'y touche
+   jamais. Après chaque tour d'une enfant et à chaque message de l'utilisateur, la parente
+   confronte chaque ticket ouvert aux commits, puis au fil, puis aux derniers événements de la
+   transcription de l'enfant, jamais la transcription entière. Un fil résolu ne prouve rien à lui
+   seul. Un ticket intact retourne à son enfant, et l'utilisateur l'apprend en une ligne. Elle
+   garde un contexte court : elle ne rend aucun artboard et ne prend aucune capture.
+8. **Une session sur `main`, les autres en worktree.** Dès que plus d'une session modifie du
+   code, seule la première reste dans `/Users/thibaut/Code/vinarium`. La parente dit aux autres,
+   dans leur brief, de travailler dans `build/wt-<session>` sur leur propre branche, avec les
+   fichiers ignorés copiés depuis le checkout principal. Une session qui a déjà modifié `main` y
+   déplace seulement ses fichiers (`git diff -- <ses fichiers>` appliqué dans le worktree, puis
+   `git checkout -- <ses fichiers>` sur `main`). Sa validation iOS s'intitule « Valider et
+   fusionner dans main » ; sur ce oui, elle rebase, avance `main` en fast-forward, supprime son
+   worktree et ne pousse jamais. Une fois une enfant terminée, la parente vérifie que son
+   worktree et sa branche ont disparu et que `main` est propre (`git worktree list`,
+   `git branch`, `git status`). À chaque message de l'utilisateur, elle passe les worktrees en
+   revue et supprime, sans demander, ceux qui n'ont plus de session vivante, après avoir
+   sauvegardé le travail non commité ou non fusionné en patch sous `build/stale-worktrees/` ;
+   l'utilisateur l'apprend en une ligne.
+9. **La parente se vide à chaque accalmie, au moins une fois par jour.** Quand aucune réserve ne
+   travaille et qu'aucun ticket n'est à moitié distribué, elle réécrit son état dans le fichier
+   mémoire `orchestrator-state.md` (réserves et identifiants, tickets ouverts, questions en
+   attente de l'utilisateur), puis appelle `clear_session` sur `self` et repart de ce fichier.
+   Ses enfants se retrouvent ensuite par `list_sessions` (`linked: true`). Si le clear est refusé
+   (Remote Control actif, travail en cours), elle le dit en une ligne et réessaie à la prochaine
+   accalmie.
 
 ## Spécificités
 
