@@ -6,7 +6,8 @@
   "labels": ["dependencies"],
   "packageRules": [
     {
-      "description": "Automerge non-major updates in a single grouped PR",
+      "description": "Automerge non-major updates in a single grouped PR, the stack package apart",
+      "matchPackageNames": ["!@moifort/stack"],
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "groupName": "non-major dependencies",
       "commitMessageTopic": "dependencies",
@@ -21,6 +22,12 @@
       "automerge": true,
       "automergeType": "pr",
       "automergeStrategy": "squash"
+    },
+    {
+      "description": "The stack package: its own pull request, never grouped nor automerged; the stack-upgrade routine syncs it, applies its migrations and merges (it picks it by the stack label)",
+      "matchPackageNames": ["@moifort/stack"],
+      "labels": ["dependencies", "stack"],
+      "automerge": false
     },
     {
       "description": "Pin graphql to 16.x: @apollo/server 5 requires peer graphql ^16.11.0 and npm (Cloud Function build) rejects 17",
