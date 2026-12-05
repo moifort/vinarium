@@ -24,7 +24,7 @@
     "stack:check": "bunx stack check"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.10",
     "@moifort/stack": "0.5.0",
     "@types/bun": "1.4.5",
     "@types/lodash-es": "4.17.12",
@@ -37,7 +37,7 @@
     "typescript": "7.0.2"
   },
   "dependencies": {
-    "@apollo/server": "5.5.3",
+    "@apollo/server": "5.5.4",
     "@apple/app-store-server-library": "3.1.0",
     "@pothos/core": "4.18.1",
     "@sentry/node": "11.23.0",
