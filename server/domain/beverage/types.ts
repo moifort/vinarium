@@ -58,13 +58,7 @@ export type BeverageType = 'wine' | 'spirit' | 'beer' | 'sake' | 'cider' | 'othe
 // owns its own set (an IPA can only sit on a beer). 'sparkling' is shared by
 // wine and sake (saké pétillant); 'other' is the escape hatch everywhere.
 export type WineSubtype =
-  | 'sparkling'
-  | 'sweet'
-  | 'late-harvest'
-  | 'vin-jaune'
-  | 'porto'
-  | 'fortified'
-  | 'other'
+  'sparkling' | 'sweet' | 'late-harvest' | 'vin-jaune' | 'porto' | 'fortified' | 'other'
 export type SpiritSubtype =
   | 'rum'
   | 'whisky'
@@ -77,34 +71,15 @@ export type SpiritSubtype =
   | 'eau-de-vie'
   | 'other'
 export type BeerSubtype =
-  | 'blonde'
-  | 'blanche'
-  | 'amber'
-  | 'brune'
-  | 'ipa'
-  | 'stout'
-  | 'pils'
-  | 'triple'
-  | 'other'
+  'blonde' | 'blanche' | 'amber' | 'brune' | 'ipa' | 'stout' | 'pils' | 'triple' | 'other'
 export type SakeSubtype =
-  | 'junmai'
-  | 'ginjo'
-  | 'daiginjo'
-  | 'honjozo'
-  | 'nigori'
-  | 'sparkling'
-  | 'other'
+  'junmai' | 'ginjo' | 'daiginjo' | 'honjozo' | 'nigori' | 'sparkling' | 'other'
 export type CiderSubtype = 'brut' | 'doux' | 'demi-sec' | 'poire' | 'other'
 export type OtherSubtype = 'other'
 // The aggregate union of every subtype — used by the flat GraphQL enum, the Zod
 // scan schema and the subtype/type validation table.
 export type BeverageSubtype =
-  | WineSubtype
-  | SpiritSubtype
-  | BeerSubtype
-  | SakeSubtype
-  | CiderSubtype
-  | OtherSubtype
+  WineSubtype | SpiritSubtype | BeerSubtype | SakeSubtype | CiderSubtype | OtherSubtype
 
 // The family of label a bottle is drawn with on the home screen: the house style
 // of the wine's region or kind (a Bordeaux château, a Burgundy domaine, a
@@ -175,15 +150,7 @@ export type LabelTypeface =
   | 'blackletter'
   | 'hand'
 export type LabelEmblem =
-  | 'castle'
-  | 'crest'
-  | 'keys'
-  | 'grapes'
-  | 'mountains'
-  | 'sun'
-  | 'stars'
-  | 'illustration'
-  | 'none'
+  'castle' | 'crest' | 'keys' | 'grapes' | 'mountains' | 'sun' | 'stars' | 'illustration' | 'none'
 export type LabelShape = 'portrait' | 'landscape' | 'square' | 'oval' | 'shield' | 'irregular'
 export type LabelTraits = {
   paper: HexColor
