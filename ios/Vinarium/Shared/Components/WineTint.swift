@@ -16,16 +16,16 @@ enum WineTint: Equatable {
         }
     }
 
-    /// The light card a bottle stands on, dimmed to a near black in the dark.
+    /// The card a bottle stands on: a pale tint of the wine's colour, a deep one in
+    /// the dark. Cool and clear, never yellowed.
     var tile: Color {
-        let light: UInt32 = switch self {
-        case .red: 0xF1E2DD
-        case .white: 0xF3EBD8
-        case .rosé: 0xF7E5DF
-        case .sparkling: 0xE4E9DF
-        case .other: 0xF0E6DA
+        switch self {
+        case .red: Color(light: 0xF8E3EA, dark: 0x3A1A2A)
+        case .white: Color(light: 0xE9F2EC, dark: 0x1F3129)
+        case .rosé: Color(light: 0xFCE5EB, dark: 0x3F1C2C)
+        case .sparkling: Color(light: 0xE4EFF4, dark: 0x1D2C36)
+        case .other: Color(light: 0xF4E8E4, dark: 0x33221F)
         }
-        return Color(light: light, dark: Self.dimmed(light))
     }
 
     /// The small dot that says the colour beside the region.
@@ -45,16 +45,6 @@ enum WineTint: Equatable {
         case .white, .sparkling: .morning
         case .red, .rosé, .other: .dusk
         }
-    }
-
-    /// 23 % of the tile over the dark page, as the board dims its tiles.
-    private static func dimmed(_ hex: UInt32) -> UInt32 {
-        let ground: UInt32 = 0x171315
-        func channel(_ shift: UInt32) -> UInt32 {
-            let a = Double((hex >> shift) & 0xFF), b = Double((ground >> shift) & 0xFF)
-            return UInt32((a * 0.23 + b * 0.77).rounded()) << shift
-        }
-        return channel(16) | channel(8) | channel(0)
     }
 }
 

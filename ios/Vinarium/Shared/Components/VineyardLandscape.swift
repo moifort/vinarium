@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A painted vineyard at the golden hour: a low sun, rolling hills, a château on the
+/// A painted vineyard at dusk or in the morning: a low sun, rolling hills, a château on the
 /// crest, rows of vines running down to the viewer and a dark hedge in front. Drawn
 /// once per palette, layout, appearance and size from a fixed seed, so a wine always
 /// stands in the same landscape, then kept as an image: scrolling repaints nothing.
@@ -82,19 +82,37 @@ private struct Painter {
     /// Sky top, sky middle, horizon, sun, three far hills, crest, middle hill, near
     /// rows, hedge, light between the far rows, the château's lit walls.
     private var colors: [Color] {
-        let hex: [UInt32] = if dark {
-            [0x211E36, 0x744450, 0xF99E72, 0xFFDC9C, 0xC17B70, 0x915666, 0x754157, 0x58233F, 0x34192C, 0x1D1124, 0x19101A, 0xCC7C71, 0xF2BF8E]
+        let hex: [UInt32] = if dark && palette == .morning {
+            // A clear blue night over green hills: cool and bright, never yellowed.
+            [0x101A44, 0x2E4C9A, 0x6FA6E8, 0xF4F7FF, 0x5B8FC9, 0x3F72A8, 0x2C6A6E, 0x1F5A4E, 0x154438, 0x0D2E26, 0x081C18, 0x6CC7A0, 0xE6F0FF]
+        } else if dark {
+            // A magenta dusk: vivid pinks and corals, a pale rosy moon.
+            [0x24124A, 0x7A2A78, 0xFF6F7D, 0xFFE4EC, 0xE0628A, 0xB8467A, 0x8C2F68, 0x661F55, 0x461642, 0x2A0E2C, 0x1A0A1C, 0xFF8A93, 0xFFD6E0]
         } else if palette == .morning {
-            [0xD5E0D9, 0xFFF1CE, 0xF7BC84, 0xFFF9D8, 0xE6BD96, 0xCD976C, 0xA78658, 0x7B7651, 0x4B583F, 0x25392E, 0x102E25, 0xB4A265, 0xFFF2C7]
+            // A clear morning: sky blue, mint horizon, fresh greens.
+            [0xBFDDF5, 0xE6F3FA, 0xA8E0D0, 0xFFFFFF, 0x9CD0C2, 0x78BBA6, 0x56A287, 0x3F8A6C, 0x2B6F53, 0x1A523B, 0x0F3A29, 0x9AD49A, 0xF4FAF7]
         } else {
-            [0xEFD7D1, 0xFFE9D0, 0xEFA472, 0xFFF8DB, 0xEDB7A0, 0xDD8E7E, 0xC36B64, 0x9D4951, 0x6B293E, 0x41192E, 0x291228, 0xDB8770, 0xFFE2AD]
+            // A rosy evening: pink sky, coral horizon, raspberry hills.
+            [0xF6CFDD, 0xFFDCE2, 0xFF8F8A, 0xFFF5F6, 0xF5A0B0, 0xE47D93, 0xCA5C7A, 0xA33E62, 0x74264B, 0x4A1636, 0x2E0E26, 0xF4848F, 0xFFE8EE]
         }
         return hex.map { Color(hex: $0) }
     }
 
+    /// The glow round the sun and the haze across it: warm by day, cool at night.
+    private var glow: Color {
+        switch (dark, palette) {
+        case (true, .morning): Color(hex: 0xA8C8FF)
+        case (true, .dusk): Color(hex: 0xFF9BC0)
+        case (false, .morning): Color(hex: 0xFFFFFF)
+        case (false, .dusk): Color(hex: 0xFFB3C4)
+        }
+    }
+    private var haze: Color { dark ? Color(hex: palette == .morning ? 0xDDE8FF : 0xFFE0EC) : Color(hex: 0xFFFFFF) }
+
     func paint(in context: inout GraphicsContext, size: CGSize) {
         let W = width, H = height
-        context.scaleBy(x: size.width / W, y: size.height / H)
+        let scaleX = size.width / W, scaleY = size.height / H
+        context.scaleBy(x: scaleX, y: scaleY)
         var random = SeededRandom(seed: 1046)
         let p = colors
 
@@ -106,21 +124,26 @@ private struct Painter {
                 startPoint: .zero, endPoint: CGPoint(x: 0, y: H)
             )
         )
-        let sun = page ? CGPoint(x: 289, y: 186) : CGPoint(x: 220, y: 129)
-        let sunRadius: CGFloat = page ? 39 : 25
+        // On a card the sun rises high on the right, just left of the bottle's
+        // neck with a little air between: the words take the left side, capped short
+        // of it, so a title never runs over the sun. On the page it stands clear of the toolbar.
+        let sun = page ? CGPoint(x: 296, y: 150) : CGPoint(x: 250, y: 54)
+        let sunRadius: CGFloat = page ? 36 : 24
         context.fill(
             Path(CGRect(x: 0, y: 0, width: W, height: H)),
             with: .radialGradient(
-                Gradient(colors: [Color(hex: 0xFFCB86).opacity(0.47), Color(hex: 0xFFCC7C).opacity(0)]),
+                Gradient(colors: [glow.opacity(0.47), glow.opacity(0)]),
                 center: sun, startRadius: 0, endRadius: 120
             )
         )
-        oval(&context, sun.x, sun.y, sunRadius, sunRadius, p[3])
+        // Round on screen whatever the frame's proportions: the painting is stretched
+        // to its frame, so the sun's height is corrected for it.
+        oval(&context, sun.x, sun.y, sunRadius, sunRadius * scaleX / scaleY, p[3])
         // Haze drawn across the sun.
         for _ in 0..<48 {
             let x = random.next() * W, y = sun.y - 47 + random.next() * 74
-            if x < (page ? 0 : 167) { continue }
-            oval(&context, x, y, random.next() * 42, random.next() * 0.65, Color(hex: 0xFFF6DD).opacity(0.31), rotation: -0.035)
+            if x < (page ? 0 : 216) { continue }
+            oval(&context, x, y, random.next() * 42, random.next() * 0.65, haze.opacity(0.31), rotation: -0.035)
         }
 
         let top = H - (page ? 170 : 94)

@@ -64,8 +64,8 @@ private struct FeaturedWineCard: View {
 
     @Environment(\.colorScheme) private var colorScheme
 
-    private var ink: Color { colorScheme == .dark ? Color(hex: 0xFFFBF6) : Color(hex: 0x43192A) }
-    private var tagInk: Color { colorScheme == .dark ? Color(hex: 0xFFCABC) : Color(hex: 0x86273E) }
+    private var ink: Color { colorScheme == .dark ? Color.white : Color(hex: 0x43192A) }
+    private var tagInk: Color { colorScheme == .dark ? Color(hex: 0xFFC2D6) : Color(hex: 0x86273E) }
 
     var body: some View {
         Button(action: onTap) {
@@ -74,7 +74,7 @@ private struct FeaturedWineCard: View {
                 if colorScheme == .dark {
                     // The night sky darkened behind the words, so they keep their contrast.
                     LinearGradient(
-                        colors: [Color(hex: 0x161024).opacity(0.47), .clear],
+                        colors: [Color(hex: 0x160A2E).opacity(0.32), .clear],
                         startPoint: .topLeading, endPoint: UnitPoint(x: 0.75, y: 0.75)
                     )
                 }
@@ -144,7 +144,8 @@ private struct FeaturedWineCard: View {
             }
         }
         .foregroundStyle(ink)
-        .frame(maxWidth: 220, alignment: .leading)
+        // Short of the sun and the bottle on the right.
+        .frame(maxWidth: 195, alignment: .leading)
         .padding(.leading, 23)
         .padding(.top, 23)
     }
