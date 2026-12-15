@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The four figures under the title, set in a line with hairlines between them: the
-/// bottles in the cellar, those ready to drink, the favorites and what the cellar is
-/// worth. Each one opens what it counts.
+/// The four figures under the title, set in a line with short hairlines between them:
+/// the bottles in the cellar, those ready to drink, the favorites and what the cellar
+/// is worth. Each one opens what it counts.
 struct HomeFigures: View {
     let figures: Figures
     var onTapped: (Figure) -> Void
@@ -13,7 +13,7 @@ struct HomeFigures: View {
         HStack(spacing: 0) {
             cell(.bottles, value: "\(figures.bottleCount)", label: "En cave", identifier: "stat-bottles")
             divider
-            cell(.ready, value: "\(figures.readyCount)", label: "Prêtes", identifier: "stat-ready")
+            cell(.ready, value: "\(figures.readyCount)", label: "À boire", identifier: "stat-ready")
             divider
             cell(.favorites, value: "\(figures.favoriteCount)", label: "Favoris", identifier: "stat-favorites")
             divider
@@ -24,28 +24,27 @@ struct HomeFigures: View {
                 identifier: "stat-value"
             )
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 14)
     }
 
     private var divider: some View {
         Rectangle()
             .fill(Color(.separator))
-            .frame(width: 1, height: 44)
+            .frame(width: 1, height: 32)
     }
 
     private func cell(_ figure: Figure, value: String, label: LocalizedStringKey, identifier: String) -> some View {
         Button { onTapped(figure) } label: {
-            VStack(spacing: 2) {
+            VStack(spacing: 0) {
                 Text(value)
-                    .font(.system(size: 22, weight: .semibold))
-                    .tracking(-0.4)
+                    .font(.system(size: 24.5, weight: .semibold))
+                    .tracking(-0.9)
+                    .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .contentTransition(.numericText())
                 Text(label)
-                    .font(.system(size: 11, weight: .medium))
-                    .tracking(0.7)
-                    .textCase(.uppercase)
+                    .font(.system(size: 14))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)

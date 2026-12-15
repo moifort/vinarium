@@ -43,6 +43,6 @@ struct EmptyCellarWelcome: View {
 #Preview("Empty cellar") {
     EmptyCellarWelcome()
         .background(alignment: .top) {
-            HomeAmbience(tone: .purple).frame(height: 760).offset(y: -200)
+            HomeAmbience().frame(height: 760).offset(y: -200)
         }
 }

@@ -7,13 +7,8 @@ struct WineDetailView: View {
     /// What the tapped row knew of the wine: the hero is drawn from it at once,
     /// the rest of the sheet settles in when the wine answers.
     var preview: WineSheetPreview?
-    /// What the page opens straight onto once the wine is loaded: the home screen's
-    /// buttons take a bottle out, mark it a favorite or move it from here.
-    var initialAction: InitialAction?
     var onRemoved: (() -> Void)?
     var onUpdated: (() -> Void)?
-
-    enum InitialAction { case remove, favorite, move }
 
     @Environment(\.dismiss) private var dismiss
     @State private var detail: UserWineDetail?
@@ -43,7 +38,6 @@ struct WineDetailView: View {
     @State private var isUploadingAttachment = false
     @State private var previewedFile: PreviewedFile?
     @State private var attachmentError = ErrorPresenter()
-    @State private var initialActionDone = false
 
     var body: some View {
         Group {
@@ -64,6 +58,9 @@ struct WineDetailView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        // The page is the bottle's alone: its actions stand at the foot where the
+        // tabs would be.
+        .toolbar(.hidden, for: .tabBar)
         .toolbar { readToolbar }
         .confirmationDialog(
             "Sortir de la cave",
@@ -121,7 +118,6 @@ struct WineDetailView: View {
         }
         .task {
             await loadData()
-            runInitialAction()
         }
         // Editing is a task, so a sheet over the page, as Shiori edits a book.
         .sheet(isPresented: $isEditing) {
@@ -444,22 +440,6 @@ struct WineDetailView: View {
 
     // MARK: - Helpers
 
-    /// Opens what the caller asked for, once, over the loaded wine. A bottle that left
-    /// the cellar meanwhile simply shows its sheet.
-    private func runInitialAction() {
-        guard let initialAction, !initialActionDone, let detail else { return }
-        initialActionDone = true
-        let inCellar = detail.cellar != nil && detail.cellar?.dateOut == nil
-        switch initialAction {
-        case .remove:
-            if inCellar { showRemovalChoice = true }
-        case .move:
-            if inCellar { showMove = true }
-        case .favorite:
-            toggleFavorite()
-        }
-    }
-
     private func loadData() async {
         // A pull-to-refresh: keep the content on screen and show the scrim rather
         // than replacing the whole page with a spinner.
@@ -606,7 +586,6 @@ struct WineDetailView: View {
         fact(String(localized: "Cépages"), detail.grapeVarieties.isEmpty ? nil : detail.grapeVarieties.joined(separator: ", "), wide: true, "grapes")
 
         return WineDetailPage.Content(
-            tone: WineSheetTone(beverageType: detail.beverageType, color: detail.color),
             hero: hero(
                 of: WineSheetPreview(
                     id: detail.id,
@@ -624,13 +603,12 @@ struct WineDetailView: View {
                     labelTraits: detail.labelTraits,
                     isInCellar: inCellar,
                     rating: detail.consumption?.rating
-                ),
-                status: inCellar ? detail.cellar.map { Self.timeInCellar(since: $0.dateIn, now: now) } : nil
+                )
             ),
             slot: inCellar ? detail.cellar.map { cellar in
                 let household = cellars.map { ($0.id, $0.name) }
                 let summary = cellars.first { $0.id == cellar.cellarId } ?? (cellars.count == 1 ? cellars.first : nil)
-                var grid: CellarSlotCard.Grid?
+                var grid: CellarStockRow.Grid?
                 if let summary, summary.rows > 0, summary.cols > 0,
                    let row = cellar.rowIndex, let col = cellar.colIndex,
                    row < summary.rows, col < summary.cols {
@@ -638,6 +616,7 @@ struct WineDetailView: View {
                 }
                 return .init(
                     position: "\(cellar.row)\(cellar.col)",
+                    status: Self.timeInCellar(since: cellar.dateIn, now: now),
                     cellarName: CellarPositionLabel.cellarName(cellarId: cellar.cellarId, cellars: household),
                     grid: grid
                 )
@@ -683,22 +662,24 @@ struct WineDetailView: View {
     /// The sheet before the wine has answered: the hero alone, drawn from what the
     /// tapped row knew. Internal so the debug gallery can draw it.
     static func previewContent(_ preview: WineSheetPreview) -> WineDetailPage.Content {
-        var content = WineDetailPage.Content(
-            tone: WineSheetTone(beverageType: preview.beverageType, color: preview.color),
-            hero: hero(of: preview, status: nil),
-            facts: []
-        )
+        var content = WineDetailPage.Content(hero: hero(of: preview), facts: [])
         content.phase = .loading
         return content
     }
 
     /// The hero, from the loaded wine or from the row it was tapped on: one path, so
     /// the bottle and its words do not move when the wine answers.
-    private static func hero(of wine: WineSheetPreview, status: String?) -> WineSheetHero.Item {
-        let place = wine.appellation ?? wine.region ?? wine.country
-        let meta = [wine.vintage.map(String.init), place].compactMap { $0 }.joined(separator: " · ")
-        let kind = wine.subtype?.label(for: wine.beverageType) ?? wine.beverageType.label
-        return WineSheetHero.Item(
+    private static func hero(of wine: WineSheetPreview) -> WineDetailPage.Content.Hero {
+        let kind = wine.subtype?.label(for: wine.beverageType)
+            ?? (wine.beverageType == .wine ? wine.color?.label : wine.beverageType.label)
+        // "Margaux, Bordeaux": the appellation, then the region when it says more.
+        let places = [wine.appellation, wine.region ?? wine.country].compactMap { $0 }
+        let place = places.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+            .joined(separator: ", ")
+        let origin = [kind, place.isEmpty ? nil : place].compactMap { $0 }.joined(separator: " · ")
+        let domain = ProducerOverline.domain(for: wine.producer, name: wine.name)
+        let subtitle = [domain, wine.vintage.map(String.init)].compactMap { $0 }.joined(separator: " · ")
+        return .init(
             bottle: .init(
                 style: .of(
                     id: wine.id,
@@ -719,12 +700,10 @@ struct WineDetailView: View {
                     kind: wine.beverageType == .wine ? nil : kind
                 )
             ),
-            producer: wine.producer,
+            tint: WineTint(beverageType: wine.beverageType, subtype: wine.subtype, color: wine.color),
             name: wine.name,
-            meta: meta.isEmpty ? nil : meta,
-            tag: wine.subtype?.label(for: wine.beverageType)
-                ?? (wine.beverageType == .wine ? wine.color?.label : wine.beverageType.label),
-            status: status,
+            subtitle: subtitle.isEmpty ? nil : subtitle,
+            origin: origin.isEmpty ? nil : origin,
             isInCellar: wine.isInCellar,
             rating: wine.rating
         )

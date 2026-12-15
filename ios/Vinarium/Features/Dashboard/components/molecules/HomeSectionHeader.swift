@@ -1,64 +1,43 @@
 import SwiftUI
 
-/// A home section's title, large and bold, with a chevron when it leads somewhere.
+/// A home section's title, large and bold, with "Tout voir" in wine red on its right
+/// when the section leads to a whole list.
 struct HomeSectionHeader: View {
     let title: LocalizedStringKey
     var onTapped: (() -> Void)?
 
     var body: some View {
-        Group {
-            if let onTapped {
-                Button(action: onTapped) { label }
-                    .buttonStyle(.plain)
-            } else {
-                label
-            }
-        }
-        .padding(.horizontal, 20)
-        .accessibilityAddTraits(.isHeader)
-    }
-
-    private var label: some View {
-        HStack(spacing: 7) {
+        HStack(alignment: .firstTextBaseline) {
             Text(title)
-                .font(.system(size: 22, weight: .bold))
-                .tracking(-0.3)
-            if onTapped != nil {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                .font(.system(size: 23, weight: .bold))
+                .tracking(-0.8)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            if let onTapped {
+                Button("Tout voir", action: onTapped)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(Color.wine)
+                    .buttonStyle(.plain)
+                    .padding(.vertical, 6)
+                    .padding(.leading, 8)
+                    .contentShape(.rect)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(.rect)
+        .padding(.horizontal, 22)
     }
 }
 
-/// The wine-coloured haze at the top of the home screen: rosé on the left, old gold
-/// on the right, fading into the page's ground as it scrolls away. An empty cellar
-/// takes it in purple, deeper, around its turning bottle.
+/// The purple haze at the top of an empty cellar's home, around its turning bottle,
+/// fading into the page's ground as it scrolls away.
 struct HomeAmbience: View {
-    enum Tone {
-        case wine, purple
-    }
-
-    var tone: Tone = .wine
-
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let (ground, left, right): (Color, Color, Color) = switch tone {
-        case .wine: (
-            Color(red: 0.47, green: 0.24, blue: 0.28).opacity(0.45),
-            Color(red: 0.84, green: 0.47, blue: 0.55).opacity(0.7),
-            Color(red: 0.71, green: 0.55, blue: 0.35).opacity(0.55)
-        )
-        case .purple: (
+        let (ground, left, right) = (
             Color(red: 0.31, green: 0.05, blue: 0.2).opacity(0.5),
             Color(red: 0.48, green: 0.09, blue: 0.29).opacity(0.78),
             Color(red: 0.36, green: 0.11, blue: 0.41).opacity(0.62)
         )
-        }
         ZStack {
             LinearGradient(
                 colors: [ground, .clear],
@@ -87,7 +66,7 @@ struct HomeAmbience: View {
 
 #Preview("Header") {
     VStack(spacing: 24) {
-        HomeSectionHeader(title: "Activité de la cave", onTapped: {})
+        HomeSectionHeader(title: "Ajouts récents", onTapped: {})
         HomeSectionHeader(title: "Mes favoris")
     }
 }

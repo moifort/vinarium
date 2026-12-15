@@ -206,17 +206,6 @@ extension WineTimeline.Step {
         .background(Color(.systemGroupedBackground))
 }
 
-#Preview("On the wine's colours") {
-    ScrollView {
-        WineTimeline(steps: WineTimeline.Step.previewInCellar, accent: .red, onColour: true)
-            .padding(20)
-            .background(alignment: .top) {
-                WineSheetBackdrop(tone: .red, solidUntil: 300).padding(.top, -60)
-            }
-    }
-    .background(Color(.systemGroupedBackground))
-}
-
 #Preview("Largest text") {
     WineTimeline(steps: WineTimeline.Step.previewInCellar, accent: .red)
         .padding(20)

@@ -1,23 +1,20 @@
 import SwiftUI
 
-/// One wine's sheet in the TV app's grammar: a hero over the wine's colours (the
-/// bottle turning on itself, what the wine is, how long it has been in the cellar,
-/// what is done to it), then where it stands in the cellar and in its drinking window
-/// on two glass cards, then blocks on the page without cards around them: the bottle's
-/// life on a thread, the facts, the tasting, what was said of it as a conversation,
-/// where it was tasted and the files. Only what is known is drawn. Pure and previewable: the screen
-/// owns the sheets and the calls, the page says what was tapped.
+/// One wine's page: the bottle standing in a painted vineyard up under the toolbar,
+/// then a sheet rising over the landscape's foot with the wine's name in a serif,
+/// the domain and the vintage, its colour and region; where the bottle stands and its
+/// drinking window; then blocks on the page, each under a hairline: the notes, the
+/// facts, the tasting, the bottle's life, where it was tasted and the files. While the
+/// bottle is in the cellar, "Sortir de la cave" and the move stay at the foot of the
+/// screen. Only what is known is drawn. Pure and previewable: the screen owns the
+/// sheets and the calls, the page says what was tapped.
 struct WineDetailPage: View {
     let content: Content
     var onAction: (Action) -> Void = { _ in }
     var onRefresh: () async -> Void = {}
 
-    /// Where the timeline ends on the page: the wine's colours hold down to it, so its
-    /// white thread always sits on them, then melt slowly into the page.
-    @State private var timelineBottom: CGFloat?
-
-    /// How far above the page's top the colours start, up under the toolbar.
-    private static let backdropLead: CGFloat = 200
+    /// The landscape's height, status bar included.
+    static let heroHeight: CGFloat = 419
 
     enum Action {
         case removeFromCellar
@@ -30,226 +27,344 @@ struct WineDetailPage: View {
         case deleteAttachment(BeverageAttachment)
     }
 
+    private var showsDock: Bool { content.hero.isInCellar && content.phase == .loaded }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                WineSheetHero(
-                    item: content.hero,
-                    onRemove: { onAction(.removeFromCellar) },
-                    onRate: { onAction(.rate($0)) },
-                    onMove: { onAction(.move) }
-                )
-                .padding(.horizontal, 20)
-                .padding(.top, 4)
-                // Taking it out, rating or moving it waits for the wine itself; the
-                // buttons keep their look, so nothing changes in the hero when it lands.
-                .allowsHitTesting(content.phase == .loaded)
-
-                switch content.phase {
-                case .loading:
-                    ProgressView()
-                        .controlSize(.large)
-                        .tint(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 72)
-                        .transition(.opacity)
-                case .failed:
-                    // The hero stays; a pull tries again.
-                    EmptyView()
-                case .loaded:
-                    details
-                        .transition(.opacity.combined(with: .offset(y: 16)))
+                hero
+                VStack(spacing: 0) {
+                    title
+                    switch content.phase {
+                    case .loading:
+                        ProgressView()
+                            .controlSize(.large)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 56)
+                            .transition(.opacity)
+                    case .failed:
+                        // The title stays; a pull tries again.
+                        EmptyView()
+                    case .loaded:
+                        details
+                            .transition(.opacity.combined(with: .offset(y: 16)))
+                    }
                 }
-            }
-            .coordinateSpace(.named(Self.space))
-            .background(alignment: .top) {
-                // Up under the toolbar, whose glass buttons float over the colours.
-                WineSheetBackdrop(
-                    tone: content.tone,
-                    // A little above the last step's line, so the melt starts under it.
-                    solidUntil: hasTimeline ? timelineBottom.map { $0 + Self.backdropLead - 16 } : nil
+                .padding(.horizontal, 24)
+                .padding(.top, 27)
+                .padding(.bottom, 32)
+                .frame(maxWidth: .infinity)
+                .background(
+                    Color(.systemBackground),
+                    in: UnevenRoundedRectangle(topLeadingRadius: 33, topTrailingRadius: 33, style: .continuous)
                 )
-                .padding(.top, -Self.backdropLead)
+                .padding(.top, -38)
             }
         }
-        .background(Color(.systemGroupedBackground))
+        .ignoresSafeArea(edges: .top)
+        .background(Color(.systemBackground))
         .refreshable { await onRefresh() }
+        .safeAreaInset(edge: .bottom) {
+            if showsDock { dock }
+        }
     }
 
-    /// Everything under the hero, once the wine has answered.
-    private var details: some View {
+    // MARK: - Hero
+
+    /// The vineyard, stretched when the page is pulled down, and the bottle standing
+    /// in it.
+    private var hero: some View {
+        ZStack(alignment: .top) {
+            VineyardLandscape(palette: content.hero.tint.landscape, layout: .page)
+                .visualEffect { view, proxy in
+                    let pull = max(proxy.frame(in: .scrollView).minY, 0)
+                    return view.scaleEffect(1 + pull / Self.heroHeight, anchor: .bottom)
+                }
+            BottleArtwork(
+                style: content.hero.bottle.style,
+                producer: content.hero.bottle.text.producer,
+                name: content.hero.bottle.text.name,
+                vintage: content.hero.bottle.text.vintage,
+                appellation: content.hero.bottle.text.appellation,
+                classification: content.hero.bottle.text.classification,
+                height: 292
+            )
+            .background(alignment: .bottom) {
+                Ellipse()
+                    .fill(Color(hex: 0x180716).opacity(0.8))
+                    .frame(width: 150, height: 13)
+                    .blur(radius: 5)
+                    .offset(y: 4)
+            }
+            .padding(.top, 68)
+        }
+        .frame(height: Self.heroHeight)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var title: some View {
         VStack(spacing: 0) {
-            cards
+            Text(content.hero.name)
+                .font(.system(size: 34, weight: .medium, design: .serif))
+                .tracking(-1.4)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            if let subtitle = content.hero.subtitle {
+                Text(subtitle)
+                    .font(.system(size: 17, weight: .semibold))
+                    .tracking(-0.45)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 6)
+            }
+            if let origin = content.hero.origin {
+                HStack(spacing: 7) {
+                    Circle()
+                        .fill(content.hero.tint.swatch)
+                        .frame(width: 10, height: 10)
+                        .accessibilityHidden(true)
+                    Text(origin)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+                .font(.system(size: 15))
+                .foregroundStyle(.secondary)
+                .padding(.top, 6)
+            }
+            if content.hero.isInCellar {
+                rating
+                    .padding(.top, 12)
+                    // Rating waits for the wine itself.
+                    .allowsHitTesting(content.phase == .loaded)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
 
-            VStack(alignment: .leading, spacing: 30) {
-                if !content.timeline.isEmpty {
-                    block("Historique", onColour: true) {
-                        WineTimeline(steps: content.timeline, accent: content.tone.accent, onColour: true)
-                    }
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).maxY } action: {
-                        timelineBottom = $0
-                    }
+    /// Five stars under the title: a tap sets the rating in place, without a sheet.
+    private var rating: some View {
+        let stars = content.hero.rating ?? 0
+        return HStack(spacing: 4) {
+            ForEach(1...5, id: \.self) { star in
+                Button { onAction(.rate(star)) } label: {
+                    Image(systemName: star <= stars ? "star.fill" : "star")
+                        .font(.system(size: 15))
+                        .foregroundStyle(star <= stars ? AnyShapeStyle(Color.wine) : AnyShapeStyle(.tertiary))
+                        .frame(width: 26, height: 30)
+                        .contentShape(.rect)
                 }
-                block(
-                    "Informations",
-                    detail: content.canEdit ? "modifier" : nil,
-                    onColour: hasTimeline,
-                    action: { onAction(.edit) }
-                ) {
-                    WineFactList(facts: content.facts)
+                .buttonStyle(.plain)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Note : \(stars) sur \(5)"))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: if stars < 5 { onAction(.rate(stars + 1)) }
+            case .decrement: if stars > 1 { onAction(.rate(stars - 1)) }
+            @unknown default: break
+            }
+        }
+        .accessibilityIdentifier("hero-rating")
+    }
+
+    // MARK: - Details
+
+    /// Everything under the title, once the wine has answered.
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let slot = content.slot {
+                CellarStockRow(
+                    position: slot.position,
+                    status: slot.status,
+                    cellarName: slot.cellarName,
+                    grid: slot.grid,
+                    onTap: { onAction(.move) }
+                )
+                .padding(.top, 27)
+            }
+            if let window = content.window {
+                DrinkingWindowScale(from: window.from, until: window.until)
+                    .padding(.top, 24)
+                    .padding(.bottom, 8)
+            }
+            notes
+            if let recommendation = content.recommendation {
+                let words = paragraph(recommendation.comment ?? String(localized: "Je te le conseille."))
+                    .accessibilityIdentifier("wine-recommendation-comment")
+                if let name = recommendation.recommenderName {
+                    block("Conseillé par \(name)") { words }
+                } else {
+                    block("Conseillé") { words }
                 }
-                if let consumption = content.consumption, consumption.hasFacts {
-                    block("Consommé") { consumptionBody(consumption) }
+            }
+            block("Informations", detail: content.canEdit ? "modifier" : nil, action: { onAction(.edit) }) {
+                WineFactList(facts: content.facts)
+            }
+            if let consumption = content.consumption, consumption.hasFacts {
+                block("Consommé") { consumptionBody(consumption) }
+            }
+            if !content.timeline.isEmpty {
+                block("Historique") {
+                    WineTimeline(steps: content.timeline, accent: .wine)
                 }
-                comments
-                block("Lieu de dégustation") {
-                    WineLocationMap(
-                        placeName: content.placeName,
-                        latitude: content.latitude,
-                        longitude: content.longitude,
-                        onTap: { onAction(.editLocation) }
+            }
+            block("Lieu de dégustation") {
+                WineLocationMap(
+                    placeName: content.placeName,
+                    latitude: content.latitude,
+                    longitude: content.longitude,
+                    onTap: { onAction(.editLocation) }
+                )
+            }
+            if content.canAttach || !content.attachments.isEmpty {
+                block("Pièces jointes") {
+                    AttachmentShelf(
+                        attachments: content.attachments,
+                        canEdit: content.canAttach,
+                        isUploading: content.isUploadingAttachment,
+                        onAdd: { onAction(.addAttachment) },
+                        onOpen: { onAction(.openAttachment($0)) },
+                        onDelete: { onAction(.deleteAttachment($0)) }
                     )
+                    .padding(.horizontal, -24)
                 }
-                if content.canAttach || !content.attachments.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
-                        header("Pièces jointes")
-                        AttachmentShelf(
-                            attachments: content.attachments,
-                            canEdit: content.canAttach,
-                            isUploading: content.isUploadingAttachment,
-                            onAdd: { onAction(.addAttachment) },
-                            onOpen: { onAction(.openAttachment($0)) },
-                            onDelete: { onAction(.deleteAttachment($0)) }
-                        )
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The owner's own words and those of the tasting, as paragraphs. A tap edits them.
+    @ViewBuilder private var notes: some View {
+        let tastingNotes = content.consumption?.tastingNotes
+        if content.notes != nil || tastingNotes != nil {
+            block("Mes notes") {
+                VStack(alignment: .leading, spacing: 12) {
+                    if let notes = content.notes {
+                        editable(paragraph(notes)).accessibilityIdentifier("wine-notes")
+                    }
+                    if let tastingNotes {
+                        editable(paragraph(tastingNotes)).accessibilityIdentifier("wine-tasting-notes")
                     }
                 }
             }
-            .padding(.top, 30)
-            .padding(.bottom, 44)
         }
     }
 
-    // MARK: - Cards
-
-    /// The slot and the drinking window side by side; either one alone takes the row.
-    @ViewBuilder private var cards: some View {
-        if content.slot != nil || content.window != nil {
-            HStack(spacing: 13) {
-                if let slot = content.slot {
-                    CellarSlotCard(
-                        position: slot.position,
-                        cellarName: slot.cellarName,
-                        grid: slot.grid,
-                        accent: content.tone.accent
-                    )
-                }
-                if let window = content.window {
-                    DrinkingWindowCard(from: window.from, until: window.until, accent: content.tone.accent)
-                }
-            }
-            .frame(height: 196)
-            .padding(.horizontal, 20)
-            .padding(.top, 24)
+    @ViewBuilder private func editable(_ view: some View) -> some View {
+        if content.canEdit {
+            Button { onAction(.edit) } label: { view.contentShape(.rect) }
+                .buttonStyle(.plain)
+        } else {
+            view
         }
     }
 
-    // MARK: - Blocks
-
-    private static let space = "wine-page"
-
-    private var hasTimeline: Bool { !content.timeline.isEmpty }
+    private func paragraph(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(.system(size: 16))
+            .lineSpacing(3)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
 
     private func block(
         _ title: LocalizedStringKey,
         detail: LocalizedStringKey? = nil,
-        onColour: Bool = false,
         action: @escaping () -> Void = {},
         @ViewBuilder content: () -> some View
     ) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            header(title, detail: detail, onColour: onColour, action: action)
-            content()
-                .padding(.horizontal, 20)
-        }
-    }
-
-    /// A block's title, as the TV app heads a row; "modifier" on its right when the
-    /// block can be edited. White when it still sits on the wine's colours.
-    private func header(
-        _ title: LocalizedStringKey,
-        detail: LocalizedStringKey? = nil,
-        onColour: Bool = false,
-        action: @escaping () -> Void = {}
-    ) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title)
-                .font(.title2.weight(.bold))
-                .foregroundStyle(onColour ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            if let detail {
-                Button(action: action) {
-                    Text(detail)
-                        .font(.subheadline)
-                        .foregroundStyle(onColour ? AnyShapeStyle(.white.opacity(0.8)) : AnyShapeStyle(.secondary))
-                        .contentShape(.rect)
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title)
+                    .font(.system(size: 19, weight: .semibold))
+                    .tracking(-0.5)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                if let detail {
+                    Button(action: action) {
+                        Text(detail)
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(Color.wine)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("wine-detail-edit")
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("wine-detail-edit")
             }
+            content()
         }
-        .padding(.horizontal, 20)
+        .padding(.top, 22)
+        .padding(.bottom, 4)
+        .overlay(alignment: .top) {
+            Rectangle().fill(Color(.separator)).frame(height: 1 / 3)
+        }
+        .padding(.top, 16)
     }
 
     private func consumptionBody(_ consumption: Content.Consumption) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
             WineFactList(facts: consumption.facts)
             if let rating = consumption.rating {
                 HStack {
                     Text("Note")
-                        .font(.footnote)
                         .foregroundStyle(.secondary)
                     Spacer()
                     StarRatingView(rating: rating, font: .subheadline)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Color.wine)
+                }
+                .font(.system(size: 16))
+                .padding(.vertical, 12)
+                .overlay(alignment: .top) {
+                    if !consumption.facts.isEmpty {
+                        Rectangle().fill(Color(.separator)).frame(height: 1 / 3)
+                    }
                 }
             }
         }
     }
 
-    // MARK: - Comments
+    // MARK: - Dock
 
-    /// What was said of the wine, as a conversation: the words of whoever
-    /// recommended it in a grey bubble under their name, the owner's own notes and
-    /// tasting notes in blue ones, as Messages draws a group. Nothing when nobody
-    /// said anything: the words are written from the edit form, which a tap on a
-    /// bubble opens.
-    @ViewBuilder private var comments: some View {
-        let tastingNotes = content.consumption?.tastingNotes
-        if content.recommendation != nil || content.notes != nil || tastingNotes != nil {
-            let edit: (() -> Void)? = content.canEdit ? { onAction(.edit) } : nil
-            block("Commentaires") {
-                VStack(spacing: 10) {
-                    // A recommendation that names someone and says nothing still
-                    // reads as their word on it.
-                    if let recommendation = content.recommendation {
-                        MessageBubble(
-                            text: recommendation.comment ?? String(localized: "Je te le conseille."),
-                            sender: recommendation.recommenderName ?? String(localized: "Conseillé"),
-                            action: edit
-                        )
-                        .accessibilityIdentifier("wine-recommendation-comment")
-                    }
-                    if let notes = content.notes {
-                        MessageBubble(text: notes, isMine: true, action: edit)
-                            .accessibilityIdentifier("wine-notes")
-                    }
-                    if let tastingNotes {
-                        MessageBubble(text: tastingNotes, isMine: true, action: edit)
-                            .accessibilityIdentifier("wine-tasting-notes")
-                    }
-                }
+    /// Taking the bottle out, and moving it, at the foot of the screen over a fade.
+    private var dock: some View {
+        HStack(spacing: 12) {
+            Button { onAction(.removeFromCellar) } label: {
+                Label("Sortir de la cave", systemImage: "arrow.up")
+                    .font(.system(size: 17, weight: .semibold))
+                    .tracking(-0.35)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 57)
+                    .foregroundStyle(Color.wineButtonInk)
+                    .background(Color.wineButton, in: .capsule)
+                    .contentShape(.capsule)
             }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("remove-from-cellar-button")
+
+            Button { onAction(.move) } label: {
+                Image(systemName: "arrow.left.arrow.right")
+                    .font(.system(size: 20, weight: .medium))
+                    .frame(width: 57, height: 57)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .accessibilityLabel(Text("Déplacer"))
+            .accessibilityIdentifier("move-bottle-button")
+        }
+        .padding(.horizontal, 23)
+        .padding(.top, 34)
+        .padding(.bottom, 6)
+        .background {
+            LinearGradient(
+                stops: [
+                    .init(color: Color(.systemBackground).opacity(0), location: 0),
+                    .init(color: Color(.systemBackground), location: 0.5),
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+            .ignoresSafeArea()
         }
     }
 }
@@ -257,12 +372,11 @@ struct WineDetailPage: View {
 // MARK: - Content
 
 extension WineDetailPage {
-    /// Everything the sheet draws, already worded: the screen maps the wine to it.
+    /// Everything the page draws, already worded: the screen maps the wine to it.
     struct Content {
-        let tone: WineSheetTone
-        let hero: WineSheetHero.Item
-        /// Before the sheet's own request answers, only the hero the tapped row
-        /// knew is drawn, over a spinner; once it answers, the rest settles in.
+        let hero: Hero
+        /// Before the page's own request answers, only what the tapped row knew is
+        /// drawn, over a spinner; once it answers, the rest settles in.
         var phase: Phase = .loaded
         var slot: Slot?
         var window: Window?
@@ -276,7 +390,7 @@ extension WineDetailPage {
         var longitude: Double?
         var notes: String?
         var attachments: [BeverageAttachment] = []
-        /// Only the owner edits the sheet and attaches files; a housemate's bottle
+        /// Only the owner edits the page and attaches files; a housemate's bottle
         /// shows its facts and files read-only.
         var canEdit = false
         var canAttach = false
@@ -286,10 +400,28 @@ extension WineDetailPage {
             case loading, failed, loaded
         }
 
+        /// The landscape, the bottle and the words under it.
+        struct Hero {
+            let bottle: SpinningBottle.Wine
+            let tint: WineTint
+            let name: String
+            /// "Château Margaux · 2015".
+            let subtitle: String?
+            /// "Rouge · Margaux, Bordeaux": the colour and where it comes from.
+            let origin: String?
+            /// Whether the bottle stands in the cellar: the rating and the actions only
+            /// make sense then.
+            let isInCellar: Bool
+            /// The stars given, from one to five; nil while the wine has none.
+            let rating: Int?
+        }
+
         struct Slot {
             let position: String
+            /// "En cave depuis 3 mois".
+            var status: String?
             var cellarName: String?
-            var grid: CellarSlotCard.Grid?
+            var grid: CellarStockRow.Grid?
         }
 
         struct Window {
@@ -302,7 +434,7 @@ extension WineDetailPage {
             let rating: Int?
             let tastingNotes: String?
 
-            /// The tasting's day, company or rating: its words alone go to the comments.
+            /// The tasting's day, company or rating: its words alone go to the notes.
             var hasFacts: Bool { !facts.isEmpty || rating != nil }
         }
 
@@ -313,12 +445,26 @@ extension WineDetailPage {
     }
 }
 
+extension WineDetailPage.Content.Hero {
+    static let preview = WineDetailPage.Content.Hero(
+        bottle: .init(
+            style: .of(id: "1", beverageType: .wine, subtype: nil, color: .red, family: .chateau, vintage: 2015),
+            text: .init(producer: "Château Margaux", name: "Pavillon Rouge", vintage: 2015, appellation: "Margaux", classification: nil, kind: nil)
+        ),
+        tint: .red,
+        name: "Pavillon Rouge",
+        subtitle: "Château Margaux · 2015",
+        origin: "Rouge · Margaux, Bordeaux",
+        isInCellar: true,
+        rating: 4
+    )
+}
+
 extension WineDetailPage.Content {
     static let preview = WineDetailPage.Content(
-        tone: .red,
         hero: .preview,
-        slot: .init(position: "A1", grid: .init(rows: 4, cols: 6, row: 0, col: 0)),
-        window: .init(from: 2025, until: 2040),
+        slot: .init(position: "B4", status: "En cave depuis 3 mois", grid: .init(rows: 5, cols: 6, row: 1, col: 3)),
+        window: .init(from: 2021, until: 2034),
         facts: [
             .init(title: "Domaine", value: "Château Margaux", id: "producer"),
             .init(title: "Cuvée", value: "Pavillon Rouge", id: "cuvee"),
@@ -326,17 +472,14 @@ extension WineDetailPage.Content {
             .init(title: "Alcool", value: "13,5 % vol", id: "alcohol"),
             .init(title: "Appellation", value: "Margaux", id: "appellation"),
             .init(title: "Région", value: "Bordeaux", id: "region"),
-            .init(title: "Pays", value: "France", id: "country"),
-            .init(title: "Entrée le", value: "4 oct. 2026", id: "dateIn"),
             .init(title: "Prix d'achat", value: "250 €", id: "price"),
-            .init(title: "Date d'achat", value: "12 sept. 2026", id: "purchaseDate"),
             .init(title: "Cépages", value: "Cabernet Sauvignon, Merlot", isWide: true, id: "grapes"),
         ],
         timeline: WineTimeline.Step.previewInCellar,
         placeName: "Margaux, France",
         latitude: 45.0436,
         longitude: -0.6731,
-        notes: "Acheté chez Lavinia pour les 40 ans de Paul. À carafer deux heures avant.",
+        notes: "Cassis, cèdre et une pointe de violette. Les tanins se sont assouplis depuis la dernière dégustation.",
         canEdit: true,
         canAttach: true
     )
@@ -350,7 +493,7 @@ extension WineDetailPage.Content {
 }
 
 #Preview("Opening") {
-    var content = WineDetailPage.Content(tone: .red, hero: .preview, facts: [])
+    var content = WineDetailPage.Content(hero: .preview, facts: [])
     content.phase = .loading
     return NavigationStack {
         WineDetailPage(content: content)
@@ -360,17 +503,15 @@ extension WineDetailPage.Content {
 
 #Preview("Tasted") {
     var content = WineDetailPage.Content(
-        tone: .white,
         hero: .init(
             bottle: .init(
                 style: .of(id: "2", beverageType: .wine, subtype: nil, color: .white, family: .loire, vintage: 2022),
                 text: .init(producer: nil, name: "Pouilly-Fumé", vintage: 2022, appellation: "Pouilly-Fumé", classification: nil, kind: nil)
             ),
-            producer: nil,
+            tint: .white,
             name: "Pouilly-Fumé",
-            meta: "2022 · Pouilly-Fumé",
-            tag: "Blanc",
-            status: nil,
+            subtitle: "2022",
+            origin: "Blanc · Pouilly-Fumé",
             isInCellar: false,
             rating: 4
         ),

@@ -30,11 +30,7 @@ struct DashboardView: View {
                             }
                         },
                         onWineTapped: { openedWine = OpenedWine(id: $0) },
-                        onRemoveTapped: { openedWine = OpenedWine(id: $0, action: .remove) },
-                        onFavoriteTapped: { openedWine = OpenedWine(id: $0, action: .favorite) },
-                        onMoveTapped: { openedWine = OpenedWine(id: $0, action: .move) },
                         onRecentTapped: { selectedTab = .cellar },
-                        onReadyTapped: { selectedTab = .cellar },
                         onFavoritesTapped: { openFavorites() },
                         onSettingsTapped: { showSettings = true },
                         // The scan tab opens the add sheet and hands the selection back.
@@ -70,7 +66,6 @@ struct DashboardView: View {
                 WineDetailView(
                     wineId: opened.id,
                     preview: viewModel.data?.sheetPreview(for: opened.id),
-                    initialAction: opened.action,
                     onRemoved: { Task { await viewModel.load() } },
                     onUpdated: { Task { await viewModel.load() } }
                 )
@@ -103,20 +98,19 @@ struct DashboardView: View {
 
     private struct OpenedWine: Identifiable {
         let id: String
-        var action: WineDetailView.InitialAction?
     }
 
+    /// How many rows the home's short lists show; "Tout voir" opens the rest.
+    private static let listLength = 3
+    /// How many cards the carousel holds, the dots staying readable.
+    private static let cardCount = 6
+
     private static func map(_ data: DashboardData) -> DashboardPage.Content {
-        // The wines due soonest open the page in large; with none due, the first
-        // ready one does. The rest stand on the shelf below.
-        let urgent = data.readyToDrink.filter(\.urgent)
-        let featured = urgent.isEmpty ? Array(data.readyToDrink.prefix(1)) : urgent
-        let featuredIds = Set(featured.map(\.id))
-        // The shelf holds the ready wines the carousel leaves out. When the carousel
-        // takes them all (every wine sent is due soon, or only one is ready), the
-        // shelf shows them all again rather than vanishing.
-        let others = data.readyToDrink.filter { !featuredIds.contains($0.id) }
-        let shelf = others.isEmpty ? data.readyToDrink : others
+        // The wines due soonest come first among the ready ones.
+        let ready = data.readyToDrink.filter(\.urgent) + data.readyToDrink.filter { !$0.urgent }
+        // The latest bottles put in, one row per wine.
+        var seen = Set<String>()
+        let entries = data.history.filter { $0.isEntry && seen.insert($0.wineId).inserted }
         return .init(
             figures: .init(
                 bottleCount: data.bottleCount,
@@ -124,7 +118,7 @@ struct DashboardView: View {
                 favoriteCount: data.favoriteCount,
                 totalValue: data.totalValue
             ),
-            featured: featured.map { wine in
+            featured: ready.prefix(cardCount).map { wine in
                 .init(
                     id: wine.id,
                     beverageType: wine.beverageType,
@@ -134,76 +128,46 @@ struct DashboardView: View {
                     name: wine.name,
                     vintage: wine.vintage,
                     domain: ProducerOverline.domain(for: wine.producer, name: wine.name),
-                    isFavorite: wine.isFavorite,
                     urgent: wine.urgent,
-                    drinkFrom: wine.drinkFrom,
                     drinkUntil: wine.drinkUntil,
                     position: wine.position,
                     cellarName: wine.cellarName,
                     stock: wine.stock,
-                    price: wine.estimatedPrice,
                     labelFamily: wine.labelFamily,
                     labelTraits: wine.labelTraits,
                     appellation: wine.appellation,
                     classification: wine.classification
                 )
             },
-            moves: data.history.map { event in
+            recent: entries.prefix(listLength).map { event in
                 .init(
                     id: event.id,
                     wineId: event.wineId,
-                    isEntry: event.isEntry,
                     beverageType: event.wineBeverageType,
                     subtype: event.wineSubtype,
                     color: event.wineColor,
                     producer: ProducerOverline.text(for: event.producer, name: event.wineName),
                     name: event.wineName,
                     vintage: event.wineVintage,
-                    position: event.position,
-                    date: event.date,
                     domain: ProducerOverline.domain(for: event.producer, name: event.wineName),
-                    price: event.price,
-                    memberName: event.memberName,
+                    position: event.position,
                     labelFamily: event.labelFamily,
-                    labelTraits: event.labelTraits
+                    labelTraits: event.labelTraits,
+                    identifier: "recent-move-entry"
                 )
             },
-            ready: shelf.map { wine in
-                .init(
-                    id: wine.id,
-                    beverageType: wine.beverageType,
-                    subtype: wine.subtype,
-                    color: wine.color,
-                    producer: ProducerOverline.text(for: wine.producer, name: wine.name),
-                    name: wine.name,
-                    vintage: wine.vintage,
-                    facts: .init(
-                        place: wine.position,
-                        drinkUntil: wine.drinkUntil,
-                        stock: wine.stock,
-                        price: wine.estimatedPrice
-                    ),
-                    labelFamily: wine.labelFamily,
-                    labelTraits: wine.labelTraits,
-                    appellation: wine.appellation,
-                    classification: wine.classification
-                )
-            },
-            favorites: data.favorites.map { favorite in
+            favorites: data.favorites.prefix(listLength).map { favorite in
                 .init(
                     id: favorite.id,
+                    wineId: favorite.id,
                     beverageType: favorite.beverageType,
                     subtype: favorite.subtype,
                     color: favorite.color,
                     producer: ProducerOverline.text(for: favorite.producer, name: favorite.name),
                     name: favorite.name,
                     vintage: favorite.vintage,
-                    facts: .init(
-                        place: favorite.position,
-                        drinkUntil: favorite.drinkUntil,
-                        stock: favorite.stock,
-                        price: favorite.estimatedPrice
-                    ),
+                    domain: ProducerOverline.domain(for: favorite.producer, name: favorite.name),
+                    position: (favorite.stock ?? 0) > 0 ? favorite.position : nil,
                     labelFamily: favorite.labelFamily,
                     labelTraits: favorite.labelTraits,
                     appellation: favorite.appellation,

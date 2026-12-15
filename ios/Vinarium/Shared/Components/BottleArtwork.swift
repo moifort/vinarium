@@ -58,6 +58,28 @@ struct BottleArtwork: View {
         }
         // Light that follows the glass round the shoulder and down the neck.
         BottleGlass.light(shape: shape, clear: style.glass.isClear, in: context)
+        drawLip(shape: shape, in: context)
+    }
+
+    /// The rim at the mouth, under the capsule: a hair wider than the neck and a few
+    /// units high, so the top reads as glass finished by hand rather than cut flat.
+    private func drawLip(shape: Shape, in context: GraphicsContext) {
+        let (left, right) = shape.neck
+        let lip = CGRect(x: left - 0.9, y: 7, width: right - left + 1.8, height: 5.5)
+        let path = Path(roundedRect: lip, cornerRadius: 1.6)
+        context.fill(path, with: .linearGradient(
+            style.capsule.gradient,
+            startPoint: CGPoint(x: lip.minX, y: 0),
+            endPoint: CGPoint(x: lip.maxX, y: 0)
+        ))
+        context.stroke(
+            Path { $0.move(to: CGPoint(x: lip.minX + 1, y: lip.minY + 1)); $0.addLine(to: CGPoint(x: lip.maxX - 1, y: lip.minY + 1)) },
+            with: .color(.white.opacity(0.45)), lineWidth: 0.6
+        )
+        context.stroke(
+            Path { $0.move(to: CGPoint(x: left, y: lip.maxY + 0.4)); $0.addLine(to: CGPoint(x: right, y: lip.maxY + 0.4)) },
+            with: .color(.black.opacity(0.3)), lineWidth: 0.8
+        )
     }
 }
 
@@ -191,6 +213,17 @@ extension BottleArtwork {
                     p.addCurve(to: CGPoint(x: 41, y: 62), control1: CGPoint(x: 16, y: 82), control2: CGPoint(x: 41, y: 80))
                     p.closeSubpath()
                 }
+            }
+        }
+
+        /// The neck's edges at the mouth, in the 100 × 300 drawing space.
+        var neck: (left: CGFloat, right: CGFloat) {
+            switch self {
+            case .bordeaux: (42, 58)
+            case .burgundy, .provence: (43, 57)
+            case .champagne: (40, 60)
+            case .flute: (44, 56)
+            case .whisky: (41, 59)
             }
         }
 
