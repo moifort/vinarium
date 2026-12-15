@@ -22,8 +22,12 @@ struct FeaturedWineCarousel: View {
     private static let topFade: CGFloat = 250
     /// How far the top fade reaches into the painting.
     private static let fadeIntoPainting: CGFloat = 60
-    /// How tall the melt from the hedge into the page is, under the painting.
-    private static let footFade: CGFloat = 34
+    /// How tall the mist under the painting is, from the hedge's dissolve to the page's
+    /// ground: longer in light, where the dark hedge has further to go.
+    private var footFade: CGFloat { isDark ? 60 : 84 }
+
+    @Environment(\.colorScheme) private var colorScheme
+    private var isDark: Bool { colorScheme == .dark }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -46,7 +50,7 @@ struct FeaturedWineCarousel: View {
             .frame(height: Self.cardHeight)
 
             // Room for the hedge's melt into the page, then the dots on the page.
-            Color.clear.frame(height: Self.footFade)
+            Color.clear.frame(height: footFade)
             if items.count > 1 {
                 dots
             }
@@ -61,36 +65,124 @@ struct FeaturedWineCarousel: View {
     /// A page's painting, its sky raised under the figures and its hedge melting into
     /// the page.
     private func backdrop(_ item: Item) -> some View {
-        let sky = item.tint.landscape == .morning ? Color(hex: 0xBFDDF5) : Color(hex: 0xF6CFDD)
-        let hedge = item.tint.landscape == .morning ? Color(hex: 0x0F3A29) : Color(hex: 0x2E0E26)
+        let morning = item.tint.landscape == .morning
+        let sky = Color(hex: morning ? 0xBFDDF5 : 0xF6CFDD)
         let ground = Color(.systemBackground)
         return VStack(spacing: 0) {
-            sky.frame(height: Self.skyRise)
-            VineyardLandscape(palette: item.tint.landscape, layout: .card)
-                .frame(height: Self.cardHeight)
-            LinearGradient(colors: [hedge, ground], startPoint: .top, endPoint: .bottom)
-                .frame(height: Self.footFade)
-        }
-        .overlay(alignment: .top) {
-            // The page's ground at the top, melting into the sky past the figures and a
-            // little into the painting, so the figures read in both appearances.
-            VStack(spacing: 0) {
-                ground.frame(height: Self.skyRise - Self.topFade)
+            if isDark {
+                sky.frame(height: Self.skyRise)
+            } else {
+                // A pale wash of the sky's own hue at the top, deepening into the sky
+                // by the figures: no white band laid over it.
                 LinearGradient(
                     stops: [
                         .init(color: ground, location: 0),
-                        .init(color: ground.opacity(0.9), location: 0.45),
-                        .init(color: ground.opacity(0.62), location: 0.72),
-                        .init(color: ground.opacity(0), location: 1),
+                        .init(color: ground, location: 0.38),
+                        .init(color: Color(hex: morning ? 0xF3F9FD : 0xFFF4F7), location: 0.62),
+                        .init(color: Color(hex: morning ? 0xDCEDFA : 0xFBE2EA), location: 0.84),
+                        .init(color: sky, location: 1),
                     ],
                     startPoint: .top, endPoint: .bottom
                 )
-                .frame(height: Self.topFade + Self.fadeIntoPainting)
+                .frame(height: Self.skyRise)
+            }
+            painting(item)
+        }
+        .overlay(alignment: .top) {
+            if isDark {
+                // The page's ground at the top, melting into the sky past the figures
+                // and a little into the painting, so the white figures read.
+                VStack(spacing: 0) {
+                    ground.frame(height: Self.skyRise - Self.topFade)
+                    LinearGradient(
+                        stops: [
+                            .init(color: ground, location: 0),
+                            .init(color: ground.opacity(0.9), location: 0.45),
+                            .init(color: ground.opacity(0.62), location: 0.72),
+                            .init(color: ground.opacity(0), location: 1),
+                        ],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                    .frame(height: Self.topFade + Self.fadeIntoPainting)
+                }
             }
         }
         .padding(.top, -Self.skyRise)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    /// The painting, its foot dissolving into the page: blurred more and more towards
+    /// the hedge, which runs on below the painting as a blurred reflection and fades out
+    /// there over a mist of the hedge's own hue settling into the page's ground. In light
+    /// the mist is a pale wash of the hedge, so the dark foot lightens through its colour
+    /// rather than through grey; in dark it is the hedge itself, sinking into the black.
+    /// The hedge stays nearly whole behind the slot line, which reads in white over it.
+    private func painting(_ item: Item) -> some View {
+        let morning = item.tint.landscape == .morning
+        let ground = Color(.systemBackground)
+        let mist = isDark
+            ? Color(hex: morning ? 0x0C2A1F : 0x220A1C)
+            : Color(hex: morning ? 0xD9EDE3 : 0xF5D9E5)
+        let card = Self.cardHeight
+        let height = card + footFade
+        let at: (CGFloat) -> CGFloat = { $0 / height }
+        let landscape = VineyardLandscape(palette: item.tint.landscape, layout: .card)
+            .frame(height: card)
+
+        return VStack(spacing: 0) {
+            ZStack {
+                landscape
+                blurred(landscape, radius: 4, from: 0.78, to: 0.88)
+                blurred(landscape, radius: 10, from: 0.86, to: 0.95)
+                blurred(landscape, radius: 20, from: 0.93, to: 1)
+            }
+            landscape
+                .scaleEffect(y: -1)
+                .blur(radius: 24, opaque: true)
+                .frame(height: footFade, alignment: .top)
+                .clipped()
+        }
+        .mask(
+            LinearGradient(
+                stops: [
+                    .init(color: .black, location: at(card - 22)),
+                    .init(color: .black.opacity(0.88), location: at(card - 10)),
+                    .init(color: .black.opacity(0.68), location: at(card)),
+                    .init(color: .black.opacity(0.4), location: at(card + footFade * 0.22)),
+                    .init(color: .black.opacity(0.2), location: at(card + footFade * 0.48)),
+                    .init(color: .black.opacity(0.06), location: at(card + footFade * 0.76)),
+                    .init(color: .clear, location: 1),
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+        )
+        .background(
+            LinearGradient(
+                stops: [
+                    .init(color: mist, location: at(card - 40)),
+                    .init(color: mist, location: at(card + footFade * 0.2)),
+                    .init(color: ground, location: 1),
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+        )
+        .frame(height: height, alignment: .top)
+    }
+
+    /// The painting blurred, faded in between two heights of it (fractions from the top).
+    private func blurred(_ landscape: some View, radius: CGFloat, from: CGFloat, to: CGFloat) -> some View {
+        landscape
+            .blur(radius: radius, opaque: true)
+            .mask(
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: from),
+                        .init(color: .black, location: to),
+                    ],
+                    startPoint: .top, endPoint: .bottom
+                )
+            )
     }
 
     private var dots: some View {
