@@ -144,7 +144,6 @@ struct DashboardPage: View {
 
         FavoriteWineRail(
             items: content.favorites,
-            count: content.figures.favoriteCount,
             onSeeAll: onFavoritesTapped,
             onOpen: onWineTapped
         )

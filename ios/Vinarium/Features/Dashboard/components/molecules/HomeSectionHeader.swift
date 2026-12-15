@@ -1,39 +1,43 @@
 import SwiftUI
 
-/// A home section's title, large and bold, with "Tout voir" in wine red on its right
-/// when the section leads to a whole list.
+/// A home section's title, large and bold. When the section leads to a whole list, a
+/// small secondary chevron follows the title and the whole title opens it.
 struct HomeSectionHeader: View {
     let title: LocalizedStringKey
-    /// How many items the section holds, set lighter after the title.
-    var count: Int? = nil
     var onTapped: (() -> Void)?
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(title)
-                    .font(.system(size: 23, weight: .bold))
-                    .tracking(-0.8)
-                if let count {
-                    Text(verbatim: String(count))
-                        .font(.system(size: 23, weight: .regular))
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 8)
+        Group {
             if let onTapped {
-                Button("Tout voir", action: onTapped)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(Color.wine)
-                    .buttonStyle(.plain)
-                    .padding(.vertical, 6)
-                    .padding(.leading, 8)
-                    .contentShape(.rect)
+                Button(action: onTapped) {
+                    label(chevron: true)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("Tout voir"))
+            } else {
+                label(chevron: false)
             }
         }
+        .accessibilityAddTraits(.isHeader)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 22)
+    }
+
+    private func label(chevron: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(title)
+                .font(.system(size: 23, weight: .bold))
+                .tracking(-0.8)
+                .foregroundStyle(.primary)
+            if chevron {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.vertical, 4)
     }
 }
 

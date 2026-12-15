@@ -65,8 +65,7 @@ struct FeaturedWineCarousel: View {
     /// A page's painting, its sky raised under the figures and its hedge melting into
     /// the page.
     private func backdrop(_ item: Item) -> some View {
-        let morning = item.tint.landscape == .morning
-        let sky = Color(hex: morning ? 0x8EC3F0 : 0x93C1EE)
+        let sky = item.scene.skyTop
         let ground = Color(.systemBackground)
         return VStack(spacing: 0) {
             if isDark {
@@ -119,15 +118,14 @@ struct FeaturedWineCarousel: View {
     /// rather than through grey; in dark it is the hedge itself, sinking into the black.
     /// The hedge stays nearly whole behind the slot line, which reads in white over it.
     private func painting(_ item: Item) -> some View {
-        let morning = item.tint.landscape == .morning
         let ground = Color(.systemBackground)
-        let mist = isDark
-            ? Color(hex: morning ? 0x0C2A1F : 0x220A1C)
-            : Color(hex: morning ? 0xD9EDE3 : 0xF5D9E5)
+        // In dark the hedge itself sinks into the black; in light a pale wash of the
+        // wine's colours.
+        let mist = isDark ? item.scene.hedge : item.scene.mist
         let card = Self.cardHeight
         let height = card + footFade
         let at: (CGFloat) -> CGFloat = { $0 / height }
-        let landscape = VineyardLandscape(palette: item.tint.landscape, layout: .card)
+        let landscape = VineyardLandscape(scene: item.scene, layout: .card)
             .frame(height: card)
 
         return VStack(spacing: 0) {
@@ -214,7 +212,7 @@ private struct FeaturedWineCard: View {
     /// The landscape is the same daylight painting in both appearances, so the words
     /// keep their dark inks in both.
     private let ink = Color(hex: 0x43192A)
-    private let tagInk = Color(hex: 0x86273E)
+    private let tagInk = Color(hex: 0x6E1A33)
 
     var body: some View {
         Button(action: onTap) {
@@ -251,29 +249,26 @@ private struct FeaturedWineCard: View {
         .padding(.top, 18)
     }
 
+    /// Room kept on the trailing edge for the bottle, so the words run up to it.
+    private static let bottleRoom: CGFloat = 112
+    /// The gap between the state's capsule and the title: the sun stands high beside
+    /// the capsule, so the title rises close under it.
+    private static let titleTop: CGFloat = 9
+    /// How tall the words may run: they end over the sky, above the far hills, a long
+    /// name shrinking to stay there.
+    private static let wordsHeight: CGFloat = 192
+
     private var words: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Label {
-                if item.urgent, let year = item.drinkUntil {
-                    Text("À ouvrir avant \(String(year))")
-                } else {
-                    Text("Prêt à déguster")
-                }
-            } icon: {
-                Image(systemName: "wineglass")
-            }
-            .labelStyle(TagLabelStyle())
-            .font(.system(size: 14, weight: .semibold))
-            .tracking(-0.2)
-            .foregroundStyle(tagInk)
+            stateTag
 
+            // A long name starts a size smaller, as on the board.
             Text(item.name)
-                .font(.system(size: 40, weight: .medium, design: .serif))
+                .font(.system(size: item.name.count > 14 ? 34 : 40, weight: .medium, design: .serif))
                 .tracking(-1.6)
                 .lineLimit(3)
                 .minimumScaleFactor(0.6)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 13)
+                .padding(.top, Self.titleTop)
                 .padding(.bottom, 8)
 
             if let subtitle = item.subtitle {
@@ -281,13 +276,45 @@ private struct FeaturedWineCard: View {
                     .font(.system(size: 15, weight: .medium))
                     .tracking(-0.3)
                     .lineLimit(1)
+                    .layoutPriority(1)
             }
         }
         .foregroundStyle(ink)
-        // Short of the sun and the bottle on the right.
-        .frame(maxWidth: 195, alignment: .leading)
+        // Across the card up to the bottle, whatever the screen's width.
+        .frame(maxWidth: .infinity, maxHeight: Self.wordsHeight, alignment: .topLeading)
         .padding(.leading, 23)
+        .padding(.trailing, Self.bottleRoom)
         .padding(.top, 23)
+    }
+
+    /// The wine's state in a small capsule of frosted light glass, a thin white rim
+    /// round it, so it reads over every landscape.
+    private var stateTag: some View {
+        Label {
+            if item.urgent, let year = item.drinkUntil {
+                Text("À ouvrir avant \(String(year))")
+            } else {
+                Text("Prêt à déguster")
+            }
+        } icon: {
+            Image(systemName: "wineglass")
+                .font(.system(size: 12, weight: .semibold))
+                .opacity(0.75)
+        }
+        .labelStyle(TagLabelStyle())
+        .font(.system(size: 13.5, weight: .semibold))
+        .tracking(-0.2)
+        .foregroundStyle(tagInk)
+        .lineLimit(1)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background {
+            Capsule().fill(.ultraThinMaterial)
+            Capsule().fill(.white.opacity(0.42))
+        }
+        .overlay { Capsule().strokeBorder(.white.opacity(0.75), lineWidth: 0.6) }
+        .shadow(color: Color(hex: 0x3A0F20).opacity(0.1), radius: 4, y: 1)
+        .environment(\.colorScheme, .light)
     }
 
     private var place: some View {
@@ -344,6 +371,11 @@ extension FeaturedWineCarousel {
         }
 
         var tint: WineTint { WineTint(beverageType: beverageType, subtype: subtype, color: color) }
+
+        /// The landscape the bottle stands in, after what the card knows of its origin.
+        var scene: VineyardLandscape.Scene {
+            .of(beverageType: beverageType, subtype: subtype, color: color, appellation: appellation, name: name, family: labelFamily)
+        }
 
         /// "Château Margaux · 2015".
         var subtitle: String? {

@@ -3,8 +3,9 @@ import SwiftUI
 /// One wine's page: the bottle standing in a painted vineyard up under the toolbar,
 /// then a sheet rising over the landscape's foot with the wine's name in a serif,
 /// the domain and the vintage, its colour and region; where the bottle stands and its
-/// drinking window; then blocks on the page, each under a hairline: the facts, the
-/// comments as a conversation in Messages, the tasting, the bottle's life, where it was tasted and the files. While the
+/// drinking window; then blocks on the page, each under a hairline: the bottle's life as
+/// a strip that unfolds in place, the facts, the comments as a conversation in Messages,
+/// the tasting, where it was tasted and the files. While the
 /// bottle is in the cellar, "Sortir de la cave" and the move stay at the foot of the
 /// screen. Only what is known is drawn. Pure and previewable: the screen owns the
 /// sheets and the calls, the page says what was tapped.
@@ -75,7 +76,7 @@ struct WineDetailPage: View {
     /// in it.
     private var hero: some View {
         ZStack(alignment: .top) {
-            VineyardLandscape(palette: content.hero.tint.landscape, layout: .page)
+            VineyardLandscape(scene: content.hero.scene, layout: .page)
                 .visualEffect { view, proxy in
                     let pull = max(proxy.frame(in: .scrollView).minY, 0)
                     return view.scaleEffect(1 + pull / Self.heroHeight, anchor: .bottom)
@@ -188,17 +189,15 @@ struct WineDetailPage: View {
                     .padding(.top, 24)
                     .padding(.bottom, 8)
             }
+            if !content.timeline.isEmpty {
+                WineTimeline(steps: content.timeline)
+            }
             block("Informations", detail: content.canEdit ? "modifier" : nil, action: { onAction(.edit) }) {
                 WineFactList(facts: content.facts)
             }
             comments
             if let consumption = content.consumption, consumption.hasFacts {
                 block("Consommé") { consumptionBody(consumption) }
-            }
-            if !content.timeline.isEmpty {
-                block("Historique") {
-                    WineTimeline(steps: content.timeline, accent: .wine)
-                }
             }
             block("Lieu de dégustation") {
                 WineLocationMap(
@@ -279,7 +278,7 @@ struct WineDetailPage: View {
                     Button(action: action) {
                         Text(detail)
                             .font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(Color.wine)
+                            .foregroundStyle(Color.wineInk)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
@@ -395,6 +394,8 @@ extension WineDetailPage {
         struct Hero {
             let bottle: SpinningBottle.Wine
             let tint: WineTint
+            /// The landscape the bottle stands in, after its origin and its colour.
+            var scene: VineyardLandscape.Scene = .plain
             let name: String
             /// "Château Margaux · 2015".
             let subtitle: String?
@@ -443,6 +444,7 @@ extension WineDetailPage.Content.Hero {
             text: .init(producer: "Château Margaux", name: "Pavillon Rouge", vintage: 2015, appellation: "Margaux", classification: nil, kind: nil)
         ),
         tint: .red,
+        scene: .init(region: .bordeaux, vines: .red),
         name: "Pavillon Rouge",
         subtitle: "Château Margaux · 2015",
         origin: "Rouge · Margaux, Bordeaux",
@@ -500,6 +502,7 @@ extension WineDetailPage.Content {
                 text: .init(producer: nil, name: "Pouilly-Fumé", vintage: 2022, appellation: "Pouilly-Fumé", classification: nil, kind: nil)
             ),
             tint: .white,
+            scene: .init(region: .loire, vines: .white),
             name: "Pouilly-Fumé",
             subtitle: "2022",
             origin: "Blanc · Pouilly-Fumé",

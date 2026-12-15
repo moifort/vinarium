@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The colours the home and the wine page share, after the wine's colour: the tile a
-/// bottle stands on in a row, the dot that says the colour, and the landscape behind
-/// it. One place, so a wine wears the same colours on every screen.
+/// bottle stands on in a row and the dot that says the colour; the landscape's vines
+/// take it too. One place, so a wine wears the same colours on every screen.
 enum WineTint: Equatable {
     case red, white, rosé, sparkling, other
 
@@ -42,27 +42,23 @@ enum WineTint: Equatable {
         case .other: Color(hex: 0xB0782E)
         }
     }
-
-    /// The pink evening for the reds and rosés, the green morning for the whites.
-    var landscape: VineyardLandscape.Palette {
-        switch self {
-        case .white, .sparkling: .morning
-        case .red, .rosé, .other: .dusk
-        }
-    }
 }
 
 extension Color {
-    /// The wine red of the links, the dots and the slot: deep in the light, a soft
-    /// pink in the dark.
-    static let wine = Color(light: 0x8B2442, dark: 0xF3A5B7)
+    /// The wine red of the shapes: the stars, the slot's dot, the carousel's dot, the
+    /// drinking window's bar and marker, the present on the history. The same deep red in
+    /// both appearances.
+    static let wine = Color(hex: 0x8B2442)
+    /// The wine red of the words: the links and the small accents (the slot, "Prêt à
+    /// boire", "Voir plus", "Modifier"). Deep in the light, lifted on black so it reads.
+    static let wineInk = Color(light: 0x8B2442, dark: 0xD95674)
     /// A wash of it, for a track or a selected ground.
     static let wineWash = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 243 / 255, green: 165 / 255, blue: 183 / 255, alpha: 0.12)
+            ? UIColor(red: 139 / 255, green: 36 / 255, blue: 66 / 255, alpha: 0.24)
             : UIColor(red: 145 / 255, green: 35 / 255, blue: 68 / 255, alpha: 0.07)
     })
-    /// The main button's fill, and the ink on it.
-    static let wineButton = Color(light: 0x84223E, dark: 0xF4ADBA)
-    static let wineButtonInk = Color(light: 0xFFFFFF, dark: 0x35101F)
+    /// The main button's fill, and the ink on it: the same in both appearances.
+    static let wineButton = Color(hex: 0x84223E)
+    static let wineButtonInk = Color.white
 }

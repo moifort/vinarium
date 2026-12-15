@@ -32,7 +32,7 @@ struct DrinkingWindowScale: View {
                 state
                     .font(.system(size: 15, weight: .medium))
                     .tracking(-0.3)
-                    .foregroundStyle(Color.wine)
+                    .foregroundStyle(Color.wineInk)
             }
             track
                 .padding(.top, 25)

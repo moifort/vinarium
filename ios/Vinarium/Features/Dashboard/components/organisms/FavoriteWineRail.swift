@@ -2,17 +2,15 @@ import SwiftUI
 
 /// The favorites on the home screen, as a shelf scrolled sideways: each wine a bottle
 /// leaning on a tall tile of its colour, the vintage in a corner and a heart in the
-/// other, the name and the domain under it. The title carries how many there are.
+/// other, the name and the domain under it.
 struct FavoriteWineRail: View {
     let items: [HomeWineList.Item]
-    /// How many favorites the cellar holds, more than the shelf may show.
-    let count: Int
     var onSeeAll: (() -> Void)?
     var onOpen: (String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HomeSectionHeader(title: "Mes favoris", count: items.isEmpty ? nil : count, onTapped: items.isEmpty ? nil : onSeeAll)
+            HomeSectionHeader(title: "Mes favoris", onTapped: items.isEmpty ? nil : onSeeAll)
             if items.isEmpty {
                 Text("Aucun favori")
                     .font(.system(size: 15))
@@ -45,16 +43,24 @@ private struct FavoriteShelf: View {
             VStack(alignment: .leading, spacing: 0) {
                 stage
                     .padding(.bottom, 9)
+                // One line each across the tile's width, cut at the end when long.
                 Text(item.name)
-                    .font(.system(size: 16, weight: .semibold))
-                    .tracking(-0.37)
+                    .font(.system(size: 14, weight: .semibold))
+                    .tracking(-0.2)
                     .lineLimit(1)
+                    .truncationMode(.tail)
+                    .allowsTightening(true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 if let domain = item.domain {
                     Text(domain)
-                        .font(.system(size: 13.5))
-                        .tracking(-0.28)
+                        .font(.system(size: 12))
+                        .tracking(-0.1)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                        .truncationMode(.tail)
+                        .allowsTightening(true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 2)
                 }
             }
             .frame(width: 148, alignment: .leading)
@@ -114,7 +120,13 @@ private struct FavoriteShelf: View {
 
 #Preview {
     VStack(spacing: 30) {
-        FavoriteWineRail(items: DashboardPage.Content.sample.favorites, count: 3, onSeeAll: {}, onOpen: { _ in })
-        FavoriteWineRail(items: [], count: 0, onOpen: { _ in })
+        FavoriteWineRail(items: DashboardPage.Content.sample.favorites, onSeeAll: {}, onOpen: { _ in })
+        FavoriteWineRail(items: [], onOpen: { _ in })
+        FavoriteWineRail(
+            items: [
+                .init(id: "l1", wineId: "l1", color: .red, producer: "Château Pichon Longueville Comtesse de Lalande", name: "Réserve de la Comtesse de Lalande", vintage: 2016, domain: "Château Pichon Longueville Comtesse de Lalande", position: "A2", labelFamily: .chateau),
+            ] + DashboardPage.Content.sample.favorites,
+            onOpen: { _ in }
+        )
     }
 }

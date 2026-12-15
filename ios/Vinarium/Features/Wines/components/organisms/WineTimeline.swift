@@ -1,23 +1,34 @@
 import SwiftUI
 
-/// The bottle's life on one thread, the way Wallet follows an order: a disc with a
-/// symbol per step, the step in bold with its day and its detail under it, a hairline
-/// joining them. The present (today in the cellar, or how the bottle ended) is filled
-/// with the wine's accent; what is still to come (the end of its drinking window)
-/// sits on a dotted line in a dotted disc. Pure: the screen words the steps.
-///
-/// On the wine's colours (`onColour`) it takes the hero's whites: white text, discs of
-/// white glass, the present in plain white as the "Sortir" button is.
+/// The bottle's life under its "Historique" title. Folded, it is a compact strip across
+/// the width: up to four discs on a pink thread, each with a short word and a short date
+/// under it, the present (today in the cellar, or how the bottle ended) on a disc filled
+/// with the wine's colour, its words in the plain ink of the others. "Voir plus" unfolds it in place into the full story, one row per step
+/// with its day on the trailing edge and its detail under it, ending on what is still to
+/// come (the end of the drinking window) on a dotted thread. A tap on a disc of the strip
+/// unfolds it too and lights that step's row a moment. Pure: the screen words the steps.
 struct WineTimeline: View {
     let steps: [Step]
-    let accent: Color
-    var onColour = false
+
+    @State private var isExpanded = false
+    /// The step whose row lights up after a tap on its disc.
+    @State private var lit: String?
+    @Namespace private var discs
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     struct Step: Identifiable {
         let id: String
         let symbol: String
-        /// Already localised.
+        /// Already localised: "Entrée en cave".
         let title: String
+        /// The word under the disc on the strip, "Entrée"; the title when nil.
+        var short: String?
+        /// The full day, on the trailing edge of the unfolded row: "4 oct. 2026".
+        var date: String?
+        /// The day under the disc on the strip: "4 oct.".
+        var shortDate: String?
+        /// What the unfolded row says under its title: "De B3 vers A1".
         var detail: String?
         var state: State = .past
 
@@ -28,143 +39,290 @@ struct WineTimeline: View {
         }
     }
 
-    private static let disc: CGFloat = 32
-    private static let veil = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 10 / 255, green: 20 / 255, blue: 36 / 255, alpha: 0.34)
-            : UIColor(red: 240 / 255, green: 247 / 255, blue: 1, alpha: 0.36)
-    })
-    private static let hairline = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(white: 1, alpha: 0.1)
-            : UIColor(red: 60 / 255, green: 84 / 255, blue: 130 / 255, alpha: 0.14)
-    })
+    private static let disc: CGFloat = 38
+    /// How many steps the strip shows at most.
+    private static let stripLength = 4
+
+    /// The strip: what happened, the first step and the latest ones, never what is to come.
+    private var strip: [Step] {
+        let happened = steps.filter { $0.state != .future }
+        guard happened.count > Self.stripLength else { return happened }
+        return [happened[0]] + happened.suffix(Self.stripLength - 1)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(steps.indices, id: \.self) { index in
-                row(steps[index], next: index + 1 < steps.count ? steps[index + 1] : nil)
+            header
+            Group {
+                if isExpanded {
+                    unfolded
+                        .transition(.opacity)
+                } else {
+                    folded
+                        .transition(.opacity)
+                }
             }
+            .padding(.top, 5)
+        }
+        .padding(.top, 10)
+        .padding(.bottom, 13)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .top) {
+            Rectangle().fill(Color(.separator)).frame(height: 1 / 3)
+        }
+        .padding(.top, 16)
+    }
+
+    private var animation: Animation? {
+        reduceMotion ? nil : .spring(response: 0.48, dampingFraction: 0.9)
+    }
+
+    private func toggle(lighting step: String? = nil) {
+        withAnimation(animation) { isExpanded.toggle() }
+        guard let step, isExpanded else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(360))
+            withAnimation(.easeOut(duration: 0.25)) { lit = step }
+            try? await Task.sleep(for: .milliseconds(620))
+            withAnimation(.easeOut(duration: 0.4)) { lit = nil }
         }
     }
 
-    private func row(_ step: Step, next: Step?) -> some View {
-        HStack(alignment: .top, spacing: 14) {
+    // MARK: - Header
+
+    private var foldLabel: LocalizedStringKey { isExpanded ? "Voir moins" : "Voir plus" }
+
+    private var header: some View {
+        Button { toggle() } label: {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Historique")
+                    .font(.system(size: 19, weight: .semibold))
+                    .tracking(-0.5)
+                    .foregroundStyle(.primary)
+                Spacer()
+                HStack(spacing: 4) {
+                    Text(foldLabel)
+                        .contentTransition(.opacity)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 13, weight: .semibold))
+                        .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                        .accessibilityHidden(true)
+                }
+                .font(.system(size: 15, weight: .medium))
+                .tracking(-0.28)
+                .foregroundStyle(Color.wineInk)
+            }
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("wine-history-fold")
+    }
+
+    // MARK: - Folded
+
+    /// The discs spread across the width, the first and the last a column's half from
+    /// the edges, the thread running between their centres.
+    private var folded: some View {
+        let strip = strip
+        let column: CGFloat = 84
+        return HStack(alignment: .top, spacing: 0) {
+            ForEach(Array(strip.enumerated()), id: \.element.id) { index, step in
+                if index > 0 { Spacer(minLength: 0) }
+                milestone(step)
+                    .frame(width: column)
+            }
+        }
+        .background(alignment: .top) {
+            if strip.count > 1 {
+                LinearGradient(colors: [thread.0, thread.1], startPoint: .leading, endPoint: .trailing)
+                    .frame(height: 1.6)
+                    .padding(.horizontal, column / 2)
+                    .padding(.top, 7 + Self.disc / 2 - 0.8)
+            }
+        }
+        .padding(.bottom, 10)
+    }
+
+    private func milestone(_ step: Step) -> some View {
+        Button { toggle(lighting: step.id) } label: {
+            VStack(spacing: 3) {
+                jewel(step)
+                    .padding(.bottom, 5)
+                Text(verbatim: step.short ?? step.title)
+                    .font(.system(size: 14, weight: step.state == .current ? .semibold : .medium))
+                    .tracking(-0.25)
+                    .foregroundStyle(.primary)
+                if let shortDate = step.shortDate {
+                    Text(verbatim: shortDate)
+                        .font(.system(size: 13))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.top, 7)
+            .frame(maxWidth: .infinity)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: [step.title, step.date].compactMap(\.self).joined(separator: ", ")))
+        .accessibilityHint(Text("Afficher les détails"))
+    }
+
+    // MARK: - Unfolded
+
+    private var unfolded: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+                row(step, index: index)
+            }
+        }
+        .padding(.top, 7)
+        .padding(.bottom, 4)
+    }
+
+    private func row(_ step: Step, index: Int) -> some View {
+        let next = index + 1 < steps.count ? steps[index + 1] : nil
+        return HStack(alignment: .top, spacing: 15) {
             VStack(spacing: 0) {
-                disc(step)
+                jewel(step)
                 if let next {
-                    connector(toFuture: next.state == .future)
+                    connector(from: index, toFuture: next.state == .future)
                 }
             }
             .frame(width: Self.disc)
 
-            VStack(alignment: .leading, spacing: 0) {
+            story(step)
+                .padding(.bottom, next == nil ? 0 : 20)
+        }
+        .frame(minHeight: next == nil ? nil : 64, alignment: .top)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func story(_ step: Step) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(verbatim: step.title)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(step.state == .future ? secondaryText : primaryText)
-                if let detail = step.detail {
-                    Text(verbatim: detail)
-                        .font(.subheadline)
-                        .foregroundStyle(secondaryText)
+                    .font(.system(size: 16.5, weight: .semibold))
+                    .tracking(-0.45)
+                    .foregroundStyle(titleStyle(step))
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if let date = step.date {
+                    Text(verbatim: date)
+                        .font(.system(size: 13.2))
+                        .tracking(-0.25)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
                 }
             }
-            .padding(.top, 1)
-            .padding(.bottom, next == nil ? 0 : 16)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            if let detail = step.detail {
+                Text(verbatim: detail)
+                    .font(.system(size: 14.5))
+                    .tracking(-0.25)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        // The thread stretches to the text beside it, never further.
-        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, 7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color.wineWash)
+                .padding(.horizontal, -9)
+                .padding(.vertical, -6)
+                .padding(.top, 7)
+                .opacity(lit == step.id ? 1 : 0)
+        }
         .accessibilityElement(children: .combine)
     }
 
-    private var primaryText: AnyShapeStyle { onColour ? AnyShapeStyle(.white) : AnyShapeStyle(.primary) }
-    private var secondaryText: AnyShapeStyle {
-        onColour ? AnyShapeStyle(.white.opacity(0.8)) : AnyShapeStyle(.secondary)
-    }
-
-    @ViewBuilder private func disc(_ step: Step) -> some View {
-        let icon = Image(systemName: step.symbol)
-            .font(.system(size: 14, weight: .semibold))
-            .accessibilityHidden(true)
-        if onColour {
-            whiteDisc(step, icon: icon)
-        } else {
-            plainDisc(step, icon: icon)
-        }
-    }
-
-    @ViewBuilder private func whiteDisc(_ step: Step, icon: some View) -> some View {
+    private func titleStyle(_ step: Step) -> AnyShapeStyle {
         switch step.state {
-        case .past:
-            icon
-                .foregroundStyle(.white)
-                .frame(width: Self.disc, height: Self.disc)
-                .background {
-                    Circle().fill(.ultraThinMaterial).opacity(0.5)
-                    Circle().fill(.white.opacity(0.16))
-                }
-                .overlay { Circle().strokeBorder(.white.opacity(0.28), lineWidth: 1) }
-                .environment(\.colorScheme, .dark)
-        case .current:
-            icon
-                .foregroundStyle(Self.onWhite)
-                .frame(width: Self.disc, height: Self.disc)
-                .background(Circle().fill(.white))
-        case .future:
-            icon
-                .foregroundStyle(.white.opacity(0.86))
-                .frame(width: Self.disc, height: Self.disc)
-                .overlay {
-                    Circle().strokeBorder(.white.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
-                }
+        case .past, .current: AnyShapeStyle(.primary)
+        case .future: AnyShapeStyle(.secondary)
         }
     }
 
-    /// The deep wine of the "Sortir" button's text, on white.
-    private static let onWhite = Color(red: 42 / 255, green: 6 / 255, blue: 20 / 255)
-
-    @ViewBuilder private func plainDisc(_ step: Step, icon: some View) -> some View {
-        switch step.state {
-        case .past:
-            icon
-                .foregroundStyle(.primary)
-                .frame(width: Self.disc, height: Self.disc)
-                .background {
-                    Circle().fill(.ultraThinMaterial).opacity(0.7)
-                    Circle().fill(Self.veil)
-                }
-                .overlay { Circle().strokeBorder(Self.hairline, lineWidth: 1) }
-        case .current:
-            icon
-                .foregroundStyle(.white)
-                .frame(width: Self.disc, height: Self.disc)
-                .background(Circle().fill(accent))
-                .background(Circle().fill(accent.opacity(0.2)).padding(-4))
-        case .future:
-            icon
-                .foregroundStyle(.secondary)
-                .frame(width: Self.disc, height: Self.disc)
-                .overlay {
-                    Circle().strokeBorder(.tertiary, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
-                }
-        }
-    }
-
-    @ViewBuilder private func connector(toFuture: Bool) -> some View {
+    /// The thread from one disc down to the next: pink, deepening along the story, or
+    /// dotted towards what is still to come.
+    @ViewBuilder private func connector(from index: Int, toFuture: Bool) -> some View {
         if toFuture {
             Line()
-                .stroke(
-                    onColour ? AnyShapeStyle(.white.opacity(0.55)) : AnyShapeStyle(.tertiary),
-                    style: StrokeStyle(lineWidth: 2, dash: [4, 4])
-                )
+                .stroke(Self.hint, style: StrokeStyle(lineWidth: 1.4, lineCap: .round, dash: [2, 4.5]))
                 .frame(width: 2)
                 .frame(maxHeight: .infinity)
+                .padding(.vertical, 4)
         } else {
-            Capsule()
-                .fill(onColour ? AnyShapeStyle(.white.opacity(0.32)) : AnyShapeStyle(Self.hairline))
-                .frame(width: 2)
+            let span = CGFloat(max(steps.filter { $0.state != .future }.count - 1, 1))
+            let top = thread.0.mix(with: thread.1, by: Double(CGFloat(index) / span))
+            let bottom = thread.0.mix(with: thread.1, by: Double(CGFloat(index + 1) / span))
+            LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom)
+                .frame(width: 1.6)
                 .frame(maxHeight: .infinity)
         }
+    }
+
+    // MARK: - Discs
+
+    private var isDark: Bool { colorScheme == .dark }
+    private var thread: (Color, Color) {
+        isDark ? (Color(hex: 0x411422), Color(hex: 0x8B2442)) : (Color(hex: 0xEDCBD6), Color(hex: 0xBF5A7C))
+    }
+    private static let hint = Color(light: 0xA6A2A3, dark: 0x888387)
+    /// The ring round the present's disc.
+    private static let stem = Color(light: 0xDDB8C3, dark: 0x631E35)
+    private static let discGround = Color(light: 0xF9EDF1, dark: 0x2A1019)
+    private static let nodeInk = Color(light: 0x8F2B4C, dark: 0xD98197)
+
+    @ViewBuilder private func jewel(_ step: Step) -> some View {
+        let icon = Image(systemName: step.symbol)
+            .font(.system(size: 15, weight: step.state == .current ? .semibold : .medium))
+            .accessibilityHidden(true)
+        let ground = Color(.systemBackground)
+        Group {
+            switch step.state {
+            case .past:
+                icon
+                    .foregroundStyle(Self.nodeInk)
+                    .frame(width: Self.disc, height: Self.disc)
+                    .background {
+                        Circle().fill(LinearGradient(
+                            colors: isDark ? [Self.discGround] : [Self.discGround.mix(with: .wine, by: 0.16), Self.discGround],
+                            startPoint: .topLeading, endPoint: .bottomTrailing
+                        ))
+                    }
+                    .overlay { Circle().strokeBorder(Color.wine.opacity(isDark ? 0 : 0.13), lineWidth: 0.7) }
+                    .background(Circle().fill(ground).padding(-3))
+            case .current:
+                icon
+                    .foregroundStyle(.white)
+                    .frame(width: Self.disc, height: Self.disc)
+                    .background {
+                        Circle().fill(LinearGradient(
+                            colors: isDark ? [Color.wine] : [Color(hex: 0xBC4768), Color(hex: 0x801438)],
+                            startPoint: .topLeading, endPoint: .bottomTrailing
+                        ))
+                    }
+                    .background(Circle().fill(ground).padding(-2.5))
+                    .background(Circle().fill(Self.stem).padding(-4))
+                    .shadow(color: Color(hex: 0xB51A47).opacity(isDark ? 0 : 0.15), radius: 7, y: 3)
+            case .future:
+                icon
+                    .foregroundStyle(.secondary)
+                    .frame(width: Self.disc, height: Self.disc)
+                    .background(Circle().fill(ground))
+                    .overlay {
+                        Circle().strokeBorder(Self.hint, style: StrokeStyle(lineWidth: 1.35, dash: [3, 3]))
+                    }
+            }
+        }
+        .matchedGeometryEffect(id: step.id, in: discs)
     }
 
     /// A vertical line down the middle of its frame.
@@ -180,34 +338,34 @@ struct WineTimeline: View {
 
 extension WineTimeline.Step {
     static let previewInCellar: [WineTimeline.Step] = [
-        .init(id: "acquired", symbol: "gift", title: "Offerte par Julien", detail: "12 sept. 2026 · Valeur 250 €"),
-        .init(id: "in-0", symbol: "tray.and.arrow.down", title: "Entrée en cave", detail: "4 oct. 2026 · B3"),
-        .init(id: "move-1", symbol: "arrow.left.arrow.right", title: "Déplacée par Marie", detail: "2 nov. 2026 · De B3 vers A1"),
-        .init(id: "today", symbol: "clock", title: "Aujourd’hui", detail: "14 nov. 2026 · En cave depuis 41 jours", state: .current),
-        .init(id: "window", symbol: "wineglass", title: "Fin de garde", detail: "2040 · Prête à déguster, encore 14 ans", state: .future),
+        .init(id: "acquired", symbol: "gift", title: "Offerte par Julien", short: "Reçue", date: "12 sept. 2026", shortDate: "12 sept.", detail: "Valeur 250 €"),
+        .init(id: "in-0", symbol: "tray.and.arrow.down", title: "Entrée en cave", short: "Entrée", date: "4 oct. 2026", shortDate: "4 oct.", detail: "B3"),
+        .init(id: "move-1", symbol: "arrow.left.arrow.right", title: "Déplacée par Marie", short: "Déplacée", date: "2 nov. 2026", shortDate: "2 nov.", detail: "De B3 vers A1"),
+        .init(id: "today", symbol: "mappin.and.ellipse", title: "Aujourd’hui", date: "15 déc. 2026", shortDate: "15 déc.", detail: "En cave depuis 2 mois", state: .current),
+        .init(id: "window", symbol: "wineglass", title: "Fin de garde", date: "2040", detail: "Prête à déguster, encore 14 ans", state: .future),
     ]
 
     static let previewTasted: [WineTimeline.Step] = [
-        .init(id: "acquired", symbol: "bag", title: "Achetée", detail: "12 sept. 2026 · 250 €"),
-        .init(id: "in-0", symbol: "tray.and.arrow.down", title: "Entrée en cave", detail: "4 oct. 2026 · A1"),
-        .init(id: "end", symbol: "wineglass", title: "Dégustée avec Jean et Marie", detail: "8 nov. 2026 · Sortie de A1", state: .current),
+        .init(id: "acquired", symbol: "bag", title: "Achetée", short: "Achat", date: "12 sept. 2026", shortDate: "12 sept.", detail: "Prix d'achat · 250 €"),
+        .init(id: "in-0", symbol: "tray.and.arrow.down", title: "Entrée en cave", short: "Entrée", date: "4 oct. 2026", shortDate: "4 oct.", detail: "A1"),
+        .init(id: "end", symbol: "wineglass", title: "Dégustée avec Jean et Marie", short: "Dégustée", date: "8 nov. 2026", shortDate: "8 nov.", detail: "Sortie de A1", state: .current),
     ]
 }
 
 #Preview("In cellar") {
-    WineTimeline(steps: WineTimeline.Step.previewInCellar, accent: Color(red: 0.64, green: 0.07, blue: 0.18))
-        .padding(20)
-        .background(Color(.systemGroupedBackground))
+    ScrollView {
+        WineTimeline(steps: WineTimeline.Step.previewInCellar)
+            .padding(24)
+    }
 }
 
 #Preview("Tasted") {
-    WineTimeline(steps: WineTimeline.Step.previewTasted, accent: Color(red: 0.64, green: 0.07, blue: 0.18))
-        .padding(20)
-        .background(Color(.systemGroupedBackground))
+    WineTimeline(steps: WineTimeline.Step.previewTasted)
+        .padding(24)
 }
 
 #Preview("Largest text") {
-    WineTimeline(steps: WineTimeline.Step.previewInCellar, accent: .red)
-        .padding(20)
+    WineTimeline(steps: WineTimeline.Step.previewInCellar)
+        .padding(24)
         .environment(\.dynamicTypeSize, .accessibility3)
 }

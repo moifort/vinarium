@@ -46,7 +46,7 @@ struct CellarStockRow: View {
                 Text(position)
                     .font(.system(size: 21, weight: .semibold))
                     .tracking(-0.7)
-                    .foregroundStyle(Color.wine)
+                    .foregroundStyle(Color.wineInk)
                     .accessibilityIdentifier("wine-detail-position")
                 Image(systemName: "chevron.right")
                     .font(.system(size: 14, weight: .semibold))

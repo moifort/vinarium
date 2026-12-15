@@ -701,6 +701,10 @@ struct WineDetailView: View {
                 )
             ),
             tint: WineTint(beverageType: wine.beverageType, subtype: wine.subtype, color: wine.color),
+            scene: .of(
+                beverageType: wine.beverageType, subtype: wine.subtype, color: wine.color,
+                appellation: wine.appellation, region: wine.region, name: wine.name, family: wine.labelFamily
+            ),
             name: wine.name,
             subtitle: subtitle.isEmpty ? nil : subtitle,
             origin: origin.isEmpty ? nil : origin,
@@ -726,10 +730,14 @@ struct WineDetailView: View {
 
     /// The purchase day the API gives ("2026-09-12"), written as the sheet writes days.
     static func purchaseDay(_ raw: String) -> String? {
+        purchaseDate(raw)?.formatted(date: .abbreviated, time: .omitted)
+    }
+
+    /// The purchase day the API sends as an ISO date, "2026-09-12".
+    static func purchaseDate(_ raw: String) -> Date? {
         let parser = ISO8601DateFormatter()
         parser.formatOptions = [.withFullDate]
-        let date = parser.date(from: String(raw.prefix(10)))
-        return date?.formatted(date: .abbreviated, time: .omitted)
+        return parser.date(from: String(raw.prefix(10)))
     }
 
     private static func editFields(from detail: UserWineDetail) -> WineEditForm.Fields {

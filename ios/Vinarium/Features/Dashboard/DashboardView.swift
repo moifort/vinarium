@@ -100,7 +100,7 @@ struct DashboardView: View {
         let id: String
     }
 
-    /// How many rows the home's short lists show; "Tout voir" opens the rest.
+    /// How many rows the home's short lists show; the title opens the rest.
     private static let listLength = 3
     /// How many cards the carousel holds, the dots staying readable.
     private static let cardCount = 6

@@ -2,8 +2,8 @@ import SwiftUI
 
 /// A short list of wines on the home screen, under its title: each row the bottle on
 /// a small tile of the wine's colour, the name, the domain and the vintage, then the
-/// slot and a chevron. Hairlines between the rows, from the words on. "Tout voir"
-/// opens the whole list when there is one.
+/// slot and a chevron. Hairlines between the rows, from the words on. The title, with
+/// its chevron, opens the whole list when there is one.
 struct HomeWineList: View {
     let title: LocalizedStringKey
     let items: [Item]

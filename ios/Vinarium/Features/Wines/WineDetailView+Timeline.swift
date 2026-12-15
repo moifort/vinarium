@@ -6,10 +6,17 @@ extension WineDetailView {
     /// (a removal and a placement on the same day read as one move), then the present.
     /// A bottle still in the cellar ends on today and, ahead, the end of its drinking
     /// window; one that left ends on how it left: tasted, given, or taken out.
-    /// Empty when nothing is known of it.
+    /// Empty when nothing is known of it. Each step carries its full day for the unfolded
+    /// story and a short one for the strip: the day and month within the current year,
+    /// the month and year before it.
     static func timeline(_ detail: UserWineDetail, now: Date = .now) -> [WineTimeline.Step] {
         let calendar = Calendar.current
         let day: (Date) -> String = { $0.formatted(date: .abbreviated, time: .omitted) }
+        let shortDay: (Date) -> String = { date in
+            calendar.isDate(date, equalTo: now, toGranularity: .year)
+                ? date.formatted(.dateTime.day().month(.abbreviated))
+                : date.formatted(.dateTime.month(.abbreviated).year())
+        }
         let joined: ([String?]) -> String? = { parts in
             let kept = parts.compactMap { $0 }.filter { !$0.isEmpty }
             return kept.isEmpty ? nil : kept.joined(separator: " · ")
@@ -18,17 +25,28 @@ extension WineDetailView {
         var steps: [WineTimeline.Step] = []
 
         // How it came.
-        let bought = detail.purchaseDate.flatMap { purchaseDay($0) }
+        let boughtOn = detail.purchaseDate.flatMap { purchaseDate($0) }
         let price = detail.purchasePrice.map { Money.formattedFromEur($0, fractionLength: 0) }
         if let giver = detail.giftedBy, !giver.isEmpty {
             steps.append(.init(
                 id: "acquired",
                 symbol: "gift",
                 title: String(localized: "Offerte par \(giver)"),
-                detail: joined([bought, price.map { String(localized: "Valeur \($0)") }])
+                short: String(localized: "Reçue"),
+                date: boughtOn.map(day),
+                shortDate: boughtOn.map(shortDay),
+                detail: price.map { String(localized: "Valeur \($0)") }
             ))
-        } else if bought != nil || price != nil {
-            steps.append(.init(id: "acquired", symbol: "bag", title: String(localized: "Achetée"), detail: joined([bought, price])))
+        } else if boughtOn != nil || price != nil {
+            steps.append(.init(
+                id: "acquired",
+                symbol: "bag",
+                title: String(localized: "Achetée"),
+                short: String(localized: "Achat"),
+                date: boughtOn.map(day),
+                shortDate: boughtOn.map(shortDay),
+                detail: price.flatMap { joined([String(localized: "Prix d'achat"), $0]) }
+            ))
         }
 
         // The cellar journal; a wine placed before the journal existed still has its slot.
@@ -55,7 +73,10 @@ extension WineDetailView {
                     id: "move-\(index)",
                     symbol: "arrow.left.arrow.right",
                     title: by.map { String(localized: "Déplacée par \($0)") } ?? String(localized: "Déplacée"),
-                    detail: joined([day(next.date), String(localized: "De \(move.position) vers \(next.position)")])
+                    short: String(localized: "Déplacée"),
+                    date: day(next.date),
+                    shortDate: shortDay(next.date),
+                    detail: String(localized: "De \(move.position) vers \(next.position)")
                 ))
                 index += 2
                 continue
@@ -65,14 +86,20 @@ extension WineDetailView {
                     id: "in-\(index)",
                     symbol: "tray.and.arrow.down",
                     title: String(localized: "Entrée en cave"),
-                    detail: joined([day(move.date), move.position, move.byName])
+                    short: String(localized: "Entrée"),
+                    date: day(move.date),
+                    shortDate: shortDay(move.date),
+                    detail: joined([move.position, move.byName])
                 ))
             } else {
                 steps.append(.init(
                     id: "out-\(index)",
                     symbol: "tray.and.arrow.up",
                     title: String(localized: "Sortie de la cave"),
-                    detail: joined([day(move.date), move.position, move.byName])
+                    short: String(localized: "Sortie"),
+                    date: day(move.date),
+                    shortDate: shortDay(move.date),
+                    detail: joined([move.position, move.byName])
                 ))
             }
             index += 1
@@ -83,9 +110,11 @@ extension WineDetailView {
             let since = detail.cellar.map { timeInCellar(since: $0.dateIn, now: now) }
             steps.append(.init(
                 id: "today",
-                symbol: "clock",
+                symbol: "mappin.and.ellipse",
                 title: String(localized: "Aujourd’hui"),
-                detail: joined([day(now), since]),
+                date: day(now),
+                shortDate: shortDay(now),
+                detail: since,
                 state: .current
             ))
             if let until = detail.drinkUntil {
@@ -101,7 +130,8 @@ extension WineDetailView {
                     id: "window",
                     symbol: "wineglass",
                     title: String(localized: "Fin de garde"),
-                    detail: joined([String(until), ready]),
+                    date: String(until),
+                    detail: ready,
                     state: .future
                 ))
             }
@@ -115,7 +145,10 @@ extension WineDetailView {
                 id: "end",
                 symbol: "wineglass",
                 title: company.map { String(localized: "Dégustée avec \($0)") } ?? String(localized: "Dégustée"),
-                detail: joined([day(tasted), leftFrom]),
+                short: String(localized: "Dégustée"),
+                date: day(tasted),
+                shortDate: shortDay(tasted),
+                detail: leftFrom,
                 state: .current
             ))
         } else if let gift = detail.gift {
@@ -123,7 +156,10 @@ extension WineDetailView {
                 id: "end",
                 symbol: "gift",
                 title: gift.recipientName.map { String(localized: "Offerte à \($0)") } ?? String(localized: "Offerte"),
-                detail: joined([day(gift.giftedDate), leftFrom]),
+                short: String(localized: "Offerte"),
+                date: day(gift.giftedDate),
+                shortDate: shortDay(gift.giftedDate),
+                detail: leftFrom,
                 state: .current
             ))
         } else if let exit {
@@ -131,7 +167,10 @@ extension WineDetailView {
                 id: "end",
                 symbol: "tray.and.arrow.up",
                 title: String(localized: "Sortie de la cave"),
-                detail: joined([day(exit.date), exit.position, exit.byName]),
+                short: String(localized: "Sortie"),
+                date: day(exit.date),
+                shortDate: shortDay(exit.date),
+                detail: joined([exit.position, exit.byName]),
                 state: .current
             ))
         }
