@@ -1,30 +1,52 @@
 import SwiftUI
 
-/// The wines ready to open, one card each, swiped through: the bottle standing in a
-/// painted vineyard at the golden hour, its state over it ("Prêt à déguster"), the
+/// The wines ready to open, a page each across the whole width, swiped through: the
+/// bottle standing in a painted vineyard, its state over it ("Prêt à déguster"), the
 /// wine's name large in a serif, the domain and the vintage, and at the foot the slot
-/// and how many bottles wait there. A tap opens the wine; dots under the cards say
-/// which one is shown.
+/// and how many bottles wait there. The painting's sky runs up past the page, under
+/// the figures and the bar, darkening into the page's ground at the top so the
+/// figures read over it, and the hedge melts into the page at the foot. A tap opens
+/// the wine; dots under the pages say which one is shown.
 struct FeaturedWineCarousel: View {
     let items: [Item]
     var onOpen: (String) -> Void
 
     @State private var selection: String?
 
-    static let cardHeight: CGFloat = 280
+    static let cardHeight: CGFloat = 290
+    /// How far each page's sky runs up past it, under the figures, the bar and the
+    /// status bar.
+    static let skyRise: CGFloat = 420
+    /// How tall the ground is at the top of the sky before it melts away: up to the
+    /// figures, which sit in the fade.
+    private static let topFade: CGFloat = 250
+    /// How far the top fade reaches into the painting.
+    private static let fadeIntoPainting: CGFloat = 60
+    /// How tall the melt from the hedge into the page is, under the painting.
+    private static let footFade: CGFloat = 34
 
     var body: some View {
         VStack(spacing: 0) {
-            TabView(selection: $selection) {
-                ForEach(items) { item in
-                    FeaturedWineCard(item: item) { onOpen(item.id) }
-                        .padding(.horizontal, 18)
-                        .tag(Optional(item.id))
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 0) {
+                    ForEach(items) { item in
+                        FeaturedWineCard(item: item) { onOpen(item.id) }
+                            .containerRelativeFrame(.horizontal)
+                            .background(alignment: .top) { backdrop(item) }
+                            .id(item.id)
+                    }
                 }
+                .scrollTargetLayout()
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
+            .scrollTargetBehavior(.paging)
+            .scrollIndicators(.hidden)
+            .scrollPosition(id: $selection)
+            // The skies run up under the figures and the bar, past the pager's frame.
+            .scrollClipDisabled()
             .frame(height: Self.cardHeight)
 
+            // Room for the hedge's melt into the page, then the dots on the page.
+            Color.clear.frame(height: Self.footFade)
             if items.count > 1 {
                 dots
             }
@@ -34,6 +56,41 @@ struct FeaturedWineCarousel: View {
             if let selection, ids.contains(selection) { return }
             selection = ids.first
         }
+    }
+
+    /// A page's painting, its sky raised under the figures and its hedge melting into
+    /// the page.
+    private func backdrop(_ item: Item) -> some View {
+        let sky = item.tint.landscape == .morning ? Color(hex: 0xBFDDF5) : Color(hex: 0xF6CFDD)
+        let hedge = item.tint.landscape == .morning ? Color(hex: 0x0F3A29) : Color(hex: 0x2E0E26)
+        let ground = Color(.systemBackground)
+        return VStack(spacing: 0) {
+            sky.frame(height: Self.skyRise)
+            VineyardLandscape(palette: item.tint.landscape, layout: .card)
+                .frame(height: Self.cardHeight)
+            LinearGradient(colors: [hedge, ground], startPoint: .top, endPoint: .bottom)
+                .frame(height: Self.footFade)
+        }
+        .overlay(alignment: .top) {
+            // The page's ground at the top, melting into the sky past the figures and a
+            // little into the painting, so the figures read in both appearances.
+            VStack(spacing: 0) {
+                ground.frame(height: Self.skyRise - Self.topFade)
+                LinearGradient(
+                    stops: [
+                        .init(color: ground, location: 0),
+                        .init(color: ground.opacity(0.9), location: 0.45),
+                        .init(color: ground.opacity(0.62), location: 0.72),
+                        .init(color: ground.opacity(0), location: 1),
+                    ],
+                    startPoint: .top, endPoint: .bottom
+                )
+                .frame(height: Self.topFade + Self.fadeIntoPainting)
+            }
+        }
+        .padding(.top, -Self.skyRise)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     private var dots: some View {
@@ -57,7 +114,7 @@ struct FeaturedWineCarousel: View {
     }
 }
 
-/// One card of the carousel.
+/// One page of the carousel, over its painting.
 private struct FeaturedWineCard: View {
     let item: FeaturedWineCarousel.Item
     let onTap: () -> Void
@@ -70,15 +127,14 @@ private struct FeaturedWineCard: View {
     var body: some View {
         Button(action: onTap) {
             ZStack(alignment: .topLeading) {
-                VineyardLandscape(palette: item.tint.landscape, layout: .card)
                 bottle
                 words
                 place
             }
+            .padding(.horizontal, 4)
             .frame(maxWidth: .infinity)
             .frame(height: FeaturedWineCarousel.cardHeight)
-            .clipShape(.rect(cornerRadius: 31, style: .continuous))
-            .contentShape(.rect(cornerRadius: 31, style: .continuous))
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)

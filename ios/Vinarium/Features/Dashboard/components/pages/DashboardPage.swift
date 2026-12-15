@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The home tab, plain and calm: the figures in a line, the wines ready to open as
-/// cards in a painted vineyard, the latest additions as a short list, then the
+/// The home tab, plain and calm: the figures in a line over the sky of the wines
+/// ready to open, each a painted vineyard across the whole width, the latest additions as a short list, then the
 /// favorites on a shelf scrolled sideways. An empty cellar shows none of it at zero: a bottle turning on a purple
 /// ground, and the scan.
 struct DashboardPage: View {
@@ -122,12 +122,15 @@ struct DashboardPage: View {
     /// the latest additions, then the favorites.
     @ViewBuilder
     private var filled: some View {
+        // The figures head the page over the first wine's sky, drawn above the
+        // painting that runs up under them.
         HomeFigures(figures: content.figures, onTapped: onFigureTapped)
             .padding(.top, 14)
+            .zIndex(1)
 
         if !content.featured.isEmpty {
             FeaturedWineCarousel(items: content.featured, onOpen: onWineTapped)
-                .padding(.top, 22)
+                .padding(.top, 8)
         }
 
         HomeWineList(
