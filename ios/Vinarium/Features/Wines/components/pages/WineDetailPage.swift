@@ -3,8 +3,8 @@ import SwiftUI
 /// One wine's page: the bottle standing in a painted vineyard up under the toolbar,
 /// then a sheet rising over the landscape's foot with the wine's name in a serif,
 /// the domain and the vintage, its colour and region; where the bottle stands and its
-/// drinking window; then blocks on the page, each under a hairline: the notes, the
-/// facts, the tasting, the bottle's life, where it was tasted and the files. While the
+/// drinking window; then blocks on the page, each under a hairline: the facts, the
+/// comments as a conversation in Messages, the tasting, the bottle's life, where it was tasted and the files. While the
 /// bottle is in the cellar, "Sortir de la cave" and the move stay at the foot of the
 /// screen. Only what is known is drawn. Pure and previewable: the screen owns the
 /// sheets and the calls, the page says what was tapped.
@@ -188,19 +188,10 @@ struct WineDetailPage: View {
                     .padding(.top, 24)
                     .padding(.bottom, 8)
             }
-            notes
-            if let recommendation = content.recommendation {
-                let words = paragraph(recommendation.comment ?? String(localized: "Je te le conseille."))
-                    .accessibilityIdentifier("wine-recommendation-comment")
-                if let name = recommendation.recommenderName {
-                    block("Conseillé par \(name)") { words }
-                } else {
-                    block("Conseillé") { words }
-                }
-            }
             block("Informations", detail: content.canEdit ? "modifier" : nil, action: { onAction(.edit) }) {
                 WineFactList(facts: content.facts)
             }
+            comments
             if let consumption = content.consumption, consumption.hasFacts {
                 block("Consommé") { consumptionBody(consumption) }
             }
@@ -234,38 +225,41 @@ struct WineDetailPage: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The owner's own words and those of the tasting, as paragraphs. A tap edits them.
-    @ViewBuilder private var notes: some View {
+    /// What was said of the wine, as a conversation in Messages, as Shiori's book page
+    /// draws it: the recommender's words first in grey on the leading edge under their
+    /// name, then the owner's notes and those of the tasting in blue on the trailing
+    /// one. A tap on the owner's words edits them. Nothing when nobody said anything.
+    @ViewBuilder private var comments: some View {
         let tastingNotes = content.consumption?.tastingNotes
-        if content.notes != nil || tastingNotes != nil {
-            block("Mes notes") {
-                VStack(alignment: .leading, spacing: 12) {
+        if content.recommendation != nil || content.notes != nil || tastingNotes != nil {
+            block("Commentaires") {
+                VStack(spacing: 10) {
+                    // A recommendation that names someone and says nothing still reads as
+                    // their word on it.
+                    if let recommendation = content.recommendation {
+                        MessageBubble(
+                            text: recommendation.comment ?? String(localized: "Je te le conseille."),
+                            sender: recommendation.recommenderName ?? String(localized: "Conseillé")
+                        )
+                        .accessibilityIdentifier("wine-recommendation-comment")
+                    }
                     if let notes = content.notes {
-                        editable(paragraph(notes)).accessibilityIdentifier("wine-notes")
+                        MessageBubble(text: notes, isMine: true, action: editAction)
+                            .accessibilityIdentifier("wine-notes")
                     }
                     if let tastingNotes {
-                        editable(paragraph(tastingNotes)).accessibilityIdentifier("wine-tasting-notes")
+                        MessageBubble(text: tastingNotes, isMine: true, action: editAction)
+                            .accessibilityIdentifier("wine-tasting-notes")
                     }
                 }
+                .padding(.top, 2)
             }
         }
     }
 
-    @ViewBuilder private func editable(_ view: some View) -> some View {
-        if content.canEdit {
-            Button { onAction(.edit) } label: { view.contentShape(.rect) }
-                .buttonStyle(.plain)
-        } else {
-            view
-        }
-    }
-
-    private func paragraph(_ text: String) -> some View {
-        Text(verbatim: text)
-            .font(.system(size: 16))
-            .lineSpacing(3)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
+    /// Editing the wine, when the owner can.
+    private var editAction: (() -> Void)? {
+        content.canEdit ? { onAction(.edit) } : nil
     }
 
     private func block(
