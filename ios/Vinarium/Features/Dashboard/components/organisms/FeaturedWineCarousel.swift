@@ -22,9 +22,15 @@ struct FeaturedWineCarousel: View {
     private static let topFade: CGFloat = 250
     /// How far the top fade reaches into the painting.
     private static let fadeIntoPainting: CGFloat = 60
+    /// How far the painting runs past the card's foot: its land lies lower than the
+    /// card, the hedge melting under the dots.
+    private static let drawnHeight: CGFloat = cardHeight + VineyardLandscape.cardDrop
     /// How tall the mist under the painting is, from the hedge's dissolve to the page's
-    /// ground: longer in light, where the dark hedge has further to go.
-    private var footFade: CGFloat { isDark ? 60 : 84 }
+    /// ground, which it reaches a little under the dots.
+    private static let footFade: CGFloat = 45
+    /// The room between the card and the dots, which sit up in the melting mist.
+    private static let dotsLift: CGFloat = 27
+    private static let dotsHeight: CGFloat = 36
 
     @Environment(\.colorScheme) private var colorScheme
     private var isDark: Bool { colorScheme == .dark }
@@ -49,10 +55,13 @@ struct FeaturedWineCarousel: View {
             .scrollClipDisabled()
             .frame(height: Self.cardHeight)
 
-            // Room for the hedge's melt into the page, then the dots on the page.
-            Color.clear.frame(height: footFade)
+            // The dots up in the hedge's melt into the page; a single wine keeps the
+            // same room for the melt.
+            Color.clear.frame(height: Self.dotsLift)
             if items.count > 1 {
                 dots
+            } else {
+                Color.clear.frame(height: Self.dotsHeight)
             }
         }
         .onAppear { selection = selection ?? items.first?.id }
@@ -122,7 +131,8 @@ struct FeaturedWineCarousel: View {
         // In dark the hedge itself sinks into the black; in light a pale wash of the
         // wine's colours.
         let mist = isDark ? item.scene.hedge : item.scene.mist
-        let card = Self.cardHeight
+        let card = Self.drawnHeight
+        let footFade = Self.footFade
         let height = card + footFade
         let at: (CGFloat) -> CGFloat = { $0 / height }
         let landscape = VineyardLandscape(scene: item.scene, layout: .card)
@@ -144,12 +154,13 @@ struct FeaturedWineCarousel: View {
         .mask(
             LinearGradient(
                 stops: [
-                    .init(color: .black, location: at(card - 22)),
-                    .init(color: .black.opacity(0.88), location: at(card - 10)),
-                    .init(color: .black.opacity(0.68), location: at(card)),
-                    .init(color: .black.opacity(0.4), location: at(card + footFade * 0.22)),
-                    .init(color: .black.opacity(0.2), location: at(card + footFade * 0.48)),
-                    .init(color: .black.opacity(0.06), location: at(card + footFade * 0.76)),
+                    .init(color: .black, location: at(card - 34)),
+                    .init(color: .black.opacity(0.9), location: at(card - 20)),
+                    .init(color: .black.opacity(0.7), location: at(card - 6)),
+                    .init(color: .black.opacity(0.46), location: at(card + footFade * 0.2)),
+                    .init(color: .black.opacity(0.24), location: at(card + footFade * 0.45)),
+                    .init(color: .black.opacity(0.09), location: at(card + footFade * 0.7)),
+                    .init(color: .black.opacity(0.02), location: at(card + footFade * 0.9)),
                     .init(color: .clear, location: 1),
                 ],
                 startPoint: .top, endPoint: .bottom
@@ -159,7 +170,8 @@ struct FeaturedWineCarousel: View {
             LinearGradient(
                 stops: [
                     .init(color: mist, location: at(card - 40)),
-                    .init(color: mist, location: at(card + footFade * 0.2)),
+                    .init(color: mist.mix(with: ground, by: 0.3), location: at(card + footFade * 0.25)),
+                    .init(color: mist.mix(with: ground, by: 0.7), location: at(card + footFade * 0.6)),
                     .init(color: ground, location: 1),
                 ],
                 startPoint: .top, endPoint: .bottom
@@ -299,7 +311,7 @@ private struct FeaturedWineCard: View {
         } icon: {
             Image(systemName: "wineglass")
                 .font(.system(size: 12, weight: .semibold))
-                .opacity(0.75)
+                .opacity(item.urgent ? 1 : 0.75)
         }
         .labelStyle(TagLabelStyle())
         .font(.system(size: 13.5, weight: .semibold))
@@ -309,10 +321,22 @@ private struct FeaturedWineCard: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
         .background {
-            Capsule().fill(.ultraThinMaterial)
-            Capsule().fill(.white.opacity(0.42))
+            if item.urgent {
+                // Frosted glass the landscape shows through, blurred: the sky tints it,
+                // a faint sheen from above instead of a white veil.
+                Capsule().fill(.thinMaterial)
+                Capsule().fill(
+                    LinearGradient(
+                        colors: [.white.opacity(0.22), .white.opacity(0.04)],
+                        startPoint: .top, endPoint: .bottom))
+            } else {
+                Capsule().fill(.ultraThinMaterial)
+                Capsule().fill(.white.opacity(0.42))
+            }
         }
-        .overlay { Capsule().strokeBorder(.white.opacity(0.75), lineWidth: 0.6) }
+        .overlay {
+            Capsule().strokeBorder(.white.opacity(item.urgent ? 0.45 : 0.75), lineWidth: 0.6)
+        }
         .shadow(color: Color(hex: 0x3A0F20).opacity(0.1), radius: 4, y: 1)
         .environment(\.colorScheme, .light)
     }

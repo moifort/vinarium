@@ -21,6 +21,11 @@ struct VineyardLandscape: View {
     /// A card on the home screen, or the top of a wine's page.
     enum Layout: Hashable { case card, page }
 
+    /// How much lower the card's land lies than the board's: the painting runs this far
+    /// past the card's foot, the hills and the vines lowered with it, while the sky, the
+    /// sun and the clouds keep their place.
+    static let cardDrop: CGFloat = 20
+
     var body: some View {
         GeometryReader { proxy in
             if let image = Self.image(
@@ -266,15 +271,16 @@ private extension Color {
 
 // MARK: - Painting
 
-/// The painting itself, in the mockup's drawing space (402 × 290 for a card, 402 × 406
-/// for a page), stretched to the frame it is given.
+/// The painting itself, in the mockup's drawing space (402 × 290 for a card, run
+/// `cardDrop` further down with its land, and 402 × 406 for a page), stretched to the
+/// frame it is given.
 private struct Painter {
     let scene: VineyardLandscape.Scene
     let layout: VineyardLandscape.Layout
 
     private var detail: Bool { layout == .page }
     private var W: CGFloat { 402 }
-    private var H: CGFloat { detail ? 406 : 290 }
+    private var H: CGFloat { detail ? 406 : 290 + VineyardLandscape.cardDrop }
 
     /// The palette as the mockup indexes it: sky (0 to 2), sun (3), far hills (4 to 6),
     /// vines (7 to 11), lit walls (12).
@@ -290,7 +296,9 @@ private struct Painter {
     private var water: Color { Color(hex: Palette.water[scene.region.skyIndex]) }
 
     // Scene geometry: the horizon, the landmark's place, the sun.
-    private var h: CGFloat { detail ? 213 : 182 }
+    private var h: CGFloat { detail ? 213 : 182 + VineyardLandscape.cardDrop }
+    /// The sky's own horizon, for the haze, the clouds and the birds, which stay up.
+    private var skyLine: CGFloat { detail ? 213 : 182 }
     private var tx: CGFloat { detail ? 78 : 184 }
     /// On a card the sun stands high, beside the state's capsule and left of the
     /// bottle's neck, clear of the title under it.
@@ -298,7 +306,7 @@ private struct Painter {
     private var sunRadius: CGFloat { detail ? 35 : 21 }
 
     func paint(in context: inout GraphicsContext, size: CGSize) {
-        let W = self.W, H = self.H, h = self.h, detail = self.detail, sun = self.sun, inkHex = self.inkHex
+        let W = self.W, H = self.H, h = self.h, skyLine = self.skyLine, detail = self.detail, sun = self.sun, inkHex = self.inkHex
         let scaleX = size.width / W, scaleY = size.height / H
         context.scaleBy(x: scaleX, y: scaleY)
         let r = scene.region.rawValue
@@ -316,13 +324,13 @@ private struct Painter {
             )
         )
         for _ in 0..<48 {
-            let x = random.next() * W, y = h - 80 + random.next() * 65
+            let x = random.next() * W, y = skyLine - 80 + random.next() * 65
             let a = random.next() * 35, b = random.next() * 0.95
             c.oval(x, y, a, b, Color(hex: 0xFFF7EC, alpha: 0x6A), rotation: -0.027)
         }
-        c.cloud(43, h - 56, detail ? 0.78 : 0.48)
-        c.cloud(357, h - 30, 0.52)
-        c.cloud(110, h - 48, 0.4)
+        c.cloud(43, skyLine - 56, detail ? 0.78 : 0.48)
+        c.cloud(357, skyLine - 30, 0.52)
+        c.cloud(110, skyLine - 48, 0.4)
         // Round on screen whatever the frame's proportions: the painting is stretched to
         // its frame, so the sun's height is corrected for it.
         c.oval(sun.x, sun.y, sunRadius, sunRadius * scaleX / scaleY, p[3])
@@ -330,7 +338,7 @@ private struct Painter {
         for i in 0..<4 {
             let fi = CGFloat(i)
             let x = detail ? 109 + fi * 10 : 232 + fi * 6
-            let y = (detail ? h - 86 : h - 40) + sin(fi * 1.6) * 6
+            let y = (detail ? skyLine - 86 : skyLine - 40) + sin(fi * 1.6) * 6
             let s = random.next() * 2 + 1
             c.line([(x - s, y - 1), (x - 0.4, y - 0.5), (x, y + 0.6), (x + s * 0.4, y - 0.6), (x + s * 1.3, y - 1.6)],
                    Color(hex: inkHex, alpha: 0x88), 0.8)
