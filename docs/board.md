@@ -20,15 +20,19 @@ https://claude.ai/artifact/A2GU9AgwrjxJM1c8Nb6jGA. It is not the SwiftUI preview
   `themeClass` on the root, and `.ph.dark` swaps the CSS colour tokens. A new artboard takes the
   same tweak and uses the tokens, never a raw colour for anything that changes with the theme.
 
-## Board first, then code
+## Astra's mockup, approval, board and iOS
 
 SwiftUI and the board are always in sync.
 
-- A requested UI change is drawn on the board first, then sent as a capture.
+- Astra creates and presents each mockup. Thibaut explicitly approves it before Astra
+  assigns the change to Claude. This applies to small adjustments, direct messages and
+  comments on existing work. The comment routing below starts after design approval.
+- Claude updates every affected Vinarium Board artboard in both appearances for each
+  approved change. Report the artboards updated and flag any missing access. Keep the
+  board task open until the update is verified.
 - **Outside the prototyping zone** (`Zone-Prototypage.dc.html`, page "App"): the change goes to
-  iOS in two validations. First the board edit and its capture, and the user validates the
-  design; only on that yes, SwiftUI, simulator screenshot, commit, and the user validates the
-  simulator capture. No code before the board is validated.
+  iOS after design approval and the board update. Claude implements the approved mockup,
+  checks the native result against it and sends a simulator capture for the second validation.
 - **Inside the prototyping zone**: board-only loops (edit, show, ask again), never iOS until the
   user says to build it.
 - Every child's brief names the zone of the anchored artboard, and so where the child stops.
