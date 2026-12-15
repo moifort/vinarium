@@ -82,17 +82,17 @@ private struct Painter {
     private var colors: [Color] {
         let hex: [UInt32] = switch palette {
         case .morning:
-            // A clear morning: sky blue, mint horizon, fresh greens.
-            [0xBFDDF5, 0xE6F3FA, 0xA8E0D0, 0xFFFFFF, 0x9CD0C2, 0x78BBA6, 0x56A287, 0x3F8A6C, 0x2B6F53, 0x1A523B, 0x0F3A29, 0x9AD49A, 0xF4FAF7]
+            // A clear morning: a blue sky, mint horizon, pale yellow sun, fresh greens.
+            [0x8EC3F0, 0xC9E3F8, 0xA8E0D0, 0xFFF1BF, 0x9CD0C2, 0x78BBA6, 0x56A287, 0x3F8A6C, 0x2B6F53, 0x1A523B, 0x0F3A29, 0x9AD49A, 0xF4FAF7]
         case .dusk:
-            // A rosy evening: pink sky, coral horizon, raspberry hills.
-            [0xF6CFDD, 0xFFDCE2, 0xFF8F8A, 0xFFF5F6, 0xF5A0B0, 0xE47D93, 0xCA5C7A, 0xA33E62, 0x74264B, 0x4A1636, 0x2E0E26, 0xF4848F, 0xFFE8EE]
+            // An evening under a blue sky: a peach horizon, pale yellow sun, raspberry hills.
+            [0x93C1EE, 0xCFE2F6, 0xFFC2B8, 0xFFF1BF, 0xF5A0B0, 0xE47D93, 0xCA5C7A, 0xA33E62, 0x74264B, 0x4A1636, 0x2E0E26, 0xF4848F, 0xFFE8EE]
         }
         return hex.map { Color(hex: $0) }
     }
 
     /// The glow round the sun and the haze across it.
-    private var glow: Color { Color(hex: palette == .morning ? 0xFFFFFF : 0xFFB3C4) }
+    private var glow: Color { Color(hex: 0xFFF3C9) }
     private var haze: Color { Color(hex: 0xFFFFFF) }
 
     func paint(in context: inout GraphicsContext, size: CGSize) {

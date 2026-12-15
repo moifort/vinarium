@@ -66,7 +66,7 @@ struct FeaturedWineCarousel: View {
     /// the page.
     private func backdrop(_ item: Item) -> some View {
         let morning = item.tint.landscape == .morning
-        let sky = Color(hex: morning ? 0xBFDDF5 : 0xF6CFDD)
+        let sky = Color(hex: morning ? 0x8EC3F0 : 0x93C1EE)
         let ground = Color(.systemBackground)
         return VStack(spacing: 0) {
             if isDark {
@@ -78,8 +78,8 @@ struct FeaturedWineCarousel: View {
                     stops: [
                         .init(color: ground, location: 0),
                         .init(color: ground, location: 0.38),
-                        .init(color: Color(hex: morning ? 0xF3F9FD : 0xFFF4F7), location: 0.62),
-                        .init(color: Color(hex: morning ? 0xDCEDFA : 0xFBE2EA), location: 0.84),
+                        .init(color: Color(hex: 0xF1F7FD), location: 0.62),
+                        .init(color: Color(hex: 0xD4E7F8), location: 0.84),
                         .init(color: sky, location: 1),
                     ],
                     startPoint: .top, endPoint: .bottom
