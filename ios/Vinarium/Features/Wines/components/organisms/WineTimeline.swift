@@ -5,15 +5,20 @@ import SwiftUI
 /// under it, the present (today in the cellar, or how the bottle ended) on a disc filled
 /// with the wine's colour, its words in the plain ink of the others. "Voir plus" unfolds it in place into the full story, one row per step
 /// with its day on the trailing edge and its detail under it, ending on what is still to
-/// come (the end of the drinking window) on a dotted thread. A tap on a disc of the strip
-/// unfolds it too and lights that step's row a moment. Pure: the screen words the steps.
+/// come (the end of the drinking window) on a dotted thread. The strip fades out, the
+/// section grows smoothly and the story fades in, the discs never travelling; folding
+/// runs the same way back. A tap on a disc of the strip unfolds it too and lights that
+/// step's row a moment. Pure: the screen words the steps.
 struct WineTimeline: View {
     let steps: [Step]
 
     @State private var isExpanded = false
     /// The step whose row lights up after a tap on its disc.
     @State private var lit: String?
-    @Namespace private var discs
+    /// The two layouts' heights, so the section grows from one to the other while both
+    /// stay laid out and only their opacities cross.
+    @State private var stripHeight: CGFloat = 0
+    @State private var storyHeight: CGFloat = 0
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -53,16 +58,8 @@ struct WineTimeline: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            Group {
-                if isExpanded {
-                    unfolded
-                        .transition(.opacity)
-                } else {
-                    folded
-                        .transition(.opacity)
-                }
-            }
-            .padding(.top, 5)
+            stage
+                .padding(.top, 5)
         }
         .padding(.top, 10)
         .padding(.bottom, 13)
@@ -73,17 +70,55 @@ struct WineTimeline: View {
         .padding(.top, 16)
     }
 
-    private var animation: Animation? {
-        reduceMotion ? nil : .spring(response: 0.48, dampingFraction: 0.9)
+    // MARK: - Stage
+
+    /// Both layouts stay laid out on top of each other; the leaving one fades out at
+    /// once, the coming one fades in once it is nearly gone, while the height eases from
+    /// one to the other. Every change rides on `isExpanded`, so a tap halfway turns back
+    /// from where it is.
+    private var stage: some View {
+        let measured = stripHeight > 0 && storyHeight > 0
+        return ZStack(alignment: .top) {
+            folded
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { stripHeight = $0 }
+                .opacity(isExpanded ? 0 : 1)
+                .animation(fade(in: !isExpanded), value: isExpanded)
+                .allowsHitTesting(!isExpanded)
+                .accessibilityHidden(isExpanded)
+            unfolded
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { storyHeight = $0 }
+                .opacity(isExpanded ? 1 : 0)
+                .animation(fade(in: isExpanded), value: isExpanded)
+                .allowsHitTesting(isExpanded)
+                .accessibilityHidden(!isExpanded)
+        }
+        .frame(
+            height: measured ? (isExpanded ? storyHeight : stripHeight) : nil,
+            alignment: .top
+        )
+        // Cut above and below only: the present's ring and glow spill past the sides.
+        .mask { Rectangle().padding(.horizontal, -24) }
+        .animation(reduceMotion ? nil : .timingCurve(0.37, 0, 0.2, 1, duration: 0.39), value: isExpanded)
+    }
+
+    private func fade(in coming: Bool) -> Animation? {
+        guard !reduceMotion else { return nil }
+        return coming ? .easeOut(duration: 0.25).delay(0.15) : .easeIn(duration: 0.14)
     }
 
     private func toggle(lighting step: String? = nil) {
-        withAnimation(animation) { isExpanded.toggle() }
-        guard let step, isExpanded else { return }
+        isExpanded.toggle()
+        guard let step, isExpanded else {
+            lit = nil
+            return
+        }
+        // The row lights once the story is in, then dims; a later tap takes over.
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(360))
+            try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 400))
+            guard isExpanded else { return }
             withAnimation(.easeOut(duration: 0.25)) { lit = step }
-            try? await Task.sleep(for: .milliseconds(620))
+            try? await Task.sleep(for: .milliseconds(700))
+            guard lit == step else { return }
             withAnimation(.easeOut(duration: 0.4)) { lit = nil }
         }
     }
@@ -111,6 +146,7 @@ struct WineTimeline: View {
                 .font(.system(size: 15, weight: .medium))
                 .tracking(-0.28)
                 .foregroundStyle(Color.wineInk)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.32), value: isExpanded)
             }
             .frame(minHeight: 44)
             .contentShape(.rect)
@@ -151,12 +187,13 @@ struct WineTimeline: View {
                 jewel(step)
                     .padding(.bottom, 5)
                 Text(verbatim: step.short ?? step.title)
-                    .font(.system(size: 14, weight: step.state == .current ? .semibold : .medium))
-                    .tracking(-0.25)
+                    .font(.system(size: 12.5, weight: step.state == .current ? .semibold : .medium))
+                    .tracking(-0.15)
                     .foregroundStyle(.primary)
                 if let shortDate = step.shortDate {
                     Text(verbatim: shortDate)
-                        .font(.system(size: 13))
+                        .font(.system(size: 11.5))
+                        .tracking(-0.05)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                 }
@@ -171,6 +208,7 @@ struct WineTimeline: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: [step.title, step.date].compactMap(\.self).joined(separator: ", ")))
         .accessibilityHint(Text("Afficher les détails"))
+        .accessibilityHidden(isExpanded)
     }
 
     // MARK: - Unfolded
@@ -197,9 +235,9 @@ struct WineTimeline: View {
             .frame(width: Self.disc)
 
             story(step)
-                .padding(.bottom, next == nil ? 0 : 20)
+                .padding(.bottom, next == nil ? 0 : 14)
         }
-        .frame(minHeight: next == nil ? nil : 64, alignment: .top)
+        .frame(minHeight: next == nil ? nil : 58, alignment: .top)
         .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -207,15 +245,15 @@ struct WineTimeline: View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(verbatim: step.title)
-                    .font(.system(size: 16.5, weight: .semibold))
-                    .tracking(-0.45)
+                    .font(.system(size: 15, weight: .semibold))
+                    .tracking(-0.28)
                     .foregroundStyle(titleStyle(step))
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 if let date = step.date {
                     Text(verbatim: date)
-                        .font(.system(size: 13.2))
-                        .tracking(-0.25)
+                        .font(.system(size: 12))
+                        .tracking(-0.15)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                         .fixedSize()
@@ -223,23 +261,23 @@ struct WineTimeline: View {
             }
             if let detail = step.detail {
                 Text(verbatim: detail)
-                    .font(.system(size: 14.5))
-                    .tracking(-0.25)
+                    .font(.system(size: 13))
+                    .tracking(-0.1)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.top, 7)
+        .padding(.top, 1)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(Color.wineWash)
                 .padding(.horizontal, -9)
-                .padding(.vertical, -6)
-                .padding(.top, 7)
+                .padding(.vertical, -5)
                 .opacity(lit == step.id ? 1 : 0)
         }
         .accessibilityElement(children: .combine)
+        .accessibilityHidden(!isExpanded)
     }
 
     private func titleStyle(_ step: Step) -> AnyShapeStyle {
@@ -322,7 +360,6 @@ struct WineTimeline: View {
                     }
             }
         }
-        .matchedGeometryEffect(id: step.id, in: discs)
     }
 
     /// A vertical line down the middle of its frame.
