@@ -156,7 +156,7 @@ struct DashboardView: View {
                     identifier: "recent-move-entry"
                 )
             },
-            favorites: data.favorites.prefix(listLength).map { favorite in
+            favorites: data.favorites.map { favorite in
                 .init(
                     id: favorite.id,
                     wineId: favorite.id,

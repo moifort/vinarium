@@ -2,15 +2,15 @@ import SwiftUI
 
 /// A painted vineyard at dusk or in the morning: a low sun, rolling hills, a château on the
 /// crest, rows of vines running down to the viewer and a dark hedge in front. Drawn
-/// once per palette, layout, appearance and size from a fixed seed, so a wine always
+/// once per palette, layout and size from a fixed seed, so a wine always
 /// stands in the same landscape, then kept as an image: scrolling repaints nothing.
+/// The same daylight painting in light and dark appearance.
 /// The card layout leaves its left half calm for the words set over it; the page
 /// layout frames a bottle standing in the middle.
 struct VineyardLandscape: View {
     var palette: Palette = .dusk
     var layout: Layout = .card
 
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
 
     /// The red wines' pink evening, or the white wines' green and cream morning.
@@ -22,7 +22,7 @@ struct VineyardLandscape: View {
     var body: some View {
         GeometryReader { proxy in
             if let image = Self.image(
-                palette: palette, layout: layout, dark: colorScheme == .dark,
+                palette: palette, layout: layout,
                 size: proxy.size, scale: displayScale
             ) {
                 Image(uiImage: image)
@@ -38,23 +38,22 @@ struct VineyardLandscape: View {
     private struct Key: Hashable {
         let palette: Palette
         let layout: Layout
-        let dark: Bool
         let width: Int
         let height: Int
     }
 
     /// The paintings already made: a few hundred kilobytes each, and only a handful
-    /// of keys in a session (two palettes, two layouts, two appearances).
+    /// of keys in a session (two palettes, two layouts).
     @MainActor private static var painted: [Key: UIImage] = [:]
 
     @MainActor
-    private static func image(palette: Palette, layout: Layout, dark: Bool, size: CGSize, scale: CGFloat) -> UIImage? {
+    private static func image(palette: Palette, layout: Layout, size: CGSize, scale: CGFloat) -> UIImage? {
         guard size.width > 0, size.height > 0 else { return nil }
-        let key = Key(palette: palette, layout: layout, dark: dark, width: Int(size.width), height: Int(size.height))
+        let key = Key(palette: palette, layout: layout, width: Int(size.width), height: Int(size.height))
         if let image = painted[key] { return image }
         let renderer = ImageRenderer(
             content: Canvas { context, size in
-                Painter(palette: palette, layout: layout, dark: dark).paint(in: &context, size: size)
+                Painter(palette: palette, layout: layout).paint(in: &context, size: size)
             }
             .frame(width: CGFloat(key.width), height: CGFloat(key.height))
         )
@@ -73,7 +72,6 @@ struct VineyardLandscape: View {
 private struct Painter {
     let palette: VineyardLandscape.Palette
     let layout: VineyardLandscape.Layout
-    let dark: Bool
 
     private var page: Bool { layout == .page }
     private var width: CGFloat { page ? 402 : 366 }
@@ -82,32 +80,20 @@ private struct Painter {
     /// Sky top, sky middle, horizon, sun, three far hills, crest, middle hill, near
     /// rows, hedge, light between the far rows, the château's lit walls.
     private var colors: [Color] {
-        let hex: [UInt32] = if dark && palette == .morning {
-            // A clear blue night over green hills: cool and bright, never yellowed.
-            [0x101A44, 0x2E4C9A, 0x6FA6E8, 0xF4F7FF, 0x5B8FC9, 0x3F72A8, 0x2C6A6E, 0x1F5A4E, 0x154438, 0x0D2E26, 0x081C18, 0x6CC7A0, 0xE6F0FF]
-        } else if dark {
-            // A magenta dusk: vivid pinks and corals, a pale rosy moon.
-            [0x24124A, 0x7A2A78, 0xFF6F7D, 0xFFE4EC, 0xE0628A, 0xB8467A, 0x8C2F68, 0x661F55, 0x461642, 0x2A0E2C, 0x1A0A1C, 0xFF8A93, 0xFFD6E0]
-        } else if palette == .morning {
+        let hex: [UInt32] = switch palette {
+        case .morning:
             // A clear morning: sky blue, mint horizon, fresh greens.
             [0xBFDDF5, 0xE6F3FA, 0xA8E0D0, 0xFFFFFF, 0x9CD0C2, 0x78BBA6, 0x56A287, 0x3F8A6C, 0x2B6F53, 0x1A523B, 0x0F3A29, 0x9AD49A, 0xF4FAF7]
-        } else {
+        case .dusk:
             // A rosy evening: pink sky, coral horizon, raspberry hills.
             [0xF6CFDD, 0xFFDCE2, 0xFF8F8A, 0xFFF5F6, 0xF5A0B0, 0xE47D93, 0xCA5C7A, 0xA33E62, 0x74264B, 0x4A1636, 0x2E0E26, 0xF4848F, 0xFFE8EE]
         }
         return hex.map { Color(hex: $0) }
     }
 
-    /// The glow round the sun and the haze across it: warm by day, cool at night.
-    private var glow: Color {
-        switch (dark, palette) {
-        case (true, .morning): Color(hex: 0xA8C8FF)
-        case (true, .dusk): Color(hex: 0xFF9BC0)
-        case (false, .morning): Color(hex: 0xFFFFFF)
-        case (false, .dusk): Color(hex: 0xFFB3C4)
-        }
-    }
-    private var haze: Color { dark ? Color(hex: palette == .morning ? 0xDDE8FF : 0xFFE0EC) : Color(hex: 0xFFFFFF) }
+    /// The glow round the sun and the haze across it.
+    private var glow: Color { Color(hex: palette == .morning ? 0xFFFFFF : 0xFFB3C4) }
+    private var haze: Color { Color(hex: 0xFFFFFF) }
 
     func paint(in context: inout GraphicsContext, size: CGSize) {
         let W = width, H = height

@@ -16,17 +16,21 @@ enum WineTint: Equatable {
         }
     }
 
-    /// The card a bottle stands on: a pale tint of the wine's colour, a deep one in
-    /// the dark. Cool and clear, never yellowed.
+    /// The card a bottle stands on: a pale tint of the wine's colour, a shade dimmer
+    /// in the dark but still light, so the bottle keeps its light. Cool and clear,
+    /// never yellowed.
     var tile: Color {
         switch self {
-        case .red: Color(light: 0xF8E3EA, dark: 0x3A1A2A)
-        case .white: Color(light: 0xE9F2EC, dark: 0x1F3129)
-        case .rosé: Color(light: 0xFCE5EB, dark: 0x3F1C2C)
-        case .sparkling: Color(light: 0xE4EFF4, dark: 0x1D2C36)
-        case .other: Color(light: 0xF4E8E4, dark: 0x33221F)
+        case .red: Color(light: 0xF8E3EA, dark: 0xDDC3CD)
+        case .white: Color(light: 0xE9F2EC, dark: 0xCAD8CF)
+        case .rosé: Color(light: 0xFCE5EB, dark: 0xE2C6CF)
+        case .sparkling: Color(light: 0xE4EFF4, dark: 0xC6D6DF)
+        case .other: Color(light: 0xF4E8E4, dark: 0xD8C9C4)
         }
     }
+
+    /// What is written on a tile: dark in both appearances, as the tile is pale.
+    static let tileInk = Color(hex: 0x43192A)
 
     /// The small dot that says the colour beside the region.
     var swatch: Color {

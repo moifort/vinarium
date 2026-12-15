@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The home tab, plain and calm: the figures in a line, the wines ready to open as
-/// cards in a painted vineyard, then the latest additions and the favorites as short
-/// lists. An empty cellar shows none of it at zero: a bottle turning on a purple
+/// cards in a painted vineyard, the latest additions as a short list, then the
+/// favorites on a shelf scrolled sideways. An empty cellar shows none of it at zero: a bottle turning on a purple
 /// ground, and the scan.
 struct DashboardPage: View {
     let content: Content
@@ -139,14 +139,14 @@ struct DashboardPage: View {
         )
         .padding(.top, content.featured.isEmpty ? 30 : 12)
 
-        HomeWineList(
-            title: "Mes favoris",
+        FavoriteWineRail(
             items: content.favorites,
-            emptyMessage: "Aucun favori",
+            count: content.figures.favoriteCount,
             onSeeAll: onFavoritesTapped,
             onOpen: onWineTapped
         )
         .padding(.top, 24)
+        .padding(.bottom, 8)
         .accessibilityIdentifier("dashboard-favorites-section")
     }
 }
@@ -176,7 +176,7 @@ extension DashboardPage.Content {
 
     /// The board's home screen, for the previews and the debug gallery.
     static let sample = DashboardPage.Content(
-        figures: .init(bottleCount: 18, readyCount: 5, favoriteCount: 3, totalValue: 2434),
+        figures: .init(bottleCount: 18, readyCount: 5, favoriteCount: 4, totalValue: 2434),
         featured: [
             .init(id: "w1", color: .red, producer: "Château Margaux", name: "Pavillon Rouge", vintage: 2015, domain: "Château Margaux", urgent: false, drinkUntil: 2034, position: "B4", stock: 3, labelFamily: .chateau, appellation: "Margaux"),
             .init(id: "w2", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", urgent: false, drinkUntil: 2030, position: "C3", stock: 2, labelFamily: .burgundy, appellation: "Meursault"),
@@ -191,6 +191,7 @@ extension DashboardPage.Content {
             .init(id: "f1", wineId: "w2", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", position: "C3", labelFamily: .burgundy),
             .init(id: "f2", wineId: "w5", color: .red, producer: "La Rioja Alta", name: "Gran Reserva 904", vintage: 2011, domain: "La Rioja Alta", position: "A1", labelFamily: .spain),
             .init(id: "f3", wineId: "w1", color: .red, producer: "Château Margaux", name: "Pavillon Rouge", vintage: 2015, domain: "Château Margaux", position: "B4", labelFamily: .chateau),
+            .init(id: "f4", wineId: "w3", subtype: .sparkling, color: .white, producer: "Pierre Péters", name: "Blanc de Blancs", vintage: 2017, domain: "Pierre Péters", position: "E1", labelFamily: .champagne),
         ]
     )
 

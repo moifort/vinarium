@@ -4,14 +4,24 @@ import SwiftUI
 /// when the section leads to a whole list.
 struct HomeSectionHeader: View {
     let title: LocalizedStringKey
+    /// How many items the section holds, set lighter after the title.
+    var count: Int? = nil
     var onTapped: (() -> Void)?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title)
-                .font(.system(size: 23, weight: .bold))
-                .tracking(-0.8)
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(title)
+                    .font(.system(size: 23, weight: .bold))
+                    .tracking(-0.8)
+                if let count {
+                    Text(verbatim: String(count))
+                        .font(.system(size: 23, weight: .regular))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             if let onTapped {
                 Button("Tout voir", action: onTapped)

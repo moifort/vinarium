@@ -62,22 +62,15 @@ private struct FeaturedWineCard: View {
     let item: FeaturedWineCarousel.Item
     let onTap: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
-
-    private var ink: Color { colorScheme == .dark ? Color.white : Color(hex: 0x43192A) }
-    private var tagInk: Color { colorScheme == .dark ? Color(hex: 0xFFC2D6) : Color(hex: 0x86273E) }
+    /// The landscape is the same daylight painting in both appearances, so the words
+    /// keep their dark inks in both.
+    private let ink = Color(hex: 0x43192A)
+    private let tagInk = Color(hex: 0x86273E)
 
     var body: some View {
         Button(action: onTap) {
             ZStack(alignment: .topLeading) {
                 VineyardLandscape(palette: item.tint.landscape, layout: .card)
-                if colorScheme == .dark {
-                    // The night sky darkened behind the words, so they keep their contrast.
-                    LinearGradient(
-                        colors: [Color(hex: 0x160A2E).opacity(0.32), .clear],
-                        startPoint: .topLeading, endPoint: UnitPoint(x: 0.75, y: 0.75)
-                    )
-                }
                 bottle
                 words
                 place
@@ -140,7 +133,6 @@ private struct FeaturedWineCard: View {
                     .font(.system(size: 15, weight: .medium))
                     .tracking(-0.3)
                     .lineLimit(1)
-                    .shadow(color: colorScheme == .dark ? Color(hex: 0x140514).opacity(0.8) : .clear, radius: 2.5, y: 1)
             }
         }
         .foregroundStyle(ink)
