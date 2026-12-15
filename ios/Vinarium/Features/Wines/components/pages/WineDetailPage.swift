@@ -303,8 +303,10 @@ struct WineDetailPage: View {
     }
 
     private func consumptionBody(_ consumption: Content.Consumption) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            WineFactList(facts: consumption.facts)
+        VStack(alignment: .leading, spacing: 4) {
+            if !consumption.facts.isEmpty {
+                WineFactList(facts: consumption.facts)
+            }
             if let rating = consumption.rating {
                 HStack {
                     Text("Note")
@@ -315,11 +317,6 @@ struct WineDetailPage: View {
                 }
                 .font(.system(size: 16))
                 .padding(.vertical, 12)
-                .overlay(alignment: .top) {
-                    if !consumption.facts.isEmpty {
-                        Rectangle().fill(Color(.separator)).frame(height: 1 / 3)
-                    }
-                }
             }
         }
     }

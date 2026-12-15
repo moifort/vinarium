@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// What a wine is, one fact per row: the name of the fact on the left in grey, its
-/// value on the right in medium weight, hairlines between the rows. A long value
-/// (the grape varieties) wraps under itself, still right-aligned. Only the facts given
-/// are drawn. A long press copies a value.
+/// What a wine is, as Shiori's book page sets its "Informations": one grid of tiles
+/// two to a row, parted by hairlines and bordered by one, rounded only outside, each a small caption over
+/// its value. A long value (the grape varieties) takes a row of its own, and a last
+/// odd tile runs across the width, so the grid never ends on a hole. Only the facts
+/// given are drawn. A long press copies a value.
 struct WineFactList: View {
     let facts: [Fact]
 
@@ -15,31 +16,75 @@ struct WineFactList: View {
         let id: String
     }
 
+    private static let cornerRadius: CGFloat = 14
+
+    @Environment(\.displayScale) private var displayScale
+
     var body: some View {
+        // Square tiles side by side on one ground, hairlines drawn between them: only
+        // the grid's outer corners are rounded.
+        let hairline = 1 / displayScale
         VStack(spacing: 0) {
-            ForEach(Array(facts.enumerated()), id: \.element.id) { index, fact in
-                row(fact, below: index > 0)
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                HStack(spacing: 0) {
+                    ForEach(Array(row.enumerated()), id: \.element.id) { column, fact in
+                        tile(fact)
+                            .overlay(alignment: .leading) {
+                                if column > 0 {
+                                    Rectangle().fill(Color(.separator)).frame(width: hairline)
+                                }
+                            }
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .overlay(alignment: .top) {
+                    if index > 0 {
+                        Rectangle().fill(Color(.separator)).frame(height: hairline)
+                    }
+                }
             }
+        }
+        .background(Color(.secondarySystemBackground))
+        .clipShape(.rect(cornerRadius: Self.cornerRadius, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
+                .strokeBorder(Color(.separator), lineWidth: hairline)
         }
     }
 
-    private func row(_ fact: Fact, below: Bool) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
+    /// The facts two at a time, a wide one alone on its row.
+    private var rows: [[Fact]] {
+        var rows: [[Fact]] = []
+        var current: [Fact] = []
+        for fact in facts {
+            if fact.isWide {
+                if !current.isEmpty { rows.append(current); current = [] }
+                rows.append([fact])
+            } else {
+                current.append(fact)
+                if current.count == 2 { rows.append(current); current = [] }
+            }
+        }
+        if !current.isEmpty { rows.append(current) }
+        return rows
+    }
+
+    private func tile(_ fact: Fact) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
             Text(verbatim: fact.title)
+                .font(.footnote)
+                .textCase(.uppercase)
+                .tracking(0.3)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
-            Spacer(minLength: 8)
             Text(verbatim: fact.value)
-                .fontWeight(.medium)
-                .multilineTextAlignment(.trailing)
-                .lineLimit(fact.isWide ? 3 : 1)
-                .minimumScaleFactor(0.85)
+                .font(.body.weight(.semibold))
+                .lineLimit(fact.isWide ? 3 : 2)
+                .multilineTextAlignment(.leading)
         }
-        .font(.system(size: 16))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .overlay(alignment: .top) {
-            if below { Rectangle().fill(Color(.separator)).frame(height: 1 / 3) }
-        }
         .contentShape(.rect)
         .contextMenu {
             Button("Copier", systemImage: "doc.on.doc") {
