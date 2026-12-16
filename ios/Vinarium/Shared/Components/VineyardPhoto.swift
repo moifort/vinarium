@@ -85,6 +85,32 @@ struct VineyardPhoto: View {
     /// The dusk laid over the home's sky in the dark.
     static let dusk = Color(hex: 0x10172D)
 
+    /// How far the home's sky runs on above its top, its haze and its dusk carried on
+    /// along their own slope: the room the page leaves the bar when scrolled back to the
+    /// very top, so the sky darkens or lightens right up to the screen's edge.
+    static let homeLead: CGFloat = 64
+
+    /// The veil of light over the top of the home's sky, and how far down it fades out.
+    private static let hazeTop = 0.33
+    private static let hazeDepth: CGFloat = 190
+    /// The dusk's opacity at the top of the home, and how much it loses down its first
+    /// stretch.
+    private static let duskTop = 0.91
+    private static let duskFall = 0.12
+    private static let duskFallDepth: CGFloat = 131
+
+    /// The haze and the dusk at the very top of the lead, carried on along their slope.
+    private static let hazeLead = hazeTop * (1 + homeLead / hazeDepth)
+    private static let duskLead = min(1, duskTop + duskFall * homeLead / duskFallDepth)
+
+    /// The colour the home's sky has at the top of its lead: what carries the sky on
+    /// above it, for a pull past the top, so the two meet without a seam.
+    static func skyAbove(_ entry: VineyardAtlas.Entry, dark: Bool) -> some View {
+        entry.skyColor
+            .overlay { Color.white.opacity(hazeLead) }
+            .overlay { if dark { dusk.opacity(duskLead) } }
+    }
+
     private var dark: Bool { colorScheme == .dark }
     private var sky: Color { entry?.skyColor ?? Color(hex: 0xA3C2E5) }
     private var ground: Color { entry?.groundColor ?? Color(hex: 0x22220B) }
@@ -112,33 +138,42 @@ struct VineyardPhoto: View {
 
     // MARK: - Home
 
+    /// The home's layers, the sky's lead on top: every place is given in points from the
+    /// top of the home, below the lead.
     private func home(_ size: CGSize) -> some View {
+        let lead = Self.homeLead
+        let height = size.height
+        let rest = height - lead
         let box = CGSize(width: size.width + 10, height: Self.homeHeight)
+        /// A place on the home, in points from its top, as a fraction of the whole view.
+        func at(_ point: CGFloat) -> CGFloat { (lead + point) / height }
+        func of(_ fraction: CGFloat) -> CGFloat { at(fraction * rest) }
         return ZStack(alignment: .topLeading) {
             LinearGradient(stops: [
-                .init(color: sky, location: 0), .init(color: sky, location: 0.5), .init(color: ground, location: 0.85),
+                .init(color: sky, location: 0), .init(color: sky, location: of(0.5)), .init(color: ground, location: of(0.85)),
             ], startPoint: .top, endPoint: .bottom)
             LinearGradient(stops: [
-                .init(color: .white.opacity(0.33), location: 0), .init(color: .white.opacity(0), location: 0.35),
+                .init(color: .white.opacity(Self.hazeLead), location: 0),
+                .init(color: .white.opacity(0), location: at(Self.hazeDepth)),
             ], startPoint: .top, endPoint: .bottom)
             if let shown {
                 picture(shown, box)
                     .mask(LinearGradient(stops: [
                         .init(color: .clear, location: 0), .init(color: .black, location: 0.21),
                     ], startPoint: .top, endPoint: .bottom))
-                    .offset(x: -5, y: Self.homeTop)
+                    .offset(x: -5, y: lead + Self.homeTop)
                     .transition(.opacity)
             }
             LinearGradient(stops: [
-                .init(color: ground.opacity(0), location: 0.62), .init(color: ground, location: 0.91),
+                .init(color: ground.opacity(0), location: of(0.62)), .init(color: ground, location: of(0.91)),
             ], startPoint: .top, endPoint: .bottom)
             if dark {
                 LinearGradient(stops: [
-                    .init(color: Self.dusk.opacity(0.91), location: 0),
-                    .init(color: Color(hex: 0x1B203A).opacity(0.79), location: 0.24),
-                    .init(color: Color(hex: 0x291D37).opacity(0.62), location: 0.46),
-                    .init(color: Color(hex: 0x432429).opacity(0.13), location: 0.65),
-                    .init(color: Color(hex: 0x432429).opacity(0), location: 0.8),
+                    .init(color: Self.dusk.opacity(Self.duskLead), location: 0),
+                    .init(color: Color(hex: 0x1B203A).opacity(Self.duskTop - Self.duskFall), location: at(Self.duskFallDepth)),
+                    .init(color: Color(hex: 0x291D37).opacity(0.62), location: of(0.46)),
+                    .init(color: Color(hex: 0x432429).opacity(0.13), location: of(0.65)),
+                    .init(color: Color(hex: 0x432429).opacity(0), location: of(0.8)),
                 ], startPoint: .top, endPoint: .bottom)
             }
         }
@@ -211,7 +246,7 @@ struct VineyardPhoto: View {
 
 #Preview("Accueil") {
     VineyardPhoto(entry: VineyardAtlas.shipped?.entries.first { $0.id == "fr-bandol" })
-        .frame(height: 544)
+        .frame(height: 544 + VineyardPhoto.homeLead)
         .ignoresSafeArea()
 }
 

@@ -2,9 +2,9 @@ import SwiftUI
 
 /// The wines ready to open, a page each across the whole width, swiped through: the
 /// bottle standing in a photograph of its region's vineyards (another drink in the
-/// painted one), its state over it ("Prêt à déguster"), the wine's name large in a
-/// serif, the domain and the vintage, then under them a small map of the cellar with
-/// the bottle's slot lit, the slot and how many bottles wait there. Under the card a
+/// painted one), the wine's name large in a serif, the domain and the vintage, then
+/// under them a small map of the cellar with the bottle's slot lit, the slot and how
+/// many bottles wait there, and the wine's state in an outlined tag ("PRÊT À DÉGUSTER"). Under the card a
 /// white "Voir la fiche" pill and a round glass heart, empty to add the wine to the
 /// favourites, full to take it off.
 /// The landscape is the whole top of the home: its sky runs unbroken from the top of the
@@ -24,7 +24,7 @@ struct FeaturedWineCarousel: View {
     /// opens, so its sky runs under the figures and the status bar.
     static let paintingAbove: CGFloat = 133
     /// The painting's sky carried on above it, for a pull past the top.
-    private static let skyAbove: CGFloat = 600
+    static let skyAbove: CGFloat = 600
     /// The room between the card and its buttons, and the buttons' row.
     static let actionsLift: CGFloat = 19
     static let actionsHeight: CGFloat = 49
@@ -38,8 +38,6 @@ struct FeaturedWineCarousel: View {
     static let sectionHeight: CGFloat = paintingAbove + cardHeight + actionsLift + actionsHeight + dotsLift + dotsHeight + dotsFoot
     private static let pageHeight: CGFloat = cardHeight + actionsLift + actionsHeight
 
-    @Environment(\.colorScheme) private var colorScheme
-
     var body: some View {
         VStack(spacing: 0) {
             ScrollView(.horizontal) {
@@ -51,7 +49,8 @@ struct FeaturedWineCarousel: View {
                             onFavorite: { onFavorite(item) }
                         )
                             .containerRelativeFrame(.horizontal)
-                            .background(alignment: .top) { backdrop(item) }
+                            .coordinateSpace(.named(Self.pageSpace))
+                            .background(alignment: .top) { Self.backdrop(item) }
                             .id(item.id)
                     }
                 }
@@ -80,42 +79,16 @@ struct FeaturedWineCarousel: View {
         }
     }
 
+    /// The coordinate space of one page, where its state's tag finds its landscape.
+    static let pageSpace = "featured-wine-page"
+
     /// A page's landscape from the top of the screen to the section's edge, its sky
-    /// carried on above for a pull past the top: the wine's photograph, or the painted
-    /// vineyard of another drink.
-    @ViewBuilder
-    private func backdrop(_ item: Item) -> some View {
-        if let photo = item.photo {
-            VStack(spacing: 0) {
-                photo.skyColor
-                    .overlay {
-                        if colorScheme == .dark { VineyardPhoto.dusk.opacity(0.91) }
-                    }
-                    .frame(height: Self.skyAbove)
-                VineyardPhoto(entry: photo)
-                    .frame(height: Self.sectionHeight)
-            }
-            .padding(.top, -(Self.skyAbove + Self.paintingAbove))
+    /// carried on above for a pull past the top, set where it stands behind the page.
+    static func backdrop(_ item: Item) -> some View {
+        FeaturedWineLandscape(item: item)
+            .padding(.top, -(skyAbove + paintingAbove))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-        } else {
-            painting(item)
-        }
-    }
-
-    private func painting(_ item: Item) -> some View {
-        VStack(spacing: 0) {
-            item.scene.homeSky(dark: colorScheme == .dark)
-                .frame(height: Self.skyAbove)
-            VineyardLandscape(scene: item.scene, layout: .card)
-                .frame(height: HomePainter.height)
-            // The ground carried on under the buttons and the dots.
-            HomePainter.ground(of: item.scene.region)
-                .frame(height: Self.sectionHeight - HomePainter.height)
-        }
-        .padding(.top, -(Self.skyAbove + Self.paintingAbove))
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     /// The shown wine's dot white and drawn out, the others translucent.
@@ -139,6 +112,36 @@ struct FeaturedWineCarousel: View {
         }
         .frame(height: Self.dotsHeight)
         .animation(.smooth(duration: 0.24), value: selection)
+    }
+}
+
+/// A page's landscape, its sky first: the wine's photograph, or the painted vineyard of
+/// another drink. The photograph's own sky runs on above it with the colour it has at its
+/// top, so a pull past the top meets no seam.
+private struct FeaturedWineLandscape: View {
+    let item: FeaturedWineCarousel.Item
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        if let photo = item.photo {
+            VStack(spacing: 0) {
+                VineyardPhoto.skyAbove(photo, dark: colorScheme == .dark)
+                    .frame(height: FeaturedWineCarousel.skyAbove - VineyardPhoto.homeLead)
+                VineyardPhoto(entry: photo)
+                    .frame(height: FeaturedWineCarousel.sectionHeight + VineyardPhoto.homeLead)
+            }
+        } else {
+            VStack(spacing: 0) {
+                item.scene.homeSky(dark: colorScheme == .dark)
+                    .frame(height: FeaturedWineCarousel.skyAbove)
+                VineyardLandscape(scene: item.scene, layout: .card)
+                    .frame(height: HomePainter.height)
+                // The ground carried on under the buttons and the dots.
+                HomePainter.ground(of: item.scene.region)
+                    .frame(height: FeaturedWineCarousel.sectionHeight - HomePainter.height)
+            }
+        }
     }
 }
 
@@ -228,7 +231,8 @@ private struct FeaturedWineCard: View {
 
     /// Dark words over the day, white ones over the dusk.
     private var ink: Color { isDark ? .white : Color(hex: 0x421B2A) }
-    private let tagInk = Color(hex: 0x692037)
+    /// The state's tag: bordeaux over the day, white over the dusk.
+    private var tagInk: Color { isDark ? .white : Color(hex: 0x692037) }
 
     var body: some View {
         Button(action: onTap) {
@@ -265,38 +269,42 @@ private struct FeaturedWineCard: View {
 
     /// Room kept on the trailing edge for the bottle, so the words run up to it.
     private static let bottleRoom: CGFloat = 108
-    /// The gap between the state's capsule and the title.
-    private static let titleTop: CGFloat = 7
-    /// How tall the words may run, the slot under them included.
+    /// The gap between the slot and the state's tag under it.
+    private static let tagTop: CGFloat = 11
+    /// How tall the words may run, the tag under them included.
     private static let wordsHeight: CGFloat = 236
 
     private var words: some View {
         let size: CGFloat = item.name.count >= 14 ? 36 : 39
         return VStack(alignment: .leading, spacing: 0) {
-            stateTag
+            VStack(alignment: .leading, spacing: 0) {
+                // A long name starts a size smaller, then shrinks to hold on one line down
+                // to 32 points before it wraps.
+                ViewThatFits(in: .horizontal) {
+                    name(size: size).lineLimit(1).minimumScaleFactor(32 / size)
+                    name(size: 32).lineLimit(3).minimumScaleFactor(0.8)
+                }
+                .padding(.bottom, 8)
 
-            // A long name starts a size smaller, then shrinks to hold on one line down
-            // to 32 points before it wraps.
-            ViewThatFits(in: .horizontal) {
-                name(size: size).lineLimit(1).minimumScaleFactor(32 / size)
-                name(size: 32).lineLimit(3).minimumScaleFactor(0.8)
+                if let subtitle = item.subtitle {
+                    Text(subtitle)
+                        .font(.system(size: 15, weight: .medium))
+                        .tracking(-0.3)
+                        .lineLimit(1)
+                        .layoutPriority(1)
+                }
+
+                place
+                    .padding(.top, 7)
             }
-            .padding(.top, Self.titleTop)
-            .padding(.bottom, 8)
+            .shadow(color: isDark ? Color(hex: 0x241531).opacity(0.39) : .clear, radius: 2.5, y: 1)
 
-            if let subtitle = item.subtitle {
-                Text(subtitle)
-                    .font(.system(size: 15, weight: .medium))
-                    .tracking(-0.3)
-                    .lineLimit(1)
-                    .layoutPriority(1)
+            OutlinedTag(text: stateText, ink: tagInk, groundSpace: FeaturedWineCarousel.pageSpace) {
+                FeaturedWineCarousel.backdrop(item)
             }
-
-            place
-                .padding(.top, 7)
+            .padding(.top, Self.tagTop)
         }
         .foregroundStyle(ink)
-        .shadow(color: isDark ? Color(hex: 0x241531).opacity(0.39) : .clear, radius: 2.5, y: 1)
         // Across the card up to the bottle, whatever the screen's width.
         .frame(maxWidth: .infinity, maxHeight: Self.wordsHeight, alignment: .topLeading)
         .padding(.leading, 23)
@@ -311,35 +319,13 @@ private struct FeaturedWineCard: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// The wine's state in a small capsule of frosted light glass, a thin white rim
-    /// round it, so it reads over every landscape.
-    private var stateTag: some View {
-        Label {
-            if item.urgent, let year = item.drinkUntil {
-                Text("À ouvrir avant \(String(year))")
-            } else {
-                Text("Prêt à déguster")
-            }
-        } icon: {
-            Image(systemName: "wineglass")
-                .font(.system(size: 12.5, weight: .semibold))
+    /// The wine's state: the year to open it by when time runs short.
+    private var stateText: String {
+        if item.urgent, let year = item.drinkUntil {
+            String(localized: "À ouvrir avant \(String(year))")
+        } else {
+            String(localized: "Prêt à déguster")
         }
-        .labelStyle(TagLabelStyle())
-        .font(.system(size: 13.5, weight: .semibold))
-        .tracking(-0.23)
-        .foregroundStyle(tagInk)
-        .lineLimit(1)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background {
-            Capsule().fill(.ultraThinMaterial)
-            Capsule().fill(.white.opacity(isDark ? 0.65 : 0.45))
-        }
-        .overlay {
-            Capsule().strokeBorder(.white.opacity(0.73), lineWidth: 0.65)
-        }
-        .shadow(color: Color(hex: 0x361423).opacity(0.08), radius: 2.5, y: 1)
-        .environment(\.colorScheme, .light)
     }
 
     /// Under the subtitle, in the words' own ink: the cellar's grid with the bottle's
@@ -356,16 +342,6 @@ private struct FeaturedWineCard: View {
         .font(.system(size: 15, weight: .medium))
         .tracking(-0.24)
         .frame(height: 23)
-    }
-}
-
-/// The icon and the words of the card's state, close together.
-private struct TagLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 5) {
-            configuration.icon
-            configuration.title
-        }
     }
 }
 
