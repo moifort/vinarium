@@ -305,3 +305,93 @@ describe('BeverageQuery.list — household visibility', () => {
     expect(fake.docReads - before.docReads).toBe(2)
   })
 })
+
+describe('BeverageQuery.list — indexed pagination for facets, sorts, and consumed status', () => {
+  test('single-facet views paginate with cursor (limit+1 reads, never scanning all red wines)', async () => {
+    for (let i = 1; i <= 10; i++) {
+      seedWine(`red-${i}`, {
+        wine: { color: 'red' },
+        searchIndex: ['type:wine', 'color:red'],
+        createdAt: new Date(2026, 0, i),
+      })
+    }
+
+    const before = fake.queryDocReads
+    const page1 = await BeverageQuery.list(userId, { ...defaults, color: 'red', limit: 3 })
+    expect(page1.items.map(({ id }) => String(id))).toEqual(['red-10', 'red-9', 'red-8'])
+    expect(page1.hasMore).toBe(true)
+    expect(fake.queryDocReads - before).toBe(4)
+
+    const page2 = await BeverageQuery.list(userId, {
+      ...defaults,
+      color: 'red',
+      limit: 3,
+      after: 'red-8' as BeverageId,
+    })
+    expect(page2.items.map(({ id }) => String(id))).toEqual(['red-7', 'red-6', 'red-5'])
+    expect(page2.hasMore).toBe(true)
+  })
+
+  test('optional sort fields paginate via _sort.* and keep wines missing vintage or price', async () => {
+    seedWine('v2020', {
+      wine: { color: 'red', vintage: 2020 },
+      _sort: { vintage: 2020, region: null, color: 'red', price: 40 },
+    })
+    seedWine('v2018', {
+      wine: { color: 'red', vintage: 2018 },
+      _sort: { vintage: 2018, region: null, color: 'red', price: 20 },
+    })
+    seedWine('no-vintage', {
+      beverageType: 'beer',
+      _sort: { vintage: null, region: null, color: null, price: null },
+    })
+
+    const before = fake.queryDocReads
+    const page1 = await BeverageQuery.list(userId, {
+      mode: 'all',
+      status: 'all',
+      sort: 'vintage',
+      order: 'desc',
+      limit: 2,
+    })
+    expect(page1.items.map(({ id }) => String(id))).toEqual(['v2020', 'v2018'])
+    expect(page1.hasMore).toBe(true)
+    expect(fake.queryDocReads - before).toBe(3)
+
+    const page2 = await BeverageQuery.list(userId, {
+      mode: 'all',
+      status: 'all',
+      sort: 'vintage',
+      order: 'desc',
+      limit: 2,
+      after: 'v2018' as BeverageId,
+    })
+    // Beverage with vintage: null still surfaces at the end of desc pagination.
+    expect(page2.items.map(({ id }) => String(id))).toEqual(['no-vintage'])
+    expect(page2.hasMore).toBe(false)
+  })
+
+  test('consumed status uses the consumedDate index and skips unconsumed tastings', async () => {
+    seedWine('drunk')
+    fake.seed('tasting', `${userId}_drunk`, {
+      userId,
+      beverageId: 'drunk',
+      consumedDate: new Date('2026-03-01'),
+    })
+    for (let i = 0; i < 15; i++) {
+      seedWine(`fav-${i}`)
+      fake.seed('tasting', `${userId}_fav-${i}`, {
+        userId,
+        beverageId: `fav-${i}`,
+        favorite: true,
+      })
+    }
+
+    const before = fake.queryDocReads
+    const result = await BeverageQuery.list(userId, { ...defaults, status: 'consumed', limit: 40 })
+
+    expect(result.items.map(({ id }) => String(id))).toEqual(['drunk'])
+    // Only the 1 consumed tasting note was returned by the indexed query.
+    expect(fake.queryDocReads - before).toBe(1)
+  })
+})

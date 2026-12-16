@@ -233,17 +233,19 @@ describe('cellars read budget', () => {
     expect(fake.queryReads - before.queryReads).toBe(1)
   })
 
-  test('the count, when asked, scans the bottles once for every cellar', async () => {
+  test('the count, when asked, uses server-side count aggregations without reading bottle docs', async () => {
     seedTwoCellars()
 
-    const before = { queryReads: fake.queryReads }
+    const before = { queryReads: fake.queryReads, queryDocReads: fake.queryDocReads }
     const result = await execute('{ cellars { id placedCount } }')
 
     expect(result.data?.cellars).toEqual([
       { id: 'usr_user-1', placedCount: 1 },
       { id: GARAGE, placedCount: 1 },
     ])
-    // The household's other cellars, then one scan of its bottles.
-    expect(fake.queryReads - before.queryReads).toBe(2)
+    // The household's other cellars (1 query returning 1 config doc), then 2
+    // server-side `.count()` aggregations (total + secondary) reading 0 bottle docs.
+    expect(fake.queryReads - before.queryReads).toBe(3)
+    expect(fake.queryDocReads - before.queryDocReads).toBe(1)
   })
 })

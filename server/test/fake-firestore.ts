@@ -8,15 +8,20 @@
  * does not matter:
  *   mock.module('~/system/firebase', () => ({ db: fakeDb }))
  */
-import { FieldValue, type Firestore } from 'firebase-admin/firestore'
+import { FieldPath, FieldValue, type Firestore } from 'firebase-admin/firestore'
 
 type Doc = Record<string, unknown>
+type Converter = {
+  toFirestore: (data: Doc) => Doc
+  fromFirestore: (snapshot: { data: () => Doc }) => Doc
+}
 
 export type FakeSnapshot = { exists: boolean; id: string; data: () => Doc | undefined }
 
 export type FakeRef = {
   collection: string
   id: string
+  converter?: Converter
   get: () => Promise<FakeSnapshot>
   set: (data: Doc, options?: { merge?: boolean }) => Promise<void>
   update: (data: Doc) => Promise<void>
@@ -45,23 +50,27 @@ export type FakeTransaction = {
 
 export type DirectWrite = { type: 'set' | 'update' | 'delete'; collection: string; id: string }
 
+type FieldKey = string | FieldPath
+
 type FakeQuery = {
-  where: (field: string, op: string, value: unknown) => FakeQuery
-  orderBy: (field: string, direction?: 'asc' | 'desc') => FakeQuery
+  where: (field: FieldKey, op: string, value: unknown) => FakeQuery
+  orderBy: (field: FieldKey, direction?: 'asc' | 'desc') => FakeQuery
   limit: (count: number) => FakeQuery
   offset: (count: number) => FakeQuery
+  select: (...fields: FieldKey[]) => FakeQuery
   startAfter: (cursor: FakeSnapshot) => FakeQuery
-  get: () => Promise<{ docs: Array<{ data: () => Doc; ref: FakeRef }> }>
+  get: () => Promise<{ docs: Array<{ id: string; data: () => Doc; ref: FakeRef }> }>
   count: () => { get: () => Promise<{ data: () => { count: number } }> }
 }
 
 type FakeCollection = {
-  withConverter: (converter: unknown) => FakeCollection
+  withConverter: (converter: Converter) => FakeCollection
   doc: (id?: string) => FakeRef
   add: (data: Doc) => Promise<FakeRef>
   where: FakeQuery['where']
   orderBy: FakeQuery['orderBy']
   limit: FakeQuery['limit']
+  select: FakeQuery['select']
   get: FakeQuery['get']
   count: FakeQuery['count']
 }
@@ -115,19 +124,30 @@ export const createFakeFirestore = () => {
     return result
   }
 
-  const makeRef = (collection: string, id: string): FakeRef => ({
+  const encode = (data: Doc, converter?: Converter): Doc =>
+    converter ? converter.toFirestore(data) : data
+
+  const decode = (raw: Doc | undefined, converter?: Converter): Doc | undefined => {
+    if (raw === undefined) return undefined
+    const copy = structuredClone(raw)
+    return converter ? converter.fromFirestore({ data: () => copy }) : copy
+  }
+
+  const makeRef = (collection: string, id: string, converter?: Converter): FakeRef => ({
     collection,
     id,
+    converter,
     get: async () => {
       docReads += 1
-      const doc = docsOf(collection).get(id)
-      return { exists: doc !== undefined, id, data: () => doc }
+      const raw = docsOf(collection).get(id)
+      const decoded = decode(raw, converter)
+      return { exists: raw !== undefined, id, data: () => decoded }
     },
     set: async (data, options) => {
       directWrites.push({ type: 'set', collection, id })
       docsOf(collection).set(
         id,
-        resolveWrite(docsOf(collection).get(id), data, options?.merge === true),
+        resolveWrite(docsOf(collection).get(id), encode(data, converter), options?.merge === true),
       )
     },
     // Like Firestore's update: merges into an existing document, and refuses to
@@ -147,109 +167,163 @@ export const createFakeFirestore = () => {
     },
   })
 
-  const sortValue = (value: unknown) =>
-    value instanceof Date ? value.getTime() : (value as number | string)
+  const isDocumentIdField = (field: FieldKey): boolean =>
+    field instanceof FieldPath && field.isEqual(FieldPath.documentId())
 
-  type Filter = [field: string, op: string, value: unknown]
+  const fieldValue = (id: string, data: Doc, field: FieldKey): unknown => {
+    if (isDocumentIdField(field)) return id
+    const path = typeof field === 'string' ? field : field.toString()
+    if (!path.includes('.')) return data[path]
+    let current: unknown = data
+    for (const part of path.split('.')) {
+      if (!current || typeof current !== 'object') return undefined
+      current = (current as Doc)[part]
+    }
+    return current
+  }
+
+  const sortValue = (value: unknown) =>
+    value instanceof Date ? value.getTime() : (value as number | string | null | undefined)
+
+  // Firestore ranks null before all non-null values in ascending order.
+  const compareValues = (left: unknown, right: unknown): number => {
+    const a = sortValue(left)
+    const b = sortValue(right)
+    if (a === b) return 0
+    if (a === null || a === undefined) return -1
+    if (b === null || b === undefined) return 1
+    return a < b ? -1 : a > b ? 1 : 0
+  }
+
+  type Filter = [field: FieldKey, op: string, value: unknown]
+  type OrderSpec = { field: FieldKey; direction: 'asc' | 'desc' }
   type QueryState = {
     filters: Filter[]
-    order?: { field: string; direction: 'asc' | 'desc' }
+    orders: OrderSpec[]
     limit?: number
     offset?: number
-    startAfter?: { id: string; data: Doc }
+    selected?: FieldKey[]
+    startAfter?: { id: string; raw: Doc }
   }
 
   // Only the operators production code actually uses — fail loudly otherwise.
-  const matchesFilter = (data: Doc, [field, op, value]: Filter) => {
-    if (op === '==') return data[field] === value
-    if (op === '!=') return data[field] !== undefined && data[field] !== value
+  const matchesFilter = (id: string, data: Doc, [field, op, value]: Filter) => {
+    const held = fieldValue(id, data, field)
+    if (op === '==') return held === value
+    if (op === '!=') return held !== undefined && held !== value
+    if (op === '>') return held !== undefined && held !== null && compareValues(held, value) > 0
     if (op === '>=')
       // Firestore leaves out a document missing the field, as it does on order.
-      return data[field] !== undefined && sortValue(data[field]) >= sortValue(value)
-    if (op === 'in') return Array.isArray(value) && value.includes(data[field])
-    const held = data[field]
+      return held !== undefined && held !== null && compareValues(held, value) >= 0
+    if (op === 'in') return Array.isArray(value) && value.includes(held)
     if (op === 'array-contains') return Array.isArray(held) && held.includes(value)
     if (op === 'array-contains-any')
       return (
         Array.isArray(held) && Array.isArray(value) && value.some((wanted) => held.includes(wanted))
       )
     throw new Error(
-      `fake-firestore only supports '==', '!=', '>=', 'in', 'array-contains' and ` +
+      `fake-firestore only supports '==', '!=', '>', '>=', 'in', 'array-contains' and ` +
         `'array-contains-any' queries, got '${op}'`,
     )
   }
 
-  const makeQuery = (collection: string, state: QueryState): FakeQuery => ({
+  const makeQuery = (collection: string, state: QueryState, converter?: Converter): FakeQuery => ({
     where: (field, op, value) =>
-      makeQuery(collection, { ...state, filters: [...state.filters, [field, op, value]] }),
+      makeQuery(
+        collection,
+        { ...state, filters: [...state.filters, [field, op, value]] },
+        converter,
+      ),
     orderBy: (field, direction = 'asc') =>
-      makeQuery(collection, { ...state, order: { field, direction } }),
-    limit: (count) => makeQuery(collection, { ...state, limit: count }),
-    offset: (count) => makeQuery(collection, { ...state, offset: count }),
-    // Like Firestore, the cursor is the snapshot's position (its sort value then
-    // its id), so it works for a document the query itself would not return.
+      makeQuery(
+        collection,
+        { ...state, orders: [...state.orders, { field, direction }] },
+        converter,
+      ),
+    limit: (count) => makeQuery(collection, { ...state, limit: count }, converter),
+    offset: (count) => makeQuery(collection, { ...state, offset: count }, converter),
+    select: (...fields) => makeQuery(collection, { ...state, selected: fields }, converter),
+    // Like Firestore, the cursor is the snapshot's stored position (its sort values
+    // then its id), so it works for a document the query itself would not return.
     startAfter: (cursor) =>
-      makeQuery(collection, {
-        ...state,
-        startAfter: { id: cursor.id, data: cursor.data() ?? {} },
-      }),
+      makeQuery(
+        collection,
+        {
+          ...state,
+          startAfter: {
+            id: cursor.id,
+            raw: docsOf(collection).get(cursor.id) ?? cursor.data() ?? {},
+          },
+        },
+        converter,
+      ),
     get: async () => {
       queryReads += 1
-      let matching = [...docsOf(collection).entries()].filter(([, data]) =>
-        state.filters.every((filter) => matchesFilter(data, filter)),
-      )
+      let matching = [...docsOf(collection).entries()].filter(([id, data]) => {
+        if (!state.filters.every((filter) => matchesFilter(id, data, filter))) return false
+        // Firestore's orderBy drops any document missing an ordered field (null is kept).
+        return state.orders.every(({ field }) => fieldValue(id, data, field) !== undefined)
+      })
       const compare = ([idA, a]: [string, Doc], [idB, b]: [string, Doc]) => {
-        if (!state.order) return idA < idB ? -1 : idA > idB ? 1 : 0
-        const { field, direction } = state.order
-        // Firestore uses the document id as an implicit tie-break — mirror it.
-        const left = sortValue(a[field])
-        const right = sortValue(b[field])
-        const primary = left < right ? -1 : left > right ? 1 : 0
-        const comparison = primary !== 0 ? primary : idA < idB ? -1 : idA > idB ? 1 : 0
-        return direction === 'desc' ? -comparison : comparison
+        for (const { field, direction } of state.orders) {
+          const primary = compareValues(fieldValue(idA, a, field), fieldValue(idB, b, field))
+          if (primary !== 0) return direction === 'desc' ? -primary : primary
+        }
+        const tie = idA < idB ? -1 : idA > idB ? 1 : 0
+        const lastDirection = state.orders.at(-1)?.direction ?? 'asc'
+        return lastDirection === 'desc' ? -tie : tie
       }
-      if (state.order) matching.sort(compare)
+      if (state.orders.length > 0) matching.sort(compare)
       const cursor = state.startAfter
-      if (cursor)
-        matching = matching.filter((entry) => compare(entry, [cursor.id, cursor.data]) > 0)
+      if (cursor) matching = matching.filter((entry) => compare(entry, [cursor.id, cursor.raw]) > 0)
       const before = matching.length
       if (state.offset !== undefined) matching = matching.slice(state.offset)
       const skipped = before - matching.length
       if (state.limit !== undefined) matching = matching.slice(0, state.limit)
       queryDocReads += Math.max(1, skipped + matching.length)
       return {
-        docs: matching.map(([id, data]) => ({
-          id,
-          data: () => data,
-          ref: makeRef(collection, id),
-        })),
+        docs: matching.map(([id, data]) => {
+          const decoded =
+            state.selected !== undefined && state.selected.length === 0
+              ? {}
+              : (decode(data, converter) ?? {})
+          return {
+            id,
+            data: () => decoded,
+            ref: makeRef(collection, id, converter),
+          }
+        }),
       }
     },
     // Aggregation count: like Firestore, one billed query round-trip, no documents.
     count: () => ({
       get: async () => {
         queryReads += 1
-        const matching = [...docsOf(collection).values()].filter((data) =>
-          state.filters.every((filter) => matchesFilter(data, filter)),
+        const matching = [...docsOf(collection).entries()].filter(([id, data]) =>
+          state.filters.every((filter) => matchesFilter(id, data, filter)),
         )
         return { data: () => ({ count: matching.length }) }
       },
     }),
   })
 
-  const makeCollection = (name: string): FakeCollection => ({
-    withConverter: () => makeCollection(name),
-    doc: (id) => makeRef(name, id ?? `generated-${++generatedIds}`),
+  const makeCollection = (name: string, converter?: Converter): FakeCollection => ({
+    withConverter: (next) => makeCollection(name, next),
+    doc: (id) => makeRef(name, id ?? `generated-${++generatedIds}`, converter),
     add: async (data) => {
-      const ref = makeRef(name, `generated-${++generatedIds}`)
+      const ref = makeRef(name, `generated-${++generatedIds}`, converter)
       await ref.set(data)
       return ref
     },
-    where: (field, op, value) => makeQuery(name, { filters: [[field, op, value]] }),
-    orderBy: (field, direction) => makeQuery(name, { filters: [] }).orderBy(field, direction),
-    limit: (count) => makeQuery(name, { filters: [] }).limit(count),
-    get: () => makeQuery(name, { filters: [] }).get(),
-    count: () => makeQuery(name, { filters: [] }).count(),
+    where: (field, op, value) =>
+      makeQuery(name, { filters: [[field, op, value]], orders: [] }, converter),
+    orderBy: (field, direction) =>
+      makeQuery(name, { filters: [], orders: [] }, converter).orderBy(field, direction),
+    limit: (count) => makeQuery(name, { filters: [], orders: [] }, converter).limit(count),
+    select: (...fields) =>
+      makeQuery(name, { filters: [], orders: [] }, converter).select(...fields),
+    get: () => makeQuery(name, { filters: [], orders: [] }, converter).get(),
+    count: () => makeQuery(name, { filters: [], orders: [] }, converter).count(),
   })
 
   const makeBatch = (): FakeBatch => {
@@ -272,7 +346,8 @@ export const createFakeFirestore = () => {
       commit: async () => {
         if (commitError) throw commitError
         for (const op of ops) {
-          if (op.type === 'set') docsOf(op.ref.collection).set(op.ref.id, op.data)
+          if (op.type === 'set')
+            docsOf(op.ref.collection).set(op.ref.id, encode(op.data, op.ref.converter))
           else if (op.type === 'update') {
             const existing = docsOf(op.ref.collection).get(op.ref.id)
             if (existing === undefined) {
@@ -302,8 +377,9 @@ export const createFakeFirestore = () => {
       const tx: FakeTransaction = {
         get: async (ref) => {
           docReads += 1
-          const doc = docsOf(ref.collection).get(ref.id)
-          return { exists: doc !== undefined, id: ref.id, data: () => doc }
+          const raw = docsOf(ref.collection).get(ref.id)
+          const decoded = decode(raw, ref.converter)
+          return { exists: raw !== undefined, id: ref.id, data: () => decoded }
         },
         set: (ref, data) => {
           writes.push({ type: 'set', ref, data })
@@ -317,7 +393,8 @@ export const createFakeFirestore = () => {
       const value = await run(tx)
       // Applied only once the body succeeded — a throw leaves the store untouched.
       for (const op of writes) {
-        if (op.type === 'set') docsOf(op.ref.collection).set(op.ref.id, op.data)
+        if (op.type === 'set')
+          docsOf(op.ref.collection).set(op.ref.id, encode(op.data, op.ref.converter))
         else docsOf(op.ref.collection).delete(op.ref.id)
       }
       transactions.push(writes)
@@ -332,8 +409,9 @@ export const createFakeFirestore = () => {
   const getAll = async (...refs: FakeRef[]) => {
     docReads += refs.length
     return refs.map((ref) => {
-      const doc = docsOf(ref.collection).get(ref.id)
-      return { exists: doc !== undefined, id: ref.id, data: () => doc }
+      const raw = docsOf(ref.collection).get(ref.id)
+      const decoded = decode(raw, ref.converter)
+      return { exists: raw !== undefined, id: ref.id, data: () => decoded }
     })
   }
 
@@ -345,7 +423,19 @@ export const createFakeFirestore = () => {
       runTransaction,
     } as unknown as Firestore,
     seed: (collection: string, id: string, data: Doc) => {
-      docsOf(collection).set(id, { ...data })
+      const col = docsOf(collection)
+      const overwriting = col.has(id)
+      col.set(id, { ...data })
+      // A test mutating a seeded doc directly bypasses repository.save() and its
+      // cache eviction; drop the per-request cache so the next call sees the write.
+      if (overwriting) {
+        try {
+          const event = (
+            globalThis as unknown as { useEvent?: () => { context?: Record<string, unknown> } }
+          ).useEvent?.()
+          if (event?.context) delete event.context._queryCache
+        } catch {}
+      }
     },
     snapshot: (collection: string) => new Map(docsOf(collection)),
     batches,

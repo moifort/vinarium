@@ -28,10 +28,11 @@ export const findByAppAccountToken = async (
   return snap.docs[0]?.data()
 }
 
-// The whole collection, for the admin metrics refresh. One document per
-// subscriber ever, so streaming it stays a small, single query.
-export const findAll = async (): Promise<Entitlement[]> => {
-  const snap = await entitlements().get()
+// Entitlements whose expiry is on or after `since`: covers every active
+// subscriber plus any subscription or free trial started since `since` (since
+// `expiresAt >= startedAt`), skipping historically churned accounts.
+export const findRelevantSince = async (since: Date): Promise<Entitlement[]> => {
+  const snap = await entitlements().where('expiresAt', '>=', since).get()
   return snap.docs.map((doc) => doc.data())
 }
 

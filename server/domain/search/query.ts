@@ -51,12 +51,44 @@ export namespace SearchQuery {
             )
           ).flat()
         : await BeverageQuery.allVisibleTo(userId)
-    const items = await withSatellites(userId, candidates)
+    // Pre-filter on beverage fields and the stored searchIndex BEFORE fetching
+    // satellites: avoids loading cellar/tasting/gift/recommendation for wines
+    // already disqualified by active filters or housemate cellar visibility.
+    const narrowed = prefilterCandidates(candidates, userId, filters)
+    const items = await withSatellites(userId, narrowed)
     // A housemate's wine only counts once it is placed in the shared cellar.
     const visible = items.filter((item) => item.userId === userId || item.cellar !== undefined)
     const hits = rankedHits(visible, query, filters)
     return { hits: hits.slice(0, limit), totalCount: hits.length }
   }
+
+  const prefilterCandidates = (
+    candidates: Beverage[],
+    userId: UserId,
+    filters: SearchFilters,
+  ): Beverage[] =>
+    candidates.filter((wine) => {
+      if (filters.beverageTypes?.length && !filters.beverageTypes.includes(wine.beverageType)) {
+        return false
+      }
+      if (filters.colors?.length) {
+        if (
+          wine.beverageType !== 'wine' ||
+          !wine.wine.color ||
+          !filters.colors.includes(wine.wine.color)
+        )
+          return false
+      }
+      const index = wine.searchIndex
+      if (index) {
+        if (wine.userId !== userId && !index.includes('incellar')) return false
+        if (filters.favorite === true && !index.includes(`fav:${userId}`)) return false
+        if (filters.status === 'in-cellar' && !index.includes('incellar')) return false
+        if (filters.status === 'consumed' && !index.includes(`consumed:${userId}`)) return false
+        if (filters.gifted === true && !index.includes(`gift:${userId}`)) return false
+      }
+      return true
+    })
 
   // Attach the viewer's own satellites to the candidates, by id — never a scan.
   const withSatellites = async (userId: UserId, candidates: Beverage[]) => {

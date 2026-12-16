@@ -138,7 +138,6 @@ builder.mutationField('addBeverage', (t) =>
           recommendation: clean.recommendation ? stripNulls(clean.recommendation) : undefined,
         },
       )
-      if (typeof result !== 'string') await SearchIndexUseCase.refresh(userId, result.id)
       return match(result)
         .with('color-required', colorRequired)
         .with('subtype-invalid', subtypeInvalid)

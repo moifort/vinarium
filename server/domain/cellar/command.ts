@@ -92,7 +92,7 @@ export namespace CellarCommand {
     const cellar = await CellarQuery.byId(userId, cellarId)
     if (cellar === 'not-found') return 'not-found' as const
     if (cellar.isPrimary) return 'primary-cellar' as const
-    const placed = (await CellarQuery.bottlesIn(userId, cellar.id)).length
+    const placed = await CellarQuery.secondaryCount(userId, cellar.id)
     if (placed > 0) return { notEmpty: placed } as const
     await repository.removeConfig(cellar.id, await CellarQuery.configKey(userId))
     return undefined
@@ -116,9 +116,7 @@ export namespace CellarCommand {
 
     // The grid is shared: a slot filled by any household member is taken. The
     // bottle's owner stays the caller (their own wine).
-    const occupant = (await CellarQuery.bottlesIn(userId, cellar.id)).find(
-      (bottle) => bottle.row === row && bottle.col === col,
-    )
+    const occupant = await CellarQuery.occupantAt(userId, cellar.id, row, col)
     if (occupant && occupant.beverageId !== beverageId) return 'position-occupied' as const
 
     const now = new Date()
@@ -180,9 +178,7 @@ export namespace CellarCommand {
     if (source.cellarId === cellar.id && source.row === targetRow && source.col === targetCol)
       return source
 
-    const atTarget = (await CellarQuery.bottlesIn(actorId, cellar.id)).find(
-      (bottle) => bottle.row === targetRow && bottle.col === targetCol,
-    )
+    const atTarget = await CellarQuery.occupantAt(actorId, cellar.id, targetRow, targetCol)
     const now = new Date()
     const occupant = atTarget && atTarget.beverageId !== beverageId ? atTarget : undefined
 

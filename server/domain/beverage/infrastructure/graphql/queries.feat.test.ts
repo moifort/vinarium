@@ -351,13 +351,13 @@ describe('wines list query', () => {
       recommendation: null,
     })
     // Budget guard: 1 page query returning the full wine docs (never re-read),
-    // plus one memoized scan each for the sparse gift and recommendation
-    // collections — a flat cost however long the page. If a loader ever stopped
-    // batching, per-wine fallbacks would blow these numbers up.
-    expect(fake.queryReads - before.queryReads).toBe(3)
-    // One batched getAll of 6 refs for cellar and for consumption (the dense
-    // satellites) + the household-scope membership probe (one doc get).
-    expect(fake.docReads - before.docReads).toBe(13)
+    // plus one batched `documentId() in` query per satellite collection
+    // (cellar, consumption, gift, recommendation) — bills ONLY existing
+    // satellite docs instead of 1 read per absent doc or full-collection scans.
+    expect(fake.queryReads - before.queryReads).toBe(5)
+    // Only the household-scope membership probe: zero getAll misses on the 5
+    // wines that have no cellar/tasting/gift/recommendation doc.
+    expect(fake.docReads - before.docReads).toBe(1)
   })
 
   test('history is batched: one journal query for the whole page, not one per wine', async () => {

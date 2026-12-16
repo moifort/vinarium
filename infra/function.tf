@@ -146,6 +146,7 @@ resource "google_cloudfunctions2_function" "server" {
     google_service_account_iam_member.function_token_creator,
     google_project_iam_member.compute_default_builder,
     google_secret_manager_secret_iam_member.function,
+    google_firestore_index.composite,
   ]
 }
 

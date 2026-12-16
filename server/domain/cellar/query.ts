@@ -25,6 +25,7 @@ import {
 import { HouseholdQuery } from '~/domain/household/query'
 import type { CellarScope } from '~/domain/household/types'
 import type { UserId } from '~/domain/shared/types'
+import { memoizedPerRequest } from '~/system/request-cache'
 
 // A placed bottle projected with its grid labels — the shared cellar view shape,
 // used by the queries below and by the placement mutations.
@@ -107,18 +108,72 @@ export namespace CellarQuery {
     return { rows, cols, zones }
   }
 
-  // A cellar's dimensions and how many of its slots are filled.
+  // A cellar's dimensions and how many of its slots are filled (server-side count,
+  // never a bottle scan).
   export const info = async (userId: UserId, cellarId?: CellarIdType) => {
     const cellar = await byId(userId, cellarId)
     if (cellar === 'not-found') return 'not-found' as const
-    return withUsage(cellar, (await bottlesIn(userId, cellar.id)).length)
+    return withUsage(cellar, await placedCount(userId, cellar.id))
   }
 
-  // How many bottles stand in one cellar of the household. Asked only by a
-  // caller that shows it (the settings list, the cave screen's picker): one scan
-  // of the household's bottles, memoized for the request, serves every cellar.
+  // Per-cellar bottle counts computed via Firestore server-side `.count()`
+  // aggregations (0 bottle documents read). Reuses the in-memory bottle scan if
+  // it already ran in this request. Primary count is `total - sum(secondaries)`
+  // so legacy or stray bottles without a matching cellarId are always included.
+  const countsByCellar = (userId: UserId): Promise<Map<CellarIdType, number>> =>
+    memoizedPerRequest(`cellar:counts:${userId}`, async () => {
+      const [all, scope] = await Promise.all([cellars(userId), HouseholdQuery.cellarScope(userId)])
+      if (repository.isAllLoadedForUsers(scope.memberIds)) {
+        const bottles = await placedBottles(userId)
+        const counts = new Map<CellarIdType, number>(all.map((c) => [c.id, 0]))
+        for (const bottle of bottles)
+          counts.set(bottle.cellarId, (counts.get(bottle.cellarId) ?? 0) + 1)
+        return counts
+      }
+      const secondaries = all.slice(1)
+      const [total, ...secondaryCounts] = await Promise.all([
+        repository.countByUsers(scope.memberIds),
+        ...secondaries.map((c) => repository.countByCellarForUsers(scope.memberIds, c.id)),
+      ])
+      const counts = new Map<CellarIdType, number>()
+      let secondarySum = 0
+      secondaries.forEach((c, index) => {
+        const n = secondaryCounts[index] ?? 0
+        counts.set(c.id, n)
+        secondarySum += n
+      })
+      counts.set(all[0].id, Math.max(0, total - secondarySum))
+      return counts
+    })
+
+  // How many bottles stand in one cellar of the household, via server-side
+  // aggregation (0 bottle documents read).
   export const placedCount = async (userId: UserId, cellarId: CellarIdType) =>
-    (await placedBottles(userId)).filter((bottle) => bottle.cellarId === cellarId).length
+    (await countsByCellar(userId)).get(cellarId) ?? 0
+
+  // Targeted check for a single secondary cellar's bottle count (1 aggregate read).
+  export const secondaryCount = async (userId: UserId, cellarId: CellarIdType) => {
+    const scope = await HouseholdQuery.cellarScope(userId)
+    return repository.countByCellarForUsers(scope.memberIds, cellarId)
+  }
+
+  // The bottle standing at `(row, col)` in one cellar, if any — targeted query
+  // on the (userId, row, col) index instead of scanning the entire cellar.
+  export const occupantAt = async (
+    userId: UserId,
+    cellarId: CellarIdType,
+    row: CellarBottle['row'],
+    col: CellarBottle['col'],
+  ): Promise<(CellarBottle & { cellarId: CellarIdType }) | undefined> => {
+    const [all, scope] = await Promise.all([cellars(userId), HouseholdQuery.cellarScope(userId)])
+    const candidates = await repository.findByPositionForUsers(scope.memberIds, row, col)
+    const ids = new Set(all.map(({ id }) => id))
+    for (const bottle of candidates) {
+      const effective = effectiveCellarId(bottle, ids, all[0].id)
+      if (effective === cellarId) return { ...bottle, cellarId: effective }
+    }
+    return undefined
+  }
 
   // Every bottle standing in any cellar of the household, joined with its wine and
   // tagged with its owner — what the dashboard sums, sorts and dates. The wines are
@@ -158,28 +213,60 @@ export namespace CellarQuery {
   export const allRecords = async (userId: UserId) => repository.findAllByUser(userId)
 
   // One page of a cellar's grid in (row, col) order, each bottle joined with its
-  // wine and tagged with its owner. The household's bottles are read whole and
-  // carved in memory: which cellar a bottle stands in is only known once its
-  // stored cellar is checked against the household's (see effectiveCellarId), so
-  // Firestore cannot filter on it. The read is bounded by the grids' capacity, and
-  // the app asks for a whole grid in one page anyway.
+  // wine and tagged with its owner. Uses Firestore cursor pagination (`limit+1`
+  // reads on the `(userId, row, col)` or `(userId, cellarId, row, col)` index):
+  // - Single cellar: all bottles belong to it, paged directly on `(userId, row, col)`.
+  // - Secondary cellar: every bottle carries that exact `cellarId`, paged directly.
+  // - Primary cellar with secondaries: paged directly when all primary bottles
+  //   carry `primary.id` (verified via 1 count), falling back to full normalization
+  //   only if stray bottles from a former household exist.
   export const bottlesPage = async (
     userId: UserId,
     { limit, after, cellarId }: { limit: number; after?: BeverageId; cellarId?: CellarIdType },
   ) => {
-    const [cellar, scope, placed] = await Promise.all([
-      byId(userId, cellarId),
-      HouseholdQuery.cellarScope(userId),
-      placedBottles(userId),
-    ])
-    if (cellar === 'not-found') return 'not-found' as const
-    const inGrid = sortBy(
-      placed.filter((bottle) => bottle.cellarId === cellar.id),
-      ({ row }) => row,
-      ({ col }) => col,
-    )
-    const start = after ? inGrid.findIndex(({ beverageId }) => beverageId === after) + 1 : 0
-    const page = inGrid.slice(start, start + limit)
+    const [all, scope] = await Promise.all([cellars(userId), HouseholdQuery.cellarScope(userId)])
+    const cellar = cellarId === undefined ? all[0] : all.find(({ id }) => id === cellarId)
+    if (!cellar) return 'not-found' as const
+
+    let page: (CellarBottle & { cellarId: CellarIdType })[]
+    let hasMore: boolean
+    if (all.length === 1) {
+      const result = await repository.findBottlesPageForUsers(scope.memberIds, { limit, after })
+      page = result.bottles.map((bottle) => ({ ...bottle, cellarId: cellar.id }))
+      hasMore = result.hasMore
+    } else if (!cellar.isPrimary) {
+      const result = await repository.findBottlesPageByCellarForUsers(scope.memberIds, cellar.id, {
+        limit,
+        after,
+      })
+      page = result.bottles.map((bottle) => ({ ...bottle, cellarId: cellar.id }))
+      hasMore = result.hasMore
+    } else {
+      const [expected, tagged] = await Promise.all([
+        placedCount(userId, cellar.id),
+        repository.countByCellarForUsers(scope.memberIds, cellar.id),
+      ])
+      if (tagged === expected) {
+        const result = await repository.findBottlesPageByCellarForUsers(
+          scope.memberIds,
+          cellar.id,
+          { limit, after },
+        )
+        page = result.bottles.map((bottle) => ({ ...bottle, cellarId: cellar.id }))
+        hasMore = result.hasMore
+      } else {
+        const placed = await placedBottles(userId)
+        const inGrid = sortBy(
+          placed.filter((bottle) => bottle.cellarId === cellar.id),
+          ({ row }) => row,
+          ({ col }) => col,
+        )
+        const start = after ? inGrid.findIndex(({ beverageId }) => beverageId === after) + 1 : 0
+        page = inGrid.slice(start, start + limit)
+        hasMore = start + limit < inGrid.length
+      }
+    }
+
     const wines = await BeverageQuery.byBeverageIdsForUsers(
       scope.memberIds,
       page.map(({ beverageId }) => beverageId),
@@ -192,7 +279,7 @@ export namespace CellarQuery {
         wine: beverageMap[bottle.beverageId],
         owner: ownerOf(bottle, userId, scope),
       }))
-    return { items, hasMore: start + limit < inGrid.length }
+    return { items, hasMore }
   }
 
   // Cellar placements for a page of wines, each read at its owner's exact slot —

@@ -148,3 +148,55 @@ describe('CellarQuery.config', () => {
     expect(info).toMatchObject({ rows: 10, cols: 5, capacity: 50 })
   })
 })
+
+describe('CellarQuery — indexed pagination and targeted occupant lookups', () => {
+  test('bottlesPage reads only limit+1 bottle docs instead of scanning the full cellar', async () => {
+    for (let i = 0; i < 20; i++) {
+      const id = `b-${String(i).padStart(2, '0')}`
+      fake.seed('beverages', id, beverage('solo', id))
+      fake.seed('cellar', `solo_${id}`, bottle('solo', id, Math.floor(i / 5), i % 5))
+    }
+
+    const before = fake.queryDocReads
+    const page1 = found(await CellarQuery.bottlesPage(user('solo'), { limit: 4 }))
+    expect(page1.items.map((item) => String(item.beverageId))).toEqual([
+      'b-00',
+      'b-01',
+      'b-02',
+      'b-03',
+    ])
+    expect(page1.hasMore).toBe(true)
+    // 1 secondary-configs empty query (floor 1) + limit+1 (5) bottle docs = 6, never 20.
+    expect(fake.queryDocReads - before).toBe(6)
+
+    const page2 = found(
+      await CellarQuery.bottlesPage(user('solo'), { limit: 4, after: wine('b-03') }),
+    )
+    expect(page2.items.map((item) => String(item.beverageId))).toEqual([
+      'b-04',
+      'b-05',
+      'b-06',
+      'b-07',
+    ])
+    expect(page2.hasMore).toBe(true)
+  })
+
+  test('occupantAt queries (row, col) directly without scanning the cellar', async () => {
+    for (let i = 0; i < 20; i++) {
+      const id = `b-${i}`
+      fake.seed('cellar', `solo_${id}`, bottle('solo', id, Math.floor(i / 5), i % 5))
+    }
+    // Warm configs once so only the occupant query is measured.
+    const [primary] = await CellarQuery.cellars(user('solo'))
+
+    const before = fake.queryDocReads
+    const foundBottle = await CellarQuery.occupantAt(
+      user('solo'),
+      primary.id,
+      2 as CellarRow,
+      3 as CellarCol,
+    )
+    expect(String(foundBottle?.beverageId)).toBe('b-13')
+    expect(fake.queryDocReads - before).toBe(1)
+  })
+})

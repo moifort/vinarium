@@ -8,6 +8,7 @@ import { GiftQuery } from '~/domain/gift/query'
 import { JournalCommand } from '~/domain/journal/command'
 import { RecommendationCommand } from '~/domain/recommendation/command'
 import type { Recommendation } from '~/domain/recommendation/types'
+import { searchIndexOf } from '~/domain/search/tokens'
 import type { PersonName, UserId } from '~/domain/shared/types'
 import { TastingCommand } from '~/domain/tasting/command'
 import type { TastingNote } from '~/domain/tasting/types'
@@ -32,9 +33,28 @@ export namespace BeverageUseCase {
     } = {},
   ) =>
     await atomically(async (batch) => {
-      const result = await BeverageCommand.add(userId, name, beverageType, data, batch)
-      if (typeof result === 'string') return result
       const { receivedFrom, tasting, recommendation } = extras
+      // Compute searchIndex inline from the freshly created beverage and its
+      // initial satellites — saves 5-6 reads + a second update write per add.
+      const result = await BeverageCommand.add(
+        userId,
+        name,
+        beverageType,
+        data,
+        batch,
+        (beverage) =>
+          searchIndexOf({
+            ...beverage,
+            consumption: tasting ? [{ userId, beverageId: beverage.id, ...tasting }] : [],
+            gift: receivedFrom
+              ? [{ userId, beverageId: beverage.id, received: { from: receivedFrom } }]
+              : [],
+            recommendation: recommendation
+              ? [{ userId, beverageId: beverage.id, ...recommendation }]
+              : [],
+          }),
+      )
+      if (typeof result === 'string') return result
       if (receivedFrom) await GiftCommand.receiveFrom(userId, result.id, receivedFrom, batch)
       if (tasting) await TastingCommand.create({ userId, beverageId: result.id, ...tasting }, batch)
       if (recommendation)

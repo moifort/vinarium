@@ -55,7 +55,7 @@ export namespace AdminCommand {
     const [totalUsers, newUsers, entitlements, previous] = await Promise.all([
       UserQuery.total(),
       UserQuery.joinedSince(monthStart(month)),
-      EntitlementQuery.all(),
+      EntitlementQuery.relevantSince(monthStart(month)),
       repository.findProjection(),
     ])
     // The external sources are independent and all best-effort: missing config
