@@ -9,27 +9,24 @@ import SwiftUI
 /// the French scene its land looks like; one whose origin says too little stands in a
 /// plain vineyard. Drawn once per scene, layout and size from a fixed seed, so a wine
 /// always stands in the same landscape, then kept as an image: scrolling repaints
-/// nothing. The same daylight painting in light and dark appearance.
-/// The card layout leaves its left half calm for the words set over it; the page
-/// layout frames a bottle standing in the middle.
+/// nothing. The page layout frames a bottle standing in the middle, in the same
+/// daylight painting in both appearances. The home's card layout is the whole top of
+/// the home, sky included, painted in each region's own tones: a dusk in dark
+/// appearance, a clear day in light (`HomePainter`).
 struct VineyardLandscape: View {
     var scene: Scene = .plain
     var layout: Layout = .card
 
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.colorScheme) private var colorScheme
 
-    /// A card on the home screen, or the top of a wine's page.
+    /// The top of the home screen, or the top of a wine's page.
     enum Layout: Hashable { case card, page }
-
-    /// How much lower the card's land lies than the board's: the painting runs this far
-    /// past the card's foot, the hills and the vines lowered with it, while the sky, the
-    /// sun and the clouds keep their place.
-    static let cardDrop: CGFloat = 20
 
     var body: some View {
         GeometryReader { proxy in
             if let image = Self.image(
-                scene: scene, layout: layout,
+                scene: scene, layout: layout, dark: layout == .card && colorScheme == .dark,
                 size: proxy.size, scale: displayScale
             ) {
                 Image(uiImage: image)
@@ -45,6 +42,7 @@ struct VineyardLandscape: View {
     private struct Key: Hashable {
         let scene: Scene
         let layout: Layout
+        let dark: Bool
         let width: Int
         let height: Int
     }
@@ -54,21 +52,33 @@ struct VineyardLandscape: View {
     @MainActor private static var painted: [Key: UIImage] = [:]
 
     @MainActor
-    private static func image(scene: Scene, layout: Layout, size: CGSize, scale: CGFloat) -> UIImage? {
+    private static func image(scene: Scene, layout: Layout, dark: Bool, size: CGSize, scale: CGFloat) -> UIImage? {
         guard size.width > 0, size.height > 0 else { return nil }
-        let key = Key(scene: scene, layout: layout, width: Int(size.width), height: Int(size.height))
+        let key = Key(scene: scene, layout: layout, dark: dark, width: Int(size.width), height: Int(size.height))
         if let image = painted[key] { return image }
+        // The home's painter hands back where its random sequence stopped, so the grain
+        // laid over the painting goes on from it, as the mockup's does.
+        let grain = GrainSeed()
         let renderer = ImageRenderer(
             content: Canvas { context, size in
-                Painter(scene: scene, layout: layout).paint(in: &context, size: size)
+                switch layout {
+                case .page: Painter(scene: scene, layout: layout).paint(in: &context, size: size)
+                case .card: grain.seed = HomePainter(scene: scene, dark: dark).paint(in: &context, size: size)
+                }
             }
             .frame(width: CGFloat(key.width), height: CGFloat(key.height))
         )
         renderer.scale = scale
         renderer.isOpaque = true
-        let image = renderer.uiImage
+        guard var image = renderer.uiImage else { return nil }
+        if let seed = grain.seed, let grained = HomePainter.grained(image, seed: seed) { image = grained }
         painted[key] = image
         return image
+    }
+
+    /// Where the painter's random sequence stopped, carried out of the canvas.
+    private final class GrainSeed: @unchecked Sendable {
+        var seed: UInt32?
     }
 }
 
@@ -107,14 +117,8 @@ extension VineyardLandscape {
             }
         }
 
-        /// The sky at the top of the painting, which the home raises under its figures.
-        var skyTop: Color { Color(hex: Palette.skies[region.skyIndex][0]) }
-
-        /// The hedge across the painting's foot.
-        var hedge: Color { Color(hex: Palette.vines[vines.rawValue][3]) }
-
-        /// The pale mist the hedge melts into on a light page.
-        var mist: Color { Color(hex: [0xEFCBDC, 0xC7EBE6, 0xC6D9FC, 0xFACFDA][vines.rawValue]) }
+        /// The top of the home's sky, which runs on above the painting up the screen.
+        func homeSky(dark: Bool) -> Color { Color(hex: HomePainter.tones(of: region)[dark ? 0 : 15]) }
 
         /// The scene of a wine, from what it says of its origin: its appellation, its
         /// region, its name, then the family of its label. Only a wine has a land; any
@@ -235,7 +239,7 @@ extension VineyardLandscape.Scene.Region {
 }
 
 /// The painting's colours, as the board's mockup spells them.
-private enum Palette {
+enum Palette {
     /// Per scene: sky top, sky middle, horizon, three far hills, then the dark ink of the
     /// buildings and trees.
     static let skies: [[UInt32]] = [
@@ -262,7 +266,7 @@ private enum Palette {
     static let water: [UInt32] = [0x46A7C7, 0x60CBD5, 0x6DA3C6, 0x00AFC8, 0x439BB9, 0x43B3CD, 0x57A7B9, 0x17ACC5]
 }
 
-private extension Color {
+extension Color {
     /// A colour written as `0xRRGGBB` with an alpha out of 255, as the mockup's `#rrggbbaa`.
     init(hex: UInt32, alpha: Int) {
         self = Color(hex: hex).opacity(Double(alpha) / 255)
@@ -271,16 +275,15 @@ private extension Color {
 
 // MARK: - Painting
 
-/// The painting itself, in the mockup's drawing space (402 × 290 for a card, run
-/// `cardDrop` further down with its land, and 402 × 406 for a page), stretched to the
-/// frame it is given.
+/// The wine page's painting, in the mockup's drawing space (402 × 406), stretched to
+/// the frame it is given. The home's is `HomePainter`.
 private struct Painter {
     let scene: VineyardLandscape.Scene
     let layout: VineyardLandscape.Layout
 
     private var detail: Bool { layout == .page }
     private var W: CGFloat { 402 }
-    private var H: CGFloat { detail ? 406 : 290 + VineyardLandscape.cardDrop }
+    private var H: CGFloat { detail ? 406 : 290 }
 
     /// The palette as the mockup indexes it: sky (0 to 2), sun (3), far hills (4 to 6),
     /// vines (7 to 11), lit walls (12).
@@ -296,7 +299,7 @@ private struct Painter {
     private var water: Color { Color(hex: Palette.water[scene.region.skyIndex]) }
 
     // Scene geometry: the horizon, the landmark's place, the sun.
-    private var h: CGFloat { detail ? 213 : 182 + VineyardLandscape.cardDrop }
+    private var h: CGFloat { detail ? 213 : 182 }
     /// The sky's own horizon, for the haze, the clouds and the birds, which stay up.
     private var skyLine: CGFloat { detail ? 213 : 182 }
     private var tx: CGFloat { detail ? 78 : 184 }
@@ -572,7 +575,7 @@ private struct Painter {
 // MARK: - Shapes
 
 /// The mockup's canvas helpers over a graphics context, in its drawing space.
-private struct Canvas2D {
+struct Canvas2D {
     var context: GraphicsContext
     let width: CGFloat
     let height: CGFloat
@@ -806,9 +809,10 @@ private struct Canvas2D {
 
     /// Water from a line down, glittering, brighter under the sun.
     func waterline(
-        _ random: inout SeededRandom, y: CGFloat, depth: CGFloat, top: Color, water: Color, sunX: CGFloat
+        _ random: inout SeededRandom, y: CGFloat, depth: CGFloat, top: Color, water: Color, sunX: CGFloat,
+        deep: Color = Color(hex: 0x287D9F)
     ) {
-        rect(0, y, width, depth, gradient: vertical(y, y + depth, [(0, top), (0.36, water), (1, Color(hex: 0x287D9F))]))
+        rect(0, y, width, depth, gradient: vertical(y, y + depth, [(0, top), (0.36, water), (1, deep)]))
         var glints = Path()
         for _ in 0..<210 {
             let x = random.next() * width, yy = y + random.next() * depth
@@ -852,7 +856,7 @@ private struct Canvas2D {
 
 /// The mockup's linear congruential generator, so the painting matches it stroke for
 /// stroke and never changes from one launch to the next.
-private struct SeededRandom {
+struct SeededRandom {
     var seed: UInt32
 
     mutating func next() -> CGFloat {
@@ -861,12 +865,12 @@ private struct SeededRandom {
     }
 }
 
-#Preview("Cards") {
+#Preview("Home") {
     ScrollView {
         VStack(spacing: 12) {
             ForEach(VineyardLandscape.Scene.Region.allCases, id: \.self) { region in
                 VineyardLandscape(scene: .init(region: region, vines: .init(rawValue: region.rawValue % 4) ?? .red), layout: .card)
-                    .frame(height: 290)
+                    .frame(height: HomePainter.height)
             }
         }
     }

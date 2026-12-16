@@ -1,12 +1,13 @@
 import SwiftUI
 
 /// The wines ready to open, a page each across the whole width, swiped through: the
-/// bottle standing in a painted vineyard, its state over it ("Prêt à déguster"), the
-/// wine's name large in a serif, the domain and the vintage, and at the foot the slot
-/// and how many bottles wait there. The painting's sky runs up past the page, under
-/// the figures and the bar, darkening into the page's ground at the top so the
-/// figures read over it, and the hedge melts into the page at the foot. A tap opens
-/// the wine; dots under the pages say which one is shown.
+/// bottle standing in its region's painted landscape, its state over it ("Prêt à
+/// déguster"), the wine's name large in a serif, the domain and the vintage, and at the
+/// foot the slot and how many bottles wait there. The painting is the whole top of the
+/// home: its sky runs unbroken from the top of the screen, under the figures and the
+/// status bar, down to the horizon, and the section ends on the painting's own ground,
+/// a hard edge before what follows. A tap opens the wine; dots on the ground say which
+/// one is shown.
 struct FeaturedWineCarousel: View {
     let items: [Item]
     var onOpen: (String) -> Void
@@ -14,26 +15,18 @@ struct FeaturedWineCarousel: View {
     @State private var selection: String?
 
     static let cardHeight: CGFloat = 290
-    /// How far each page's sky runs up past it, under the figures, the bar and the
-    /// status bar.
-    static let skyRise: CGFloat = 420
-    /// How tall the ground is at the top of the sky before it melts away: up to the
-    /// figures, which sit in the fade.
-    private static let topFade: CGFloat = 250
-    /// How far the top fade reaches into the painting.
-    private static let fadeIntoPainting: CGFloat = 60
-    /// How far the painting runs past the card's foot: its land lies lower than the
-    /// card, the hedge melting under the dots.
-    private static let drawnHeight: CGFloat = cardHeight + VineyardLandscape.cardDrop
-    /// How tall the mist under the painting is, from the hedge's dissolve to the page's
-    /// ground, which it reaches a little under the dots.
-    private static let footFade: CGFloat = 45
-    /// The room between the card and the dots, which sit up in the melting mist.
-    private static let dotsLift: CGFloat = 27
-    private static let dotsHeight: CGFloat = 36
+    /// Where the painting starts above the card: the top of the screen when the home
+    /// opens, so its sky runs under the figures and the status bar.
+    static let paintingAbove: CGFloat = 133
+    /// The painting's sky carried on above it, for a pull past the top.
+    private static let skyAbove: CGFloat = 600
+    /// The room between the card and the dots, the dots' own row, and the ground under
+    /// them down to the painting's edge.
+    private static let dotsLift: CGFloat = 21
+    private static let dotsHeight: CGFloat = 35
+    private static let dotsFoot: CGFloat = HomePainter.height - paintingAbove - cardHeight - dotsLift - dotsHeight
 
     @Environment(\.colorScheme) private var colorScheme
-    private var isDark: Bool { colorScheme == .dark }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -51,18 +44,18 @@ struct FeaturedWineCarousel: View {
             .scrollTargetBehavior(.paging)
             .scrollIndicators(.hidden)
             .scrollPosition(id: $selection)
-            // The skies run up under the figures and the bar, past the pager's frame.
+            // The paintings run up under the figures and the bar, past the pager's frame.
             .scrollClipDisabled()
             .frame(height: Self.cardHeight)
 
-            // The dots up in the hedge's melt into the page; a single wine keeps the
-            // same room for the melt.
+            // The dots on the painting's ground; a single wine keeps the same room.
             Color.clear.frame(height: Self.dotsLift)
             if items.count > 1 {
                 dots
             } else {
                 Color.clear.frame(height: Self.dotsHeight)
             }
+            Color.clear.frame(height: Self.dotsFoot)
         }
         .onAppear { selection = selection ?? items.first?.id }
         .onChange(of: items.map(\.id)) { _, ids in
@@ -71,148 +64,41 @@ struct FeaturedWineCarousel: View {
         }
     }
 
-    /// A page's painting, its sky raised under the figures and its hedge melting into
-    /// the page.
+    /// A page's painting from the top of the screen to the section's edge, its sky
+    /// carried on above for a pull past the top.
     private func backdrop(_ item: Item) -> some View {
-        let sky = item.scene.skyTop
-        let ground = Color(.systemBackground)
-        return VStack(spacing: 0) {
-            if isDark {
-                sky.frame(height: Self.skyRise)
-            } else {
-                // A pale wash of the sky's own hue at the top, deepening into the sky
-                // by the figures: no white band laid over it.
-                LinearGradient(
-                    stops: [
-                        .init(color: ground, location: 0),
-                        .init(color: ground, location: 0.38),
-                        .init(color: Color(hex: 0xF1F7FD), location: 0.62),
-                        .init(color: Color(hex: 0xD4E7F8), location: 0.84),
-                        .init(color: sky, location: 1),
-                    ],
-                    startPoint: .top, endPoint: .bottom
-                )
-                .frame(height: Self.skyRise)
-            }
-            painting(item)
+        VStack(spacing: 0) {
+            item.scene.homeSky(dark: colorScheme == .dark)
+                .frame(height: Self.skyAbove)
+            VineyardLandscape(scene: item.scene, layout: .card)
+                .frame(height: HomePainter.height)
         }
-        .overlay(alignment: .top) {
-            if isDark {
-                // The page's ground at the top, melting into the sky past the figures
-                // and a little into the painting, so the white figures read.
-                VStack(spacing: 0) {
-                    ground.frame(height: Self.skyRise - Self.topFade)
-                    LinearGradient(
-                        stops: [
-                            .init(color: ground, location: 0),
-                            .init(color: ground.opacity(0.9), location: 0.45),
-                            .init(color: ground.opacity(0.62), location: 0.72),
-                            .init(color: ground.opacity(0), location: 1),
-                        ],
-                        startPoint: .top, endPoint: .bottom
-                    )
-                    .frame(height: Self.topFade + Self.fadeIntoPainting)
-                }
-            }
-        }
-        .padding(.top, -Self.skyRise)
+        .padding(.top, -(Self.skyAbove + Self.paintingAbove))
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
-    /// The painting, its foot dissolving into the page: blurred more and more towards
-    /// the hedge, which runs on below the painting as a blurred reflection and fades out
-    /// there over a mist of the hedge's own hue settling into the page's ground. In light
-    /// the mist is a pale wash of the hedge, so the dark foot lightens through its colour
-    /// rather than through grey; in dark it is the hedge itself, sinking into the black.
-    /// The hedge stays nearly whole behind the slot line, which reads in white over it.
-    private func painting(_ item: Item) -> some View {
-        let ground = Color(.systemBackground)
-        // In dark the hedge itself sinks into the black; in light a pale wash of the
-        // wine's colours.
-        let mist = isDark ? item.scene.hedge : item.scene.mist
-        let card = Self.drawnHeight
-        let footFade = Self.footFade
-        let height = card + footFade
-        let at: (CGFloat) -> CGFloat = { $0 / height }
-        let landscape = VineyardLandscape(scene: item.scene, layout: .card)
-            .frame(height: card)
-
-        return VStack(spacing: 0) {
-            ZStack {
-                landscape
-                blurred(landscape, radius: 4, from: 0.78, to: 0.88)
-                blurred(landscape, radius: 10, from: 0.86, to: 0.95)
-                blurred(landscape, radius: 20, from: 0.93, to: 1)
-            }
-            landscape
-                .scaleEffect(y: -1)
-                .blur(radius: 24, opaque: true)
-                .frame(height: footFade, alignment: .top)
-                .clipped()
-        }
-        .mask(
-            LinearGradient(
-                stops: [
-                    .init(color: .black, location: at(card - 34)),
-                    .init(color: .black.opacity(0.9), location: at(card - 20)),
-                    .init(color: .black.opacity(0.7), location: at(card - 6)),
-                    .init(color: .black.opacity(0.46), location: at(card + footFade * 0.2)),
-                    .init(color: .black.opacity(0.24), location: at(card + footFade * 0.45)),
-                    .init(color: .black.opacity(0.09), location: at(card + footFade * 0.7)),
-                    .init(color: .black.opacity(0.02), location: at(card + footFade * 0.9)),
-                    .init(color: .clear, location: 1),
-                ],
-                startPoint: .top, endPoint: .bottom
-            )
-        )
-        .background(
-            LinearGradient(
-                stops: [
-                    .init(color: mist, location: at(card - 40)),
-                    .init(color: mist.mix(with: ground, by: 0.3), location: at(card + footFade * 0.25)),
-                    .init(color: mist.mix(with: ground, by: 0.7), location: at(card + footFade * 0.6)),
-                    .init(color: ground, location: 1),
-                ],
-                startPoint: .top, endPoint: .bottom
-            )
-        )
-        .frame(height: height, alignment: .top)
-    }
-
-    /// The painting blurred, faded in between two heights of it (fractions from the top).
-    private func blurred(_ landscape: some View, radius: CGFloat, from: CGFloat, to: CGFloat) -> some View {
-        landscape
-            .blur(radius: radius, opaque: true)
-            .mask(
-                LinearGradient(
-                    stops: [
-                        .init(color: .clear, location: from),
-                        .init(color: .black, location: to),
-                    ],
-                    startPoint: .top, endPoint: .bottom
-                )
-            )
-    }
-
+    /// The shown wine's dot white and drawn out, the others translucent.
     private var dots: some View {
         HStack(spacing: 0) {
             ForEach(items) { item in
+                let selected = item.id == selection
                 Button {
                     withAnimation(.smooth) { selection = item.id }
                 } label: {
-                    Circle()
-                        .fill(item.id == selection ? Color.wine : Color.primary.opacity(0.17))
-                        .frame(width: 6.5, height: 6.5)
-                        .frame(width: 24, height: 34)
+                    Capsule()
+                        .fill(.white.opacity(selected ? 1 : 0.44))
+                        .frame(width: selected ? 23 : 7, height: 7)
+                        .frame(width: selected ? 37 : 21, height: 36)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(item.name))
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .frame(height: 36)
-        .animation(.smooth, value: selection)
+        .frame(height: Self.dotsHeight)
+        .animation(.smooth(duration: 0.24), value: selection)
     }
 }
 
@@ -221,10 +107,12 @@ private struct FeaturedWineCard: View {
     let item: FeaturedWineCarousel.Item
     let onTap: () -> Void
 
-    /// The landscape is the same daylight painting in both appearances, so the words
-    /// keep their dark inks in both.
-    private let ink = Color(hex: 0x43192A)
-    private let tagInk = Color(hex: 0x6E1A33)
+    @Environment(\.colorScheme) private var colorScheme
+    private var isDark: Bool { colorScheme == .dark }
+
+    /// Dark words over the day, white ones over the dusk.
+    private var ink: Color { isDark ? .white : Color(hex: 0x421B2A) }
+    private let tagInk = Color(hex: 0x692037)
 
     var body: some View {
         Button(action: onTap) {
@@ -251,10 +139,9 @@ private struct FeaturedWineCard: View {
         .background(alignment: .bottom) {
             // Where the bottle stands on the ground.
             Ellipse()
-                .fill(Color(hex: 0x260C14).opacity(0.67))
-                .frame(width: 50, height: 10)
-                .blur(radius: 4)
-                .offset(y: 3)
+                .fill(Color(hex: 0x170D1D).opacity(0.73))
+                .frame(width: 48, height: 8)
+                .blur(radius: 3)
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
         .padding(.trailing, 28)
@@ -262,26 +149,25 @@ private struct FeaturedWineCard: View {
     }
 
     /// Room kept on the trailing edge for the bottle, so the words run up to it.
-    private static let bottleRoom: CGFloat = 112
-    /// The gap between the state's capsule and the title: the sun stands high beside
-    /// the capsule, so the title rises close under it.
-    private static let titleTop: CGFloat = 9
-    /// How tall the words may run: they end over the sky, above the far hills, a long
-    /// name shrinking to stay there.
+    private static let bottleRoom: CGFloat = 108
+    /// The gap between the state's capsule and the title.
+    private static let titleTop: CGFloat = 7
+    /// How tall the words may run: they end over the sky, above the far hills.
     private static let wordsHeight: CGFloat = 192
 
     private var words: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let size: CGFloat = item.name.count >= 14 ? 36 : 39
+        return VStack(alignment: .leading, spacing: 0) {
             stateTag
 
-            // A long name starts a size smaller, as on the board.
-            Text(item.name)
-                .font(.system(size: item.name.count > 14 ? 34 : 40, weight: .medium, design: .serif))
-                .tracking(-1.6)
-                .lineLimit(3)
-                .minimumScaleFactor(0.6)
-                .padding(.top, Self.titleTop)
-                .padding(.bottom, 8)
+            // A long name starts a size smaller, then shrinks to hold on one line down
+            // to 32 points before it wraps.
+            ViewThatFits(in: .horizontal) {
+                name(size: size).lineLimit(1).minimumScaleFactor(32 / size)
+                name(size: 32).lineLimit(3).minimumScaleFactor(0.8)
+            }
+            .padding(.top, Self.titleTop)
+            .padding(.bottom, 8)
 
             if let subtitle = item.subtitle {
                 Text(subtitle)
@@ -292,11 +178,19 @@ private struct FeaturedWineCard: View {
             }
         }
         .foregroundStyle(ink)
+        .shadow(color: isDark ? Color(hex: 0x241531).opacity(0.39) : .clear, radius: 2.5, y: 1)
         // Across the card up to the bottle, whatever the screen's width.
         .frame(maxWidth: .infinity, maxHeight: Self.wordsHeight, alignment: .topLeading)
         .padding(.leading, 23)
         .padding(.trailing, Self.bottleRoom)
-        .padding(.top, 23)
+        .padding(.top, 24)
+    }
+
+    private func name(size: CGFloat) -> some View {
+        Text(item.name)
+            .font(.system(size: size, weight: .medium, design: .serif))
+            .tracking(-1.55)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// The wine's state in a small capsule of frosted light glass, a thin white rim
@@ -310,34 +204,23 @@ private struct FeaturedWineCard: View {
             }
         } icon: {
             Image(systemName: "wineglass")
-                .font(.system(size: 12, weight: .semibold))
-                .opacity(item.urgent ? 1 : 0.75)
+                .font(.system(size: 12.5, weight: .semibold))
         }
         .labelStyle(TagLabelStyle())
         .font(.system(size: 13.5, weight: .semibold))
-        .tracking(-0.2)
+        .tracking(-0.23)
         .foregroundStyle(tagInk)
         .lineLimit(1)
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
         .background {
-            if item.urgent {
-                // Frosted glass the landscape shows through, blurred: the sky tints it,
-                // a faint sheen from above instead of a white veil.
-                Capsule().fill(.thinMaterial)
-                Capsule().fill(
-                    LinearGradient(
-                        colors: [.white.opacity(0.22), .white.opacity(0.04)],
-                        startPoint: .top, endPoint: .bottom))
-            } else {
-                Capsule().fill(.ultraThinMaterial)
-                Capsule().fill(.white.opacity(0.42))
-            }
+            Capsule().fill(.ultraThinMaterial)
+            Capsule().fill(.white.opacity(isDark ? 0.65 : 0.45))
         }
         .overlay {
-            Capsule().strokeBorder(.white.opacity(item.urgent ? 0.45 : 0.75), lineWidth: 0.6)
+            Capsule().strokeBorder(.white.opacity(0.73), lineWidth: 0.65)
         }
-        .shadow(color: Color(hex: 0x3A0F20).opacity(0.1), radius: 4, y: 1)
+        .shadow(color: Color(hex: 0x361423).opacity(0.08), radius: 2.5, y: 1)
         .environment(\.colorScheme, .light)
     }
 
@@ -347,19 +230,19 @@ private struct FeaturedWineCard: View {
             Text(item.placeLine)
         }
         .font(.system(size: 15, weight: .semibold))
-        .tracking(-0.15)
+        .tracking(-0.2)
         .foregroundStyle(.white)
-        .shadow(color: Color(hex: 0x321223).opacity(0.47), radius: 2.5, y: 1)
+        .shadow(color: Color(hex: 0x271324).opacity(0.74), radius: 2, y: 1)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         .padding(.leading, 23)
-        .padding(.bottom, 20)
+        .padding(.bottom, 19)
     }
 }
 
 /// The icon and the words of the card's state, close together.
 private struct TagLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 5) {
             configuration.icon
             configuration.title
         }

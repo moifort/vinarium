@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The four figures under the title, set in a line with short hairlines between them:
 /// the bottles in the cellar, those ready to drink, the favorites and what the cellar
-/// is worth. Each one opens what it counts.
+/// is worth, over the sky of the wines' painting. Each one opens what it counts.
 struct HomeFigures: View {
     let figures: Figures
     var onTapped: (Figure) -> Void
@@ -27,10 +27,15 @@ struct HomeFigures: View {
         .padding(.horizontal, 14)
     }
 
+    /// Over the painting's sky: a deep ink by day, white at dusk.
+    @Environment(\.colorScheme) private var colorScheme
+    private var ink: Color { colorScheme == .dark ? .white : Color(hex: 0x172A3D) }
+    private var sub: Color { colorScheme == .dark ? Color(hex: 0xF4F7FF).opacity(0.87) : Color(hex: 0x445569) }
+
     private var divider: some View {
         Rectangle()
-            .fill(Color(.separator))
-            .frame(width: 1, height: 32)
+            .fill(ink.opacity(0.17))
+            .frame(width: 0.7, height: 31)
     }
 
     private func cell(_ figure: Figure, value: String, label: LocalizedStringKey, identifier: String) -> some View {
@@ -38,14 +43,16 @@ struct HomeFigures: View {
             VStack(spacing: 0) {
                 Text(value)
                     .font(.system(size: 24.5, weight: .semibold))
-                    .tracking(-0.9)
+                    .tracking(-1)
+                    .foregroundStyle(ink)
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .contentTransition(.numericText())
                 Text(label)
                     .font(.system(size: 14))
-                    .foregroundStyle(.secondary)
+                    .tracking(-0.25)
+                    .foregroundStyle(sub)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
