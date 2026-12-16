@@ -134,6 +134,8 @@ final class DashboardViewModel {
                     labelFamily: wine.labelFamily,
                     labelTraits: wine.labelTraits,
                     appellation: wine.appellation,
+                    region: wine.region,
+                    country: wine.country,
                     classification: wine.classification
                 )
             },

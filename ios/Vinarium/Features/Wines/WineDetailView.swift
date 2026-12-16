@@ -772,6 +772,14 @@ struct WineDetailView: View {
                 beverageType: wine.beverageType, subtype: wine.subtype, color: wine.color,
                 appellation: wine.appellation, region: wine.region, name: wine.name, family: wine.labelFamily
             ),
+            // The same question the home asks, so the wine stands in the same place.
+            photo: wine.knowsOrigin
+                ? VineyardAtlas.photo(
+                    beverageType: wine.beverageType, country: wine.country,
+                    appellation: wine.appellation, region: wine.region
+                )
+                : nil,
+            awaitsOrigin: wine.beverageType == .wine && !wine.knowsOrigin,
             name: wine.name,
             subtitle: subtitle.isEmpty ? nil : subtitle,
             origin: origin.isEmpty ? nil : origin,

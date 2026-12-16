@@ -1,14 +1,15 @@
 import SwiftUI
 
 /// The wines ready to open, a page each across the whole width, swiped through: the
-/// bottle standing in its region's painted landscape, its state over it ("Prêt à
-/// déguster"), the wine's name large in a serif, the domain and the vintage, and at the
-/// foot, centred, a small map of the cellar with the bottle's slot lit, the slot and how
-/// many bottles wait there. Under it a white "Voir la fiche" pill and a round glass
-/// heart, empty to add the wine to the favourites, full to take it off.
-/// The painting is the whole top of the home: its sky runs unbroken from the top of the
+/// bottle standing in a photograph of its region's vineyards (another drink in the
+/// painted one), its state over it ("Prêt à déguster"), the wine's name large in a
+/// serif, the domain and the vintage, then under them a small map of the cellar with
+/// the bottle's slot lit, the slot and how many bottles wait there. Under the card a
+/// white "Voir la fiche" pill and a round glass heart, empty to add the wine to the
+/// favourites, full to take it off.
+/// The landscape is the whole top of the home: its sky runs unbroken from the top of the
 /// screen, under the figures and the status bar, down to the horizon, and the section
-/// ends on the painting's own ground, a hard edge before what follows. A tap on the card
+/// ends on the landscape's own ground, a hard edge before what follows. A tap on the card
 /// opens the wine too; dots on the ground say which one is shown.
 struct FeaturedWineCarousel: View {
     let items: [Item]
@@ -34,7 +35,7 @@ struct FeaturedWineCarousel: View {
     private static let dotsFoot: CGFloat = 8
     /// The section from the top of the screen down to its edge: the painting, then its
     /// ground carried on under the buttons and the dots.
-    private static let sectionHeight: CGFloat = paintingAbove + cardHeight + actionsLift + actionsHeight + dotsLift + dotsHeight + dotsFoot
+    static let sectionHeight: CGFloat = paintingAbove + cardHeight + actionsLift + actionsHeight + dotsLift + dotsHeight + dotsFoot
     private static let pageHeight: CGFloat = cardHeight + actionsLift + actionsHeight
 
     @Environment(\.colorScheme) private var colorScheme
@@ -79,9 +80,30 @@ struct FeaturedWineCarousel: View {
         }
     }
 
-    /// A page's painting from the top of the screen to the section's edge, its sky
-    /// carried on above for a pull past the top.
+    /// A page's landscape from the top of the screen to the section's edge, its sky
+    /// carried on above for a pull past the top: the wine's photograph, or the painted
+    /// vineyard of another drink.
+    @ViewBuilder
     private func backdrop(_ item: Item) -> some View {
+        if let photo = item.photo {
+            VStack(spacing: 0) {
+                photo.skyColor
+                    .overlay {
+                        if colorScheme == .dark { VineyardPhoto.dusk.opacity(0.91) }
+                    }
+                    .frame(height: Self.skyAbove)
+                VineyardPhoto(entry: photo)
+                    .frame(height: Self.sectionHeight)
+            }
+            .padding(.top, -(Self.skyAbove + Self.paintingAbove))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        } else {
+            painting(item)
+        }
+    }
+
+    private func painting(_ item: Item) -> some View {
         VStack(spacing: 0) {
             item.scene.homeSky(dark: colorScheme == .dark)
                 .frame(height: Self.skyAbove)
@@ -213,7 +235,6 @@ private struct FeaturedWineCard: View {
             ZStack(alignment: .topLeading) {
                 bottle
                 words
-                place
             }
             .padding(.horizontal, 4)
             .frame(maxWidth: .infinity)
@@ -246,8 +267,8 @@ private struct FeaturedWineCard: View {
     private static let bottleRoom: CGFloat = 108
     /// The gap between the state's capsule and the title.
     private static let titleTop: CGFloat = 7
-    /// How tall the words may run: they end over the sky, above the far hills.
-    private static let wordsHeight: CGFloat = 192
+    /// How tall the words may run, the slot under them included.
+    private static let wordsHeight: CGFloat = 236
 
     private var words: some View {
         let size: CGFloat = item.name.count >= 14 ? 36 : 39
@@ -270,6 +291,9 @@ private struct FeaturedWineCard: View {
                     .lineLimit(1)
                     .layoutPriority(1)
             }
+
+            place
+                .padding(.top, 7)
         }
         .foregroundStyle(ink)
         .shadow(color: isDark ? Color(hex: 0x241531).opacity(0.39) : .clear, radius: 2.5, y: 1)
@@ -318,24 +342,20 @@ private struct FeaturedWineCard: View {
         .environment(\.colorScheme, .light)
     }
 
-    /// Centred at the card's foot: the cellar's grid with the bottle's slot lit, then
-    /// the slot and the stock.
+    /// Under the subtitle, in the words' own ink: the cellar's grid with the bottle's
+    /// slot lit, then the slot and the stock.
     private var place: some View {
-        HStack(spacing: 11) {
+        HStack(spacing: 9) {
             if let rows = item.cellarRows, let cols = item.cellarCols, let slot = item.slot {
-                CellarSlotMap(rows: rows, cols: cols, row: slot.row, col: slot.col)
+                CellarSlotMap(rows: rows, cols: cols, row: slot.row, col: slot.col, style: .line(ink: ink, dark: isDark))
             }
             Text(item.placeLine)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .shadow(color: Color(hex: 0x271324).opacity(0.74), radius: 2, y: 1)
         }
         .font(.system(size: 15, weight: .medium))
         .tracking(-0.24)
-        .foregroundStyle(.white)
-        .frame(height: 29)
-        .padding(.horizontal, 23)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .frame(height: 23)
     }
 }
 
@@ -375,7 +395,15 @@ extension FeaturedWineCarousel {
         var labelFamily: BottleArtwork.LabelFamily? = nil
         var labelTraits: BottleArtwork.LabelTraits? = nil
         var appellation: String? = nil
+        var region: String? = nil
+        var country: String? = nil
         var classification: String? = nil
+
+        /// The photograph the wine stands in, from its origin; nil for another drink,
+        /// which stands in the painted vineyard.
+        var photo: VineyardAtlas.Entry? {
+            VineyardAtlas.photo(beverageType: beverageType, country: country, appellation: appellation, region: region)
+        }
 
         var style: BottleArtwork.Style {
             .of(id: id, beverageType: beverageType, subtype: subtype, color: color, family: labelFamily, traits: labelTraits, vintage: vintage)
@@ -418,7 +446,7 @@ extension FeaturedWineCarousel {
     ScrollView {
         FeaturedWineCarousel(
             items: [
-                .init(id: "2", color: .red, producer: "Château Margaux", name: "Pavillon Rouge", vintage: 2015, domain: "Château Margaux", urgent: false, drinkUntil: 2034, position: "B4", cellarRows: 5, cellarCols: 6, stock: 3, labelFamily: .chateau, appellation: "Margaux"),
+                .init(id: "2", color: .red, producer: "Château Margaux", name: "Pavillon Rouge", vintage: 2015, domain: "Château Margaux", urgent: false, drinkUntil: 2034, position: "B4", cellarRows: 5, cellarCols: 6, stock: 3, labelFamily: .chateau, appellation: "Margaux", region: "Bordeaux", country: "France"),
                 .init(id: "1", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", urgent: true, drinkUntil: 2027, position: "C3", cellarName: "Cave du bas", cellarRows: 5, cellarCols: 6, isFavorite: true, stock: 2, labelFamily: .burgundy, appellation: "Meursault"),
             ],
             onOpen: { _ in }

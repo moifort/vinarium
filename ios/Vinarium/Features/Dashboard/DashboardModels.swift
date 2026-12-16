@@ -30,6 +30,10 @@ struct DashboardFavorite: Codable, Identifiable, Sendable {
     /// The real label as the scan read it, absent for a wine never scanned.
     var labelTraits: BottleArtwork.LabelTraits? = nil
     var appellation: String? = nil
+    /// Where the wine comes from, as the sheet shows it: the home picks the same
+    /// landscape. Optional so a dashboard cached before it still decodes.
+    var region: String? = nil
+    var country: String? = nil
     var classification: String? = nil
     // Optional so a dashboard cached before the vignettes' column still decodes.
     /// The slot of this wine, or of an identical bottle; nil when none is stored.
@@ -88,6 +92,10 @@ struct DashboardWine: Codable, Identifiable, Sendable {
     /// The real label as the scan read it, absent for a wine never scanned.
     var labelTraits: BottleArtwork.LabelTraits? = nil
     var appellation: String? = nil
+    /// Where the wine comes from, as the sheet shows it: the home picks the same
+    /// landscape. Optional so a dashboard cached before it still decodes.
+    var region: String? = nil
+    var country: String? = nil
     var classification: String? = nil
     // Optional so a dashboard cached before the vignettes' column still decodes.
     var estimatedPrice: Double? = nil
@@ -102,7 +110,7 @@ extension DashboardWine {
             color: color, vintage: vintage, notes: notes, isFavorite: isFavorite, position: position,
             cellarName: cellarName, cellarRows: cellarRows, cellarCols: cellarCols, urgent: urgent,
             drinkFrom: drinkFrom, drinkUntil: drinkUntil, labelFamily: labelFamily, labelTraits: labelTraits,
-            appellation: appellation, classification: classification, estimatedPrice: estimatedPrice, stock: stock
+            appellation: appellation, region: region, country: country, classification: classification, estimatedPrice: estimatedPrice, stock: stock
         )
     }
 }
@@ -115,7 +123,8 @@ extension DashboardFavorite {
             producer: wine.producer, color: wine.color, vintage: wine.vintage,
             estimatedPrice: wine.estimatedPrice, tastingDate: nil, rating: nil,
             labelFamily: wine.labelFamily, labelTraits: wine.labelTraits,
-            appellation: wine.appellation, classification: wine.classification,
+            appellation: wine.appellation, region: wine.region, country: wine.country,
+            classification: wine.classification,
             position: wine.position, drinkUntil: wine.drinkUntil, stock: wine.stock
         )
     }

@@ -62,6 +62,8 @@ struct DebugGallery: View {
             WinePageHost(content: Self.completeWine, opening: Self.completeWineOpening)
         case "wineDetailOut":
             WinePageHost(content: Self.tastedWine)
+        case "wineDetailForeign":
+            WinePageHost(content: Self.foreignWine)
         case "scanAnalyzing":
             Color(.systemBackground)
                 .ignoresSafeArea()
@@ -409,6 +411,18 @@ extension DebugGallery {
             ]
         )
         return WineDetailView.mapContent(wine, cellars: cellars, isUploadingAttachment: false)
+    }
+
+    /// A wine from abroad, its country written in its own language: the Moselle's
+    /// photograph on the sheet, as on the home.
+    static var foreignWine: WineDetailPage.Content {
+        var content = WineDetailView.previewContent(WineSheetPreview(
+            id: "debug-foreign", name: "Wehlener Sonnenuhr", color: .white,
+            producer: "Weingut Dr. Loosen", vintage: 2021, appellation: "Mosel", region: "Mosel",
+            country: "Deutschland", labelFamily: .germany, isInCellar: true, rating: 4
+        ))
+        content.phase = .loaded
+        return content
     }
 
     /// The same bottle as the row of the list knows it: the sheet opens on this hero

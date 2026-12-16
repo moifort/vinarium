@@ -1,0 +1,221 @@
+import SwiftUI
+import UIKit
+
+extension VineyardAtlas {
+    /// The catalogue shipped in the app, read once on first use.
+    static let shipped: VineyardAtlas? = {
+        guard let url = Bundle.main.url(forResource: "landscapes", withExtension: "json"),
+              let data = try? Data(contentsOf: url)
+        else { return nil }
+        return try? VineyardAtlas(data: data)
+    }()
+
+    /// The photograph a wine stands in, from its origin; nil for any other drink,
+    /// which keeps its painted vineyard.
+    static func photo(
+        beverageType: BeverageType, country: String?, appellation: String?, region: String?
+    ) -> Entry? {
+        guard beverageType == .wine else { return nil }
+        return shipped?.landscape(country: country, appellation: appellation, region: region)
+    }
+}
+
+extension VineyardAtlas.Entry {
+    var skyColor: Color { Color(hex: Self.hex(sky)) }
+    var groundColor: Color { Color(hex: Self.hex(ground)) }
+
+    private static func hex(_ text: String) -> UInt32 {
+        UInt32(text.drop { $0 == "#" }, radix: 16) ?? 0
+    }
+}
+
+/// The decoded photographs, a few at a time: the one on screen and its neighbours in
+/// the home's carousel. Decoded off the main thread; the system empties the cache
+/// under memory pressure, and the pictures are read again from the app when needed.
+final class VineyardPhotoLibrary: @unchecked Sendable {
+    static let shared = VineyardPhotoLibrary()
+
+    private let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 4
+        // Four 1206 px squares at four bytes a pixel.
+        cache.totalCostLimit = 4 * 1206 * 1206 * 4
+        return cache
+    }()
+
+    func cached(_ entry: VineyardAtlas.Entry) -> UIImage? {
+        cache.object(forKey: entry.file as NSString)
+    }
+
+    func image(for entry: VineyardAtlas.Entry) async -> UIImage? {
+        if let hit = cached(entry) { return hit }
+        let file = entry.file
+        let image = await Task.detached(priority: .userInitiated) { () -> UIImage? in
+            guard let url = Bundle.main.url(forResource: file, withExtension: nil),
+                  let image = UIImage(contentsOfFile: url.path)
+            else { return nil }
+            return await image.byPreparingForDisplay() ?? image
+        }.value
+        guard let image else { return nil }
+        let cost = Int(image.size.width * image.scale * image.size.height * image.scale * 4)
+        cache.setObject(image, forKey: file as NSString, cost: cost)
+        return image
+    }
+}
+
+/// A wine's vineyard as a photograph, the same picture on the home and on the wine's
+/// sheet. On the home it rises out of the sky behind the figures, fades into its own
+/// ground under the buttons and, in the dark, sinks into a dusk that keeps the white
+/// words readable. On the sheet it fills the top of the page. Either way its lower
+/// corners carry a light blur, as if seen through the nearest leaves. Before the picture is
+/// decoded, its sky and its ground already stand in its place.
+struct VineyardPhoto: View {
+    /// What to draw; nil while the wine's origin is not known yet: the sky alone.
+    let entry: VineyardAtlas.Entry?
+    var layout: Layout = .home
+
+    enum Layout { case home, sheet }
+
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var image: UIImage?
+
+    /// Where the picture starts below the top of the home, and how tall it is drawn.
+    static let homeTop: CGFloat = 117
+    static let homeHeight: CGFloat = 412
+    /// The dusk laid over the home's sky in the dark.
+    static let dusk = Color(hex: 0x10172D)
+
+    private var dark: Bool { colorScheme == .dark }
+    private var sky: Color { entry?.skyColor ?? Color(hex: 0xA3C2E5) }
+    private var ground: Color { entry?.groundColor ?? Color(hex: 0x22220B) }
+    private var shown: UIImage? {
+        guard let entry else { return nil }
+        return image ?? VineyardPhotoLibrary.shared.cached(entry)
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            switch layout {
+            case .home: home(proxy.size)
+            case .sheet: sheet(proxy.size)
+            }
+        }
+        .task(id: entry?.id) {
+            guard let entry else { image = nil; return }
+            let loaded = await VineyardPhotoLibrary.shared.image(for: entry)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.25)) { image = loaded }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    // MARK: - Home
+
+    private func home(_ size: CGSize) -> some View {
+        let box = CGSize(width: size.width + 10, height: Self.homeHeight)
+        return ZStack(alignment: .topLeading) {
+            LinearGradient(stops: [
+                .init(color: sky, location: 0), .init(color: sky, location: 0.5), .init(color: ground, location: 0.85),
+            ], startPoint: .top, endPoint: .bottom)
+            LinearGradient(stops: [
+                .init(color: .white.opacity(0.33), location: 0), .init(color: .white.opacity(0), location: 0.35),
+            ], startPoint: .top, endPoint: .bottom)
+            if let shown {
+                picture(shown, box)
+                    .mask(LinearGradient(stops: [
+                        .init(color: .clear, location: 0), .init(color: .black, location: 0.21),
+                    ], startPoint: .top, endPoint: .bottom))
+                    .offset(x: -5, y: Self.homeTop)
+                    .transition(.opacity)
+            }
+            LinearGradient(stops: [
+                .init(color: ground.opacity(0), location: 0.62), .init(color: ground, location: 0.91),
+            ], startPoint: .top, endPoint: .bottom)
+            if dark {
+                LinearGradient(stops: [
+                    .init(color: Self.dusk.opacity(0.91), location: 0),
+                    .init(color: Color(hex: 0x1B203A).opacity(0.79), location: 0.24),
+                    .init(color: Color(hex: 0x291D37).opacity(0.62), location: 0.46),
+                    .init(color: Color(hex: 0x432429).opacity(0.13), location: 0.65),
+                    .init(color: Color(hex: 0x432429).opacity(0), location: 0.8),
+                ], startPoint: .top, endPoint: .bottom)
+            }
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .clipped()
+    }
+
+    // MARK: - Sheet
+
+    private func sheet(_ size: CGSize) -> some View {
+        let box = CGSize(width: size.width + 10, height: size.height + 10)
+        let shade = Color(hex: 0x160F19)
+        return ZStack(alignment: .topLeading) {
+            LinearGradient(colors: [sky, ground], startPoint: .top, endPoint: .bottom)
+            if let shown {
+                picture(shown, box)
+                    .offset(x: -5, y: -5)
+                    .transition(.opacity)
+            }
+            LinearGradient(stops: dark ? [
+                .init(color: Self.dusk.opacity(0.58), location: 0),
+                .init(color: shade.opacity(0), location: 0.57),
+                .init(color: shade.opacity(0.4), location: 0.91),
+            ] : [
+                .init(color: shade.opacity(0), location: 0.67),
+                .init(color: shade.opacity(0.3), location: 0.91),
+            ], startPoint: .top, endPoint: .bottom)
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .clipped()
+    }
+
+    // MARK: - Picture
+
+    /// The photograph filling its box, then a blurred copy of it over its two lower
+    /// corners.
+    private func picture(_ image: UIImage, _ box: CGSize) -> some View {
+        let photo = Image(uiImage: image)
+            .resizable()
+            .aspectRatio(contentMode: .fill)
+            .frame(width: box.width, height: box.height)
+            .clipped()
+        return photo.overlay {
+            photo
+                .blur(radius: 1.45)
+                .opacity(0.83)
+                .mask { Self.leaves(box) }
+        }
+    }
+
+    /// Two soft ellipses at the lower corners, where the nearest leaves would be.
+    private static func leaves(_ box: CGSize) -> some View {
+        ZStack(alignment: .topLeading) {
+            ellipse(rx: box.width * 0.32, ry: box.height * 0.38)
+                .position(x: 0, y: box.height * 0.97)
+            ellipse(rx: box.width * 0.35, ry: box.height * 0.36)
+                .position(x: box.width, y: box.height * 0.97)
+        }
+        .frame(width: box.width, height: box.height)
+    }
+
+    private static func ellipse(rx: CGFloat, ry: CGFloat) -> some View {
+        EllipticalGradient(
+            stops: [.init(color: .black, location: 0.38), .init(color: .clear, location: 0.93)],
+            center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5
+        )
+        .frame(width: rx * 2, height: ry * 2)
+    }
+}
+
+#Preview("Accueil") {
+    VineyardPhoto(entry: VineyardAtlas.shipped?.entries.first { $0.id == "fr-bandol" })
+        .frame(height: 544)
+        .ignoresSafeArea()
+}
+
+#Preview("Fiche") {
+    VineyardPhoto(entry: VineyardAtlas.shipped?.entries.first { $0.id == "fr-medoc" }, layout: .sheet)
+        .frame(height: 419)
+}

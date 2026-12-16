@@ -35,6 +35,10 @@ jobs:
             | openssl base64 -d -A > ios/Vinarium/GoogleService-Info.plist
           cp ios/Vinarium/Shared/Secrets.swift.example ios/Vinarium/Shared/Secrets.swift
 
+      - name: Check the vineyard landscapes
+        # Which photograph each origin gives, through the app's own matcher.
+        run: ./scripts/check-landscapes.sh
+
       - name: Generate Apollo GraphQL code (gitignored, regenerated per build)
         run: |
           set -euo pipefail

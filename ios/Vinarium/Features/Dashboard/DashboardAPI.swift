@@ -43,6 +43,8 @@ enum DashboardAPI {
                     labelFamily: BottleArtwork.LabelFamily(graphql: $0.labelFamily),
                     labelTraits: BottleArtwork.LabelTraits($0.labelTraits?.fragments.labelTraitsFields),
                     appellation: $0.appellation,
+                    region: $0.region,
+                    country: $0.country,
                     classification: $0.classification,
                     estimatedPrice: $0.estimatedPrice,
                     stock: $0.stock
@@ -63,6 +65,8 @@ enum DashboardAPI {
                     labelFamily: BottleArtwork.LabelFamily(graphql: $0.labelFamily),
                     labelTraits: BottleArtwork.LabelTraits($0.labelTraits?.fragments.labelTraitsFields),
                     appellation: $0.appellation,
+                    region: $0.region,
+                    country: $0.country,
                     classification: $0.classification,
                     position: $0.position,
                     drinkUntil: $0.drinkUntil,

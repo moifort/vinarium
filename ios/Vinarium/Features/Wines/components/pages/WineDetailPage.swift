@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// One wine's page: the bottle standing in a painted vineyard up under the toolbar,
+/// One wine's page: the bottle standing in a photograph of its region's vineyards (the
+/// painted vineyard for another drink) up under the toolbar,
 /// then a sheet rising over the landscape's foot with the wine's name in a serif,
 /// the domain and the vintage, its colour and region; where the bottle stands; then
 /// blocks on the page, each under a hairline: the bottle's life as a strip that unfolds
@@ -76,7 +77,7 @@ struct WineDetailPage: View {
     /// in it.
     private var hero: some View {
         ZStack(alignment: .top) {
-            VineyardLandscape(scene: content.hero.scene, layout: .page)
+            landscape
                 .visualEffect { view, proxy in
                     let pull = max(proxy.frame(in: .scrollView).minY, 0)
                     return view.scaleEffect(1 + pull / Self.heroHeight, anchor: .bottom)
@@ -101,6 +102,16 @@ struct WineDetailPage: View {
         }
         .frame(height: Self.heroHeight)
         .frame(maxWidth: .infinity)
+    }
+
+    /// The wine's photograph, the same as on the home; another drink's painting.
+    @ViewBuilder
+    private var landscape: some View {
+        if content.hero.photo != nil || content.hero.awaitsOrigin {
+            VineyardPhoto(entry: content.hero.photo, layout: .sheet)
+        } else {
+            VineyardLandscape(scene: content.hero.scene, layout: .page)
+        }
     }
 
     private var title: some View {
@@ -388,8 +399,13 @@ extension WineDetailPage {
         struct Hero {
             let bottle: SpinningBottle.Wine
             let tint: WineTint
-            /// The landscape the bottle stands in, after its origin and its colour.
+            /// The painted landscape of a drink that is not a wine.
             var scene: VineyardLandscape.Scene = .plain
+            /// The photograph a wine stands in, from its origin.
+            var photo: VineyardAtlas.Entry? = nil
+            /// A wine whose origin the tapped row did not know: its sky alone until the
+            /// wine answers, never the neutral vineyard swapped for its own.
+            var awaitsOrigin = false
             let name: String
             /// "Château Margaux · 2015".
             let subtitle: String?
@@ -434,6 +450,7 @@ extension WineDetailPage.Content.Hero {
         ),
         tint: .red,
         scene: .init(region: .bordeaux, vines: .red),
+        photo: VineyardAtlas.photo(beverageType: .wine, country: "France", appellation: "Margaux", region: "Bordeaux"),
         name: "Pavillon Rouge",
         subtitle: "Château Margaux · 2015",
         origin: "Rouge · Margaux, Bordeaux",

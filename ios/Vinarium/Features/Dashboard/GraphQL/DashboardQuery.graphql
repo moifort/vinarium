@@ -20,6 +20,8 @@ query Dashboard {
       color
       vintage
       appellation
+      region
+      country
       classification
       labelFamily
       labelTraits {
@@ -44,6 +46,8 @@ query Dashboard {
       color
       vintage
       appellation
+      region
+      country
       classification
       labelFamily
       labelTraits {

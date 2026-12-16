@@ -182,9 +182,10 @@ extension DashboardPage.Content {
     static let sample = DashboardPage.Content(
         figures: .init(bottleCount: 18, readyCount: 5, favoriteCount: 4, totalValue: 2434),
         featured: [
-            .init(id: "w1", color: .red, producer: "Château Margaux", name: "Pavillon Rouge", vintage: 2015, domain: "Château Margaux", urgent: false, drinkUntil: 2034, position: "B4", cellarRows: 5, cellarCols: 6, isFavorite: true, stock: 3, labelFamily: .chateau, appellation: "Margaux"),
-            .init(id: "w2", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", urgent: false, drinkUntil: 2030, position: "C3", cellarRows: 5, cellarCols: 6, isFavorite: true, stock: 2, labelFamily: .burgundy, appellation: "Meursault"),
-            .init(id: "w4", color: .rosé, producer: "Domaine Tempier", name: "Bandol Rosé", vintage: 2023, domain: "Domaine Tempier", urgent: true, drinkUntil: 2027, position: "B1", cellarRows: 5, cellarCols: 6, stock: 2, labelFamily: .provence, appellation: "Bandol"),
+            .init(id: "w1", color: .red, producer: "Château Margaux", name: "Pavillon Rouge", vintage: 2015, domain: "Château Margaux", urgent: false, drinkUntil: 2034, position: "B4", cellarRows: 5, cellarCols: 6, isFavorite: true, stock: 3, labelFamily: .chateau, appellation: "Margaux", region: "Bordeaux", country: "France"),
+            .init(id: "w2", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", urgent: false, drinkUntil: 2030, position: "C3", cellarRows: 5, cellarCols: 6, isFavorite: true, stock: 2, labelFamily: .burgundy, appellation: "Meursault", region: "Bourgogne", country: "France"),
+            .init(id: "w4", color: .rosé, producer: "Domaine Tempier", name: "Bandol Rosé", vintage: 2023, domain: "Domaine Tempier", urgent: true, drinkUntil: 2027, position: "B1", cellarRows: 5, cellarCols: 6, stock: 2, labelFamily: .provence, appellation: "Bandol", region: "Provence", country: "France"),
+            .init(id: "w6", color: .white, producer: "Weingut Dr. Loosen", name: "Wehlener Sonnenuhr", vintage: 2021, domain: "Weingut Dr. Loosen", urgent: false, drinkUntil: 2035, position: "D2", cellarRows: 5, cellarCols: 6, stock: 1, labelFamily: .germany, appellation: "Mosel", region: "Mosel", country: "Deutschland"),
         ],
         recent: [
             .init(id: "m1", wineId: "w2", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", position: "C3", labelFamily: .burgundy),

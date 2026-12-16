@@ -21,6 +21,10 @@ struct WineSheetPreview: Sendable {
     /// Whether the bottle stands in the cellar: its actions show under the hero.
     var isInCellar: Bool = false
     var rating: Int? = nil
+    /// Whether the row knew where the wine comes from. A row of the activity list
+    /// does not: the sheet then waits for the wine before it shows a landscape,
+    /// rather than showing the plain vineyard and swapping it.
+    var knowsOrigin: Bool = true
 }
 
 extension WineSheetPreview {
@@ -56,6 +60,8 @@ extension WineSheetPreview {
             producer: wine.producer,
             vintage: wine.vintage,
             appellation: wine.appellation,
+            region: wine.region,
+            country: wine.country,
             classification: wine.classification,
             labelFamily: wine.labelFamily,
             labelTraits: wine.labelTraits,
@@ -75,6 +81,8 @@ extension WineSheetPreview {
             producer: wine.producer,
             vintage: wine.vintage,
             appellation: wine.appellation,
+            region: wine.region,
+            country: wine.country,
             classification: wine.classification,
             labelFamily: wine.labelFamily,
             labelTraits: wine.labelTraits,
@@ -94,7 +102,8 @@ extension WineSheetPreview {
             labelFamily: event.labelFamily,
             labelTraits: event.labelTraits,
             isInCellar: event.isEntry,
-            rating: event.rating
+            rating: event.rating,
+            knowsOrigin: false
         )
     }
 }
