@@ -11,7 +11,9 @@ import SwiftUI
 /// "Dégustation" and how long is left. The strip fades out, the
 /// section grows smoothly and the story fades in, the discs never travelling; folding
 /// runs the same way back. A tap on a disc of the strip unfolds it too and lights that
-/// step's row a moment. Pure: the screen words the steps.
+/// step's row a moment. A history of exactly two steps (the window counted) has nothing
+/// to fold: it stays unfolded, under a plain title, with no "Voir plus". Pure: the
+/// screen words the steps.
 struct WineTimeline: View {
     let steps: [Step]
     /// A hairline over the title; off when the row above already closes on one.
@@ -56,6 +58,12 @@ struct WineTimeline: View {
     }
 
     private static let disc: CGFloat = 38
+    /// How many steps make a history short enough to show whole, with nothing to fold.
+    static let fixedLength = 2
+
+    /// A short history shown unfolded for good, the title no longer a button.
+    private var isFixed: Bool { steps.count == Self.fixedLength }
+    private var showsStory: Bool { isFixed || isExpanded }
     /// How many steps the strip shows at most.
     private static let stripLength = 4
 
@@ -73,9 +81,17 @@ struct WineTimeline: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
-            stage
-                .padding(.top, 5)
+            if isFixed {
+                title
+                    .frame(minHeight: 44, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
+                unfolded
+                    .padding(.top, 5)
+            } else {
+                header
+                stage
+                    .padding(.top, 5)
+            }
         }
         .padding(.top, 10)
         .padding(.bottom, 13)
@@ -145,13 +161,17 @@ struct WineTimeline: View {
 
     private var foldLabel: LocalizedStringKey { isExpanded ? "Voir moins" : "Voir plus" }
 
+    private var title: some View {
+        Text("Historique")
+            .font(.system(size: 19, weight: .semibold))
+            .tracking(-0.5)
+            .foregroundStyle(.primary)
+    }
+
     private var header: some View {
         Button { toggle() } label: {
             HStack(alignment: .firstTextBaseline) {
-                Text("Historique")
-                    .font(.system(size: 19, weight: .semibold))
-                    .tracking(-0.5)
-                    .foregroundStyle(.primary)
+                title
                 Spacer()
                 HStack(spacing: 4) {
                     Text(foldLabel)
@@ -319,7 +339,7 @@ struct WineTimeline: View {
                 .opacity(lit == step.id ? 1 : 0)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityHidden(!isExpanded)
+        .accessibilityHidden(!showsStory)
     }
 
     private func titleStyle(_ step: Step) -> AnyShapeStyle {
@@ -447,6 +467,14 @@ extension WineTimeline.Step {
 #Preview("Tasted") {
     WineTimeline(steps: WineTimeline.Step.previewTasted)
         .padding(24)
+}
+
+#Preview("Two steps") {
+    VStack(spacing: 24) {
+        WineTimeline(steps: Array(WineTimeline.Step.previewInCellar[1...1]) + [WineTimeline.Step.previewInCellar[3]])
+        WineTimeline(steps: Array(WineTimeline.Step.previewTasted.suffix(2)))
+    }
+    .padding(24)
 }
 
 #Preview("Largest text") {
