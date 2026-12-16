@@ -13,13 +13,16 @@ import type {
 } from '~/domain/beverage/types'
 import type { CellarId } from '~/domain/cellar/types'
 import type { JournalEventView } from '~/domain/journal/types'
-import type { Eur, UserId, Year } from '~/domain/shared/types'
+import type { Country, Eur, Region, UserId, Year } from '~/domain/shared/types'
 
 export type DashboardProjection = {
   userId: UserId
   scopeKey: string
   year: number
   builtAt: Date
+  // The payload's shape: a projection packed before a field was added to the
+  // view is rebuilt rather than served without it.
+  shape?: number
   payload: string
 }
 
@@ -52,6 +55,10 @@ export type FavoriteWine = {
   color?: WineColor
   vintage?: Year
   appellation?: Appellation
+  // Where the wine comes from, as the wine sheet shows it: the app picks the
+  // same landscape on the home and on the sheet.
+  region?: Region
+  country?: Country
   classification?: Classification
   labelFamily: LabelFamily
   labelTraits?: LabelTraits
@@ -76,6 +83,10 @@ export type ReadyToDrinkWine = {
   color?: WineColor
   vintage?: Year
   appellation?: Appellation
+  // Where the wine comes from, as the wine sheet shows it: the app picks the
+  // same landscape on the home and on the sheet.
+  region?: Region
+  country?: Country
   classification?: Classification
   labelFamily: LabelFamily
   labelTraits?: LabelTraits

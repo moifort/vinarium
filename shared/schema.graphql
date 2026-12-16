@@ -1156,6 +1156,9 @@ type FavoriteWine {
   """Wine color (red, white, rose); null for non-wine beverages"""
   color: WineColor
 
+  """Country the beverage comes from; null when unknown"""
+  country: Country
+
   """Last recommended year to drink the wine; null when unknown"""
   drinkUntil: Year
 
@@ -1188,6 +1191,9 @@ type FavoriteWine {
 
   """Rating from the latest tasting note; null when never rated"""
   rating: Float
+
+  """Region the beverage comes from; null when unknown"""
+  region: Region
 
   """
   How many bottles of this wine (same producer, name and vintage) the cellars hold
@@ -2558,6 +2564,9 @@ type ReadyToDrinkWine {
   """Wine color; null for non-wine beverages"""
   color: WineColor
 
+  """Country the beverage comes from; null when unknown"""
+  country: Country
+
   """First recommended year to drink the bottle; null when unknown"""
   drinkFrom: Year
 
@@ -2594,6 +2603,9 @@ type ReadyToDrinkWine {
   Producer of the beverage (estate, distillery, brewery); null when unknown
   """
   producer: Producer
+
+  """Region the beverage comes from; null when unknown"""
+  region: Region
 
   """
   How many bottles of this wine (same producer, name and vintage) the cellars hold

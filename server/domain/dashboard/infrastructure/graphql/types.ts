@@ -46,6 +46,16 @@ const FavoriteWineType = builder.objectRef<FavoriteWine>('FavoriteWine').impleme
       nullable: true,
       description: 'Appellation printed on the drawn label; null when unknown or not a wine',
     }),
+    region: t.expose('region', {
+      type: 'Region',
+      nullable: true,
+      description: 'Region the beverage comes from; null when unknown',
+    }),
+    country: t.expose('country', {
+      type: 'Country',
+      nullable: true,
+      description: 'Country the beverage comes from; null when unknown',
+    }),
     classification: t.expose('classification', {
       type: 'Classification',
       nullable: true,
@@ -136,6 +146,16 @@ const ReadyToDrinkWineType = builder.objectRef<ReadyToDrinkWine>('ReadyToDrinkWi
       type: 'Appellation',
       nullable: true,
       description: 'Appellation printed on the drawn label; null when unknown or not a wine',
+    }),
+    region: t.expose('region', {
+      type: 'Region',
+      nullable: true,
+      description: 'Region the beverage comes from; null when unknown',
+    }),
+    country: t.expose('country', {
+      type: 'Country',
+      nullable: true,
+      description: 'Country the beverage comes from; null when unknown',
     }),
     classification: t.expose('classification', {
       type: 'Classification',

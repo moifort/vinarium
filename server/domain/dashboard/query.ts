@@ -24,6 +24,8 @@ import type { DashboardView, FavoriteWine, LastBottle, ReadyToDrinkWine } from '
 const DASHBOARD_SECTION_LIMIT = 5
 // Firestore caps a document at 1 MiB; skip persisting an oversized projection.
 const MAX_PROJECTION_BYTES = 900_000
+// Raised whenever DashboardView gains a field, so cached projections rebuild.
+export const DASHBOARD_PROJECTION_SHAPE = 2
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 
 const pack = (view: DashboardView): string =>
@@ -49,6 +51,7 @@ export namespace DashboardQuery {
     if (
       projection &&
       projection.year === currentYear &&
+      projection.shape === DASHBOARD_PROJECTION_SHAPE &&
       (!stamp || projection.builtAt.getTime() >= stamp.changedAt.getTime())
     ) {
       return unpack(projection.payload)
@@ -64,6 +67,7 @@ export namespace DashboardQuery {
         scopeKey,
         year: currentYear,
         builtAt,
+        shape: DASHBOARD_PROJECTION_SHAPE,
         payload,
       })
     }
@@ -173,6 +177,8 @@ export namespace DashboardQuery {
       color: details?.color,
       vintage: details?.vintage,
       appellation: details?.appellation,
+      region: bottle.wine.region,
+      country: bottle.wine.country,
       classification: details?.classification,
       labelFamily: labelFamily(bottle.wine),
       labelTraits: bottle.wine.labelTraits,
@@ -239,6 +245,8 @@ export namespace DashboardQuery {
           color: details?.color,
           vintage: details?.vintage,
           appellation: details?.appellation,
+          region: wine.region,
+          country: wine.country,
           classification: details?.classification,
           labelFamily: labelFamily(wine),
           labelTraits: wine.labelTraits,

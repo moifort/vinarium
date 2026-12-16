@@ -251,6 +251,25 @@ describe('DashboardQuery.view', () => {
     expect(view.favorites).toMatchObject([{ id: 'w2', position: 'B3', stock: 1 }])
   })
 
+  test('the ready wine and the favorite carry their region and country', async () => {
+    seedDashboardData()
+    fake.seed('beverages', 'w1', {
+      ...fake.snapshot('beverages').get('w1'),
+      region: 'Bordeaux',
+      country: 'France',
+    })
+    fake.seed('beverages', 'w2', {
+      ...fake.snapshot('beverages').get('w2'),
+      region: 'Mosel',
+      country: 'Allemagne',
+    })
+
+    const view = await DashboardQuery.view(userId)
+
+    expect(view.readyToDrink[0]).toMatchObject({ region: 'Bordeaux', country: 'France' })
+    expect(view.favorites[0]).toMatchObject({ region: 'Mosel', country: 'Allemagne' })
+  })
+
   test('a favorite with no bottle left has no slot and a stock of zero', async () => {
     seedDashboardData()
 
@@ -435,6 +454,21 @@ describe('DashboardQuery.projected (read model)', () => {
     )
     expect(rebuilt.bottleCount).toBe(0)
     expect(rebuilt.totalValue).toBe(0)
+  })
+
+  test('rebuilds a projection packed before the view gained a field', async () => {
+    seedDashboardData()
+    const t0 = new Date(`${currentYear}-06-15T10:00:00.000Z`)
+    await DashboardQuery.projected(userId, t0)
+    const [[id, packed]] = [...fake.snapshot('dashboard-projections')] as [
+      [string, Record<string, unknown>],
+    ]
+    const { shape: _shape, ...older } = packed
+    fake.seed('dashboard-projections', id, older)
+
+    const before = { queryReads: fake.queryReads }
+    await DashboardQuery.projected(userId, new Date(`${currentYear}-06-15T10:05:00.000Z`))
+    expect(fake.queryReads - before.queryReads).toBeGreaterThan(0)
   })
 
   test('rebuilds in a new calendar year so drinking windows stay accurate', async () => {
