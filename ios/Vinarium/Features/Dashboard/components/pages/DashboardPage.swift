@@ -8,6 +8,8 @@ struct DashboardPage: View {
     let content: Content
     var onFigureTapped: (HomeFigures.Figure) -> Void = { _ in }
     var onWineTapped: (String) -> Void = { _ in }
+    /// The hero's heart: asks to add the wine to the favourites, or to take it off.
+    var onFavoriteTapped: (FeaturedWineCarousel.Item) -> Void = { _ in }
     var onRecentTapped: (() -> Void)?
     var onFavoritesTapped: (() -> Void)?
     var onSettingsTapped: () -> Void = {}
@@ -129,7 +131,7 @@ struct DashboardPage: View {
             .zIndex(1)
 
         if !content.featured.isEmpty {
-            FeaturedWineCarousel(items: content.featured, onOpen: onWineTapped)
+            FeaturedWineCarousel(items: content.featured, onOpen: onWineTapped, onFavorite: onFavoriteTapped)
                 .padding(.top, 8)
         }
 
@@ -180,9 +182,9 @@ extension DashboardPage.Content {
     static let sample = DashboardPage.Content(
         figures: .init(bottleCount: 18, readyCount: 5, favoriteCount: 4, totalValue: 2434),
         featured: [
-            .init(id: "w1", color: .red, producer: "Château Margaux", name: "Pavillon Rouge", vintage: 2015, domain: "Château Margaux", urgent: false, drinkUntil: 2034, position: "B4", stock: 3, labelFamily: .chateau, appellation: "Margaux"),
-            .init(id: "w2", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", urgent: false, drinkUntil: 2030, position: "C3", stock: 2, labelFamily: .burgundy, appellation: "Meursault"),
-            .init(id: "w4", color: .rosé, producer: "Domaine Tempier", name: "Bandol Rosé", vintage: 2023, domain: "Domaine Tempier", urgent: true, drinkUntil: 2027, position: "B1", stock: 2, labelFamily: .provence, appellation: "Bandol"),
+            .init(id: "w1", color: .red, producer: "Château Margaux", name: "Pavillon Rouge", vintage: 2015, domain: "Château Margaux", urgent: false, drinkUntil: 2034, position: "B4", cellarRows: 5, cellarCols: 6, isFavorite: true, stock: 3, labelFamily: .chateau, appellation: "Margaux"),
+            .init(id: "w2", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", urgent: false, drinkUntil: 2030, position: "C3", cellarRows: 5, cellarCols: 6, isFavorite: true, stock: 2, labelFamily: .burgundy, appellation: "Meursault"),
+            .init(id: "w4", color: .rosé, producer: "Domaine Tempier", name: "Bandol Rosé", vintage: 2023, domain: "Domaine Tempier", urgent: true, drinkUntil: 2027, position: "B1", cellarRows: 5, cellarCols: 6, stock: 2, labelFamily: .provence, appellation: "Bandol"),
         ],
         recent: [
             .init(id: "m1", wineId: "w2", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", position: "C3", labelFamily: .burgundy),
@@ -191,7 +193,7 @@ extension DashboardPage.Content {
         ],
         favorites: [
             .init(id: "f1", wineId: "w2", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", position: "C3", labelFamily: .burgundy),
-            .init(id: "f2", wineId: "w5", color: .red, producer: "La Rioja Alta", name: "Gran Reserva 904", vintage: 2011, domain: "La Rioja Alta", position: "A1", labelFamily: .spain),
+            .init(id: "f2", wineId: "w5", color: .red, producer: "Château Latour", name: "Château Latour", vintage: 2016, caption: "Pauillac", position: "A1", labelFamily: .chateau, appellation: "Pauillac"),
             .init(id: "f3", wineId: "w1", color: .red, producer: "Château Margaux", name: "Pavillon Rouge", vintage: 2015, domain: "Château Margaux", position: "B4", labelFamily: .chateau),
             .init(id: "f4", wineId: "w3", subtype: .sparkling, color: .white, producer: "Pierre Péters", name: "Blanc de Blancs", vintage: 2017, domain: "Pierre Péters", position: "E1", labelFamily: .champagne),
         ]

@@ -2,6 +2,8 @@ query Dashboard {
   cellars {
     id
     name
+    rows
+    cols
   }
   dashboard {
     bottleCount

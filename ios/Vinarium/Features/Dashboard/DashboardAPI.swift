@@ -10,6 +10,12 @@ enum DashboardAPI {
         let d = data.dashboard
         // A slot is named with its cellar once the household has several.
         let cellars = data.cellars.map { (id: $0.id, name: $0.name) }
+        // The grid the hero draws the slot in: the bottle's cellar, or the only one.
+        func grid(_ cellarId: String?) -> (rows: Int, cols: Int)? {
+            let cellar = data.cellars.first { $0.id == cellarId }
+                ?? (data.cellars.count == 1 ? data.cellars.first : nil)
+            return cellar.map { (rows: $0.rows, cols: $0.cols) }
+        }
         return DashboardData(
             bottleCount: d.bottleCount,
             capacity: d.capacity,
@@ -29,6 +35,8 @@ enum DashboardAPI {
                     isFavorite: $0.isFavorite,
                     position: $0.position,
                     cellarName: CellarPositionLabel.cellarName(cellarId: $0.cellarId, cellars: cellars),
+                    cellarRows: grid($0.cellarId)?.rows,
+                    cellarCols: grid($0.cellarId)?.cols,
                     urgent: $0.urgent,
                     drinkFrom: $0.drinkFrom,
                     drinkUntil: $0.drinkUntil,

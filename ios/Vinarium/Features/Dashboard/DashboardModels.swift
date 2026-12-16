@@ -39,6 +39,30 @@ struct DashboardFavorite: Codable, Identifiable, Sendable {
     var stock: Int? = nil
 }
 
+extension DashboardFavorite {
+    /// The line under a favourite's name: the domain when it is not the name itself,
+    /// else the appellation, else the colour or the kind ("Effervescent", "Rouge",
+    /// "Bière"); never a word the name already says.
+    var caption: String? {
+        Self.caption(name: name, producer: producer, appellation: appellation, beverageType: beverageType, subtype: subtype, color: color)
+    }
+
+    static func caption(
+        name: String,
+        producer: String?,
+        appellation: String?,
+        beverageType: BeverageType,
+        subtype: BeverageSubtype?,
+        color: WineColor?
+    ) -> String? {
+        let kind = subtype?.label ?? (beverageType == .wine ? color?.label : nil) ?? beverageType.label
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return [producer, appellation, kind]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty && $0.compare(trimmedName, options: [.caseInsensitive, .diacriticInsensitive]) != .orderedSame }
+    }
+}
+
 struct DashboardWine: Codable, Identifiable, Sendable {
     let id: String
     let name: String
@@ -52,6 +76,9 @@ struct DashboardWine: Codable, Identifiable, Sendable {
     let position: String
     /// The cellar the bottle stands in, once the household has several.
     var cellarName: String? = nil
+    /// The size of that cellar's grid, to draw where the bottle stands in it.
+    var cellarRows: Int? = nil
+    var cellarCols: Int? = nil
     let urgent: Bool
     // Optional so a dashboard cached before the hero's drinking window still decodes.
     var drinkFrom: Int? = nil
@@ -66,6 +93,32 @@ struct DashboardWine: Codable, Identifiable, Sendable {
     var estimatedPrice: Double? = nil
     /// How many identical bottles the cellars hold.
     var stock: Int? = nil
+}
+
+extension DashboardWine {
+    func with(isFavorite: Bool) -> DashboardWine {
+        DashboardWine(
+            id: id, name: name, beverageType: beverageType, subtype: subtype, producer: producer,
+            color: color, vintage: vintage, notes: notes, isFavorite: isFavorite, position: position,
+            cellarName: cellarName, cellarRows: cellarRows, cellarCols: cellarCols, urgent: urgent,
+            drinkFrom: drinkFrom, drinkUntil: drinkUntil, labelFamily: labelFamily, labelTraits: labelTraits,
+            appellation: appellation, classification: classification, estimatedPrice: estimatedPrice, stock: stock
+        )
+    }
+}
+
+extension DashboardFavorite {
+    /// A ready wine just made a favourite, until the server's own list answers.
+    init(_ wine: DashboardWine) {
+        self.init(
+            id: wine.id, name: wine.name, beverageType: wine.beverageType, subtype: wine.subtype,
+            producer: wine.producer, color: wine.color, vintage: wine.vintage,
+            estimatedPrice: wine.estimatedPrice, tastingDate: nil, rating: nil,
+            labelFamily: wine.labelFamily, labelTraits: wine.labelTraits,
+            appellation: wine.appellation, classification: wine.classification,
+            position: wine.position, drinkUntil: wine.drinkUntil, stock: wine.stock
+        )
+    }
 }
 
 struct DashboardEntry: Codable, Sendable {

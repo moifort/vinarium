@@ -110,6 +110,8 @@ extension HomeWineList {
         let vintage: Int?
         /// The domain under the name, nil when the name is the domain itself.
         var domain: String? = nil
+        /// The one line under a favourite's name, when it differs from the domain.
+        var caption: String? = nil
         /// The slot, nil when the wine is out of the cellar.
         var position: String? = nil
         var labelFamily: BottleArtwork.LabelFamily? = nil

@@ -3,14 +3,18 @@ import SwiftUI
 /// The wines ready to open, a page each across the whole width, swiped through: the
 /// bottle standing in its region's painted landscape, its state over it ("Prêt à
 /// déguster"), the wine's name large in a serif, the domain and the vintage, and at the
-/// foot the slot and how many bottles wait there. The painting is the whole top of the
-/// home: its sky runs unbroken from the top of the screen, under the figures and the
-/// status bar, down to the horizon, and the section ends on the painting's own ground,
-/// a hard edge before what follows. A tap opens the wine; dots on the ground say which
-/// one is shown.
+/// foot, centred, a small map of the cellar with the bottle's slot lit, the slot and how
+/// many bottles wait there. Under it a white "Voir la fiche" pill and a round glass
+/// heart, empty to add the wine to the favourites, full to take it off.
+/// The painting is the whole top of the home: its sky runs unbroken from the top of the
+/// screen, under the figures and the status bar, down to the horizon, and the section
+/// ends on the painting's own ground, a hard edge before what follows. A tap on the card
+/// opens the wine too; dots on the ground say which one is shown.
 struct FeaturedWineCarousel: View {
     let items: [Item]
     var onOpen: (String) -> Void
+    /// Asks to add the wine to the favourites, or to take it off when it is one.
+    var onFavorite: (Item) -> Void = { _ in }
 
     @State private var selection: String?
 
@@ -20,11 +24,18 @@ struct FeaturedWineCarousel: View {
     static let paintingAbove: CGFloat = 133
     /// The painting's sky carried on above it, for a pull past the top.
     private static let skyAbove: CGFloat = 600
-    /// The room between the card and the dots, the dots' own row, and the ground under
-    /// them down to the painting's edge.
-    private static let dotsLift: CGFloat = 21
+    /// The room between the card and its buttons, and the buttons' row.
+    static let actionsLift: CGFloat = 19
+    static let actionsHeight: CGFloat = 49
+    /// The room between the buttons and the dots, the dots' own row, and the ground
+    /// under them down to the section's edge.
+    private static let dotsLift: CGFloat = 10
     private static let dotsHeight: CGFloat = 35
-    private static let dotsFoot: CGFloat = HomePainter.height - paintingAbove - cardHeight - dotsLift - dotsHeight
+    private static let dotsFoot: CGFloat = 8
+    /// The section from the top of the screen down to its edge: the painting, then its
+    /// ground carried on under the buttons and the dots.
+    private static let sectionHeight: CGFloat = paintingAbove + cardHeight + actionsLift + actionsHeight + dotsLift + dotsHeight + dotsFoot
+    private static let pageHeight: CGFloat = cardHeight + actionsLift + actionsHeight
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -33,7 +44,11 @@ struct FeaturedWineCarousel: View {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
                     ForEach(items) { item in
-                        FeaturedWineCard(item: item) { onOpen(item.id) }
+                        FeaturedWinePage(
+                            item: item,
+                            onOpen: { onOpen(item.id) },
+                            onFavorite: { onFavorite(item) }
+                        )
                             .containerRelativeFrame(.horizontal)
                             .background(alignment: .top) { backdrop(item) }
                             .id(item.id)
@@ -46,7 +61,7 @@ struct FeaturedWineCarousel: View {
             .scrollPosition(id: $selection)
             // The paintings run up under the figures and the bar, past the pager's frame.
             .scrollClipDisabled()
-            .frame(height: Self.cardHeight)
+            .frame(height: Self.pageHeight)
 
             // The dots on the painting's ground; a single wine keeps the same room.
             Color.clear.frame(height: Self.dotsLift)
@@ -72,6 +87,9 @@ struct FeaturedWineCarousel: View {
                 .frame(height: Self.skyAbove)
             VineyardLandscape(scene: item.scene, layout: .card)
                 .frame(height: HomePainter.height)
+            // The ground carried on under the buttons and the dots.
+            HomePainter.ground(of: item.scene.region)
+                .frame(height: Self.sectionHeight - HomePainter.height)
         }
         .padding(.top, -(Self.skyAbove + Self.paintingAbove))
         .allowsHitTesting(false)
@@ -89,7 +107,7 @@ struct FeaturedWineCarousel: View {
                     Capsule()
                         .fill(.white.opacity(selected ? 1 : 0.44))
                         .frame(width: selected ? 23 : 7, height: 7)
-                        .frame(width: selected ? 37 : 21, height: 36)
+                        .frame(width: selected ? 40 : 28, height: 36)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -102,7 +120,83 @@ struct FeaturedWineCarousel: View {
     }
 }
 
-/// One page of the carousel, over its painting.
+/// One page of the carousel: the card, then its two buttons centred under it.
+private struct FeaturedWinePage: View {
+    let item: FeaturedWineCarousel.Item
+    let onOpen: () -> Void
+    let onFavorite: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            FeaturedWineCard(item: item, onTap: onOpen)
+            HStack(spacing: 12) {
+                openButton
+                favoriteButton
+            }
+            .padding(.top, FeaturedWineCarousel.actionsLift)
+            .frame(height: FeaturedWineCarousel.actionsLift + FeaturedWineCarousel.actionsHeight, alignment: .bottom)
+        }
+    }
+
+    /// The white pill that opens the wine.
+    private var openButton: some View {
+        Button(action: onOpen) {
+            Label("Voir la fiche", systemImage: "doc.text.fill")
+                .labelStyle(PillLabelStyle())
+                .font(.system(size: 17, weight: .semibold))
+                .tracking(-0.42)
+                .foregroundStyle(Color(hex: 0x121014))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 18)
+                .frame(minWidth: 169, minHeight: FeaturedWineCarousel.actionsHeight)
+                .background(Capsule().fill(Color(hex: 0xFAFAFA)))
+                .shadow(color: .black.opacity(0.07), radius: 3, y: 2)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("featured-wine-open")
+    }
+
+    /// A round glass button: an empty heart while the wine is not a favourite, a full
+    /// one once it is. Either way a confirmation asks first.
+    private var favoriteButton: some View {
+        Button(action: onFavorite) {
+            Image(systemName: item.isFavorite ? "heart.fill" : "heart")
+                .font(.system(size: 21, weight: .medium))
+                .contentTransition(.symbolEffect(.replace))
+                .foregroundStyle(.white)
+                .frame(width: FeaturedWineCarousel.actionsHeight, height: FeaturedWineCarousel.actionsHeight)
+                .background {
+                    Circle().fill(.ultraThinMaterial)
+                    Circle().fill(LinearGradient(
+                        colors: [.white.opacity(0.2), .white.opacity(0.12)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    ))
+                }
+                .overlay { Circle().strokeBorder(.white.opacity(0.22), lineWidth: 0.8) }
+                .environment(\.colorScheme, .dark)
+                .shadow(color: Color(hex: 0x190B20).opacity(0.1), radius: 4, y: 3)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(item.isFavorite ? "Retirer des favoris" : "Ajouter aux favoris"))
+        .accessibilityIdentifier("featured-wine-favorite")
+    }
+}
+
+/// The icon and the words of the pill, close together.
+private struct PillLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 8) {
+            configuration.icon
+                .font(.system(size: 16, weight: .semibold))
+            configuration.title
+        }
+    }
+}
+
+/// The card of a page, over its painting.
 private struct FeaturedWineCard: View {
     let item: FeaturedWineCarousel.Item
     let onTap: () -> Void
@@ -224,18 +318,24 @@ private struct FeaturedWineCard: View {
         .environment(\.colorScheme, .light)
     }
 
+    /// Centred at the card's foot: the cellar's grid with the bottle's slot lit, then
+    /// the slot and the stock.
     private var place: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "mappin.and.ellipse")
+        HStack(spacing: 11) {
+            if let rows = item.cellarRows, let cols = item.cellarCols, let slot = item.slot {
+                CellarSlotMap(rows: rows, cols: cols, row: slot.row, col: slot.col)
+            }
             Text(item.placeLine)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .shadow(color: Color(hex: 0x271324).opacity(0.74), radius: 2, y: 1)
         }
-        .font(.system(size: 15, weight: .semibold))
-        .tracking(-0.2)
+        .font(.system(size: 15, weight: .medium))
+        .tracking(-0.24)
         .foregroundStyle(.white)
-        .shadow(color: Color(hex: 0x271324).opacity(0.74), radius: 2, y: 1)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-        .padding(.leading, 23)
-        .padding(.bottom, 19)
+        .frame(height: 29)
+        .padding(.horizontal, 23)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     }
 }
 
@@ -266,6 +366,10 @@ extension FeaturedWineCarousel {
         /// The bottle's slot, and its cellar once the household has several.
         let position: String
         var cellarName: String? = nil
+        /// The size of the bottle's cellar, to draw the slot in its grid.
+        var cellarRows: Int? = nil
+        var cellarCols: Int? = nil
+        var isFavorite: Bool = false
         /// How many identical bottles the cellars hold.
         var stock: Int? = nil
         var labelFamily: BottleArtwork.LabelFamily? = nil
@@ -290,6 +394,17 @@ extension FeaturedWineCarousel {
             return parts.isEmpty ? nil : parts.joined(separator: " · ")
         }
 
+        /// The slot as a row and a column counted from zero, "B4" being the second row's
+        /// fourth slot; nil when the position does not read as one.
+        var slot: (row: Int, col: Int)? {
+            let letters = position.prefix { $0.isLetter }
+            guard letters.count == 1, let letter = letters.first?.asciiValue,
+                  letter >= 65, letter <= 90,
+                  let col = Int(position.dropFirst()), col >= 1
+            else { return nil }
+            return (Int(letter) - 65, col - 1)
+        }
+
         /// "B4 · 3 bouteilles", the cellar's name first once there are several.
         var placeLine: String {
             var parts = [cellarName.map { "\($0) \(position)" } ?? position]
@@ -303,8 +418,8 @@ extension FeaturedWineCarousel {
     ScrollView {
         FeaturedWineCarousel(
             items: [
-                .init(id: "2", color: .red, producer: "Château Margaux", name: "Pavillon Rouge", vintage: 2015, domain: "Château Margaux", urgent: false, drinkUntil: 2034, position: "B4", stock: 3, labelFamily: .chateau, appellation: "Margaux"),
-                .init(id: "1", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", urgent: true, drinkUntil: 2027, position: "C3", stock: 2, labelFamily: .burgundy, appellation: "Meursault"),
+                .init(id: "2", color: .red, producer: "Château Margaux", name: "Pavillon Rouge", vintage: 2015, domain: "Château Margaux", urgent: false, drinkUntil: 2034, position: "B4", cellarRows: 5, cellarCols: 6, stock: 3, labelFamily: .chateau, appellation: "Margaux"),
+                .init(id: "1", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", urgent: true, drinkUntil: 2027, position: "C3", cellarName: "Cave du bas", cellarRows: 5, cellarCols: 6, isFavorite: true, stock: 2, labelFamily: .burgundy, appellation: "Meursault"),
             ],
             onOpen: { _ in }
         )

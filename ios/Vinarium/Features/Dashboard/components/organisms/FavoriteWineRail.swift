@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The favorites on the home screen, as a shelf scrolled sideways: each wine a bottle
 /// leaning on a tall tile of its colour, the vintage in a corner and a heart in the
-/// other, the name and the domain under it.
+/// other, the name under it and one line that tells it apart: the domain, else the
+/// appellation, else the colour or the kind.
 struct FavoriteWineRail: View {
     let items: [HomeWineList.Item]
     var onSeeAll: (() -> Void)?
@@ -51,8 +52,8 @@ private struct FavoriteShelf: View {
                     .truncationMode(.tail)
                     .allowsTightening(true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if let domain = item.domain {
-                    Text(domain)
+                if let caption = item.caption ?? item.domain {
+                    Text(caption)
                         .font(.system(size: 12))
                         .tracking(-0.1)
                         .foregroundStyle(.secondary)
@@ -69,9 +70,16 @@ private struct FavoriteShelf: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(item.name))
-        .accessibilityValue(Text(item.subtitle ?? ""))
+        .accessibilityValue(Text(accessibilityValue))
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("favorite-wine-shelf")
+    }
+
+    /// The line under the name and the vintage, read after the name.
+    private var accessibilityValue: String {
+        [item.caption ?? item.domain, item.vintage.map { String($0) }]
+            .compactMap(\.self)
+            .joined(separator: " · ")
     }
 
     private var stage: some View {

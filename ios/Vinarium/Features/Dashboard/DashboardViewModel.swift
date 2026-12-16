@@ -58,6 +58,35 @@ final class DashboardViewModel {
         isLoading = false
     }
 
+    /// Shows a favourite added or taken off at once, before the reload the mutation
+    /// asks for answers: the hero's heart, the figure and the shelf.
+    func markFavorite(id: String, _ isFavorite: Bool) {
+        guard let current = data,
+              let wine = current.readyToDrink.first(where: { $0.id == id }),
+              wine.isFavorite != isFavorite
+        else { return }
+        let ready = current.readyToDrink.map { $0.id == id ? $0.with(isFavorite: isFavorite) : $0 }
+        let favorites = isFavorite
+            ? [DashboardFavorite(wine)] + current.favorites.filter { $0.id != id }
+            : current.favorites.filter { $0.id != id }
+        let patched = DashboardData(
+            bottleCount: current.bottleCount,
+            capacity: current.capacity,
+            totalValue: current.totalValue,
+            readyToDrinkCount: current.readyToDrinkCount,
+            favoriteCount: max(current.favoriteCount + (isFavorite ? 1 : -1), 0),
+            readyToDrink: ready,
+            favorites: favorites,
+            lastBottle: current.lastBottle,
+            lastExit: current.lastExit,
+            history: current.history
+        )
+        withAnimation(.smooth) {
+            data = patched
+            pageContent = Self.map(patched)
+        }
+    }
+
     /// Pre-render the top featured wines' detail-page landscapes off the main
     /// thread so tapping any featured wine opens with its painted vineyard cached.
     private static func prewarmLandscapes(for content: DashboardPage.Content?) {
@@ -98,6 +127,9 @@ final class DashboardViewModel {
                     drinkUntil: wine.drinkUntil,
                     position: wine.position,
                     cellarName: wine.cellarName,
+                    cellarRows: wine.cellarRows,
+                    cellarCols: wine.cellarCols,
+                    isFavorite: wine.isFavorite,
                     stock: wine.stock,
                     labelFamily: wine.labelFamily,
                     labelTraits: wine.labelTraits,
@@ -133,6 +165,7 @@ final class DashboardViewModel {
                     name: favorite.name,
                     vintage: favorite.vintage,
                     domain: ProducerOverline.domain(for: favorite.producer, name: favorite.name),
+                    caption: favorite.caption,
                     position: (favorite.stock ?? 0) > 0 ? favorite.position : nil,
                     labelFamily: favorite.labelFamily,
                     labelTraits: favorite.labelTraits,

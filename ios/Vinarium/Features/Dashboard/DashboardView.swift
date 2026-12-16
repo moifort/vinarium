@@ -10,6 +10,9 @@ struct DashboardView: View {
     @State private var openedWine: OpenedWine?
     @State private var showSettings = false
     @State private var showAdmin = false
+    /// The hero's wine whose favourite is being added or taken off, once confirmed.
+    @State private var favoriteCandidate: FeaturedWineCarousel.Item?
+    @State private var favoriteError = ErrorPresenter()
     /// Whether the home has asked the server since it appeared: a task restarts
     /// each time the page reappears, on the way back from a wine's sheet too,
     /// which asks nothing unless the sheet changed something (`onRemoved`,
@@ -33,6 +36,7 @@ struct DashboardView: View {
                             }
                         },
                         onWineTapped: { openedWine = OpenedWine(id: $0) },
+                        onFavoriteTapped: { favoriteCandidate = $0 },
                         onRecentTapped: { selectedTab = .cellar },
                         onFavoritesTapped: { openFavorites() },
                         onSettingsTapped: { showSettings = true },
@@ -78,6 +82,12 @@ struct DashboardView: View {
                     onUpdated: { reloadHome() }
                 )
             }
+            .sheet(item: $favoriteCandidate) { wine in
+                FavoriteConfirmationSheet(item: wine) {
+                    await toggleFavorite(wine)
+                }
+                .errorAlert(favoriteError)
+            }
             .sheet(isPresented: $showSettings) {
                 SettingsHomeView()
             }
@@ -103,6 +113,19 @@ struct DashboardView: View {
                     needsReload = true
                 }
             }
+        }
+    }
+
+    /// Adds or takes off the favourite alone: the server merges the flag into the
+    /// wine's note, so a tasting already there keeps its day, company and stars.
+    private func toggleFavorite(_ wine: FeaturedWineCarousel.Item) async {
+        let favorite = !wine.isFavorite
+        await favoriteError.run {
+            let saved = try await WineAPI.saveNotes(id: wine.id, tasting: TastingEntry(favorite: favorite))
+            WineDetailCache.shared.updateDetail(saved)
+            viewModel.markFavorite(id: wine.id, favorite)
+        } onSuccess: {
+            favoriteCandidate = nil
         }
     }
 
