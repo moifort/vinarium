@@ -10,6 +10,17 @@ struct DebugGallery: View {
     @State private var paywallTrigger: PremiumTrigger?
     @State private var feedbackShown = false
 
+    /// The appearance asked with `-debugAppearance dark|light`; the system's otherwise.
+    static var appearance: ColorScheme? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-debugAppearance"), index + 1 < arguments.count else { return nil }
+        return switch arguments[index + 1] {
+        case "dark": .dark
+        case "light": .light
+        default: nil
+        }
+    }
+
     /// The value following `-debugScreen` on the launch arguments, if any.
     private static var directScreen: String? {
         let arguments = ProcessInfo.processInfo.arguments
