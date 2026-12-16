@@ -17,7 +17,8 @@ enum AttachmentAPI {
                 beverageId: beverageId,
                 contentType: contentType,
                 size: data.count
-            )
+            ),
+            changesData: false
         ).prepareAttachmentUpload
 
         guard let uploadURL = URL(string: prepared.uploadUrl) else { throw APIError.invalidResponse }
@@ -47,8 +48,10 @@ enum AttachmentAPI {
     static func delete(attachmentId: String) async throws {
         _ = try await GraphQLHelpers.perform(
             GraphQLClient.shared.apollo,
-            mutation: VinariumGraphQL.DeleteAttachmentMutation(attachmentId: attachmentId)
+            mutation: VinariumGraphQL.DeleteAttachmentMutation(attachmentId: attachmentId),
+            changesData: false
         )
+        AttachmentImageCache.shared.remove(id: attachmentId)
     }
 
     /// Pull a file down to a temporary location so the document viewer can open

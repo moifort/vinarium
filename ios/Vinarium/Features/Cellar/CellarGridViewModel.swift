@@ -49,6 +49,8 @@ final class CellarGridViewModel {
             bottles = snapshot.bottles
             history = snapshot.history
             cellars = snapshot.cellars
+            rebuildBottlesPresentation()
+            rebuildHistoryPresentation()
         }
     }
 
@@ -64,6 +66,7 @@ final class CellarGridViewModel {
             let cached = cache.read()
             withAnimation(bottles.isEmpty ? nil : .smooth) {
                 bottles = cached?.bottles ?? []
+                rebuildBottlesPresentation()
             }
             bottlesHasMore = false
             Task { await load() }
@@ -101,8 +104,12 @@ final class CellarGridViewModel {
     // duplicates to the freshly reloaded lists.
     private var generation = 0
 
-    var groupedRows: [CellarRowGroup] {
-        Dictionary(grouping: bottles, by: \.rowLabel)
+    private(set) var groupedRows: [CellarRowGroup] = []
+    private(set) var mappedGroups: [CaveBottleList.Group] = []
+    private(set) var mappedEvents: [JournalEventList.Event] = []
+
+    private func rebuildBottlesPresentation() {
+        let rows = Dictionary(grouping: bottles, by: \.rowLabel)
             .sorted(by: { $0.key < $1.key })
             .map { row, items in
                 CellarRowGroup(
@@ -121,6 +128,39 @@ final class CellarGridViewModel {
                     }
                 )
             }
+        groupedRows = rows
+        mappedGroups = rows.map { group in
+            .init(
+                label: group.row,
+                items: group.items.map { item in
+                    .init(
+                        id: item.id,
+                        beverageType: item.beverageType,
+                        color: item.color,
+                        title: item.name,
+                        subtitle: item.vintage.map { "\($0)" },
+                        position: item.position,
+                        ownerName: item.ownerName,
+                        producer: item.producer
+                    )
+                }
+            )
+        }
+    }
+
+    private func rebuildHistoryPresentation() {
+        mappedEvents = history.map { event in
+            .init(
+                id: event.id,
+                date: event.date,
+                isEntry: event.type == .entry,
+                wineId: event.wineId,
+                title: event.wineName,
+                position: event.position,
+                memberName: event.memberName,
+                producer: ProducerOverline.text(for: event.producer, name: event.wineName)
+            )
+        }
     }
 
     func load() async {
@@ -146,6 +186,7 @@ final class CellarGridViewModel {
             guard requested == generation else { return } // a more recent reload took over
             let (b, h) = (overview.bottles, overview.history)
             cellars = overview.cellars
+            WineDetailCache.shared.updateCellars(overview.cellars)
             // Over rows already on screen, the new ones slide into place and push the
             // others aside rather than the whole list redrawing at once.
             withAnimation(bottles.isEmpty && history.isEmpty ? nil : .smooth) {
@@ -153,6 +194,8 @@ final class CellarGridViewModel {
                 bottlesHasMore = b.hasMore
                 history = h.events
                 historyHasMore = h.hasMore
+                rebuildBottlesPresentation()
+                rebuildHistoryPresentation()
             }
             historyCursor = h.endCursor
             let snapshot = CellarSnapshot(
@@ -185,6 +228,7 @@ final class CellarGridViewModel {
             guard requested == generation else { return } // the list was reloaded in the meantime
             bottles.append(contentsOf: page.bottles)
             bottlesHasMore = page.hasMore
+            rebuildBottlesPresentation()
         } catch {
             guard requested == generation else { return }
             bottlesLoadMoreFailed = true
@@ -214,6 +258,7 @@ final class CellarGridViewModel {
             history.append(contentsOf: page.events)
             historyHasMore = page.hasMore
             historyCursor = page.endCursor
+            rebuildHistoryPresentation()
         } catch {
             guard requested == generation else { return }
             historyLoadMoreFailed = true

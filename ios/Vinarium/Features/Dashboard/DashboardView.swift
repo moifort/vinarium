@@ -15,14 +15,17 @@ struct DashboardView: View {
     /// which asks nothing unless the sheet changed something (`onRemoved`,
     /// `onUpdated`). 118 reads were spent on every return before.
     @State private var hasLoaded = false
+    /// Set when a mutation landed while away from the home tab: returning to the
+    /// home tab only refetches when something actually changed.
+    @State private var needsReload = false
     @Environment(\.isAdmin) private var isAdmin
 
     var body: some View {
         NavigationStack {
             Group {
-                if let data = viewModel.data {
+                if let content = viewModel.pageContent {
                     DashboardPage(
-                        content: Self.map(data),
+                        content: content,
                         onFigureTapped: { figure in
                             switch figure {
                             case .bottles, .ready, .value: selectedTab = .cellar
@@ -45,20 +48,25 @@ struct DashboardView: View {
                     LoadingStateView()
                 }
             }
-            .refreshable { await viewModel.load() }
+            .refreshable {
+                needsReload = false
+                await viewModel.load()
+            }
             // Over last session's snapshot when the disk had one: the page shows at
             // once and settles on the server's figures when they arrive.
             .task {
                 guard !hasLoaded else { return }
                 hasLoaded = true
+                needsReload = false
                 await viewModel.load()
                 // Left before the answer (a sheet pushed at once): ask again next time.
                 if Task.isCancelled { hasLoaded = false }
             }
-            // The view stays alive inside the TabView: without this, coming back to the
-            // home tab after a scan or a mutation would show stale stats.
+            // Coming back to the home tab asks nothing unless a mutation landed
+            // while away (stack rule 10-ios, Change notices).
             .onChange(of: selectedTab) {
-                if selectedTab == .home {
+                if selectedTab == .home, needsReload {
+                    needsReload = false
                     Task { await viewModel.load() }
                 }
             }
@@ -66,8 +74,8 @@ struct DashboardView: View {
                 WineDetailView(
                     wineId: opened.id,
                     preview: viewModel.data?.sheetPreview(for: opened.id),
-                    onRemoved: { Task { await viewModel.load() } },
-                    onUpdated: { Task { await viewModel.load() } }
+                    onRemoved: { reloadHome() },
+                    onUpdated: { reloadHome() }
                 )
             }
             .sheet(isPresented: $showSettings) {
@@ -86,9 +94,21 @@ struct DashboardView: View {
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .vinariumDataDidReload)) { _ in
-                Task { await viewModel.load() }
+                reloadHome()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .vinariumDataDidChange)) { _ in
+                if selectedTab == .home, openedWine == nil {
+                    reloadHome()
+                } else {
+                    needsReload = true
+                }
             }
         }
+    }
+
+    private func reloadHome() {
+        needsReload = false
+        Task { await viewModel.load() }
     }
 
     private func openFavorites() {
@@ -98,83 +118,6 @@ struct DashboardView: View {
 
     private struct OpenedWine: Identifiable {
         let id: String
-    }
-
-    /// How many rows the home's short lists show; the title opens the rest.
-    private static let listLength = 3
-    /// How many cards the carousel holds, the dots staying readable.
-    private static let cardCount = 6
-
-    private static func map(_ data: DashboardData) -> DashboardPage.Content {
-        // The wines due soonest come first among the ready ones.
-        let ready = data.readyToDrink.filter(\.urgent) + data.readyToDrink.filter { !$0.urgent }
-        // The latest bottles put in, one row per wine.
-        var seen = Set<String>()
-        let entries = data.history.filter { $0.isEntry && seen.insert($0.wineId).inserted }
-        return .init(
-            figures: .init(
-                bottleCount: data.bottleCount,
-                readyCount: data.readyToDrinkCount,
-                favoriteCount: data.favoriteCount,
-                totalValue: data.totalValue
-            ),
-            featured: ready.prefix(cardCount).map { wine in
-                .init(
-                    id: wine.id,
-                    beverageType: wine.beverageType,
-                    subtype: wine.subtype,
-                    color: wine.color,
-                    producer: ProducerOverline.text(for: wine.producer, name: wine.name),
-                    name: wine.name,
-                    vintage: wine.vintage,
-                    domain: ProducerOverline.domain(for: wine.producer, name: wine.name),
-                    urgent: wine.urgent,
-                    drinkUntil: wine.drinkUntil,
-                    position: wine.position,
-                    cellarName: wine.cellarName,
-                    stock: wine.stock,
-                    labelFamily: wine.labelFamily,
-                    labelTraits: wine.labelTraits,
-                    appellation: wine.appellation,
-                    classification: wine.classification
-                )
-            },
-            recent: entries.prefix(listLength).map { event in
-                .init(
-                    id: event.id,
-                    wineId: event.wineId,
-                    beverageType: event.wineBeverageType,
-                    subtype: event.wineSubtype,
-                    color: event.wineColor,
-                    producer: ProducerOverline.text(for: event.producer, name: event.wineName),
-                    name: event.wineName,
-                    vintage: event.wineVintage,
-                    domain: ProducerOverline.domain(for: event.producer, name: event.wineName),
-                    position: event.position,
-                    labelFamily: event.labelFamily,
-                    labelTraits: event.labelTraits,
-                    identifier: "recent-move-entry"
-                )
-            },
-            favorites: data.favorites.map { favorite in
-                .init(
-                    id: favorite.id,
-                    wineId: favorite.id,
-                    beverageType: favorite.beverageType,
-                    subtype: favorite.subtype,
-                    color: favorite.color,
-                    producer: ProducerOverline.text(for: favorite.producer, name: favorite.name),
-                    name: favorite.name,
-                    vintage: favorite.vintage,
-                    domain: ProducerOverline.domain(for: favorite.producer, name: favorite.name),
-                    position: (favorite.stock ?? 0) > 0 ? favorite.position : nil,
-                    labelFamily: favorite.labelFamily,
-                    labelTraits: favorite.labelTraits,
-                    appellation: favorite.appellation,
-                    classification: favorite.classification
-                )
-            }
-        )
     }
 }
 

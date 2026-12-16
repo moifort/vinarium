@@ -191,6 +191,9 @@ final class WineListViewModel {
     private var generation = 0
 
     private(set) var groupedWines: [(String, [Wine])] = []
+    /// Pre-mapped list groups, rebuilt only when `wines` or sort/filter changes
+    /// rather than inside `WineListView.body`.
+    private(set) var mappedGroups: [WineListContent.Group] = []
 
     /// Reloads page 0 for a new view, sort or filter, cancelling a previous reload still
     /// in flight (rapid filter changes). The new view's rows from its last visit show at
@@ -341,12 +344,29 @@ final class WineListViewModel {
     // paginates; grouping into sections is the only thing done locally.
 
     private func rebuildPresentation() {
-        groupedWines = Self.buildGroupedWines(
+        let grouped = Self.buildGroupedWines(
             wines: wines,
             sort: sort,
             sortDescending: sortDescending,
             mode: mode
         )
+        groupedWines = grouped
+        mappedGroups = grouped.map { label, wines in
+            .init(label: label, items: wines.map { wine in
+                .init(
+                    id: wine.id,
+                    beverageType: wine.beverageType,
+                    color: wine.color,
+                    domain: wine.listDomain,
+                    name: wine.name,
+                    subtitle: wine.listSubtitle,
+                    rating: wine.rating,
+                    isFavorite: wine.isFavorite,
+                    isInCellar: wine.isInCellar,
+                    ownerName: wine.ownerName
+                )
+            })
+        }
     }
 
     /// Bucket for wines without a person when sorting by person is active.

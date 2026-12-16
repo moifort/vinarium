@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// A painted vineyard under a blue sky: a round pale sun, three far hills, a scene that
 /// recalls where the wine comes from (Bordeaux's château on its estuary, Burgundy's walled
@@ -8,30 +9,53 @@ import SwiftUI
 /// running down to the viewer and a dark hedge in front. A wine from abroad stands in
 /// the French scene its land looks like; one whose origin says too little stands in a
 /// plain vineyard. Drawn once per scene, layout and size from a fixed seed, so a wine
-/// always stands in the same landscape, then kept as an image: scrolling repaints
-/// nothing. The page layout frames a bottle standing in the middle, in the same
-/// daylight painting in both appearances. The home's card layout is the whole top of
-/// the home, sky included, painted in each region's own tones: a dusk in dark
-/// appearance, a clear day in light (`HomePainter`).
+/// always stands in the same landscape, then kept as an image in memory and on disk:
+/// scrolling and pushing pages never block the main thread.
 struct VineyardLandscape: View {
     var scene: Scene = .plain
     var layout: Layout = .card
 
     @Environment(\.displayScale) private var displayScale
     @Environment(\.colorScheme) private var colorScheme
+    @State private var renderedKey: Key?
+    @State private var renderedImage: UIImage?
 
     /// The top of the home screen, or the top of a wine's page.
-    enum Layout: Hashable { case card, page }
+    enum Layout: Int, Hashable, Sendable { case card, page }
 
     var body: some View {
+        let dark = layout == .card && colorScheme == .dark
         GeometryReader { proxy in
-            if let image = Self.image(
-                scene: scene, layout: layout, dark: layout == .card && colorScheme == .dark,
-                size: proxy.size, scale: displayScale
-            ) {
-                Image(uiImage: image)
-                    .resizable()
-                    .frame(width: proxy.size.width, height: proxy.size.height)
+            let key = Key(
+                scene: scene, layout: layout, dark: dark,
+                width: Int(proxy.size.width), height: Int(proxy.size.height),
+                scale: Int(displayScale.rounded())
+            )
+            let image = Self.cachedImage(for: key)
+                ?? (renderedKey == key ? renderedImage : nil)
+                ?? Self.previewImageIfNeeded(for: key)
+
+            Group {
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                } else {
+                    Self.placeholderGradient(scene: scene, layout: layout, dark: dark)
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                }
+            }
+            .task(id: key) {
+                guard key.width > 0, key.height > 0 else { return }
+                if let hit = Self.cachedImage(for: key) {
+                    renderedKey = key
+                    renderedImage = hit
+                    return
+                }
+                let built = await Self.renderAsync(key: key)
+                guard !Task.isCancelled, let built else { return }
+                renderedKey = key
+                renderedImage = built
             }
         }
         .accessibilityHidden(true)
@@ -39,46 +63,150 @@ struct VineyardLandscape: View {
 
     // MARK: - Cache
 
-    private struct Key: Hashable {
+    struct Key: Hashable, Sendable {
         let scene: Scene
         let layout: Layout
         let dark: Bool
         let width: Int
         let height: Int
+        let scale: Int
+
+        var filename: String {
+            "v2-\(layout.rawValue)-\(scene.region.rawValue)-\(scene.vines.rawValue)-\(dark ? 1 : 0)-\(width)x\(height)@\(scale).jpg"
+        }
     }
 
-    /// The paintings already made: a few hundred kilobytes each, and only the handful of
-    /// scenes a cellar's wines stand in.
+    /// The paintings already made: kept in memory across screens so reopening or
+    /// swiping costs zero milliseconds.
     @MainActor private static var painted: [Key: UIImage] = [:]
+    /// Deduplicates concurrent background renders of the same key.
+    @MainActor private static var inFlight: [Key: Task<UIImage?, Never>] = [:]
+
+    private static var cacheDirectory: URL {
+        URL.cachesDirectory.appending(path: "landscapes", directoryHint: .isDirectory)
+    }
 
     @MainActor
-    private static func image(scene: Scene, layout: Layout, dark: Bool, size: CGSize, scale: CGFloat) -> UIImage? {
-        guard size.width > 0, size.height > 0 else { return nil }
-        let key = Key(scene: scene, layout: layout, dark: dark, width: Int(size.width), height: Int(size.height))
-        if let image = painted[key] { return image }
-        // The home's painter hands back where its random sequence stopped, so the grain
-        // laid over the painting goes on from it, as the mockup's does.
-        let grain = GrainSeed()
-        let renderer = ImageRenderer(
-            content: Canvas { context, size in
-                switch layout {
-                case .page: Painter(scene: scene, layout: layout).paint(in: &context, size: size)
-                case .card: grain.seed = HomePainter(scene: scene, dark: dark).paint(in: &context, size: size)
-                }
-            }
-            .frame(width: CGFloat(key.width), height: CGFloat(key.height))
-        )
-        renderer.scale = scale
-        renderer.isOpaque = true
-        guard var image = renderer.uiImage else { return nil }
-        if let seed = grain.seed, let grained = HomePainter.grained(image, seed: seed) { image = grained }
-        painted[key] = image
+    private static func cachedImage(for key: Key) -> UIImage? {
+        painted[key]
+    }
+
+    /// Xcode Previews expect a finished painting on the first frame without waiting on a task.
+    @MainActor
+    private static func previewImageIfNeeded(for key: Key) -> UIImage? {
+        guard ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1",
+              key.width > 0, key.height > 0
+        else { return nil }
+        let image = renderOffMain(key: key)
+        if let image { painted[key] = image }
         return image
     }
 
-    /// Where the painter's random sequence stopped, carried out of the canvas.
-    private final class GrainSeed: @unchecked Sendable {
-        var seed: UInt32?
+    @MainActor
+    private static func renderAsync(key: Key) async -> UIImage? {
+        if let hit = painted[key] { return hit }
+        if let existing = inFlight[key] { return await existing.value }
+        let task = Task.detached(priority: .userInitiated) { () -> UIImage? in
+            if let disk = loadFromDisk(key: key) { return disk }
+            guard let built = renderOffMain(key: key) else { return nil }
+            saveToDisk(built, key: key)
+            return built
+        }
+        inFlight[key] = task
+        let image = await task.value
+        inFlight[key] = nil
+        if let image { painted[key] = image }
+        return image
+    }
+
+    /// Warm a handful of landscapes in the background so tapping into a wine or
+    /// swiping the home carousel hits memory on frame zero.
+    @MainActor
+    static func prewarm(
+        scenes: [(scene: Scene, layout: Layout, dark: Bool, width: Int, height: Int)],
+        scale: CGFloat = 3
+    ) {
+        let intScale = max(1, Int(scale.rounded()))
+        for entry in scenes where entry.width > 0 && entry.height > 0 {
+            let key = Key(
+                scene: entry.scene, layout: entry.layout, dark: entry.dark,
+                width: entry.width, height: entry.height, scale: intScale
+            )
+            guard painted[key] == nil, inFlight[key] == nil else { continue }
+            Task { _ = await renderAsync(key: key) }
+        }
+    }
+
+    private nonisolated static func loadFromDisk(key: Key) -> UIImage? {
+        let url = cacheDirectory.appending(path: key.filename)
+        guard let data = try? Data(contentsOf: url),
+              let image = UIImage(data: data, scale: CGFloat(key.scale))
+        else { return nil }
+        return image.preparingForDisplay() ?? image
+    }
+
+    private nonisolated static func saveToDisk(_ image: UIImage, key: Key) {
+        guard let data = image.jpegData(compressionQuality: 0.92) else { return }
+        try? FileManager.default.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
+        try? data.write(to: cacheDirectory.appending(path: key.filename), options: .atomic)
+    }
+
+    /// Thread-safe pure CoreGraphics render — no SwiftUI ImageRenderer or main-actor stall.
+    private nonisolated static func renderOffMain(key: Key) -> UIImage? {
+        let scale = CGFloat(max(1, key.scale))
+        let pixelW = Int((CGFloat(key.width) * scale).rounded())
+        let pixelH = Int((CGFloat(key.height) * scale).rounded())
+        guard pixelW > 0, pixelH > 0 else { return nil }
+
+        let bytesPerRow = pixelW * 4
+        let totalBytes = bytesPerRow * pixelH
+        let rawBuffer = UnsafeMutablePointer<UInt8>.allocate(capacity: totalBytes)
+        defer { rawBuffer.deallocate() }
+
+        guard let ctx = CGContext(
+            data: rawBuffer,
+            width: pixelW,
+            height: pixelH,
+            bitsPerComponent: 8,
+            bytesPerRow: bytesPerRow,
+            space: Canvas2D.colorSpace,
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        ) else { return nil }
+
+        // Flip to top-left origin matching SwiftUI Canvas coordinate space.
+        ctx.translateBy(x: 0, y: CGFloat(pixelH))
+        ctx.scaleBy(x: scale, y: -scale)
+
+        let size = CGSize(width: CGFloat(key.width), height: CGFloat(key.height))
+        switch key.layout {
+        case .page:
+            Painter(scene: key.scene, layout: key.layout).paint(in: ctx, size: size)
+        case .card:
+            let seed = HomePainter(scene: key.scene, dark: key.dark).paint(in: ctx, size: size)
+            HomePainter.applyGrain(to: rawBuffer, byteCount: totalBytes, seed: seed)
+        }
+
+        guard let cgImage = ctx.makeImage() else { return nil }
+        let uiImage = UIImage(cgImage: cgImage, scale: scale, orientation: .up)
+        return uiImage.preparingForDisplay() ?? uiImage
+    }
+
+    /// Instant lightweight gradient matching the painting's sky and ground while a
+    /// first-ever render finishes off the main thread.
+    private static func placeholderGradient(scene: Scene, layout: Layout, dark: Bool) -> LinearGradient {
+        if layout == .card {
+            let t = HomePainter.tones(of: scene.region)
+            let top = Color(hex: t[dark ? 0 : 15])
+            let mid = Color(hex: t[dark ? 2 : 17])
+            let bottom = Color(hex: t[10])
+            return LinearGradient(colors: [top, mid, bottom], startPoint: .top, endPoint: .bottom)
+        }
+        let sky = Palette.skies[scene.region.skyIndex]
+        let vines = Palette.vines[scene.vines.rawValue]
+        return LinearGradient(
+            colors: [Color(hex: sky[0]), Color(hex: sky[2]), Color(hex: vines[2])],
+            startPoint: .top, endPoint: .bottom
+        )
     }
 }
 
@@ -273,6 +401,25 @@ extension Color {
     }
 }
 
+/// CoreGraphics colour value built directly from hex without SwiftUI bridging.
+struct PaintColor: Sendable {
+    let r: CGFloat
+    let g: CGFloat
+    let b: CGFloat
+    let a: CGFloat
+
+    init(_ hex: UInt32, alpha: Int = 255) {
+        r = CGFloat((hex >> 16) & 0xFF) / 255
+        g = CGFloat((hex >> 8) & 0xFF) / 255
+        b = CGFloat(hex & 0xFF) / 255
+        a = CGFloat(alpha) / 255
+    }
+
+    var cgColor: CGColor {
+        CGColor(colorSpace: Canvas2D.colorSpace, components: [r, g, b, a])!
+    }
+}
+
 // MARK: - Painting
 
 /// The wine page's painting, in the mockup's drawing space (402 × 406), stretched to
@@ -287,64 +434,58 @@ private struct Painter {
 
     /// The palette as the mockup indexes it: sky (0 to 2), sun (3), far hills (4 to 6),
     /// vines (7 to 11), lit walls (12).
-    private var p: [Color] {
+    private var p: [PaintColor] {
         let sky = Palette.skies[scene.region.skyIndex]
         let vines = Palette.vines[scene.vines.rawValue]
-        return (Array(sky[0..<3]) + [0xFFF2AD] + Array(sky[3..<6]) + vines + [0xFFF0C8]).map { Color(hex: $0) }
+        return (Array(sky[0..<3]) + [0xFFF2AD] + Array(sky[3..<6]) + vines + [0xFFF0C8]).map { PaintColor($0) }
     }
 
-    private var ink: Color { Color(hex: Palette.skies[scene.region.skyIndex][6]) }
+    private var ink: PaintColor { PaintColor(Palette.skies[scene.region.skyIndex][6]) }
     private var inkHex: UInt32 { Palette.skies[scene.region.skyIndex][6] }
-    private var light: Color { Color(hex: 0xFFF1CF) }
-    private var water: Color { Color(hex: Palette.water[scene.region.skyIndex]) }
+    private var light: PaintColor { PaintColor(0xFFF1CF) }
+    private var water: PaintColor { PaintColor(Palette.water[scene.region.skyIndex]) }
 
     // Scene geometry: the horizon, the landmark's place, the sun.
     private var h: CGFloat { detail ? 213 : 182 }
-    /// The sky's own horizon, for the haze, the clouds and the birds, which stay up.
     private var skyLine: CGFloat { detail ? 213 : 182 }
     private var tx: CGFloat { detail ? 78 : 184 }
-    /// On a card the sun stands high, beside the state's capsule and left of the
-    /// bottle's neck, clear of the title under it.
     private var sun: CGPoint { detail ? CGPoint(x: 298, y: 146) : CGPoint(x: 268, y: 33) }
     private var sunRadius: CGFloat { detail ? 35 : 21 }
 
-    func paint(in context: inout GraphicsContext, size: CGSize) {
+    func paint(in ctx: CGContext, size: CGSize) {
         let W = self.W, H = self.H, h = self.h, skyLine = self.skyLine, detail = self.detail, sun = self.sun, inkHex = self.inkHex
         let scaleX = size.width / W, scaleY = size.height / H
-        context.scaleBy(x: scaleX, y: scaleY)
+        ctx.scaleBy(x: scaleX, y: scaleY)
         let r = scene.region.rawValue
         var random = SeededRandom(seed: UInt32(1046 + 300 * r))
-        var c = Canvas2D(context: context, width: W, height: H)
+        let c = Canvas2D(ctx: ctx, width: W, height: H)
         let p = self.p
 
         // The sky, the sun's glow, the haze and a few clouds.
-        c.rect(0, 0, W, H, gradient: c.vertical(0, h + 28, [(0, p[0]), (0.47, p[1]), (1, p[2])]))
-        c.context.fill(
-            Path(CGRect(x: 0, y: 0, width: W, height: H)),
-            with: .radialGradient(
-                Gradient(colors: [Color(hex: 0xFFF7BF, alpha: 0xC4), Color(hex: 0xFFECAF, alpha: 0)]),
-                center: sun, startRadius: 0, endRadius: 104
-            )
-        )
+        c.verticalRect(0, 0, W, H, y1: 0, y2: h + 28, stops: [(0, p[0]), (0.47, p[1]), (1, p[2])])
+        c.radialRect(0, 0, W, H, center: sun, endRadius: 104, stops: [
+            (0, PaintColor(0xFFF7BF, alpha: 0xC4)),
+            (1, PaintColor(0xFFECAF, alpha: 0)),
+        ])
+        let hazeColor = PaintColor(0xFFF7EC, alpha: 0x6A)
         for _ in 0..<48 {
             let x = random.next() * W, y = skyLine - 80 + random.next() * 65
             let a = random.next() * 35, b = random.next() * 0.95
-            c.oval(x, y, a, b, Color(hex: 0xFFF7EC, alpha: 0x6A), rotation: -0.027)
+            c.oval(x, y, a, b, hazeColor, rotation: -0.027)
         }
         c.cloud(43, skyLine - 56, detail ? 0.78 : 0.48)
         c.cloud(357, skyLine - 30, 0.52)
         c.cloud(110, skyLine - 48, 0.4)
-        // Round on screen whatever the frame's proportions: the painting is stretched to
-        // its frame, so the sun's height is corrected for it.
         c.oval(sun.x, sun.y, sunRadius, sunRadius * scaleX / scaleY, p[3])
         // A few birds.
+        let birdColor = PaintColor(inkHex, alpha: 0x88)
         for i in 0..<4 {
             let fi = CGFloat(i)
             let x = detail ? 109 + fi * 10 : 232 + fi * 6
             let y = (detail ? skyLine - 86 : skyLine - 40) + sin(fi * 1.6) * 6
             let s = random.next() * 2 + 1
             c.line([(x - s, y - 1), (x - 0.4, y - 0.5), (x, y + 0.6), (x + s * 0.4, y - 0.6), (x + s * 1.3, y - 1.6)],
-                   Color(hex: inkHex, alpha: 0x88), 0.8)
+                   birdColor, 0.8)
         }
 
         // The far hills.
@@ -365,19 +506,18 @@ private struct Painter {
         let near: (CGFloat) -> CGFloat = { x in H - 62 + 19 * sin((x - 114) / 77 + rf * 0.8) + cos(x / 37) * 4 }
 
         if scene.region != .plain {
-            field = landmark(scene.region, &c, &random, field: field)
+            field = landmark(scene.region, c, &random, field: field)
         }
 
         // The vines: far rows in the light, near rows in the wine's colours.
         let clamp: (CGFloat) -> CGFloat = { x in min(field(x), H - 21) }
-        let far = Color(hex: Palette.vines[scene.vines.rawValue][4], alpha: 0xBC)
+        let far = PaintColor(Palette.vines[scene.vines.rawValue][4], alpha: 0xBC)
         c.vineyard(&random, clamp, focus: detail ? 235 : 161, p[7], light: far, slope: -52 + rf * 8)
         let base: (CGFloat) -> CGFloat = { x in max(near(x), clamp(x) + 12) }
         c.vineyard(&random, base, focus: detail ? 85 : 55, p[9], light: p[8], slope: r % 2 == 1 ? 109 : 154)
         if scene.region == .burgundy || scene.region == .champagne {
-            // The low stone walls between the plots.
             let wall = stride(from: CGFloat(0), to: W, by: 2).map { ($0, base($0) + 1) }
-            c.line(wall, Color(hex: scene.region == .burgundy ? 0xE49556 : 0xFBEEC6), 3)
+            c.line(wall, PaintColor(scene.region == .burgundy ? 0xE49556 : 0xFBEEC6), 3)
             c.line(wall, p[9], 0.6)
         }
         for _ in 0..<24 {
@@ -385,34 +525,39 @@ private struct Painter {
             if x < 28 || x > W - 45 { c.tree(&random, x, y, random.next() * 42 + 10, p[9]) }
         }
 
-        // The hedge in front, darkening the painting's foot.
+        // The hedge in front, batched into a single path for speed.
+        let hedgePath = CGMutablePath()
         var x: CGFloat = 0
         while x < W {
             let y = H - (detail ? 20 : 9) - pow((x - W * 0.46) / (W * 0.54), 2) * 28
-            c.oval(x, y + random.next() * 9, 4, random.next() * 8, p[10])
-            c.rect(x, y + 6, 2, H - y, p[10])
+            let oy = y + random.next() * 9
+            let ob = random.next() * 8
+            hedgePath.addEllipse(in: CGRect(x: x - 4, y: oy - ob, width: 8, height: 2 * ob))
+            hedgePath.addRect(CGRect(x: x, y: y + 6, width: 2, height: H - y))
             x += 1.1
         }
+        c.fill(hedgePath, p[10])
+
         let hedge = Palette.vines[scene.vines.rawValue][3]
-        c.rect(0, H - 74, W, 74, gradient: c.vertical(H - 74, H, [
-            (0, Color(hex: hedge, alpha: 0)), (1, Color(hex: hedge, alpha: detail ? 0x80 : 0xEF)),
-        ]))
+        c.verticalRect(0, H - 74, W, 74, y1: H - 74, y2: H, stops: [
+            (0, PaintColor(hedge, alpha: 0)),
+            (1, PaintColor(hedge, alpha: detail ? 0x80 : 0xEF)),
+        ])
     }
 
     /// The scene's landmark, between the far hills and the vines; returns the ground the
     /// far rows of vines start from.
     private func landmark(
-        _ region: VineyardLandscape.Scene.Region, _ c: inout Canvas2D, _ random: inout SeededRandom,
+        _ region: VineyardLandscape.Scene.Region, _ c: Canvas2D, _ random: inout SeededRandom,
         field: @escaping (CGFloat) -> CGFloat
     ) -> (CGFloat) -> CGFloat {
         let h = self.h, tx = self.tx, H = self.H, W = self.W, p = self.p
         let ink = self.ink, light = self.light, detail = self.detail, water = self.water, sun = self.sun, inkHex = self.inkHex
         switch region {
         case .bordeaux:
-            // A château on the bank of the estuary, a sail on the water.
-            c.waterline(&random, y: h + 30, depth: 52, top: Color(hex: 0xFFC399), water: water, sunX: sun.x)
+            c.waterline(&random, y: h + 30, depth: 52, top: PaintColor(0xFFC399), water: water, sunX: sun.x)
             let bank: (CGFloat) -> CGFloat = { x in h + 51 + 21 * sin((x - tx) / 99 - 1.6) + cos(x / 34) * 2 }
-            c.band(&random, bank, Color(hex: 0x822656), depth: 4)
+            c.band(&random, bank, PaintColor(0x822656), depth: 4)
             c.estate(&random, tx, bank(tx) - 1, detail ? 1.12 : 0.9, ink: ink, lit: p[12], ground: p[6])
             for i in 0..<5 {
                 let x = tx + 61 + CGFloat(i) * 7
@@ -421,44 +566,40 @@ private struct Painter {
             c.sail(detail ? 305 : 88, h + 41, 0.75, ink: ink)
             return { x in h + 67 + 12 * sin(x / 75 + 3) }
         case .burgundy:
-            // Walled plots on the slope, a village of tiled roofs round its steeple.
             let bump: (CGFloat) -> CGFloat = { x in h + 32 - sin(x / 67) * 17 + cos(x / 44) * 8 }
-            c.band(&random, bump, Color(hex: 0x627E5D))
-            c.vineyard(&random, { bump($0) + 3 }, focus: 310, Color(hex: 0x759B57), light: Color(hex: 0xF4BE56), slope: -40)
+            c.band(&random, bump, PaintColor(0x627E5D))
+            c.vineyard(&random, { bump($0) + 3 }, focus: 310, PaintColor(0x759B57), light: PaintColor(0xF4BE56), slope: -40)
             let bank: (CGFloat) -> CGFloat = { x in h + 54 + 14 * sin((x - tx) / 62 - 1.6) }
-            c.band(&random, bank, Color(hex: 0x406545), depth: 6)
-            c.village(&random, tx, bank(tx) - 7, detail ? 1.1 : 0.87, roof: Color(hex: 0xA34430), ground: p[6], ink: ink, light: light)
+            c.band(&random, bank, PaintColor(0x406545), depth: 6)
+            c.village(&random, tx, bank(tx) - 7, detail ? 1.1 : 0.87, roof: PaintColor(0xA34430), ground: p[6], ink: ink, light: light)
             return { x in h + 77 + 13 * sin((x - 64) / 68) }
         case .champagne:
-            // Chalk slopes, a church among the trees.
             let crest: (CGFloat) -> CGFloat = { x in h + 30 + 12 * sin((x - tx) / 84 - 2) }
-            c.band(&random, crest, Color(hex: 0x4E8C79))
-            c.vineyard(&random, crest, focus: tx + 90, Color(hex: 0x70AC72), light: Color(hex: 0xF5E599), slope: 10)
+            c.band(&random, crest, PaintColor(0x4E8C79))
+            c.vineyard(&random, crest, focus: tx + 90, PaintColor(0x70AC72), light: PaintColor(0xF5E599), slope: 10)
             let f: (CGFloat) -> CGFloat = { x in h + 63 - 19 * cos((x - tx) / 71) }
-            c.band(&random, f, Color(hex: 0x2A645D), depth: 7)
+            c.band(&random, f, PaintColor(0x2A645D), depth: 7)
             for i in 0..<8 {
                 let x = tx + CGFloat(i) * 9 - 47
                 c.tree(&random, x, f(x) + 4, 14 + random.next() * 19, ink)
             }
-            var church = c
-            church.context.translateBy(x: tx, y: f(tx))
-            church.context.scaleBy(x: 0.86, y: 0.86)
-            church.house(0, 0, 45, 19, roof: ink, ink: ink, light: light)
-            church.rect(-9, -32, 18, 30, light)
-            church.rect(-10, -36, 20, 5, ink)
-            for i: CGFloat in [-8, 7] {
-                church.rect(i - 3, -43, 7, 27, light)
-                church.rect(i - 3, -44, 7, 4, ink)
-                church.rect(i - 0.5, -38, 1.8, 8, ink)
-                church.rect(i, -47, 1, 5, ink)
+            c.withTransform(translateX: tx, translateY: f(tx), scale: 0.86) {
+                c.house(0, 0, 45, 19, roof: ink, ink: ink, light: light)
+                c.rect(-9, -32, 18, 30, light)
+                c.rect(-10, -36, 20, 5, ink)
+                for i: CGFloat in [-8, 7] {
+                    c.rect(i - 3, -43, 7, 27, light)
+                    c.rect(i - 3, -44, 7, 4, ink)
+                    c.rect(i - 0.5, -38, 1.8, 8, ink)
+                    c.rect(i, -47, 1, 5, ink)
+                }
+                c.oval(1, -23, 3, 3, ink)
+                c.rect(-1, -16, 4, 10, ink)
             }
-            church.oval(1, -23, 3, 3, ink)
-            church.rect(-1, -16, 4, 10, ink)
             return { x in h + 70 + 12 * cos(x / 46) }
         case .provence:
-            // A cove between headlands, sails, a village and umbrella pines.
             let y = h + (detail ? 5 : 23)
-            c.waterline(&random, y: y, depth: H - y, top: Color(hex: 0x8DE1E0), water: water, sunX: sun.x)
+            c.waterline(&random, y: y, depth: H - y, top: PaintColor(0x8DE1E0), water: water, sunX: sun.x)
             for i in 0..<2 {
                 let dx = CGFloat(i) * 36
                 c.polygon([
@@ -466,59 +607,59 @@ private struct Painter {
                     (105, y - 10 + dx * 0.5), (175 - dx, y + 3 + dx * 0.5), (0, y + 3 + dx * 0.5),
                 ], p[5 + i])
             }
-            c.polygon([(W, y - 30), (W - 42, y - 22), (W - 52, y - 8), (W - 89, y - 4), (W - 110, y + 6), (W, y + 6)], Color(hex: 0x5358A2))
+            c.polygon([(W, y - 30), (W - 42, y - 22), (W - 52, y - 8), (W - 89, y - 4), (W - 110, y + 6), (W, y + 6)], PaintColor(0x5358A2))
             c.sail(279, y + 36, 1.22, ink: ink)
             c.sail(245, y + 25, 0.65, ink: ink)
             c.sail(130, y + 23, 0.62, ink: ink)
             let f: (CGFloat) -> CGFloat = { x in h + 62 - 24 * cos((x - tx) / 55) + 7 * cos(x / 19) }
-            c.band(&random, f, Color(hex: 0x277467), depth: 6)
-            c.village(&random, tx, f(tx) - 2, 0.73, roof: Color(hex: 0xC84C2A), ground: p[6], ink: ink, light: light, spire: false)
+            c.band(&random, f, PaintColor(0x277467), depth: 6)
+            c.village(&random, tx, f(tx) - 2, 0.73, roof: PaintColor(0xC84C2A), ground: p[6], ink: ink, light: light, spire: false)
             let pineX: CGFloat = detail ? 34 : 60
             c.pine(&random, pineX, f(pineX) + 14, detail ? 1.22 : 0.82, umbrella: true, ink: ink)
             c.pine(&random, 379, f(379) + 28, 1.43, umbrella: true, ink: ink)
             return { x in h + 89 + 12 * sin(x / 51) }
         case .rhone:
-            // Terraced slopes over the river's meander, a tower on the crest.
             let riverX: CGFloat = detail ? 277 : 246
             for i in 0..<2 {
                 let fi = CGFloat(i)
                 let f: (CGFloat) -> CGFloat = { x in
                     h + (detail ? 9 : 27) + 28 * fi - 38 * cos((x - 12) / 81 + fi * 0.34) + cos(x / 24) * 6
                 }
-                c.band(&random, f, Color(hex: i == 1 ? 0x91325B : 0xC6606A))
+                c.band(&random, f, PaintColor(i == 1 ? 0x91325B : 0xC6606A))
                 for j in 0..<6 {
                     let terrace = stride(from: CGFloat(0), to: W, by: 3).map { ($0, f($0) + 6 + CGFloat(j) * 5) }
-                    c.line(terrace, Color(hex: 0xFFB476, alpha: 0xB3), 1.8)
+                    c.line(terrace, PaintColor(0xFFB476, alpha: 0xB3), 1.8)
                 }
             }
             let yy = h + (detail ? 38 : 29)
-            var river = Path()
+            let river = CGMutablePath()
             river.move(to: CGPoint(x: riverX - 32, y: yy))
             river.addCurve(to: CGPoint(x: riverX - 89, y: yy + 87), control1: CGPoint(x: riverX + 130, y: yy + 7), control2: CGPoint(x: riverX - 112, y: yy + 32))
             river.addLine(to: CGPoint(x: riverX + 53, y: yy + 87))
             river.addCurve(to: CGPoint(x: riverX - 32, y: yy), control1: CGPoint(x: riverX - 72, y: yy + 53), control2: CGPoint(x: riverX + 151, y: yy + 3))
-            c.context.fill(river, with: .color(Color(hex: 0x73D7EB)))
+            c.fill(river, PaintColor(0x73D7EB))
             let crest: (CGFloat) -> CGFloat = { x in
                 h + 60 - 37 * cos((x - tx) / 62) + (detail ? 0 : 21 * sin((x - 173) / 52))
             }
-            c.band(&random, crest, Color(hex: 0x632042))
+            c.band(&random, crest, PaintColor(0x632042))
             let top = crest(tx)
-            c.rect(tx - 7, top - 27, 16, 30, Color(hex: 0xF3A268))
-            c.rect(tx + 3, top - 27, 7, 30, Color(hex: 0xBA5342))
-            for i in stride(from: CGFloat(-7), to: 8, by: 5) { c.rect(tx + i, top - 30, 3, 4, Color(hex: 0xFFCC7C)) }
+            c.rect(tx - 7, top - 27, 16, 30, PaintColor(0xF3A268))
+            c.rect(tx + 3, top - 27, 7, 30, PaintColor(0xBA5342))
+            for i in stride(from: CGFloat(-7), to: 8, by: 5) { c.rect(tx + i, top - 30, 3, 4, PaintColor(0xFFCC7C)) }
             c.rect(tx - 3, top - 21, 3, 5, ink)
             c.tree(&random, tx + 18, top + 3, 37, ink)
             return { x in crest(x) + 15 }
         case .loire:
-            // A white château over the wide river, its arches in the water.
             let y = h + 38
-            c.waterline(&random, y: y, depth: H - y, top: Color(hex: 0xBCF4E3), water: water, sunX: sun.x)
+            c.waterline(&random, y: y, depth: H - y, top: PaintColor(0xBCF4E3), water: water, sunX: sun.x)
             c.estate(&random, tx, y - 6, 1.15, ink: ink, lit: p[12], ground: p[6])
+            let ripples = CGMutablePath()
             for _ in 0..<60 {
                 let x = tx - 36 + random.next() * 74
                 let yy = y + 7 + random.next() * 6
-                c.rect(x, yy, 1 + random.next() * 6, 0.45, Color(hex: 0xE8FFFF, alpha: 0xBA))
+                ripples.addRect(CGRect(x: x, y: yy, width: 1 + random.next() * 6, height: 0.45))
             }
+            c.fill(ripples, PaintColor(0xE8FFFF, alpha: 0xBA))
             for i in 0..<7 {
                 let x = tx - 36 + CGFloat(i) * 12
                 c.rect(x, y - 9, 12, 16, light)
@@ -533,35 +674,35 @@ private struct Painter {
             c.sail(detail ? 315 : 74, y + 25, 0.91, ink: ink)
             return { x in h + 91 + 12 * sin(x / 62 + 1) }
         case .alsace:
-            // Pine-dark foothills, a village round its steeple.
             for i in 0..<2 {
                 let fi = CGFloat(i)
                 let f: (CGFloat) -> CGFloat = { x in
                     h + (detail ? -5 : 13) + fi * 29 - 27 * sin(x / 64 + fi * 3) - 11 * cos(x / 43)
                 }
-                c.band(&random, f, Color(hex: i == 1 ? 0x427677 : 0x576C9E), depth: 6)
+                c.band(&random, f, PaintColor(i == 1 ? 0x427677 : 0x576C9E), depth: 6)
+                let pines = CGMutablePath()
                 for _ in 0..<88 {
                     let x = random.next() * W
-                    c.pine(&random, x, f(x) + 4, 0.09 + random.next() * 0.21, ink: ink)
+                    c.appendSmallPine(to: pines, x: x, y: f(x) + 4, s: 0.09 + random.next() * 0.21)
                 }
+                c.fill(pines, ink)
             }
             let f: (CGFloat) -> CGFloat = { x in h + 62 - 14 * cos((x - tx) / 69) }
-            c.band(&random, f, Color(hex: 0x3A6554), depth: 4)
-            c.village(&random, tx, f(tx) - 5, 1.31, roof: Color(hex: 0xAF3531), ground: p[6], ink: ink, light: light)
+            c.band(&random, f, PaintColor(0x3A6554), depth: 4)
+            c.village(&random, tx, f(tx) - 5, 1.31, roof: PaintColor(0xAF3531), ground: p[6], ink: ink, light: light)
             return { x in h + 80 + 16 * sin(x / 57 + 1) }
         case .savoie:
-            // Snowy peaks over a lake, a chalet among the pines.
             c.mountain(350, h - 67, 116, p[4], ink: inkHex)
-            c.mountain(137, h - (detail ? 34 : 10), 93, Color(hex: 0x73A4CD), ink: inkHex)
-            c.mountain(61, h - (detail ? 58 : 12), 100, Color(hex: 0x6692C5), ink: inkHex)
-            c.mountain(233, h - (detail ? 23 : 9), 75, Color(hex: 0x416BB2), ink: inkHex)
+            c.mountain(137, h - (detail ? 34 : 10), 93, PaintColor(0x73A4CD), ink: inkHex)
+            c.mountain(61, h - (detail ? 58 : 12), 100, PaintColor(0x6692C5), ink: inkHex)
+            c.mountain(233, h - (detail ? 23 : 9), 75, PaintColor(0x416BB2), ink: inkHex)
             let shore: (CGFloat) -> CGFloat = { x in h + 46 - 20 * cos(x / 74) }
-            c.band(&random, shore, Color(hex: 0x255480))
-            c.waterline(&random, y: h + 51, depth: H - h - 51, top: Color(hex: 0xA0F4E6), water: water, sunX: sun.x)
+            c.band(&random, shore, PaintColor(0x255480))
+            c.waterline(&random, y: h + 51, depth: H - h - 51, top: PaintColor(0xA0F4E6), water: water, sunX: sun.x)
             c.sail(270, h + 67, 0.67, ink: ink)
             let f: (CGFloat) -> CGFloat = { x in h + 87 - 22 * cos((x - tx) / 63) }
-            c.band(&random, f, Color(hex: 0x226961))
-            c.house(tx, f(tx) + 3, 31, 13, roof: Color(hex: 0x6B3235), ink: ink, light: light)
+            c.band(&random, f, PaintColor(0x226961))
+            c.house(tx, f(tx) + 3, 31, 13, roof: PaintColor(0x6B3235), ink: ink, light: light)
             for x: CGFloat in [12, 22, 32, 55, 322, 350, 377, 385, 401] {
                 c.pine(&random, x, f(x) + 10, 0.46 + random.next() * 0.82, ink: ink)
             }
@@ -574,117 +715,207 @@ private struct Painter {
 
 // MARK: - Shapes
 
-/// The mockup's canvas helpers over a graphics context, in its drawing space.
+/// Fast thread-safe CoreGraphics drawing helpers in the mockup's drawing space.
 struct Canvas2D {
-    var context: GraphicsContext
+    static let colorSpace = CGColorSpaceCreateDeviceRGB()
+
+    let ctx: CGContext
     let width: CGFloat
     let height: CGFloat
 
-    func vertical(_ y1: CGFloat, _ y2: CGFloat, _ stops: [(CGFloat, Color)]) -> GraphicsContext.Shading {
-        .linearGradient(
-            Gradient(stops: stops.map { .init(color: $0.1, location: $0.0) }),
-            startPoint: CGPoint(x: 0, y: y1), endPoint: CGPoint(x: 0, y: y2)
+    func withTransform(translateX: CGFloat, translateY: CGFloat, scale: CGFloat, _ body: () -> Void) {
+        ctx.saveGState()
+        ctx.translateBy(x: translateX, y: translateY)
+        ctx.scaleBy(x: scale, y: scale)
+        body()
+        ctx.restoreGState()
+    }
+
+    func withAlpha(_ alpha: CGFloat, _ body: () -> Void) {
+        ctx.saveGState()
+        ctx.setAlpha(alpha)
+        body()
+        ctx.restoreGState()
+    }
+
+    func fill(_ path: CGPath, _ color: PaintColor) {
+        ctx.setFillColor(red: color.r, green: color.g, blue: color.b, alpha: color.a)
+        ctx.addPath(path)
+        ctx.fillPath()
+    }
+
+    func rect(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ color: PaintColor) {
+        ctx.setFillColor(red: color.r, green: color.g, blue: color.b, alpha: color.a)
+        ctx.fill(CGRect(x: x, y: y, width: w, height: h))
+    }
+
+    func verticalRect(
+        _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat,
+        y1: CGFloat, y2: CGFloat, stops: [(CGFloat, PaintColor)]
+    ) {
+        linearRect(x, y, w, h, start: CGPoint(x: 0, y: y1), end: CGPoint(x: 0, y: y2), stops: stops)
+    }
+
+    func linearRect(
+        _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat,
+        start: CGPoint, end: CGPoint, stops: [(CGFloat, PaintColor)]
+    ) {
+        guard let gradient = makeGradient(stops) else { return }
+        ctx.saveGState()
+        ctx.clip(to: CGRect(x: x, y: y, width: w, height: h))
+        ctx.drawLinearGradient(gradient, start: start, end: end, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+        ctx.restoreGState()
+    }
+
+    func radialRect(
+        _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat,
+        center: CGPoint, endRadius: CGFloat, stops: [(CGFloat, PaintColor)]
+    ) {
+        guard let gradient = makeGradient(stops) else { return }
+        ctx.saveGState()
+        ctx.clip(to: CGRect(x: x, y: y, width: w, height: h))
+        ctx.drawRadialGradient(
+            gradient, startCenter: center, startRadius: 0,
+            endCenter: center, endRadius: endRadius,
+            options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]
         )
+        ctx.restoreGState()
     }
 
-    func rect(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ color: Color) {
-        context.fill(Path(CGRect(x: x, y: y, width: w, height: h)), with: .color(color))
+    private func makeGradient(_ stops: [(CGFloat, PaintColor)]) -> CGGradient? {
+        var components: [CGFloat] = []
+        components.reserveCapacity(stops.count * 4)
+        var locations: [CGFloat] = []
+        locations.reserveCapacity(stops.count)
+        for (loc, color) in stops {
+            components.append(color.r)
+            components.append(color.g)
+            components.append(color.b)
+            components.append(color.a)
+            locations.append(loc)
+        }
+        return CGGradient(colorSpace: Self.colorSpace, colorComponents: components, locations: locations, count: stops.count)
     }
 
-    func rect(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, gradient: GraphicsContext.Shading) {
-        context.fill(Path(CGRect(x: x, y: y, width: w, height: h)), with: gradient)
+    func oval(_ x: CGFloat, _ y: CGFloat, _ a: CGFloat, _ b: CGFloat, _ color: PaintColor, rotation: CGFloat = 0) {
+        ctx.setFillColor(red: color.r, green: color.g, blue: color.b, alpha: color.a)
+        if rotation == 0 {
+            ctx.fillEllipse(in: CGRect(x: x - a, y: y - b, width: 2 * a, height: 2 * b))
+        } else {
+            ctx.saveGState()
+            ctx.translateBy(x: x, y: y)
+            ctx.rotate(by: rotation)
+            ctx.fillEllipse(in: CGRect(x: -a, y: -b, width: 2 * a, height: 2 * b))
+            ctx.restoreGState()
+        }
     }
 
-    func oval(_ x: CGFloat, _ y: CGFloat, _ a: CGFloat, _ b: CGFloat, _ color: Color, rotation: CGFloat = 0) {
-        let path = Path(ellipseIn: CGRect(x: -a, y: -b, width: 2 * a, height: 2 * b))
-            .applying(CGAffineTransform(rotationAngle: rotation).concatenating(CGAffineTransform(translationX: x, y: y)))
-        context.fill(path, with: .color(color))
-    }
-
-    func polygon(_ points: [(CGFloat, CGFloat)], _ color: Color) {
+    func polygon(_ points: [(CGFloat, CGFloat)], _ color: PaintColor) {
         guard let first = points.first else { return }
-        var path = Path()
-        path.move(to: CGPoint(x: first.0, y: first.1))
-        for point in points.dropFirst() { path.addLine(to: CGPoint(x: point.0, y: point.1)) }
-        path.closeSubpath()
-        context.fill(path, with: .color(color))
+        ctx.setFillColor(red: color.r, green: color.g, blue: color.b, alpha: color.a)
+        ctx.beginPath()
+        ctx.move(to: CGPoint(x: first.0, y: first.1))
+        for point in points.dropFirst() { ctx.addLine(to: CGPoint(x: point.0, y: point.1)) }
+        ctx.closePath()
+        ctx.fillPath()
     }
 
-    func line(_ points: [(CGFloat, CGFloat)], _ color: Color, _ width: CGFloat) {
+    func line(_ points: [(CGFloat, CGFloat)], _ color: PaintColor, _ width: CGFloat) {
         guard let first = points.first else { return }
-        var path = Path()
-        path.move(to: CGPoint(x: first.0, y: first.1))
-        for point in points.dropFirst() { path.addLine(to: CGPoint(x: point.0, y: point.1)) }
-        context.stroke(path, with: .color(color), lineWidth: width)
+        ctx.setStrokeColor(red: color.r, green: color.g, blue: color.b, alpha: color.a)
+        ctx.setLineWidth(width)
+        ctx.beginPath()
+        ctx.move(to: CGPoint(x: first.0, y: first.1))
+        for point in points.dropFirst() { ctx.addLine(to: CGPoint(x: point.0, y: point.1)) }
+        ctx.strokePath()
     }
 
     func cloud(_ x: CGFloat, _ y: CGFloat, _ s: CGFloat) {
-        var c = context
-        c.translateBy(x: x, y: y)
-        c.scaleBy(x: s, y: s)
-        var path = Path()
-        path.move(to: CGPoint(x: -57, y: 0))
-        path.addQuadCurve(to: CGPoint(x: -37, y: -5), control: CGPoint(x: -49, y: -6))
-        path.addCurve(to: CGPoint(x: -23, y: -10), control1: CGPoint(x: -34, y: -12), control2: CGPoint(x: -29, y: -14))
-        path.addCurve(to: CGPoint(x: 3, y: -17), control1: CGPoint(x: -14, y: -29), control2: CGPoint(x: -3, y: -23))
-        path.addCurve(to: CGPoint(x: 21, y: -10), control1: CGPoint(x: 13, y: -18), control2: CGPoint(x: 17, y: -15))
-        path.addCurve(to: CGPoint(x: 38, y: -5), control1: CGPoint(x: 28, y: -11), control2: CGPoint(x: 32, y: -10))
-        path.addQuadCurve(to: CGPoint(x: 57, y: 0), control: CGPoint(x: 45, y: -6))
-        path.closeSubpath()
-        c.fill(path, with: .linearGradient(
-            Gradient(colors: [Color(hex: 0xFFFDF3, alpha: 0xB3), Color(hex: 0xFFEDE6, alpha: 0x66)]),
-            startPoint: CGPoint(x: 0, y: -23), endPoint: CGPoint(x: 0, y: 1)
-        ))
+        guard let gradient = makeGradient([
+            (0, PaintColor(0xFFFDF3, alpha: 0xB3)),
+            (1, PaintColor(0xFFEDE6, alpha: 0x66)),
+        ]) else { return }
+        ctx.saveGState()
+        ctx.translateBy(x: x, y: y)
+        ctx.scaleBy(x: s, y: s)
+        ctx.beginPath()
+        ctx.move(to: CGPoint(x: -57, y: 0))
+        ctx.addQuadCurve(to: CGPoint(x: -37, y: -5), control: CGPoint(x: -49, y: -6))
+        ctx.addCurve(to: CGPoint(x: -23, y: -10), control1: CGPoint(x: -34, y: -12), control2: CGPoint(x: -29, y: -14))
+        ctx.addCurve(to: CGPoint(x: 3, y: -17), control1: CGPoint(x: -14, y: -29), control2: CGPoint(x: -3, y: -23))
+        ctx.addCurve(to: CGPoint(x: 21, y: -10), control1: CGPoint(x: 13, y: -18), control2: CGPoint(x: 17, y: -15))
+        ctx.addCurve(to: CGPoint(x: 38, y: -5), control1: CGPoint(x: 28, y: -11), control2: CGPoint(x: 32, y: -10))
+        ctx.addQuadCurve(to: CGPoint(x: 57, y: 0), control: CGPoint(x: 45, y: -6))
+        ctx.closePath()
+        ctx.clip()
+        ctx.drawLinearGradient(
+            gradient, start: CGPoint(x: 0, y: -23), end: CGPoint(x: 0, y: 1),
+            options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]
+        )
+        ctx.restoreGState()
     }
 
-    func hill(_ random: inout SeededRandom, _ ground: (CGFloat) -> CGFloat, _ color: Color, jitter: CGFloat = 1) {
-        var points: [(CGFloat, CGFloat)] = [(0, height)]
+    func hill(_ random: inout SeededRandom, _ ground: (CGFloat) -> CGFloat, _ color: PaintColor, jitter: CGFloat = 1) {
+        ctx.setFillColor(red: color.r, green: color.g, blue: color.b, alpha: color.a)
+        ctx.beginPath()
+        ctx.move(to: CGPoint(x: 0, y: height))
         var x: CGFloat = 0
         while x <= width {
-            points.append((x, ground(x) + random.next() * jitter))
+            ctx.addLine(to: CGPoint(x: x, y: ground(x) + random.next() * jitter))
             x += 1
         }
-        points.append((width, height))
-        polygon(points, color)
+        ctx.addLine(to: CGPoint(x: width, y: height))
+        ctx.closePath()
+        ctx.fillPath()
     }
 
-    func shrubs(_ random: inout SeededRandom, _ ground: (CGFloat) -> CGFloat, _ color: Color, depth: CGFloat = 3) {
-        var path = Path()
+    func shrubs(_ random: inout SeededRandom, _ ground: (CGFloat) -> CGFloat, _ color: PaintColor, depth: CGFloat = 3) {
+        let path = CGMutablePath()
         for _ in 0..<256 {
             let x = random.next() * width
             let a = random.next() * 5, b = random.next() * depth
             path.addEllipse(in: CGRect(x: x - a, y: ground(x) + 1 - b, width: 2 * a, height: 2 * b))
         }
-        context.fill(path, with: .color(color))
+        fill(path, color)
     }
 
     /// A hill with its brush along the crest.
-    func band(_ random: inout SeededRandom, _ ground: (CGFloat) -> CGFloat, _ color: Color, depth: CGFloat = 4) {
+    func band(_ random: inout SeededRandom, _ ground: (CGFloat) -> CGFloat, _ color: PaintColor, depth: CGFloat = 4) {
         hill(&random, ground, color)
         shrubs(&random, ground, color, depth: depth)
     }
 
-    func tree(_ random: inout SeededRandom, _ x: CGFloat, _ y: CGFloat, _ h: CGFloat, _ color: Color) {
+    func tree(_ random: inout SeededRandom, _ x: CGFloat, _ y: CGFloat, _ h: CGFloat, _ color: PaintColor) {
         let w = h * (0.05 + random.next() * 0.048)
         rect(x - 0.45, y - h * 0.41, 0.9, h * 0.44, color)
         oval(x, y - h * 0.55, w, h * 0.48, color, rotation: (random.next() - 0.5) * 0.09)
+        let foliage = CGMutablePath()
+        let rx = w * 0.4, ry = w * 0.7
         for _ in 0..<Int(h.rounded(.up)) {
             let f = random.next()
-            oval(x + sin(f * 3.14) * (random.next() * 2 - 1) * w, y - h * (0.12 + f * 0.86), w * 0.4, w * 0.7, color)
+            let ox = x + sin(f * 3.14) * (random.next() * 2 - 1) * w
+            let oy = y - h * (0.12 + f * 0.86)
+            foliage.addEllipse(in: CGRect(x: ox - rx, y: oy - ry, width: 2 * rx, height: 2 * ry))
         }
+        fill(foliage, color)
     }
 
     /// Rows of vines fanning out from a vanishing point, widening as they come near.
     func vineyard(
         _ random: inout SeededRandom, _ ground: (CGFloat) -> CGFloat, focus: CGFloat,
-        _ color: Color, light: Color, slope: CGFloat
+        _ color: PaintColor, light: PaintColor, slope: CGFloat
     ) {
         hill(&random, ground, color)
-        var path = Path()
+        let path = CGMutablePath()
+        var left: [CGPoint] = []
+        var right: [CGPoint] = []
+        left.reserveCapacity(200)
+        right.reserveCapacity(200)
         for i in -60...60 {
             let x = focus + CGFloat(i) * 6, dy = ground(x), drift = (x - focus) * 1.85 + slope, depth = height - dy + 20
             if depth <= 0 { continue }
-            var left: [CGPoint] = [], right: [CGPoint] = []
+            left.removeAll(keepingCapacity: true)
+            right.removeAll(keepingCapacity: true)
             var j: CGFloat = 0
             while j <= depth {
                 let t = j / depth, u = x + drift * t + sin(t * 2.7) * 12
@@ -693,59 +924,62 @@ struct Canvas2D {
                 right.append(CGPoint(x: u + b, y: j + dy))
                 j += 1.4
             }
-            let points = left + right.reversed()
-            path.move(to: points[0])
-            for point in points.dropFirst() { path.addLine(to: point) }
+            guard let first = left.first else { continue }
+            path.move(to: first)
+            for k in 1..<left.count { path.addLine(to: left[k]) }
+            for k in stride(from: right.count - 1, through: 0, by: -1) { path.addLine(to: right[k]) }
             path.closeSubpath()
         }
-        context.fill(path, with: .color(light))
+        fill(path, light)
     }
 
     /// A small château: a lit façade, two towers, a pediment, dark windows.
     func estate(
         _ random: inout SeededRandom, _ x: CGFloat, _ y: CGFloat, _ s: CGFloat,
-        ink dark: Color, lit: Color, ground: Color
+        ink dark: PaintColor, lit: PaintColor, ground: PaintColor
     ) {
-        var c = self
-        c.context.translateBy(x: x, y: y)
-        c.context.scaleBy(x: s, y: s)
-        let wall = Color(hex: 0xD87A63)
-        for _ in 0..<14 {
-            let a = random.next() * 100 - 51
-            c.oval(a, 2, random.next() * 11, 3 + random.next() * 6, ground)
+        withTransform(translateX: x, translateY: y, scale: s) {
+            let wall = PaintColor(0xD87A63)
+            let bushes = CGMutablePath()
+            for _ in 0..<14 {
+                let a = random.next() * 100 - 51
+                let rx = random.next() * 11, ry = 3 + random.next() * 6
+                bushes.addEllipse(in: CGRect(x: a - rx, y: 2 - ry, width: 2 * rx, height: 2 * ry))
+            }
+            fill(bushes, ground)
+            for a: CGFloat in [-43, -38, -33, 32, 40, 44] {
+                tree(&random, a, 3 + random.next() * 3, 12 + random.next() * 18, dark)
+            }
+            rect(-25, -14, 50, 16, lit)
+            rect(-26, -13, 4, 14, wall)
+            polygon([(-27, -14), (-22, -21), (20, -21), (26, -14)], dark)
+            for a: CGFloat in [-22, 20] {
+                rect(a - 4, -18, 9, 20, lit)
+                rect(a - 4, -18, 3, 20, wall)
+                polygon([(a - 6, -18), (a - 2, -27), (a + 2, -27), (a + 7, -18)], dark)
+                rect(a - 1, -31, 0.8, 5, dark)
+                for b: CGFloat in [-14, -8, -3] { rect(a, b, 1.8, 3, dark) }
+            }
+            var i = -14
+            while i < 16 {
+                let fi = CGFloat(i)
+                rect(fi, -11, 1.3, 3, dark)
+                rect(fi, -5, 1.4, 5, dark)
+                if i % 8 == -6 || i % 8 == 2 { rect(fi, -23, 1.5, 4, dark) }
+                i += 4
+            }
+            rect(-7, -15, 14, 16, lit)
+            polygon([(-9, -15), (0, -21), (9, -15)], dark)
+            rect(-2, -6, 4, 7, dark)
+            oval(0, -6, 2, 2, dark)
+            for a: CGFloat in [-5, 0, 5] { rect(a - 1, -13, 1.7, 3, dark) }
         }
-        for a: CGFloat in [-43, -38, -33, 32, 40, 44] {
-            c.tree(&random, a, 3 + random.next() * 3, 12 + random.next() * 18, dark)
-        }
-        c.rect(-25, -14, 50, 16, lit)
-        c.rect(-26, -13, 4, 14, wall)
-        c.polygon([(-27, -14), (-22, -21), (20, -21), (26, -14)], dark)
-        for a: CGFloat in [-22, 20] {
-            c.rect(a - 4, -18, 9, 20, lit)
-            c.rect(a - 4, -18, 3, 20, wall)
-            c.polygon([(a - 6, -18), (a - 2, -27), (a + 2, -27), (a + 7, -18)], dark)
-            c.rect(a - 1, -31, 0.8, 5, dark)
-            for b: CGFloat in [-14, -8, -3] { c.rect(a, b, 1.8, 3, dark) }
-        }
-        var i = -14
-        while i < 16 {
-            let fi = CGFloat(i)
-            c.rect(fi, -11, 1.3, 3, dark)
-            c.rect(fi, -5, 1.4, 5, dark)
-            if i % 8 == -6 || i % 8 == 2 { c.rect(fi, -23, 1.5, 4, dark) }
-            i += 4
-        }
-        c.rect(-7, -15, 14, 16, lit)
-        c.polygon([(-9, -15), (0, -21), (9, -15)], dark)
-        c.rect(-2, -6, 4, 7, dark)
-        c.oval(0, -6, 2, 2, dark)
-        for a: CGFloat in [-5, 0, 5] { c.rect(a - 1, -13, 1.7, 3, dark) }
     }
 
     /// A house: a lit wall, its shaded side, a roof and a row of windows.
-    func house(_ x: CGFloat, _ y: CGFloat, _ d: CGFloat, _ b: CGFloat, roof: Color, ink: Color, light: Color) {
+    func house(_ x: CGFloat, _ y: CGFloat, _ d: CGFloat, _ b: CGFloat, roof: PaintColor, ink: PaintColor, light: PaintColor) {
         rect(x - d / 2, y - b, d, b, light)
-        rect(x - d / 2, y - b, d * 0.31, b, Color(hex: 0xD58A70))
+        rect(x - d / 2, y - b, d * 0.31, b, PaintColor(0xD58A70))
         polygon([(x - d * 0.57, y - b), (x - d * 0.25, y - b - 4), (x + d * 0.32, y - b - 4), (x + d * 0.55, y - b)], roof)
         var i: CGFloat = 0
         while i < d / 4 {
@@ -758,83 +992,97 @@ struct Canvas2D {
     /// A village of houses round a steeple, in its gardens.
     func village(
         _ random: inout SeededRandom, _ x: CGFloat, _ y: CGFloat, _ s: CGFloat,
-        roof: Color, ground: Color, ink: Color, light: Color, spire: Bool = true
+        roof: PaintColor, ground: PaintColor, ink: PaintColor, light: PaintColor, spire: Bool = true
     ) {
-        var c = self
-        c.context.translateBy(x: x, y: y)
-        c.context.scaleBy(x: s, y: s)
-        for _ in 0..<25 {
-            let u = random.next() * 90 - 45
-            c.oval(u, abs(u) * 0.18, 7, 5 + random.next() * 9, ground)
+        withTransform(translateX: x, translateY: y, scale: s) {
+            let gardens = CGMutablePath()
+            for _ in 0..<25 {
+                let u = random.next() * 90 - 45
+                let ry = 5 + random.next() * 9
+                gardens.addEllipse(in: CGRect(x: u - 7, y: abs(u) * 0.18 - ry, width: 14, height: 2 * ry))
+            }
+            fill(gardens, ground)
+            for _ in 0..<18 {
+                let u = random.next() * 75 - 38
+                let d = 7 + random.next() * 9, b = 5 + random.next() * 8
+                house(u, abs(u) * 0.27 - 3, d, b, roof: roof, ink: ink, light: light)
+            }
+            if spire {
+                rect(-5, -28, 10, 26, light)
+                rect(-5, -28, 3, 26, PaintColor(0xD48C69))
+                polygon([(-7, -28), (0, -51), (7, -28)], ink)
+                rect(-1, -25, 2, 6, ink)
+                oval(0, -14, 2, 2, ink)
+                rect(-0.5, -54, 1, 5, ink)
+            }
+            for i in stride(from: CGFloat(-38), through: 32, by: 10) {
+                let yy = 6 + abs(i) * 0.16 + random.next() * 6
+                let d = 9 + random.next() * 9, b = 8 + random.next() * 6
+                let tile = random.next() < 0.4 ? PaintColor(0xEF7841) : roof
+                house(i, yy, d, b, roof: tile, ink: ink, light: light)
+            }
         }
-        for _ in 0..<18 {
-            let u = random.next() * 75 - 38
-            let d = 7 + random.next() * 9, b = 5 + random.next() * 8
-            c.house(u, abs(u) * 0.27 - 3, d, b, roof: roof, ink: ink, light: light)
-        }
-        if spire {
-            c.rect(-5, -28, 10, 26, light)
-            c.rect(-5, -28, 3, 26, Color(hex: 0xD48C69))
-            c.polygon([(-7, -28), (0, -51), (7, -28)], ink)
-            c.rect(-1, -25, 2, 6, ink)
-            c.oval(0, -14, 2, 2, ink)
-            c.rect(-0.5, -54, 1, 5, ink)
-        }
-        for i in stride(from: CGFloat(-38), through: 32, by: 10) {
-            let yy = 6 + abs(i) * 0.16 + random.next() * 6
-            let d = 9 + random.next() * 9, b = 8 + random.next() * 6
-            let tile = random.next() < 0.4 ? Color(hex: 0xEF7841) : roof
-            c.house(i, yy, d, b, roof: tile, ink: ink, light: light)
+    }
+
+    func appendSmallPine(to path: CGMutablePath, x: CGFloat, y: CGFloat, s: CGFloat) {
+        path.addRect(CGRect(x: x - 0.9 * s, y: y - 44 * s, width: 1.8 * s, height: 44 * s))
+        for i in 0..<9 {
+            let fi = CGFloat(i), u = (3 + fi * 0.82) * s
+            path.move(to: CGPoint(x: x - u, y: y - (35 - fi * 3.95) * s))
+            path.addLine(to: CGPoint(x: x, y: y - (50 - fi * 3.95) * s))
+            path.addLine(to: CGPoint(x: x + u, y: y - (35 - fi * 3.95) * s))
+            path.closeSubpath()
         }
     }
 
     /// A pine: tall and narrow, or the wide umbrella of the Mediterranean.
-    func pine(_ random: inout SeededRandom, _ x: CGFloat, _ y: CGFloat, _ s: CGFloat, umbrella: Bool = false, ink: Color) {
+    func pine(_ random: inout SeededRandom, _ x: CGFloat, _ y: CGFloat, _ s: CGFloat, umbrella: Bool = false, ink: PaintColor) {
         if umbrella {
             line([(x, y), (x - 3 * s, y - 27 * s), (x + 3 * s, y - 60 * s)], ink, 3 * s)
+            let canopy = CGMutablePath()
             for _ in 0..<10 {
                 let a = random.next() * 43 - 23
                 line([(x - 3 * s, y - 29 * s), (x + a * s, y - (55 - abs(a) * 0.3) * s)], ink, 1.35 * s)
                 let rx = (11 + random.next() * 7) * s, ry = (6 + random.next() * 4) * s
-                oval(x + a * s, y - (63 - abs(a) * 0.42) * s, rx, ry, ink)
+                let cx = x + a * s, cy = y - (63 - abs(a) * 0.42) * s
+                canopy.addEllipse(in: CGRect(x: cx - rx, y: cy - ry, width: 2 * rx, height: 2 * ry))
             }
+            fill(canopy, ink)
         } else {
-            rect(x - 0.9 * s, y - 44 * s, 1.8 * s, 44 * s, ink)
-            for i in 0..<9 {
-                let fi = CGFloat(i), u = (3 + fi * 0.82) * s
-                polygon([(x - u, y - (35 - fi * 3.95) * s), (x, y - (50 - fi * 3.95) * s), (x + u, y - (35 - fi * 3.95) * s)], ink)
-            }
+            let path = CGMutablePath()
+            appendSmallPine(to: path, x: x, y: y, s: s)
+            fill(path, ink)
         }
     }
 
     /// Water from a line down, glittering, brighter under the sun.
     func waterline(
-        _ random: inout SeededRandom, y: CGFloat, depth: CGFloat, top: Color, water: Color, sunX: CGFloat,
-        deep: Color = Color(hex: 0x287D9F)
+        _ random: inout SeededRandom, y: CGFloat, depth: CGFloat, top: PaintColor, water: PaintColor, sunX: CGFloat,
+        deep: PaintColor = PaintColor(0x287D9F)
     ) {
-        rect(0, y, width, depth, gradient: vertical(y, y + depth, [(0, top), (0.36, water), (1, deep)]))
-        var glints = Path()
+        verticalRect(0, y, width, depth, y1: y, y2: y + depth, stops: [(0, top), (0.36, water), (1, deep)])
+        let glints = CGMutablePath()
         for _ in 0..<210 {
             let x = random.next() * width, yy = y + random.next() * depth
             glints.addRect(CGRect(x: x, y: yy, width: 1 + random.next() * 14, height: 0.35 + random.next() * 0.48))
         }
-        context.fill(glints, with: .color(Color(hex: 0xFFFED6, alpha: 0x91)))
-        var sparkle = Path()
+        fill(glints, PaintColor(0xFFFED6, alpha: 0x91))
+        let sparkle = CGMutablePath()
         for _ in 0..<70 {
             let x = sunX + random.next() * 66 - 36, yy = y + random.next() * depth
             sparkle.addRect(CGRect(x: x, y: yy, width: random.next() * 12, height: 0.55))
         }
-        context.fill(sparkle, with: .color(Color(hex: 0xFFF6B8, alpha: 0xBF)))
+        fill(sparkle, PaintColor(0xFFF6B8, alpha: 0xBF))
     }
 
-    func sail(_ x: CGFloat, _ y: CGFloat, _ s: CGFloat, ink: Color) {
-        polygon([(x, y), (x, y - 14 * s), (x - 7 * s, y)], Color(hex: 0xFFFBE9))
-        polygon([(x + s, y), (x + s, y - 10 * s), (x + 6 * s, y)], Color(hex: 0xFFEAAA))
+    func sail(_ x: CGFloat, _ y: CGFloat, _ s: CGFloat, ink: PaintColor) {
+        polygon([(x, y), (x, y - 14 * s), (x - 7 * s, y)], PaintColor(0xFFFBE9))
+        polygon([(x + s, y), (x + s, y - 10 * s), (x + 6 * s, y)], PaintColor(0xFFEAAA))
         line([(x - 8 * s, y + 1), (x + 7 * s, y + 1)], ink, 1)
     }
 
     /// A peak, its shaded flank and its snow.
-    func mountain(_ x: CGFloat, _ y: CGFloat, _ z: CGFloat, _ color: Color, ink: UInt32) {
+    func mountain(_ x: CGFloat, _ y: CGFloat, _ z: CGFloat, _ color: PaintColor, ink: UInt32) {
         let pts: [(CGFloat, CGFloat)] = [
             (x - z * 1.7, y + z), (x - z * 0.83, y + z * 0.55), (x - z * 0.59, y + z * 0.33),
             (x - z * 0.5, y + z * 0.35), (x - z * 0.25, y + z * 0.12), (x - z * 0.18, y + z * 0.15),
@@ -843,25 +1091,31 @@ struct Canvas2D {
         ]
         polygon(pts, color)
         polygon([pts[6], pts[7], pts[8], pts[9], pts[10], (x + z * 0.13, y + z * 0.58), (x + z * 0.06, y + z * 0.45), (x - z * 0.15, y + z * 0.5)],
-                Color(hex: ink, alpha: 0x55))
+                PaintColor(ink, alpha: 0x55))
         let snow: [(CGFloat, CGFloat)] = Array(pts[2..<10]) + [
             (x + z * 0.34, y + z * 0.32), (x + z * 0.38, y + z * 0.43), (x + z * 0.21, y + z * 0.31),
             (x + z * 0.1, y + z * 0.32), (x, y + z * 0.13), (x - z * 0.03, y + z * 0.31),
             (x - z * 0.16, y + z * 0.38), (x - z * 0.14, y + z * 0.24), (x - z * 0.4, y + z * 0.47),
             (x - z * 0.38, y + z * 0.37),
         ]
-        polygon(snow, Color(hex: 0xFFF9EF))
+        polygon(snow, PaintColor(0xFFF9EF))
     }
 }
 
 /// The mockup's linear congruential generator, so the painting matches it stroke for
 /// stroke and never changes from one launch to the next.
-struct SeededRandom {
+struct SeededRandom: Sendable {
     var seed: UInt32
 
-    mutating func next() -> CGFloat {
+    @inline(__always)
+    mutating func nextRaw() -> UInt32 {
         seed = seed &* 1_664_525 &+ 1_013_904_223
-        return CGFloat(seed) / 4_294_967_296
+        return seed
+    }
+
+    @inline(__always)
+    mutating func next() -> CGFloat {
+        CGFloat(nextRaw()) / 4_294_967_296
     }
 }
 

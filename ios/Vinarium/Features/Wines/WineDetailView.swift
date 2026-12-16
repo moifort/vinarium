@@ -12,7 +12,7 @@ struct WineDetailView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var detail: UserWineDetail?
-    @State private var isLoading = true
+    @State private var isLoading: Bool
     @State private var isRefreshing = false
     @State private var error: String?
     @State private var showConsumption = false
@@ -26,7 +26,10 @@ struct WineDetailView: View {
     @State private var isEditing = false
     @State private var showLocationEditor = false
     /// The household's cellars, to name the bottle's one once there are several.
-    @State private var cellars: [CellarSummary] = []
+    @State private var cellars: [CellarSummary]
+    /// Cached mapped page content so opening sheets or menus does not re-run
+    /// date formatting, timeline assembly and region matching on every body pass.
+    @State private var mappedContent: WineDetailPage.Content?
     @State private var sheetError = ErrorPresenter()
     @State private var actionError = ErrorPresenter()
     @State private var showAttachmentChoice = false
@@ -39,22 +42,47 @@ struct WineDetailView: View {
     @State private var previewedFile: PreviewedFile?
     @State private var attachmentError = ErrorPresenter()
 
+    init(
+        wineId: String,
+        preview: WineSheetPreview? = nil,
+        onRemoved: (() -> Void)? = nil,
+        onUpdated: (() -> Void)? = nil
+    ) {
+        self.wineId = wineId
+        self.preview = preview
+        self.onRemoved = onRemoved
+        self.onUpdated = onUpdated
+        if let cached = WineDetailCache.shared.entry(for: wineId) {
+            _detail = State(initialValue: cached.detail)
+            _cellars = State(initialValue: cached.cellars)
+            _isLoading = State(initialValue: false)
+            _mappedContent = State(
+                initialValue: Self.mapContent(cached.detail, cellars: cached.cellars, isUploadingAttachment: false)
+            )
+        } else {
+            _detail = State(initialValue: nil)
+            _cellars = State(initialValue: WineDetailCache.shared.latestCellars)
+            _isLoading = State(initialValue: true)
+            _mappedContent = State(initialValue: preview.map(Self.previewContent))
+        }
+    }
+
     var body: some View {
         Group {
             // One page from the first frame: the hero the row knew, then the whole
             // wine once it answers, so the rest settles in under the same hero.
-            if let content = pageContent {
+            if let content = mappedContent {
                 WineDetailPage(
                     content: content,
                     onAction: handle,
-                    onRefresh: { await loadData() }
+                    onRefresh: { await loadData(showScrim: true) }
                 )
             } else if isLoading {
                 LoadingStateView()
             } else if error != nil {
                 // Nothing shows, and a pull tries again.
                 PullToRefreshSpace()
-                    .refreshable { await loadData() }
+                    .refreshable { await loadData(showScrim: true) }
             }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -117,7 +145,7 @@ struct WineDetailView: View {
             }
         }
         .task {
-            await loadData()
+            await loadData(showScrim: false)
         }
         // Editing is a task, so a sheet over the page, as Shiori edits a book.
         .sheet(isPresented: $isEditing) {
@@ -126,7 +154,8 @@ struct WineDetailView: View {
                     WineEditForm(
                         initial: Self.editFields(from: detail),
                         onSave: { submission in
-                            self.detail = try await save(submission, of: detail)
+                            let saved = try await save(submission, of: detail)
+                            applyDetail(saved)
                             isEditing = false
                             onUpdated?()
                         },
@@ -138,16 +167,16 @@ struct WineDetailView: View {
         .sheet(isPresented: $showConsumption) {
             if let detail {
                 ConsumptionSheet { date, rating, notes, contacts in
-                    let formatter = ISO8601DateFormatter()
                     await sheetError.run {
                         _ = try await CellarAPI.remove(
                             wineId: detail.id,
-                            consumedDate: formatter.string(from: date),
+                            consumedDate: GraphQLHelpers.formatISO8601(date),
                             rating: rating,
                             tastingNotes: notes,
                             contacts: contacts.isEmpty ? nil : contacts
                         )
                     } onSuccess: {
+                        WineDetailCache.shared.remove(id: detail.id)
                         showConsumption = false
                         dismiss()
                         onRemoved?()
@@ -159,14 +188,14 @@ struct WineDetailView: View {
         .sheet(isPresented: $showGift) {
             if let detail {
                 GiftSheet { date, recipientName in
-                    let formatter = ISO8601DateFormatter()
                     await sheetError.run {
                         _ = try await CellarAPI.gift(
                             wineId: detail.id,
-                            giftedDate: formatter.string(from: date),
+                            giftedDate: GraphQLHelpers.formatISO8601(date),
                             recipientName: recipientName
                         )
                     } onSuccess: {
+                        WineDetailCache.shared.remove(id: detail.id)
                         showGift = false
                         dismiss()
                         onRemoved?()
@@ -187,6 +216,7 @@ struct WineDetailView: View {
                         wineVintage: detail.vintage,
                         onCancel: { showPlacement = false }
                     ) { _ in
+                        WineDetailCache.shared.remove(id: detail.id)
                         showPlacement = false
                         dismiss()
                         onRemoved?()
@@ -210,7 +240,7 @@ struct WineDetailView: View {
                     showMove = false
                     // The bottle may have changed cellar as well as slot: the
                     // sheet reads it back rather than guess.
-                    Task { await loadData() }
+                    Task { await loadData(showScrim: true) }
                     onUpdated?()
                 }
             }
@@ -218,18 +248,18 @@ struct WineDetailView: View {
         .sheet(isPresented: $showFavorite) {
             if let detail {
                 FavoriteSheet { date, contacts, notes, rating in
-                    let formatter = ISO8601DateFormatter()
                     await sheetError.run {
-                        self.detail = try await WineAPI.saveNotes(
+                        let saved = try await WineAPI.saveNotes(
                             id: detail.id,
                             tasting: TastingEntry(
-                                consumedDate: formatter.string(from: date),
+                                consumedDate: GraphQLHelpers.formatISO8601(date),
                                 rating: rating == 0 ? nil : rating,
                                 contacts: contacts.isEmpty ? nil : contacts,
                                 tastingNotes: notes,
                                 favorite: true
                             )
                         )
+                        applyDetail(saved)
                     } onSuccess: {
                         showFavorite = false
                         onUpdated?()
@@ -242,13 +272,14 @@ struct WineDetailView: View {
             if let detail {
                 RecommendationSheet { recommenderName, comment in
                     await sheetError.run {
-                        self.detail = try await WineAPI.saveNotes(
+                        let saved = try await WineAPI.saveNotes(
                             id: detail.id,
                             recommendation: RecommendationEntry(
                                 recommenderName: recommenderName,
                                 comment: comment
                             )
                         )
+                        applyDetail(saved)
                     } onSuccess: {
                         showRecommendation = false
                         onUpdated?()
@@ -269,7 +300,8 @@ struct WineDetailView: View {
                         cleared: draft == nil ? [.latitude, .longitude, .placeName] : []
                     )
                     await sheetError.run {
-                        self.detail = try await WineAPI.saveSheet(id: detail.id, wine: request)
+                        let saved = try await WineAPI.saveSheet(id: detail.id, wine: request)
+                        applyDetail(saved)
                     } onSuccess: {
                         showLocationEditor = false
                         onUpdated?()
@@ -280,16 +312,27 @@ struct WineDetailView: View {
         }
     }
 
-    /// The wine once loaded; before, the hero the tapped row knew, over a spinner
-    /// while the request runs and alone if it failed.
-    private var pageContent: WineDetailPage.Content? {
+    /// Rebuilds the cached page content whenever detail, cellars or upload state changes.
+    private func rebuildContent() {
         if let detail {
-            return Self.mapContent(detail, cellars: cellars, isUploadingAttachment: isUploadingAttachment)
+            mappedContent = Self.mapContent(
+                detail,
+                cellars: cellars,
+                isUploadingAttachment: isUploadingAttachment
+            )
+        } else if let preview {
+            var content = Self.previewContent(preview)
+            content.phase = isLoading ? .loading : .failed
+            mappedContent = content
+        } else {
+            mappedContent = nil
         }
-        guard let preview else { return nil }
-        var content = Self.previewContent(preview)
-        content.phase = isLoading ? .loading : .failed
-        return content
+    }
+
+    private func applyDetail(_ updated: UserWineDetail) {
+        detail = updated
+        WineDetailCache.shared.updateDetail(updated)
+        rebuildContent()
     }
 
     // MARK: - Toolbar
@@ -306,6 +349,7 @@ struct WineDetailView: View {
                     await actionError.run {
                         try await WineAPI.setFavorite(id: detail.id, favorite: true)
                     } onSuccess: {
+                        WineDetailCache.shared.remove(id: detail.id)
                         dismiss()
                         onRemoved?()
                     }
@@ -378,6 +422,7 @@ struct WineDetailView: View {
                             await actionError.run {
                                 try await WineAPI.delete(id: detail.id)
                             } onSuccess: {
+                                WineDetailCache.shared.remove(id: detail.id)
                                 dismiss()
                                 onRemoved?()
                             }
@@ -414,7 +459,8 @@ struct WineDetailView: View {
         guard let detail, detail.consumption?.rating != stars else { return }
         Task {
             await actionError.run {
-                self.detail = try await WineAPI.saveNotes(id: detail.id, tasting: TastingEntry(rating: stars))
+                let saved = try await WineAPI.saveNotes(id: detail.id, tasting: TastingEntry(rating: stars))
+                applyDetail(saved)
             } onSuccess: {
                 onUpdated?()
             }
@@ -428,7 +474,8 @@ struct WineDetailView: View {
         if detail.consumption?.favorite == true {
             Task {
                 await actionError.run {
-                    self.detail = try await WineAPI.saveNotes(id: detail.id, tasting: TastingEntry(favorite: false))
+                    let saved = try await WineAPI.saveNotes(id: detail.id, tasting: TastingEntry(favorite: false))
+                    applyDetail(saved)
                 } onSuccess: {
                     onUpdated?()
                 }
@@ -440,25 +487,41 @@ struct WineDetailView: View {
 
     // MARK: - Helpers
 
-    private func loadData() async {
-        // A pull-to-refresh: keep the content on screen and show the scrim rather
-        // than replacing the whole page with a spinner.
-        if detail != nil { isRefreshing = true }
+    private func loadData(showScrim: Bool) async {
+        // An explicit pull-to-refresh shows the scrim; a background revalidation
+        // over a cached detail stays completely silent.
+        if showScrim, detail != nil { isRefreshing = true }
         defer { isRefreshing = false }
+        let hadDetail = detail != nil
         do {
             // One request: the wine and the cellars that name its slot. Two sent
             // together could wake a second server instance, and the sheet waited
             // for the slower one.
             let loaded = try await WineAPI.getDetail(id: wineId)
-            withAnimation(.smooth(duration: 0.4)) {
+            WineDetailCache.shared.store(loaded.detail, cellars: loaded.cellars)
+            let updatedContent = Self.mapContent(
+                loaded.detail,
+                cellars: loaded.cellars,
+                isUploadingAttachment: isUploadingAttachment
+            )
+            withAnimation(hadDetail ? nil : .smooth(duration: 0.4)) {
                 cellars = loaded.cellars
                 detail = loaded.detail
+                mappedContent = updatedContent
                 error = nil
                 isLoading = false
             }
         } catch {
-            self.error = reportError(error)
-            withAnimation(.smooth(duration: 0.4)) { isLoading = false }
+            // Over content already on screen, keep showing it (stack rule 10-ios).
+            if hadDetail {
+                _ = reportError(error)
+            } else {
+                self.error = reportError(error)
+                withAnimation(.smooth(duration: 0.4)) {
+                    isLoading = false
+                    rebuildContent()
+                }
+            }
         }
     }
 
@@ -520,7 +583,11 @@ struct WineDetailView: View {
 
     private func upload(data: Data, fileName: String, contentType: String) async {
         isUploadingAttachment = true
-        defer { isUploadingAttachment = false }
+        rebuildContent()
+        defer {
+            isUploadingAttachment = false
+            rebuildContent()
+        }
         await attachmentError.run {
             let attachment = try await AttachmentAPI.upload(
                 beverageId: wineId,
@@ -529,6 +596,8 @@ struct WineDetailView: View {
                 contentType: contentType
             )
             self.detail?.attachments.append(attachment)
+            if let updated = self.detail { WineDetailCache.shared.updateDetail(updated) }
+            rebuildContent()
         } onSuccess: {
             onUpdated?()
         }
@@ -538,6 +607,8 @@ struct WineDetailView: View {
         await actionError.run {
             try await AttachmentAPI.delete(attachmentId: attachment.id)
             self.detail?.attachments.removeAll { $0.id == attachment.id }
+            if let updated = self.detail { WineDetailCache.shared.updateDetail(updated) }
+            rebuildContent()
         } onSuccess: {
             onUpdated?()
         }
@@ -735,15 +806,12 @@ struct WineDetailView: View {
 
     /// The purchase day the API sends as an ISO date, "2026-09-12".
     static func purchaseDate(_ raw: String) -> Date? {
-        let parser = ISO8601DateFormatter()
-        parser.formatOptions = [.withFullDate]
-        return parser.date(from: String(raw.prefix(10)))
+        GraphQLHelpers.parseISODate(raw)
     }
 
     private static func editFields(from detail: UserWineDetail) -> WineEditForm.Fields {
-        var parsedPurchaseDate: Date?
-        if let dateString = detail.purchaseDate {
-            parsedPurchaseDate = ISO8601DateFormatter().date(from: dateString)
+        let parsedPurchaseDate = detail.purchaseDate.flatMap {
+            GraphQLHelpers.parseISO8601($0) ?? GraphQLHelpers.parseISODate($0)
         }
         return WineEditForm.Fields(
             name: detail.name,

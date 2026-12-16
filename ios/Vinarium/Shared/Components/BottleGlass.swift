@@ -16,9 +16,13 @@ enum BottleGlass {
         to bottom: CGFloat = 300,
         in context: GraphicsContext
     ) {
+        let profile = shape.profile
         var context = context
-        context.clip(to: shape.path)
-        for slice in shape.profile.slices(from: top, to: bottom) {
+        context.clip(to: profile.outline)
+        let slices = (top == 0 && bottom == 300)
+            ? profile.fullSlices
+            : (top == 0 && bottom == shape.capsuleHeight ? profile.capsuleSlices : profile.slices(from: top, to: bottom))
+        for slice in slices {
             context.fill(Path(slice), with: .linearGradient(
                 gradient,
                 startPoint: CGPoint(x: slice.minX, y: 0),
@@ -33,14 +37,14 @@ enum BottleGlass {
     static func light(shape: BottleArtwork.Shape, clear: Bool, in context: GraphicsContext) {
         let profile = shape.profile
         var inside = context
-        inside.clip(to: shape.path)
+        inside.clip(to: profile.outline)
 
         let shadow: CGFloat = clear ? 0.5 : 1
-        for (side, opacity, width) in [(Side.left, 0.5, 8.0), (Side.right, 0.65, 11.0)] {
+        for (edgePath, opacity, width) in [(profile.leftEdge, 0.5, 8.0), (profile.rightEdge, 0.65, 11.0)] {
             var edge = inside
             edge.addFilter(.blur(radius: 2.5))
             edge.stroke(
-                profile.edge(side),
+                edgePath,
                 with: .color(.black.opacity(opacity * shadow)),
                 lineWidth: width
             )
@@ -54,12 +58,7 @@ enum BottleGlass {
             .init(color: .white.opacity(0), location: 1),
         ])
         let top = profile.top, bottom = profile.bottom
-        let bands: [(Path, Double)] = [
-            (profile.band(from: 0.2, to: 0.3, top: top + 2, bottom: bottom - 4, widen: 0.1), 1),
-            (profile.band(from: 0.37, to: 0.395, top: top + 8, bottom: bottom - 30), 0.45),
-            (profile.band(from: 0.84, to: 0.88, top: top + 6, bottom: bottom - 8), 0.28),
-        ]
-        for (band, opacity) in bands {
+        for (band, opacity) in profile.reflectionBands {
             var reflection = inside
             reflection.opacity = opacity
             reflection.addFilter(.blur(radius: 0.9))
@@ -73,23 +72,33 @@ enum BottleGlass {
 
     enum Side { case left, right }
 
-    /// The glass's edges at every half unit of height, read from the outline.
+    /// The glass's edges at every half unit of height, read from the outline, with
+    /// its slices, side edges and reflection bands precomputed once per shape.
     struct Profile: Sendable {
+        let outline: Path
         let top: CGFloat
         let bottom: CGFloat
+        let fullSlices: [CGRect]
+        let capsuleSlices: [CGRect]
+        let leftEdge: Path
+        let rightEdge: Path
+        let reflectionBands: [(Path, Double)]
         /// Left and right edges, one row per half unit from `top`.
         private let rows: [(left: CGFloat, right: CGFloat)]
         /// How fast the glass widens at each row, 0…1: the shoulder faces the light.
         private let lit: [CGFloat]
 
-        init(path: Path) {
+        init(path: Path, capsuleHeight: CGFloat) {
+            outline = path
             let polygon = Profile.flatten(path)
-            top = polygon.map(\.y).min() ?? 0
-            bottom = polygon.map(\.y).max() ?? 300
+            let computedTop = polygon.map(\.y).min() ?? 0
+            let computedBottom = polygon.map(\.y).max() ?? 300
+            top = computedTop
+            bottom = computedBottom
             var rows: [(CGFloat, CGFloat)] = []
-            var y = top
-            while y <= bottom {
-                rows.append(Profile.span(of: polygon, at: min(y, bottom - 0.01)) ?? rows.last ?? (50, 50))
+            var y = computedTop
+            while y <= computedBottom {
+                rows.append(Profile.span(of: polygon, at: min(y, computedBottom - 0.01)) ?? rows.last ?? (50, 50))
                 y += 0.5
             }
             self.rows = rows
@@ -101,27 +110,50 @@ enum BottleGlass {
             let heel = rows.count - 40
             for index in slopes.indices where index >= heel { slopes[index] = 0 }
             let steepest = slopes.max() ?? 1
-            lit = slopes.map { steepest > 0 ? min(1, $0 / steepest) : 0 }
+            let computedLit = slopes.map { steepest > 0 ? min(1, $0 / steepest) : 0 }
+            lit = computedLit
+
+            fullSlices = Self.computeSlices(rows: rows, top: computedTop, bottom: computedBottom, from: 0, to: 300)
+            capsuleSlices = Self.computeSlices(rows: rows, top: computedTop, bottom: computedBottom, from: 0, to: capsuleHeight)
+            leftEdge = Self.computeEdge(.left, rows: rows, top: computedTop, bottom: computedBottom)
+            rightEdge = Self.computeEdge(.right, rows: rows, top: computedTop, bottom: computedBottom)
+            reflectionBands = [
+                (Self.computeBand(rows: rows, lit: computedLit, profileTop: computedTop, from: 0.2, to: 0.3, top: computedTop + 2, bottom: computedBottom - 4, widen: 0.1), 1),
+                (Self.computeBand(rows: rows, lit: computedLit, profileTop: computedTop, from: 0.37, to: 0.395, top: computedTop + 8, bottom: computedBottom - 30), 0.45),
+                (Self.computeBand(rows: rows, lit: computedLit, profileTop: computedTop, from: 0.84, to: 0.88, top: computedTop + 6, bottom: computedBottom - 8), 0.28),
+            ]
         }
 
-        private func index(_ y: CGFloat) -> Int {
-            min(max(Int(((y - top) / 0.5).rounded()), 0), rows.count - 1)
+        private static func rowIndex(_ y: CGFloat, top: CGFloat, count: Int) -> Int {
+            min(max(Int(((y - top) / 0.5).rounded()), 0), count - 1)
         }
 
-        func edges(at y: CGFloat) -> (left: CGFloat, right: CGFloat) { rows[index(y)] }
+        func edges(at y: CGFloat) -> (left: CGFloat, right: CGFloat) {
+            rows[Self.rowIndex(y, top: top, count: rows.count)]
+        }
 
         /// Rects covering `top`…`bottom`, each as wide as the glass at its height;
         /// rows of nearly the same width share one rect. Each overlaps the next a
         /// little, so no seam shows between them.
         func slices(from top: CGFloat, to bottom: CGFloat) -> [CGRect] {
+            Self.computeSlices(rows: rows, top: self.top, bottom: self.bottom, from: top, to: bottom)
+        }
+
+        private static func computeSlices(
+            rows: [(left: CGFloat, right: CGFloat)],
+            top profileTop: CGFloat,
+            bottom profileBottom: CGFloat,
+            from top: CGFloat,
+            to bottom: CGFloat
+        ) -> [CGRect] {
             var result: [CGRect] = []
-            var y = max(top, self.top)
-            let end = min(bottom, self.bottom)
+            var y = max(top, profileTop)
+            let end = min(bottom, profileBottom)
             while y < end - 0.01 {
-                let (left, right) = edges(at: y + 0.25)
+                let (left, right) = rows[rowIndex(y + 0.25, top: profileTop, count: rows.count)]
                 var height: CGFloat = 0.5
                 while y + height < end - 0.01 {
-                    let (l, r) = edges(at: y + height + 0.25)
+                    let (l, r) = rows[rowIndex(y + height + 0.25, top: profileTop, count: rows.count)]
                     if abs((r - l) - (right - left)) > 1.2 { break }
                     height += 0.5
                 }
@@ -136,12 +168,26 @@ enum BottleGlass {
         /// The band between fractions `a` and `b` of the glass's width, following
         /// the silhouette; `widen` opens it where the shoulder is lit.
         func band(from a: CGFloat, to b: CGFloat, top: CGFloat, bottom: CGFloat, widen: CGFloat = 0) -> Path {
+            Self.computeBand(rows: rows, lit: lit, profileTop: self.top, from: a, to: b, top: top, bottom: bottom, widen: widen)
+        }
+
+        private static func computeBand(
+            rows: [(left: CGFloat, right: CGFloat)],
+            lit: [CGFloat],
+            profileTop: CGFloat,
+            from a: CGFloat,
+            to b: CGFloat,
+            top: CGFloat,
+            bottom: CGFloat,
+            widen: CGFloat = 0
+        ) -> Path {
             var leading: [CGPoint] = [], trailing: [CGPoint] = []
             var y = top
             while y <= bottom {
-                let (left, right) = edges(at: y)
+                let idx = rowIndex(y, top: profileTop, count: rows.count)
+                let (left, right) = rows[idx]
                 let width = right - left
-                let open = lit[index(y)] * widen
+                let open = lit[idx] * widen
                 leading.append(CGPoint(x: left + (a - open) * width, y: y))
                 trailing.append(CGPoint(x: left + (b + open * 0.6) * width, y: y))
                 y += 1
@@ -154,10 +200,19 @@ enum BottleGlass {
 
         /// One side of the glass, from the top of the neck to the base.
         func edge(_ side: Side) -> Path {
+            side == .left ? leftEdge : rightEdge
+        }
+
+        private static func computeEdge(
+            _ side: Side,
+            rows: [(left: CGFloat, right: CGFloat)],
+            top: CGFloat,
+            bottom: CGFloat
+        ) -> Path {
             var points: [CGPoint] = []
             var y = top
             while y <= bottom {
-                let (left, right) = edges(at: y)
+                let (left, right) = rows[rowIndex(y, top: top, count: rows.count)]
                 points.append(CGPoint(x: side == .left ? left : right, y: y))
                 y += 1
             }
@@ -217,7 +272,7 @@ extension BottleArtwork.Shape: CaseIterable {
     static let allCases: [BottleArtwork.Shape] = [.bordeaux, .burgundy, .champagne, .provence, .flute, .whisky]
 
     private static let profiles: [BottleArtwork.Shape: BottleGlass.Profile] = Dictionary(
-        uniqueKeysWithValues: allCases.map { ($0, BottleGlass.Profile(path: $0.path)) }
+        uniqueKeysWithValues: allCases.map { ($0, BottleGlass.Profile(path: $0.path, capsuleHeight: $0.capsuleHeight)) }
     )
 
     /// The glass's edges at every height, worked out once per shape.

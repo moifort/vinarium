@@ -21,10 +21,34 @@ struct BottleMoveView: View {
     @State private var error: String?
     @State private var isMoving = false
     @State private var cellars: [CellarSummary] = []
-    /// The cellar whose grid is shown, nil for the primary one. Opens on the
-    /// bottle's own; another one moves the bottle across.
+    /// The cellar whose grid is shown, nil for the primary one. Opens directly on
+    /// the bottle's own cellar so secondary cellars load in one round trip instead of two.
     @State private var cellarId: String?
-    @State private var cellarResolved = false
+
+    init(
+        wineId: String,
+        wineName: String,
+        wineBeverageType: BeverageType = .wine,
+        wineColor: WineColor?,
+        wineVintage: Int?,
+        currentRow: String,
+        currentCol: Int,
+        currentCellarId: String? = nil,
+        onCancel: @escaping () -> Void = {},
+        onMoved: @escaping (String, Int) -> Void
+    ) {
+        self.wineId = wineId
+        self.wineName = wineName
+        self.wineBeverageType = wineBeverageType
+        self.wineColor = wineColor
+        self.wineVintage = wineVintage
+        self.currentRow = currentRow
+        self.currentCol = currentCol
+        self.currentCellarId = currentCellarId
+        self.onCancel = onCancel
+        self.onMoved = onMoved
+        _cellarId = State(initialValue: currentCellarId)
+    }
 
     private var currentPosition: String { "\(currentRow)\(currentCol)" }
 
@@ -98,16 +122,12 @@ struct BottleMoveView: View {
         do {
             // The grid is drawn at its configured size, not a fixed 6x8: a resized
             // cellar would otherwise hide the slots outside that default.
-            let grid = try await CellarAPI.grid(withSuggestion: false, cellarId: cellarId)
-            // The first load reads the primary cellar; a bottle standing in another
-            // one switches the grid to it, which reloads.
-            if !cellarResolved {
-                cellarResolved = true
-                if let own = grid.cellars.first(where: { $0.id == currentCellarId }), !own.isPrimary {
-                    cellars = grid.cellars
-                    cellarId = own.id
-                    return
-                }
+            let grid: CellarGrid
+            do {
+                grid = try await CellarAPI.grid(withSuggestion: false, cellarId: cellarId)
+            } catch let error as APIError where error.domainCode == "NOT_FOUND" && cellarId != nil {
+                cellarId = nil
+                return
             }
             cellars = grid.cellars
             bottles = grid.bottles

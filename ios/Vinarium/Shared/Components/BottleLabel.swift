@@ -37,8 +37,8 @@ extension BottleArtwork {
     /// family uses its own way (the sun, the band, the stamp, the disc, the neck
     /// band, the river, the tiles, the wire), its emblem, and the options that
     /// change its layout: a frame, a band, the wire of a Rioja.
-    struct LabelLook: Equatable {
-        enum Emblem: Equatable { case castle, crest, keys, grapes, mountains, sun, stars, none }
+    struct LabelLook: Hashable {
+        enum Emblem: Hashable { case castle, crest, keys, grapes, mountains, sun, stars, none }
 
         let family: LabelFamily
         let paper: UInt32
@@ -277,7 +277,7 @@ extension BottleArtwork {
     }
 
     /// What is written on the label, as the wine gives it.
-    struct LabelText: Equatable {
+    struct LabelText: Hashable {
         let producer: String?
         let name: String
         let vintage: Int?

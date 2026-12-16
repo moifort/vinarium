@@ -1,8 +1,10 @@
 import SwiftUI
 
 /// One tile in the attachment gallery: the photo itself, or the name of a
-/// document under a page icon.
+/// document under a page icon. Photos are cached by their stable attachment id
+/// rather than by their rotating signed URL.
 struct AttachmentThumbnail: View {
+    var cacheKey: String? = nil
     let kind: BeverageAttachment.Kind
     let fileName: String
     let url: URL
@@ -10,19 +12,21 @@ struct AttachmentThumbnail: View {
     var size = CGSize(width: 84, height: 84)
     var cornerRadius: CGFloat = 10
 
+    @State private var loadedImage: UIImage?
+    @State private var failed = false
+
+    private var effectiveKey: String { cacheKey ?? url.path }
+
     var body: some View {
         Group {
             switch kind {
             case .image:
-                AsyncImage(url: url) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image.resizable().scaledToFill()
-                    case .failure:
-                        placeholder(systemImage: "photo", caption: nil)
-                    default:
-                        ProgressView()
-                    }
+                if let image = loadedImage ?? AttachmentImageCache.shared.cachedInMemory(id: effectiveKey) {
+                    Image(uiImage: image).resizable().scaledToFill()
+                } else if failed {
+                    placeholder(systemImage: "photo", caption: nil)
+                } else {
+                    ProgressView()
                 }
             case .document:
                 placeholder(systemImage: "doc.text", caption: fileName)
@@ -36,6 +40,18 @@ struct AttachmentThumbnail: View {
                 .stroke(Color(.separator), lineWidth: 0.5)
         )
         .accessibilityLabel(fileName)
+        .task(id: effectiveKey) {
+            guard kind == .image else { return }
+            if let hit = AttachmentImageCache.shared.cachedInMemory(id: effectiveKey) {
+                loadedImage = hit
+                return
+            }
+            if let image = await AttachmentImageCache.shared.image(id: effectiveKey, url: url) {
+                loadedImage = image
+            } else {
+                failed = true
+            }
+        }
     }
 
     private func placeholder(systemImage: String, caption: String?) -> some View {

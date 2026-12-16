@@ -24,6 +24,7 @@ struct AttachmentShelf: View {
                 ForEach(attachments) { attachment in
                     Button { onOpen(attachment) } label: {
                         AttachmentThumbnail(
+                            cacheKey: attachment.id,
                             kind: attachment.kind,
                             fileName: attachment.fileName,
                             url: attachment.url,

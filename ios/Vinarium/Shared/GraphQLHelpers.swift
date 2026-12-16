@@ -1,8 +1,33 @@
 import Apollo
 import ApolloAPI
 import Foundation
+import os
+
+extension Notification.Name {
+    /// Posted once a data-changing GraphQL mutation succeeds, so open tabs mark
+    /// themselves dirty and reload only when something actually changed instead
+    /// of refetching on every tab switch.
+    static let vinariumDataDidChange = Notification.Name("VinariumDataDidChange")
+}
 
 enum GraphQLHelpers {
+    private static let formatterLock = OSAllocatedUnfairLock()
+    private nonisolated(unsafe) static let isoWithFraction: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
+    private nonisolated(unsafe) static let isoWithoutFraction: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter
+    }()
+    private nonisolated(unsafe) static let isoDateOnly: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withFullDate]
+        return formatter
+    }()
+
     // Cache fully disabled: `.networkOnly` never reads the normalized store, and
     // nothing in the app watches or reads it — avoids a class of stale/normalization bugs.
     static func fetch<Q: GraphQLQuery>(_ client: ApolloClient, query: Q) async throws -> Q.Data
@@ -11,10 +36,20 @@ enum GraphQLHelpers {
         return try unwrap(response)
     }
 
-    static func perform<M: GraphQLMutation>(_ client: ApolloClient, mutation: M) async throws -> M.Data
+    static func perform<M: GraphQLMutation>(
+        _ client: ApolloClient,
+        mutation: M,
+        changesData: Bool = true
+    ) async throws -> M.Data
     where M.ResponseFormat == SingleResponseFormat {
         let response = try await client.perform(mutation: mutation)
-        return try unwrap(response)
+        let data = try unwrap(response)
+        if changesData {
+            await MainActor.run {
+                NotificationCenter.default.post(name: .vinariumDataDidChange, object: nil)
+            }
+        }
+        return data
     }
 
     /// Turn a `GraphQLResponse` into its `Data`, surfacing GraphQL errors and
@@ -36,13 +71,26 @@ enum GraphQLHelpers {
         return data
     }
 
-    /// Decode an ISO-8601 date string from a GraphQL DateTime scalar.
+    /// Decode an ISO-8601 date string from a GraphQL DateTime scalar using cached formatters.
     static func parseISO8601(_ string: String) -> Date? {
-        let withFraction = ISO8601DateFormatter()
-        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let withoutFraction = ISO8601DateFormatter()
-        withoutFraction.formatOptions = [.withInternetDateTime]
-        return withFraction.date(from: string) ?? withoutFraction.date(from: string)
+        formatterLock.withLock {
+            isoWithFraction.date(from: string) ?? isoWithoutFraction.date(from: string)
+        }
+    }
+
+    /// Decode an ISO-8601 date-only string ("2026-09-12") using a cached formatter.
+    static func parseISODate(_ string: String) -> Date? {
+        let day = String(string.prefix(10))
+        return formatterLock.withLock {
+            isoDateOnly.date(from: day)
+        }
+    }
+
+    /// Format a Date into an ISO-8601 UTC string using a cached formatter.
+    static func formatISO8601(_ date: Date) -> String {
+        formatterLock.withLock {
+            isoWithoutFraction.string(from: date)
+        }
     }
 
     /// Wrap an optional Swift value into the GraphQLNullable form expected by

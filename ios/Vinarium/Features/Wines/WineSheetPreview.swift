@@ -81,14 +81,32 @@ extension WineSheetPreview {
             rating: wine.rating
         )
     }
+    /// A bottle recently added on the home's activity list.
+    init(history event: DashboardHistoryEvent) {
+        self.init(
+            id: event.wineId,
+            name: event.wineName,
+            beverageType: event.wineBeverageType,
+            subtype: event.wineSubtype,
+            color: event.wineColor,
+            producer: event.producer,
+            vintage: event.wineVintage,
+            labelFamily: event.labelFamily,
+            labelTraits: event.labelTraits,
+            isInCellar: event.isEntry,
+            rating: event.rating
+        )
+    }
 }
 
 extension DashboardData {
-    /// The hero of a wine the home shows, for the sheet it opens. Nil for a wine
-    /// only named in the activity, whose bottle the home does not know enough of.
+    /// The hero of a wine the home shows, for the sheet it opens: checks ready
+    /// wines, favorites, and recent activity so every row on the home draws its
+    /// hero immediately on frame zero.
     func sheetPreview(for id: String) -> WineSheetPreview? {
         if let wine = readyToDrink.first(where: { $0.id == id }) { return .init(ready: wine) }
         if let wine = favorites.first(where: { $0.id == id }) { return .init(favorite: wine) }
+        if let event = history.first(where: { $0.wineId == id }) { return .init(history: event) }
         return nil
     }
 }

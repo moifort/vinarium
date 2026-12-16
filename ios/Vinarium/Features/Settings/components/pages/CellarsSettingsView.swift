@@ -5,11 +5,16 @@ import SwiftUI
 /// afterwards.
 struct CellarsSettingsView: View {
     @Environment(SubscriptionStore.self) private var subscriptions
-    @State private var cellars: [CellarSummary] = []
-    @State private var isLoading = true
+    @State private var cellars: [CellarSummary]
+    @State private var isLoading: Bool
     @State private var error: String?
     @State private var showCreation = false
     @State private var premiumShown = false
+
+    init(initialCellars: [CellarSummary]? = nil) {
+        _cellars = State(initialValue: initialCellars ?? [])
+        _isLoading = State(initialValue: initialCellars == nil)
+    }
 
     var body: some View {
         List {
@@ -73,10 +78,16 @@ struct CellarsSettingsView: View {
 
     private func load() async {
         do {
-            cellars = try await CellarAPI.cellars()
+            let fetched = try await CellarAPI.cellars()
+            cellars = fetched
+            WineDetailCache.shared.updateCellars(fetched)
             error = nil
         } catch {
-            self.error = reportError(error)
+            if cellars.isEmpty {
+                self.error = reportError(error)
+            } else {
+                _ = reportError(error)
+            }
         }
         isLoading = false
     }

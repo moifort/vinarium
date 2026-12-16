@@ -3,12 +3,17 @@ import SwiftUI
 struct ProfileSettingsView: View {
     @Environment(AuthSession.self) private var authSession
     @State private var firstName: String?
-    @State private var isLoadingFirstName = true
+    @State private var isLoadingFirstName: Bool
     @State private var loadError: String?
     @State private var signOutError: String?
     @State private var showDeleteConfirmation = false
     @State private var isDeletingAccount = false
     @State private var deleteError: String?
+
+    init(initialFirstName: String? = nil) {
+        _firstName = State(initialValue: initialFirstName)
+        _isLoadingFirstName = State(initialValue: initialFirstName == nil)
+    }
 
     var body: some View {
         Form {
@@ -95,6 +100,7 @@ struct ProfileSettingsView: View {
     }
 
     private func loadFirstName() async {
+        guard firstName == nil else { return }
         isLoadingFirstName = true
         loadError = nil
         do {

@@ -25,7 +25,7 @@ struct WineListView: View {
                 statusFilter: $viewModel.statusFilter,
                 colorFilter: $viewModel.colorFilter,
                 beverageTypeFilter: $viewModel.beverageTypeFilter,
-                groups: mappedGroups,
+                groups: viewModel.mappedGroups,
                 hasMore: viewModel.hasMore,
                 isLoading: viewModel.isLoading,
                 loadMoreFailed: viewModel.loadMoreFailed,
@@ -83,25 +83,6 @@ struct WineListView: View {
             viewModel.reloadInPlace()
         } else {
             viewModel.mode = mode
-        }
-    }
-
-    private var mappedGroups: [WineListContent.Group] {
-        viewModel.groupedWines.map { label, wines in
-            .init(label: label, items: wines.map { wine in
-                .init(
-                    id: wine.id,
-                    beverageType: wine.beverageType,
-                    color: wine.color,
-                    domain: wine.listDomain,
-                    name: wine.name,
-                    subtitle: wine.listSubtitle,
-                    rating: wine.rating,
-                    isFavorite: wine.isFavorite,
-                    isInCellar: wine.isInCellar,
-                    ownerName: wine.ownerName
-                )
-            })
         }
     }
 }

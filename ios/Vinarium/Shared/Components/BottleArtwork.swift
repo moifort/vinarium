@@ -1,10 +1,13 @@
 import SwiftUI
+import UIKit
 
 /// A whole bottle drawn with its label written on it, in the house style of the
 /// wine's family (see `BottleLabel.swift`): a framed château label on a Bordeaux
 /// bottle, a domaine label on a Burgundy one, a shield on a Champagne, a veil on a
 /// Provence flute. The glass and the capsule take the wine's tint. Drawn in a
-/// 100 × 300 space scaled to `height`, so the label stays sharp at every size.
+/// 100 × 300 space scaled to `height`, then cached as a rasterized image so
+/// scrolling, tab switching and pushing detail pages never redraw the glass
+/// slices, five blur filters or custom-font label layout.
 struct BottleArtwork: View {
     let style: Style
     let producer: String?
@@ -17,21 +20,104 @@ struct BottleArtwork: View {
     /// cropped to its label; a whole bottle keeps the finer one, its name beside it.
     var legible = false
 
+    @Environment(\.displayScale) private var displayScale
+
     var body: some View {
         let scale = height / 300
-        Canvas { context, _ in
-            context.scaleBy(x: scale, y: scale)
-            draw(in: &context)
+        let width = 100 * scale
+        let text = LabelText(
+            producer: producer, name: name, vintage: vintage,
+            appellation: appellation, classification: classification, kind: style.kind
+        )
+        Group {
+            if let image = Self.cachedImage(
+                style: style, text: text, height: height, legible: legible, displayScale: displayScale
+            ) {
+                Image(uiImage: image)
+                    .resizable()
+                    .frame(width: width, height: height)
+            } else {
+                Canvas { context, _ in
+                    context.scaleBy(x: scale, y: scale)
+                    Self.draw(style: style, text: text, legible: legible, in: &context)
+                }
+                .frame(width: width, height: height)
+            }
         }
-        .frame(width: 100 * scale, height: height)
         // The glass sits on its background like an object, not a sticker.
         .shadow(color: .black.opacity(0.35), radius: 4 * max(scale, 0.5), y: 4 * max(scale, 0.5))
         .accessibilityHidden(true)
     }
 
-    private func draw(in context: inout GraphicsContext) {
+    // MARK: - Raster cache
+
+    private final class CacheKey: NSObject {
+        let style: Style
+        let text: LabelText
+        let heightTenths: Int
+        let legible: Bool
+        let scale: Int
+
+        init(style: Style, text: LabelText, height: CGFloat, legible: Bool, displayScale: CGFloat) {
+            self.style = style
+            self.text = text
+            self.heightTenths = Int((height * 10).rounded())
+            self.legible = legible
+            self.scale = max(1, Int(displayScale.rounded()))
+        }
+
+        override var hash: Int {
+            var hasher = Hasher()
+            hasher.combine(style)
+            hasher.combine(text)
+            hasher.combine(heightTenths)
+            hasher.combine(legible)
+            hasher.combine(scale)
+            return hasher.finalize()
+        }
+
+        override func isEqual(_ object: Any?) -> Bool {
+            guard let other = object as? CacheKey else { return false }
+            return heightTenths == other.heightTenths
+                && legible == other.legible
+                && scale == other.scale
+                && style == other.style
+                && text == other.text
+        }
+    }
+
+    @MainActor private static let imageCache: NSCache<CacheKey, UIImage> = {
+        let cache = NSCache<CacheKey, UIImage>()
+        cache.countLimit = 120
+        cache.totalCostLimit = 24 * 1024 * 1024
+        return cache
+    }()
+
+    @MainActor
+    private static func cachedImage(
+        style: Style, text: LabelText, height: CGFloat, legible: Bool, displayScale: CGFloat
+    ) -> UIImage? {
+        guard height > 0 else { return nil }
+        let key = CacheKey(style: style, text: text, height: height, legible: legible, displayScale: displayScale)
+        if let hit = imageCache.object(forKey: key) { return hit }
+        let scale = height / 300
+        let renderer = ImageRenderer(
+            content: Canvas { context, _ in
+                context.scaleBy(x: scale, y: scale)
+                draw(style: style, text: text, legible: legible, in: &context)
+            }
+            .frame(width: 100 * scale, height: height)
+        )
+        renderer.scale = displayScale
+        guard let image = renderer.uiImage else { return nil }
+        let cost = Int(image.size.width * image.size.height * image.scale * image.scale * 4)
+        imageCache.setObject(image, forKey: key, cost: cost)
+        return image
+    }
+
+    private static func draw(style: Style, text: LabelText, legible: Bool, in context: inout GraphicsContext) {
         let shape = style.shape
-        let outline = shape.path
+        let outline = shape.profile.outline
         // The glass, shaded across its own width at every height (`BottleGlass`).
         BottleGlass.fill(style.glass.gradient, shape: shape, in: context)
 
@@ -47,10 +133,6 @@ struct BottleArtwork: View {
             with: .color(.black.opacity(0.2))
         )
         // The paper label, in the family's style.
-        let text = LabelText(
-            producer: producer, name: name, vintage: vintage,
-            appellation: appellation, classification: classification, kind: style.kind
-        )
         if legible {
             BottleArtwork.drawLegibleLabel(style.look, text: text, in: shape.label, context: inside)
         } else {
@@ -58,12 +140,12 @@ struct BottleArtwork: View {
         }
         // Light that follows the glass round the shoulder and down the neck.
         BottleGlass.light(shape: shape, clear: style.glass.isClear, in: context)
-        drawLip(shape: shape, in: context)
+        drawLip(style: style, shape: shape, in: context)
     }
 
     /// The rim at the mouth, under the capsule: a hair wider than the neck and a few
     /// units high, so the top reads as glass finished by hand rather than cut flat.
-    private func drawLip(shape: Shape, in context: GraphicsContext) {
+    private static func drawLip(style: Style, shape: Shape, in context: GraphicsContext) {
         let (left, right) = shape.neck
         let lip = CGRect(x: left - 0.9, y: 7, width: right - left + 1.8, height: 5.5)
         let path = Path(roundedRect: lip, cornerRadius: 1.6)
@@ -86,7 +168,7 @@ struct BottleArtwork: View {
 // MARK: - Style
 
 extension BottleArtwork {
-    struct Style: Equatable {
+    struct Style: Hashable {
         let shape: Shape
         let glass: Glass
         let capsule: Capsule
@@ -142,7 +224,7 @@ extension BottleArtwork {
         }
     }
 
-    enum Shape: Equatable {
+    enum Shape: Hashable {
         case bordeaux, burgundy, champagne, provence, flute, whisky
 
         var path: Path {
@@ -262,7 +344,7 @@ extension BottleArtwork {
         }
     }
 
-    enum Glass: Equatable {
+    enum Glass: Hashable {
         case green, olive, brown, pink, gold, amber
 
         /// Clear glass shows the wine through it, lightened.
@@ -283,7 +365,7 @@ extension BottleArtwork {
         }
     }
 
-    enum Capsule: Equatable {
+    enum Capsule: Hashable {
         case black, bordeaux, cream, gold, white, bronze, champagne, pink, wood, navy, green, terracotta
 
         var gradient: Gradient {

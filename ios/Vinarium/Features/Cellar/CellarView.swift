@@ -32,8 +32,8 @@ struct CellarView: View {
                         displayMode: $viewModel.displayMode,
                         cellars: viewModel.cellars,
                         selectedCellarId: $viewModel.selectedCellarId,
-                        groups: mappedGroups,
-                        events: mappedEvents,
+                        groups: viewModel.mappedGroups,
+                        events: viewModel.mappedEvents,
                         bottlesHasMore: viewModel.bottlesHasMore,
                         bottlesLoadMoreFailed: viewModel.bottlesLoadMoreFailed,
                         historyHasMore: viewModel.historyHasMore,
@@ -116,16 +116,16 @@ struct CellarView: View {
             // trigger a full refetch of the cellar.
             .sheet(item: $wineForConsumption) { item in
                 ConsumptionSheet { date, rating, notes, contacts in
-                    let formatter = ISO8601DateFormatter()
                     await sheetError.run {
                         _ = try await CellarAPI.remove(
                             wineId: item.id,
-                            consumedDate: formatter.string(from: date),
+                            consumedDate: GraphQLHelpers.formatISO8601(date),
                             rating: rating,
                             tastingNotes: notes,
                             contacts: contacts.isEmpty ? nil : contacts
                         )
                     } onSuccess: {
+                        WineDetailCache.shared.remove(id: item.id)
                         wineForConsumption = nil
                         Task { await viewModel.load() }
                     }
@@ -134,55 +134,20 @@ struct CellarView: View {
             }
             .sheet(item: $wineForGift) { item in
                 GiftSheet { date, recipientName in
-                    let formatter = ISO8601DateFormatter()
                     await sheetError.run {
                         _ = try await CellarAPI.gift(
                             wineId: item.id,
-                            giftedDate: formatter.string(from: date),
+                            giftedDate: GraphQLHelpers.formatISO8601(date),
                             recipientName: recipientName
                         )
                     } onSuccess: {
+                        WineDetailCache.shared.remove(id: item.id)
                         wineForGift = nil
                         Task { await viewModel.load() }
                     }
                 }
                 .errorAlert(sheetError)
             }
-        }
-    }
-
-    private var mappedGroups: [CaveBottleList.Group] {
-        viewModel.groupedRows.map { group in
-            .init(
-                label: group.row,
-                items: group.items.map { item in
-                    .init(
-                        id: item.id,
-                        beverageType: item.beverageType,
-                        color: item.color,
-                        title: item.name,
-                        subtitle: item.vintage.map { "\($0)" },
-                        position: item.position,
-                        ownerName: item.ownerName,
-                        producer: item.producer
-                    )
-                }
-            )
-        }
-    }
-
-    private var mappedEvents: [JournalEventList.Event] {
-        viewModel.history.map { event in
-            .init(
-                id: event.id,
-                date: event.date,
-                isEntry: event.type == .entry,
-                wineId: event.wineId,
-                title: event.wineName,
-                position: event.position,
-                memberName: event.memberName,
-                producer: ProducerOverline.text(for: event.producer, name: event.wineName)
-            )
         }
     }
 }

@@ -6,11 +6,21 @@ import SwiftUI
 struct SharingSettingsView: View {
     @State private var household: Household?
     @State private var firstName: String?
-    @State private var isLoading = true
+    @State private var isLoading: Bool
     @State private var loadError: String?
     @State private var memberToRemove: HouseholdMember?
     @State private var codeToRevoke: String?
     @State private var actionError = ErrorPresenter()
+
+    init(
+        initialHousehold: Household? = nil,
+        initialFirstName: String? = nil,
+        initialLoaded: Bool = false
+    ) {
+        _household = State(initialValue: initialHousehold)
+        _firstName = State(initialValue: initialFirstName)
+        _isLoading = State(initialValue: !initialLoaded)
+    }
 
     var body: some View {
         Group {
@@ -142,7 +152,9 @@ struct SharingSettingsView: View {
             (household, firstName) = try await HouseholdAPI.sharingSettings()
             loadError = nil
         } catch {
-            loadError = error.localizedDescription
+            if isLoading {
+                loadError = error.localizedDescription
+            }
         }
         isLoading = false
     }

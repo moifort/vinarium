@@ -51,7 +51,8 @@ enum SubscriptionAPI {
     static func sync(signedTransaction: String) async throws -> EntitlementState {
         let data = try await GraphQLHelpers.perform(
             GraphQLClient.shared.apollo,
-            mutation: VinariumGraphQL.SyncEntitlementMutation(signedTransaction: signedTransaction)
+            mutation: VinariumGraphQL.SyncEntitlementMutation(signedTransaction: signedTransaction),
+            changesData: false
         )
         return state(data.syncEntitlement.fragments.entitlementFields)
     }

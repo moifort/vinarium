@@ -7,10 +7,18 @@ import SwiftUI
 @MainActor @Observable
 final class DashboardViewModel {
     init() {
-        data = cache.read()
+        let cached = cache.read()
+        data = cached
+        if let cached {
+            pageContent = Self.map(cached)
+            Self.prewarmLandscapes(for: pageContent)
+        }
     }
 
     var data: DashboardData?
+    /// Pre-mapped view content, rebuilt only when `data` changes instead of on
+    /// every SwiftUI body evaluation.
+    private(set) var pageContent: DashboardPage.Content?
     var isLoading = false
     var error: String?
 
@@ -21,15 +29,24 @@ final class DashboardViewModel {
     /// A cellar worth opening the app for. Below this the app is a form that was
     /// filled in once; above it, it is being used.
     private static let stockedThreshold = 10
+    /// How many rows the home's short lists show; the title opens the rest.
+    private static let listLength = 3
+    /// How many cards the carousel holds, the dots staying readable.
+    private static let cardCount = 6
 
     func load() async {
         isLoading = true
         error = nil
         do {
             let fetched = try await DashboardAPI.getData()
+            let mapped = Self.map(fetched)
             // Over the page already on screen, the shortlists' rows slide into place
             // and the figures roll over rather than the page snapping to the answer.
-            withAnimation(data == nil ? nil : .smooth) { data = fetched }
+            withAnimation(data == nil ? nil : .smooth) {
+                data = fetched
+                pageContent = mapped
+            }
+            Self.prewarmLandscapes(for: mapped)
             let cache = cache
             Task.detached { cache.write(fetched) }
             if fetched.bottleCount >= Self.stockedThreshold {
@@ -39,5 +56,90 @@ final class DashboardViewModel {
             self.error = reportError(error)
         }
         isLoading = false
+    }
+
+    /// Pre-render the top featured wines' detail-page landscapes off the main
+    /// thread so tapping any featured wine opens with its painted vineyard cached.
+    private static func prewarmLandscapes(for content: DashboardPage.Content?) {
+        guard let content, !content.featured.isEmpty else { return }
+        let width = 402
+        let pageHeight = Int(WineDetailPage.heroHeight)
+        var targets: [(scene: VineyardLandscape.Scene, layout: VineyardLandscape.Layout, dark: Bool, width: Int, height: Int)] = []
+        for item in content.featured.prefix(3) {
+            targets.append((item.scene, .page, false, width, pageHeight))
+        }
+        VineyardLandscape.prewarm(scenes: targets)
+    }
+
+    private static func map(_ data: DashboardData) -> DashboardPage.Content {
+        // The wines due soonest come first among the ready ones.
+        let ready = data.readyToDrink.filter(\.urgent) + data.readyToDrink.filter { !$0.urgent }
+        // The latest bottles put in, one row per wine.
+        var seen = Set<String>()
+        let entries = data.history.filter { $0.isEntry && seen.insert($0.wineId).inserted }
+        return .init(
+            figures: .init(
+                bottleCount: data.bottleCount,
+                readyCount: data.readyToDrinkCount,
+                favoriteCount: data.favoriteCount,
+                totalValue: data.totalValue
+            ),
+            featured: ready.prefix(cardCount).map { wine in
+                .init(
+                    id: wine.id,
+                    beverageType: wine.beverageType,
+                    subtype: wine.subtype,
+                    color: wine.color,
+                    producer: ProducerOverline.text(for: wine.producer, name: wine.name),
+                    name: wine.name,
+                    vintage: wine.vintage,
+                    domain: ProducerOverline.domain(for: wine.producer, name: wine.name),
+                    urgent: wine.urgent,
+                    drinkUntil: wine.drinkUntil,
+                    position: wine.position,
+                    cellarName: wine.cellarName,
+                    stock: wine.stock,
+                    labelFamily: wine.labelFamily,
+                    labelTraits: wine.labelTraits,
+                    appellation: wine.appellation,
+                    classification: wine.classification
+                )
+            },
+            recent: entries.prefix(listLength).map { event in
+                .init(
+                    id: event.id,
+                    wineId: event.wineId,
+                    beverageType: event.wineBeverageType,
+                    subtype: event.wineSubtype,
+                    color: event.wineColor,
+                    producer: ProducerOverline.text(for: event.producer, name: event.wineName),
+                    name: event.wineName,
+                    vintage: event.wineVintage,
+                    domain: ProducerOverline.domain(for: event.producer, name: event.wineName),
+                    position: event.position,
+                    labelFamily: event.labelFamily,
+                    labelTraits: event.labelTraits,
+                    identifier: "recent-move-entry"
+                )
+            },
+            favorites: data.favorites.map { favorite in
+                .init(
+                    id: favorite.id,
+                    wineId: favorite.id,
+                    beverageType: favorite.beverageType,
+                    subtype: favorite.subtype,
+                    color: favorite.color,
+                    producer: ProducerOverline.text(for: favorite.producer, name: favorite.name),
+                    name: favorite.name,
+                    vintage: favorite.vintage,
+                    domain: ProducerOverline.domain(for: favorite.producer, name: favorite.name),
+                    position: (favorite.stock ?? 0) > 0 ? favorite.position : nil,
+                    labelFamily: favorite.labelFamily,
+                    labelTraits: favorite.labelTraits,
+                    appellation: favorite.appellation,
+                    classification: favorite.classification
+                )
+            }
+        )
     }
 }

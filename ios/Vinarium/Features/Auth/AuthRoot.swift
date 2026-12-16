@@ -61,6 +61,7 @@ struct AuthRoot: View {
         }
         .environment(session)
         .environment(subscriptions)
+        .environment(gate)
         .environment(\.isAdmin, gate.isAdmin)
         .task { await supportGate.check() }
         .onChange(of: scenePhase) { _, phase in
@@ -90,7 +91,7 @@ struct AuthRoot: View {
             // comes down again over the login.
             LaunchCurtain.background.ignoresSafeArea()
         case .required:
-            OnboardingView(onCompleted: { gate.markCompleted() })
+            OnboardingView(onCompleted: { gate.markCompleted(uid: session.user?.uid) })
         case .ready:
             ContentView(joinRequest: $joinRequest)
         case .failed:
@@ -103,7 +104,7 @@ struct AuthRoot: View {
     /// The opening of the app: one query settles the onboarding gate and the plan,
     /// then the App Store offers load without holding the screen.
     private func launch() async {
-        guard let launch = await gate.refresh() else { return }
+        guard let launch = await gate.refresh(uid: session.user?.uid) else { return }
         subscriptions.adopt(entitlement: launch.entitlement, quota: launch.quota)
         await subscriptions.refreshStore()
     }

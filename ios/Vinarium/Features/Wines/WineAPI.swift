@@ -96,7 +96,8 @@ enum WineAPI {
             mutation: VinariumGraphQL.ScanWineMutation(
                 imageBase64: base64,
                 description: description.map { .some($0) } ?? .none
-            )
+            ),
+            changesData: false
         )
         return ScanResult(data.scanBeverage.fragments.scanResultFields)
     }
@@ -106,7 +107,8 @@ enum WineAPI {
     static func identify(description: String) async throws -> ScanResult {
         let data = try await GraphQLHelpers.perform(
             GraphQLClient.shared.apollo,
-            mutation: VinariumGraphQL.IdentifyWineMutation(description: description)
+            mutation: VinariumGraphQL.IdentifyWineMutation(description: description),
+            changesData: false
         )
         return ScanResult(data.identifyBeverage.fragments.scanResultFields)
     }
@@ -131,7 +133,6 @@ enum WineAPI {
         gift: GiftDraft? = nil,
         recommendation: RecommendationDraft? = nil
     ) async throws -> UserWineDetail {
-        let formatter = ISO8601DateFormatter()
         return try await save(
             id: id,
             VinariumGraphQL.BeverageSheetInput(
@@ -139,7 +140,7 @@ enum WineAPI {
                 gift: gift.map { draft in
                     .some(
                         VinariumGraphQL.GivenGiftInput(
-                            giftedDate: .some(formatter.string(from: draft.date)),
+                            giftedDate: .some(GraphQLHelpers.formatISO8601(draft.date)),
                             recipientName: GraphQLHelpers.graphQLNullable(draft.recipientName)
                         )
                     )
@@ -155,7 +156,7 @@ enum WineAPI {
                 tasting: tasting.map { draft in
                     .some(
                         TastingEntry(
-                            consumedDate: draft.consumedDate.map { formatter.string(from: $0) },
+                            consumedDate: draft.consumedDate.map { GraphQLHelpers.formatISO8601($0) },
                             rating: draft.rating == 0 ? nil : draft.rating,
                             contacts: draft.contacts,
                             // An emptied comment travels as such: that is how it is erased.

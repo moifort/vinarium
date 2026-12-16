@@ -7,7 +7,8 @@ import UIKit
 /// dark appearance and a clear day in light: the sky over the figures, a round sun left
 /// of the bottle's neck, the region's landmark, the vines, the hedge, then the ground
 /// the section ends on, darkened behind the slot line. A port of the mockup's `paint()`
-/// stroke for stroke, from the same seed.
+/// stroke for stroke, from the same seed, rendered directly in CoreGraphics off the
+/// main thread.
 struct HomePainter {
     let scene: VineyardLandscape.Scene
     let dark: Bool
@@ -44,74 +45,68 @@ struct HomePainter {
     private let sun = CGPoint(x: 268, y: 171)
     private let sunRadius: CGFloat = 21
 
-    /// Paints, and returns where the random sequence stopped, for the grain.
-    func paint(in context: inout GraphicsContext, size: CGSize) -> UInt32 {
+    /// Paints directly into a CoreGraphics context and returns where the random
+    /// sequence stopped, for the in-place grain pass.
+    func paint(in ctx: CGContext, size: CGSize) -> UInt32 {
         let W = Self.width, H = Self.height, h = self.h, tx = self.tx, sun = self.sun, dark = self.dark
         let scaleX = size.width / W, scaleY = size.height / H
-        context.scaleBy(x: scaleX, y: scaleY)
+        ctx.scaleBy(x: scaleX, y: scaleY)
         let r = scene.region.rawValue, rf = CGFloat(r)
         var random = SeededRandom(seed: UInt32(1046 + 300 * r))
-        var c = Canvas2D(context: context, width: W, height: H)
+        let c = Canvas2D(ctx: ctx, width: W, height: H)
         let t = Self.tones(of: scene.region)
-        let tone: (Int) -> Color = { Color(hex: t[$0]) }
-        // The mockup's `p`.
-        let p: [Color] = [
-            tone(15), tone(16), tone(17), Color(hex: dark ? 0xFFF1C5 : 0xFFF3BE), tone(4), tone(5), tone(6),
-            tone(11), tone(13), tone(8), tone(10), tone(12), Color(hex: 0xFFE5BF),
+        let tone: (Int) -> PaintColor = { PaintColor(t[$0]) }
+        let p: [PaintColor] = [
+            tone(15), tone(16), tone(17), PaintColor(dark ? 0xFFF1C5 : 0xFFF3BE), tone(4), tone(5), tone(6),
+            tone(11), tone(13), tone(8), tone(10), tone(12), PaintColor(0xFFE5BF),
         ]
-        let ink = tone(7), inkHex = t[7], light = Color(hex: 0xFFEFD6), water = tone(14)
+        let ink = tone(7), inkHex = t[7], light = PaintColor(0xFFEFD6), water = tone(14)
 
         // The sky, from the top of the screen to the horizon.
-        let sky: [(CGFloat, Color)] = dark
+        let sky: [(CGFloat, PaintColor)] = dark
             ? [(0, tone(0)), (0.44, tone(1)), (0.68, tone(2)), (0.96, tone(3)), (1, tone(3))]
             : [(0, tone(15)), (0.55, tone(16)), (0.96, tone(17)), (1, tone(17))]
-        c.rect(0, 0, W, H, gradient: c.vertical(0, 365, sky))
-        c.context.fill(
-            Path(CGRect(x: 0, y: 0, width: W, height: H)),
-            with: .radialGradient(
-                Gradient(stops: dark
-                    ? [.init(color: Color(hex: 0xFFD3A7, alpha: 0x95), location: 0),
-                       .init(color: Color(hex: 0xFFC49A, alpha: 0x36), location: 0.42),
-                       .init(color: Color(hex: 0xFFEABD, alpha: 0), location: 1)]
-                    : [.init(color: Color(hex: 0xFFF9CF, alpha: 0xB8), location: 0),
-                       .init(color: Color(hex: 0xFFF0C0, alpha: 0x4D), location: 0.42),
-                       .init(color: Color(hex: 0xFFEABD, alpha: 0), location: 1)]),
-                center: sun, startRadius: 0, endRadius: 140
-            )
+        c.verticalRect(0, 0, W, H, y1: 0, y2: 365, stops: sky)
+        c.radialRect(
+            0, 0, W, H, center: sun, endRadius: 140,
+            stops: dark
+                ? [(0, PaintColor(0xFFD3A7, alpha: 0x95)),
+                   (0.42, PaintColor(0xFFC49A, alpha: 0x36)),
+                   (1, PaintColor(0xFFEABD, alpha: 0))]
+                : [(0, PaintColor(0xFFF9CF, alpha: 0xB8)),
+                   (0.42, PaintColor(0xFFF0C0, alpha: 0x4D)),
+                   (1, PaintColor(0xFFEABD, alpha: 0))]
         )
         if dark {
-            // The dusk deepening on the left, where the words stand.
-            c.context.fill(
-                Path(CGRect(x: 0, y: 0, width: W, height: H)),
-                with: .linearGradient(
-                    Gradient(stops: [
-                        .init(color: Color(hex: 0x09162F, alpha: 0x73), location: 0),
-                        .init(color: Color(hex: 0x141A34, alpha: 0x40), location: 0.53),
-                        .init(color: Color(hex: 0x0E2032, alpha: 0), location: 1),
-                    ]),
-                    startPoint: .zero, endPoint: CGPoint(x: 295, y: 0)
-                )
+            c.linearRect(
+                0, 0, W, H, start: .zero, end: CGPoint(x: 295, y: 0),
+                stops: [
+                    (0, PaintColor(0x09162F, alpha: 0x73)),
+                    (0.53, PaintColor(0x141A34, alpha: 0x40)),
+                    (1, PaintColor(0x0E2032, alpha: 0)),
+                ]
             )
         }
         // The haze over the horizon.
+        let hazeColor = dark ? PaintColor(0xFFE9CC, alpha: 0x3A) : PaintColor(0xFFFEF3, alpha: 0x85)
         for _ in 0..<48 {
             let x = random.next() * W, y = h - 56 + random.next() * 54
             let a = random.next() * 35, b = random.next() * 0.95
-            c.oval(x, y, a, b, dark ? Color(hex: 0xFFE9CC, alpha: 0x3A) : Color(hex: 0xFFFEF3, alpha: 0x85), rotation: -0.027)
+            c.oval(x, y, a, b, hazeColor, rotation: -0.027)
         }
-        var clouds = c
-        clouds.context.opacity = dark ? 0.5 : 0.84
-        clouds.cloud(66, h - 36, 0.75)
-        clouds.cloud(362, h - 49, 0.66)
-        clouds.cloud(133, h - 30, 0.36)
-        // Round on screen whatever the frame's proportions.
+        c.withAlpha(dark ? 0.5 : 0.84) {
+            c.cloud(66, h - 36, 0.75)
+            c.cloud(362, h - 49, 0.66)
+            c.cloud(133, h - 30, 0.36)
+        }
         c.oval(sun.x, sun.y, sunRadius, sunRadius * scaleX / scaleY, p[3])
+        let birdColor = PaintColor(inkHex, alpha: 0x88)
         for i in 0..<4 {
             let fi = CGFloat(i)
             let x = 232 + fi * 6, y = h - 49 + sin(fi * 1.6) * 6
             let s = random.next() * 2 + 1
             c.line([(x - s, y - 1), (x - 0.4, y - 0.5), (x, y + 0.6), (x + s * 0.4, y - 0.6), (x + s * 1.3, y - 1.6)],
-                   Color(hex: inkHex, alpha: 0x88), 0.8)
+                   birdColor, 0.8)
         }
 
         // The far hills.
@@ -132,7 +127,7 @@ struct HomePainter {
 
         switch scene.region {
         case .bordeaux:
-            c.waterline(&random, y: h + 30, depth: 64, top: Color(hex: 0xFFD1AA), water: water, sunX: sun.x, deep: deep)
+            c.waterline(&random, y: h + 30, depth: 64, top: PaintColor(0xFFD1AA), water: water, sunX: sun.x, deep: deep)
             let bank: (CGFloat) -> CGFloat = { x in h + 51 + 21 * sin((x - tx) / 99 - 1.6) + cos(x / 34) * 2 }
             c.band(&random, bank, tone(13), depth: 4)
             c.estate(&random, tx, bank(tx) - 1, 0.9, ink: ink, lit: p[12], ground: p[6])
@@ -148,7 +143,7 @@ struct HomePainter {
             c.vineyard(&random, { bump($0) + 3 }, focus: 310, tone(11), light: tone(12), slope: -40)
             let bank: (CGFloat) -> CGFloat = { x in h + 54 + 14 * sin((x - tx) / 62 - 1.6) }
             c.band(&random, bank, tone(13), depth: 6)
-            c.village(&random, tx, bank(tx) - 7, 0.87, roof: Color(hex: 0xA34430), ground: p[6], ink: ink, light: light)
+            c.village(&random, tx, bank(tx) - 7, 0.87, roof: PaintColor(0xA34430), ground: p[6], ink: ink, light: light)
             field = { x in h + 77 + 13 * sin((x - 64) / 68) }
         case .champagne:
             let crest: (CGFloat) -> CGFloat = { x in h + 30 + 12 * sin((x - tx) / 84 - 2) }
@@ -160,24 +155,23 @@ struct HomePainter {
                 let x = tx + CGFloat(i) * 9 - 47
                 c.tree(&random, x, f(x) + 4, 14 + random.next() * 19, ink)
             }
-            var church = c
-            church.context.translateBy(x: tx, y: f(tx))
-            church.context.scaleBy(x: 0.86, y: 0.86)
-            church.house(0, 0, 45, 19, roof: ink, ink: ink, light: light)
-            church.rect(-9, -32, 18, 30, light)
-            church.rect(-10, -36, 20, 5, ink)
-            for i: CGFloat in [-8, 7] {
-                church.rect(i - 3, -43, 7, 27, light)
-                church.rect(i - 3, -44, 7, 4, ink)
-                church.rect(i - 0.5, -38, 1.8, 8, ink)
-                church.rect(i, -47, 1, 5, ink)
+            c.withTransform(translateX: tx, translateY: f(tx), scale: 0.86) {
+                c.house(0, 0, 45, 19, roof: ink, ink: ink, light: light)
+                c.rect(-9, -32, 18, 30, light)
+                c.rect(-10, -36, 20, 5, ink)
+                for i: CGFloat in [-8, 7] {
+                    c.rect(i - 3, -43, 7, 27, light)
+                    c.rect(i - 3, -44, 7, 4, ink)
+                    c.rect(i - 0.5, -38, 1.8, 8, ink)
+                    c.rect(i, -47, 1, 5, ink)
+                }
+                c.oval(1, -23, 3, 3, ink)
+                c.rect(-1, -16, 4, 10, ink)
             }
-            church.oval(1, -23, 3, 3, ink)
-            church.rect(-1, -16, 4, 10, ink)
             field = { x in h + 70 + 12 * cos(x / 46) }
         case .provence:
             let y = h + 23
-            c.waterline(&random, y: y, depth: H - y, top: Color(hex: 0x96CFD4), water: water, sunX: sun.x, deep: deep)
+            c.waterline(&random, y: y, depth: H - y, top: PaintColor(0x96CFD4), water: water, sunX: sun.x, deep: deep)
             for i in 0..<2 {
                 let dx = CGFloat(i) * 36
                 c.polygon([
@@ -191,7 +185,7 @@ struct HomePainter {
             c.sail(130, y + 23, 0.62, ink: ink)
             let f: (CGFloat) -> CGFloat = { x in h + 62 - 24 * cos((x - tx) / 55) + 7 * cos(x / 19) }
             c.band(&random, f, tone(7), depth: 6)
-            c.village(&random, tx, f(tx) - 2, 0.73, roof: Color(hex: 0xC84C2A), ground: p[6], ink: ink, light: light, spire: false)
+            c.village(&random, tx, f(tx) - 2, 0.73, roof: PaintColor(0xC84C2A), ground: p[6], ink: ink, light: light, spire: false)
             c.pine(&random, 60, f(60) + 14, 0.82, umbrella: true, ink: ink)
             c.pine(&random, 379, f(379) + 28, 1.43, umbrella: true, ink: ink)
             field = { x in h + 89 + 12 * sin(x / 51) }
@@ -203,34 +197,36 @@ struct HomePainter {
                 c.band(&random, f, i == 1 ? tone(6) : tone(4))
                 for j in 0..<6 {
                     let terrace = stride(from: CGFloat(0), to: W, by: 3).map { ($0, f($0) + 6 + CGFloat(j) * 5) }
-                    c.line(terrace, Color(hex: 0xFFB476, alpha: 0xB3), 1.8)
+                    c.line(terrace, PaintColor(0xFFB476, alpha: 0xB3), 1.8)
                 }
             }
             let yy = h + 29
-            var river = Path()
+            let river = CGMutablePath()
             river.move(to: CGPoint(x: riverX - 32, y: yy))
             river.addCurve(to: CGPoint(x: riverX - 89, y: yy + 87), control1: CGPoint(x: riverX + 130, y: yy + 7), control2: CGPoint(x: riverX - 112, y: yy + 32))
             river.addLine(to: CGPoint(x: riverX + 53, y: yy + 87))
             river.addCurve(to: CGPoint(x: riverX - 32, y: yy), control1: CGPoint(x: riverX - 72, y: yy + 53), control2: CGPoint(x: riverX + 151, y: yy + 3))
-            c.context.fill(river, with: .color(Color(hex: 0x73D7EB)))
+            c.fill(river, PaintColor(0x73D7EB))
             let crest: (CGFloat) -> CGFloat = { x in h + 60 - 37 * cos((x - tx) / 62) + 21 * sin((x - 173) / 52) }
             c.band(&random, crest, tone(7))
             let top = crest(tx)
-            c.rect(tx - 7, top - 27, 16, 30, Color(hex: 0xF3A268))
-            c.rect(tx + 3, top - 27, 7, 30, Color(hex: 0xBA5342))
-            for i in stride(from: CGFloat(-7), to: 8, by: 5) { c.rect(tx + i, top - 30, 3, 4, Color(hex: 0xFFCC7C)) }
+            c.rect(tx - 7, top - 27, 16, 30, PaintColor(0xF3A268))
+            c.rect(tx + 3, top - 27, 7, 30, PaintColor(0xBA5342))
+            for i in stride(from: CGFloat(-7), to: 8, by: 5) { c.rect(tx + i, top - 30, 3, 4, PaintColor(0xFFCC7C)) }
             c.rect(tx - 3, top - 21, 3, 5, ink)
             c.tree(&random, tx + 18, top + 3, 37, ink)
             field = { x in crest(x) + 15 }
         case .loire:
             let y = h + 38
-            c.waterline(&random, y: y, depth: H - y, top: Color(hex: 0xD0E7DC), water: water, sunX: sun.x, deep: deep)
+            c.waterline(&random, y: y, depth: H - y, top: PaintColor(0xD0E7DC), water: water, sunX: sun.x, deep: deep)
             c.estate(&random, tx, y - 6, 1.15, ink: ink, lit: p[12], ground: p[6])
+            let ripples = CGMutablePath()
             for _ in 0..<60 {
                 let x = tx - 36 + random.next() * 74
                 let yy = y + 7 + random.next() * 6
-                c.rect(x, yy, 1 + random.next() * 6, 0.45, Color(hex: 0xE8FFFF, alpha: 0xBA))
+                ripples.addRect(CGRect(x: x, y: yy, width: 1 + random.next() * 6, height: 0.45))
             }
+            c.fill(ripples, PaintColor(0xE8FFFF, alpha: 0xBA))
             for i in 0..<7 {
                 let x = tx - 36 + CGFloat(i) * 12
                 c.rect(x, y - 9, 12, 16, light)
@@ -249,14 +245,16 @@ struct HomePainter {
                 let fi = CGFloat(i)
                 let f: (CGFloat) -> CGFloat = { x in h + 13 + fi * 29 - 27 * sin(x / 64 + fi * 3) - 11 * cos(x / 43) }
                 c.band(&random, f, i == 1 ? tone(6) : tone(5), depth: 6)
+                let pines = CGMutablePath()
                 for _ in 0..<88 {
                     let x = random.next() * W
-                    c.pine(&random, x, f(x) + 4, 0.09 + random.next() * 0.21, ink: ink)
+                    c.appendSmallPine(to: pines, x: x, y: f(x) + 4, s: 0.09 + random.next() * 0.21)
                 }
+                c.fill(pines, ink)
             }
             let f: (CGFloat) -> CGFloat = { x in h + 62 - 14 * cos((x - tx) / 69) }
             c.band(&random, f, tone(7), depth: 4)
-            c.village(&random, tx, f(tx) - 5, 1.31, roof: Color(hex: 0xAF3531), ground: p[6], ink: ink, light: light)
+            c.village(&random, tx, f(tx) - 5, 1.31, roof: PaintColor(0xAF3531), ground: p[6], ink: ink, light: light)
             field = { x in h + 80 + 16 * sin(x / 57 + 1) }
         case .savoie:
             c.mountain(350, h - 67, 116, p[4], ink: inkHex)
@@ -265,11 +263,11 @@ struct HomePainter {
             c.mountain(233, h - 9, 75, tone(6), ink: inkHex)
             let shore: (CGFloat) -> CGFloat = { x in h + 46 - 20 * cos(x / 74) }
             c.band(&random, shore, tone(7))
-            c.waterline(&random, y: h + 51, depth: H - h - 51, top: Color(hex: 0xE2E9DB), water: water, sunX: sun.x, deep: deep)
+            c.waterline(&random, y: h + 51, depth: H - h - 51, top: PaintColor(0xE2E9DB), water: water, sunX: sun.x, deep: deep)
             c.sail(270, h + 67, 0.67, ink: ink)
             let f: (CGFloat) -> CGFloat = { x in h + 87 - 22 * cos((x - tx) / 63) }
             c.band(&random, f, tone(7))
-            c.house(tx, f(tx) + 3, 31, 13, roof: Color(hex: 0x6B3235), ink: ink, light: light)
+            c.house(tx, f(tx) + 3, 31, 13, roof: PaintColor(0x6B3235), ink: ink, light: light)
             for x: CGFloat in [12, 22, 32, 55, 322, 350, 377, 385, 401] {
                 c.pine(&random, x, f(x) + 10, 0.46 + random.next() * 0.82, ink: ink)
             }
@@ -281,12 +279,12 @@ struct HomePainter {
         // The vines: far rows in the light, near rows in front.
         let fieldNow = field
         let clamp: (CGFloat) -> CGFloat = { x in min(fieldNow(x), H - 65) }
-        c.vineyard(&random, clamp, focus: 161, p[7], light: Color(hex: t[12], alpha: 0xBC), slope: -52 + rf * 8)
+        c.vineyard(&random, clamp, focus: 161, p[7], light: PaintColor(t[12], alpha: 0xBC), slope: -52 + rf * 8)
         let base: (CGFloat) -> CGFloat = { x in max(near(x), clamp(x) + 12) }
         c.vineyard(&random, base, focus: 55, p[9], light: p[8], slope: r % 2 == 1 ? 109 : 154)
         if scene.region == .burgundy || scene.region == .champagne {
             let wall = stride(from: CGFloat(0), to: W, by: 2).map { ($0, base($0) + 1) }
-            c.line(wall, Color(hex: scene.region == .burgundy ? 0xE49556 : 0xFBEEC6), 3)
+            c.line(wall, PaintColor(scene.region == .burgundy ? 0xE49556 : 0xFBEEC6), 3)
             c.line(wall, p[9], 0.6)
         }
         for _ in 0..<24 {
@@ -294,61 +292,80 @@ struct HomePainter {
             if x < 28 || x > W - 45 { c.tree(&random, x, y, random.next() * 42 + 10, p[9]) }
         }
 
-        // The hedge in front.
+        // The hedge in front, batched into a single path.
+        let hedgePath = CGMutablePath()
         var x: CGFloat = 0
         while x < W {
             let y = H - 42 - pow((x - W * 0.46) / (W * 0.54), 2) * 23
-            c.oval(x, y + random.next() * 9, 4, random.next() * 8, p[10])
-            c.rect(x, y + 6, 2, H - y, p[10])
+            let oy = y + random.next() * 9
+            let ob = random.next() * 8
+            hedgePath.addEllipse(in: CGRect(x: x - 4, y: oy - ob, width: 8, height: 2 * ob))
+            hedgePath.addRect(CGRect(x: x, y: y + 6, width: 2, height: H - y))
             x += 1.1
         }
+        c.fill(hedgePath, p[10])
 
         // The section's ground rising behind the slot line and the dots, darker under
         // the slot line so it reads in white.
         let panel = t[10]
-        c.rect(0, 365, W, H - 365, gradient: c.vertical(365, 451, [
-            (0, Color(hex: panel, alpha: 0)), (0.46, Color(hex: panel, alpha: 0x37)),
-            (0.83, Color(hex: panel, alpha: 0xBE)), (1, Color(hex: panel)),
-        ]))
-        var shade = c.context
-        shade.translateBy(x: 70, y: 407)
-        shade.scaleBy(x: 1, y: 0.38)
-        shade.fill(
-            Path(CGRect(x: -70, y: -175, width: W, height: 385)),
-            with: .radialGradient(
-                Gradient(stops: [
-                    .init(color: Color(hex: panel, alpha: 0xDB), location: 0),
-                    .init(color: Color(hex: panel, alpha: 0x97), location: 0.43),
-                    .init(color: Color(hex: panel, alpha: 0), location: 1),
-                ]),
-                center: .zero, startRadius: 0, endRadius: 154
-            )
+        c.verticalRect(0, 365, W, H - 365, y1: 365, y2: 451, stops: [
+            (0, PaintColor(panel, alpha: 0)),
+            (0.46, PaintColor(panel, alpha: 0x37)),
+            (0.83, PaintColor(panel, alpha: 0xBE)),
+            (1, PaintColor(panel)),
+        ])
+        ctx.saveGState()
+        ctx.translateBy(x: 70, y: 407)
+        ctx.scaleBy(x: 1, y: 0.38)
+        c.radialRect(
+            -70, -175, W, 385, center: .zero, endRadius: 154,
+            stops: [
+                (0, PaintColor(panel, alpha: 0xDB)),
+                (0.43, PaintColor(panel, alpha: 0x97)),
+                (1, PaintColor(panel, alpha: 0)),
+            ]
         )
+        ctx.restoreGState()
         return random.seed
     }
 
-    /// The painting with the mockup's grain over it: each pixel lifted or lowered a
-    /// little, a touch more in its lower third.
-    static func grained(_ image: UIImage, seed: UInt32) -> UIImage? {
-        guard let cgImage = image.cgImage else { return nil }
-        let width = cgImage.width, height = cgImage.height, bytesPerRow = width * 4
-        var pixels = [UInt8](repeating: 0, count: bytesPerRow * height)
-        guard let context = CGContext(
-            data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: bytesPerRow,
-            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
-        ) else { return nil }
-        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
-        var random = SeededRandom(seed: seed)
-        let count = pixels.count, lower = Int(Double(count) * 0.68)
+    /// In-place grain pass directly on the RGBA pixel buffer: avoids allocating
+    /// a second 7 MB buffer and avoids Swift Array bounds checks on 7M writes.
+    static func applyGrain(to pixels: UnsafeMutablePointer<UInt8>, byteCount: Int, seed: UInt32) {
+        var s = seed
+        let lower = Int(Double(byteCount) * 0.68) & ~3
         var i = 0
-        while i < count {
-            let g = Int(((random.next() + random.next() - 1) * (i > lower ? 7 : 4)).rounded())
-            for k in 0..<3 {
-                pixels[i + k] = UInt8(clamping: Int(pixels[i + k]) + g)
-            }
-            i += 4
+        // Upper 68%: amplitude 4; lower 32%: amplitude 7.
+        // Using fixed-point 32-bit unsigned sum: (u1 + u2) in [0, 2^33 - 2],
+        // shifted to [-amplitude, +amplitude] with rounding.
+        while i < lower {
+            s = s &* 1_664_525 &+ 1_013_904_223
+            let a = Int64(s)
+            s = s &* 1_664_525 &+ 1_013_904_223
+            let b = Int64(s)
+            // ((a + b) / 2^32 - 1) * 4 rounded to nearest integer.
+            let g = Int(((a + b - 0x1_0000_0000) * 4 + (a + b >= 0x1_0000_0000 ? 0x8000_0000 : -0x8000_0000)) >> 32)
+            let p0 = Int(pixels[i]) + g
+            let p1 = Int(pixels[i &+ 1]) + g
+            let p2 = Int(pixels[i &+ 2]) + g
+            pixels[i] = UInt8(p0 < 0 ? 0 : (p0 > 255 ? 255 : p0))
+            pixels[i &+ 1] = UInt8(p1 < 0 ? 0 : (p1 > 255 ? 255 : p1))
+            pixels[i &+ 2] = UInt8(p2 < 0 ? 0 : (p2 > 255 ? 255 : p2))
+            i &+= 4
         }
-        guard let grained = context.makeImage() else { return nil }
-        return UIImage(cgImage: grained, scale: image.scale, orientation: .up)
+        while i < byteCount {
+            s = s &* 1_664_525 &+ 1_013_904_223
+            let a = Int64(s)
+            s = s &* 1_664_525 &+ 1_013_904_223
+            let b = Int64(s)
+            let g = Int(((a + b - 0x1_0000_0000) * 7 + (a + b >= 0x1_0000_0000 ? 0x8000_0000 : -0x8000_0000)) >> 32)
+            let p0 = Int(pixels[i]) + g
+            let p1 = Int(pixels[i &+ 1]) + g
+            let p2 = Int(pixels[i &+ 2]) + g
+            pixels[i] = UInt8(p0 < 0 ? 0 : (p0 > 255 ? 255 : p0))
+            pixels[i &+ 1] = UInt8(p1 < 0 ? 0 : (p1 > 255 ? 255 : p1))
+            pixels[i &+ 2] = UInt8(p2 < 0 ? 0 : (p2 > 255 ? 255 : p2))
+            i &+= 4
+        }
     }
 }

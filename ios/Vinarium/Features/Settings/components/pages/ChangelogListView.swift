@@ -1,9 +1,9 @@
 import SwiftUI
 
 struct ChangelogListView: View {
-    @State private var entries: [ChangelogVersion] = []
+    @State private var entries: [ChangelogVersion] = ChangelogCache.entries ?? []
     @State private var error: String?
-    @State private var isLoading = true
+    @State private var isLoading = ChangelogCache.entries == nil
 
     var body: some View {
         Group {
@@ -32,16 +32,22 @@ struct ChangelogListView: View {
         }
         .navigationTitle("Version & changelog")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await load() }
+        .task {
+            if entries.isEmpty { await load() }
+        }
         .refreshable { await load() }
     }
 
     private func load() async {
         do {
-            entries = try await SettingsAPI.loadChangelog()
+            let fetched = try await SettingsAPI.loadChangelog()
+            entries = fetched
+            ChangelogCache.entries = fetched
             error = nil
         } catch {
-            self.error = error.localizedDescription
+            if entries.isEmpty {
+                self.error = error.localizedDescription
+            }
         }
         isLoading = false
     }
