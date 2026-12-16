@@ -92,6 +92,7 @@ export const removeByBeverageId = async (
   const snap = await journal()
     .where('userId', '==', userId)
     .where('beverageId', '==', beverageId)
+    .select()
     .get()
   // A wine's journal holds a handful of in/out movements — far below the
   // 500-writes Firestore batch cap, so enlisting them all in one batch is safe.
@@ -107,6 +108,6 @@ export const save = async (entry: JournalEntry, batch?: WriteBatch): Promise<Jou
 }
 
 export const removeAllByUser = async (userId: UserId): Promise<void> => {
-  const snap = await journal().where('userId', '==', userId).get()
+  const snap = await journal().where('userId', '==', userId).select().get()
   await deleteInBatches(snap.docs.map((doc) => doc.ref))
 }

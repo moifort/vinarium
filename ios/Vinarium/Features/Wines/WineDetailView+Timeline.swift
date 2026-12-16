@@ -4,8 +4,8 @@ extension WineDetailView {
     /// The bottle's life, oldest first, from what is on record: how it came (given by
     /// someone, or bought, with its day and price), each move the cellar journal kept
     /// (a removal and a placement on the same day read as one move), then the present.
-    /// A bottle still in the cellar ends on today and, ahead, the end of its drinking
-    /// window; one that left ends on how it left: tasted, given, or taken out.
+    /// A bottle still in the cellar ends on today and, ahead, its drinking window when
+    /// either of its years is known; one that left ends on how it left: tasted, given, or taken out.
     /// Empty when nothing is known of it. Each step carries its full day for the unfolded
     /// story and a short one for the strip: the day and month within the current year,
     /// the month and year before it.
@@ -117,23 +117,8 @@ extension WineDetailView {
                 detail: since,
                 state: .current
             ))
-            if let until = detail.drinkUntil {
-                let year = calendar.component(.year, from: now)
-                let ready: String? = if let from = detail.drinkFrom, from > year {
-                    String(localized: "À ouvrir à partir de \(String(from))")
-                } else if until > year {
-                    String(localized: "Prête à déguster, encore \(until - year) ans")
-                } else {
-                    String(localized: "Prête à déguster")
-                }
-                steps.append(.init(
-                    id: "window",
-                    symbol: "wineglass",
-                    title: String(localized: "Fin de garde"),
-                    date: String(until),
-                    detail: ready,
-                    state: .future
-                ))
+            if let window = drinkingWindow(from: detail.drinkFrom, until: detail.drinkUntil, now: now) {
+                steps.append(window)
             }
             return steps
         }
@@ -144,11 +129,10 @@ extension WineDetailView {
             steps.append(.init(
                 id: "end",
                 symbol: "wineglass",
-                title: company.map { String(localized: "Dégustée avec \($0)") } ?? String(localized: "Dégustée"),
-                short: String(localized: "Dégustée"),
+                title: String(localized: "Dégustée"),
                 date: day(tasted),
                 shortDate: shortDay(tasted),
-                detail: leftFrom,
+                detail: joined([company.map { String(localized: "Avec \($0)") }, leftFrom]),
                 state: .current
             ))
         } else if let gift = detail.gift {
@@ -175,5 +159,46 @@ extension WineDetailView {
             ))
         }
         return steps
+    }
+
+    /// The drinking window as the story's last step: its years under the glass on the
+    /// strip, how long is left on its row, and how much of it has gone round the glass.
+    /// Nothing when neither year is known; never a year that is not on record.
+    static func drinkingWindow(from: Int?, until: Int?, now: Date = .now) -> WineTimeline.Step? {
+        if let from, let until, until < from { return nil }
+        guard from != nil || until != nil else { return nil }
+        let year = Calendar.current.component(.year, from: now)
+        let span: String = switch (from, until) {
+        case let (from?, until?): "\(String(from)) – \(String(until))"
+        case let (nil, until?): String(localized: "Jusqu’en \(String(until))")
+        case let (from?, nil): String(localized: "Dès \(String(from))")
+        case (nil, nil): ""
+        }
+        let left: String = if let from, year < from {
+            String(localized: "À ouvrir à partir de \(String(from))")
+        } else if let until, year > until {
+            String(localized: "Garde dépassée")
+        } else if let until, year == until {
+            String(localized: "Dernière année de garde")
+        } else if let until {
+            String(localized: "Encore \(until - year) ans de garde")
+        } else {
+            String(localized: "Prête à déguster")
+        }
+        let progress: Double? = if let from, let until {
+            until > from
+                ? min(max(Double(year - from) / Double(until - from), 0), 1)
+                : (year >= until ? 1 : 0)
+        } else {
+            nil
+        }
+        return .init(
+            id: "window",
+            symbol: "wineglass",
+            title: String(localized: "Dégustation"),
+            date: left,
+            shortDate: span,
+            state: .window(progress: progress)
+        )
     }
 }

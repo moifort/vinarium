@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// The waiting step of the AI analysis, presented as a sheet over the camera: the
-/// `SiriLoader` orb on an `.ultraThinMaterial` scrim with its message. The material
-/// follows the system appearance instead of forcing black, and the orb (which carries
-/// its own dark scene) floats on it without dragging a disc along. Purely
-/// presentational.
+/// garnet `GrenatOrb` on an `.ultraThinMaterial` scrim with its message. The material
+/// follows the system appearance instead of forcing black, and the orb's transparent
+/// canvas floats on it; the title tucks into the canvas margin under the sphere, as in
+/// the mockup. Purely presentational.
 struct ScanAnalyzingPage: View {
     var body: some View {
         ZStack {
@@ -12,10 +12,10 @@ struct ScanAnalyzingPage: View {
                 .fill(.ultraThinMaterial)
                 .ignoresSafeArea()
 
-            VStack(spacing: 32) {
-                SiriLoader()
+            VStack(spacing: 0) {
+                GrenatOrb()
 
-                VStack(spacing: 12) {
+                VStack(spacing: 10) {
                     Text("Analyse en cours")
                         .font(.title2)
                         .fontWeight(.semibold)
@@ -25,6 +25,7 @@ struct ScanAnalyzingPage: View {
                         .foregroundStyle(.secondary)
                 }
                 .multilineTextAlignment(.center)
+                .padding(.top, -17)
             }
         }
     }

@@ -30,18 +30,22 @@ export namespace BeverageCommand {
     beverageType: BeverageType,
     data: BeverageData,
     batch?: WriteBatch,
+    buildSearchIndex?: (beverage: Beverage) => string[],
   ) => {
     if (requiresColor(beverageType) && !data.wine?.color) return 'color-required' as const
     if (data.subtype && !subtypeAllowed(beverageType, data.subtype))
       return 'subtype-invalid' as const
     const { subtype, wine, ...base } = data
     const now = new Date()
-    const beverage = assemble(
+    const assembled = assemble(
       { id: randomBeverageId(), userId, name, ...base, createdAt: now, updatedAt: now },
       beverageType,
       retainedSubtype(beverageType, subtype),
       wine,
     )
+    const beverage = buildSearchIndex
+      ? { ...assembled, searchIndex: buildSearchIndex(assembled) }
+      : assembled
     return await repository.save(beverage, batch)
   }
 

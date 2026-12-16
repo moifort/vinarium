@@ -2,9 +2,9 @@ import SwiftUI
 
 /// One wine's page: the bottle standing in a painted vineyard up under the toolbar,
 /// then a sheet rising over the landscape's foot with the wine's name in a serif,
-/// the domain and the vintage, its colour and region; where the bottle stands and its
-/// drinking window; then blocks on the page, each under a hairline: the bottle's life as
-/// a strip that unfolds in place, the facts, the comments as a conversation in Messages,
+/// the domain and the vintage, its colour and region; where the bottle stands; then
+/// blocks on the page, each under a hairline: the bottle's life as a strip that unfolds
+/// in place, ending on its drinking window, the facts, the comments as a conversation in Messages,
 /// the tasting, where it was tasted and the files. While the
 /// bottle is in the cellar, "Sortir de la cave" and the move stay at the foot of the
 /// screen. Only what is known is drawn. Pure and previewable: the screen owns the
@@ -184,13 +184,8 @@ struct WineDetailPage: View {
                 )
                 .padding(.top, 27)
             }
-            if let window = content.window {
-                DrinkingWindowScale(from: window.from, until: window.until)
-                    .padding(.top, 24)
-                    .padding(.bottom, 8)
-            }
             if !content.timeline.isEmpty {
-                WineTimeline(steps: content.timeline)
+                WineTimeline(steps: content.timeline, separated: content.slot == nil)
             }
             block("Informations", detail: content.canEdit ? "modifier" : nil, action: { onAction(.edit) }) {
                 WineFactList(facts: content.facts)
@@ -369,7 +364,6 @@ extension WineDetailPage {
         /// drawn, over a spinner; once it answers, the rest settles in.
         var phase: Phase = .loaded
         var slot: Slot?
-        var window: Window?
         let facts: [WineFactList.Fact]
         var consumption: Consumption?
         /// The bottle's life, oldest first, ending on the present.
@@ -416,11 +410,6 @@ extension WineDetailPage {
             var grid: CellarStockRow.Grid?
         }
 
-        struct Window {
-            let from: Int
-            let until: Int
-        }
-
         struct Consumption {
             let facts: [WineFactList.Fact]
             let rating: Int?
@@ -457,7 +446,6 @@ extension WineDetailPage.Content {
     static let preview = WineDetailPage.Content(
         hero: .preview,
         slot: .init(position: "B4", status: "En cave depuis 3 mois", grid: .init(rows: 5, cols: 6, row: 1, col: 3)),
-        window: .init(from: 2021, until: 2034),
         facts: [
             .init(title: "Domaine", value: "Château Margaux", id: "producer"),
             .init(title: "Cuvée", value: "Pavillon Rouge", id: "cuvee"),

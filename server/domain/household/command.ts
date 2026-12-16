@@ -34,7 +34,7 @@ export namespace HouseholdCommand {
     const expiresAt = invitationExpiry(now)
     const membership = await repository.findMembership(userId)
 
-    return atomically(async (batch) => {
+    const result = await atomically(async (batch) => {
       let householdId: HouseholdId
       if (membership) {
         householdId = membership.householdId
@@ -59,6 +59,8 @@ export namespace HouseholdCommand {
       await repository.saveInvitation(invitation, batch)
       return { outcome: 'created' as const, code, expiresAt }
     })
+    if (!membership) repository.evictMembershipCache(userId)
+    return result
   }
 
   export const joinByCode = async (
@@ -111,7 +113,7 @@ export namespace HouseholdCommand {
         ? await repository.findInvitationsByHousehold(membership.householdId)
         : []
 
-    return atomically(async (batch) => {
+    const result = await atomically(async (batch) => {
       repository.removeMember(userId, batch)
       if (remaining.length === 0) {
         repository.removeHousehold(membership.householdId, batch)
@@ -123,6 +125,8 @@ export namespace HouseholdCommand {
       }
       return { outcome: 'left' as const }
     })
+    repository.evictMembershipCache(userId)
+    return result
   }
 
   export const removeMember = async (actorId: UserId, memberId: UserId) => {
@@ -135,10 +139,12 @@ export namespace HouseholdCommand {
     if (actor.role !== 'owner') return 'not-owner' as const
     if (!target || target.householdId !== actor.householdId) return 'not-a-member' as const
 
-    return atomically(async (batch) => {
+    const result = await atomically(async (batch) => {
       repository.removeMember(memberId, batch)
       return { outcome: 'removed' as const }
     })
+    repository.evictMembershipCache(memberId)
+    return result
   }
 
   export const revokeInvitation = async (actorId: UserId, code: InvitationCode) => {

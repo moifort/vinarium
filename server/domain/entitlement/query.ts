@@ -26,9 +26,10 @@ export namespace EntitlementQuery {
     return planFrom(await of(userId), new Date())
   }
 
-  // Every entitlement ever recorded, active or not — the admin metrics refresh
-  // streams them to count who is Premium right now.
-  export const all = async (): Promise<Entitlement[]> => repository.findAll()
+  // Entitlements relevant for the admin metrics of the period starting at
+  // `since` (every active subscriber and every subscription started since then).
+  export const relevantSince = async (since: Date): Promise<Entitlement[]> =>
+    repository.findRelevantSince(since)
 
   // The UUID the app must hand StoreKit when it starts a purchase, so the signed
   // transaction comes back naming its owner. Derived here and never on the

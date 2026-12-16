@@ -10,13 +10,13 @@ export namespace HouseholdQuery {
   export const view = async (userId: UserId) => {
     const membership = await repository.findMembership(userId)
     if (!membership) return 'not-in-household' as const
+    const now = new Date()
     const [household, members, invitations] = await Promise.all([
       repository.findHousehold(membership.householdId),
       repository.findMembers(membership.householdId),
-      repository.findInvitationsByHousehold(membership.householdId),
+      repository.findActiveInvitationsByHousehold(membership.householdId, now),
     ])
     if (!household) return 'not-in-household' as const
-    const now = new Date()
     const view: HouseholdView = {
       ...household,
       members: [...members].sort((a, b) => a.joinedAt.getTime() - b.joinedAt.getTime()),

@@ -8,7 +8,11 @@ import type {
 } from '~/domain/household/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
-import { evictFromRequestCache, memoizedPerRequest } from '~/system/request-cache'
+import {
+  evictFromRequestCache,
+  evictPrefixFromRequestCache,
+  memoizedPerRequest,
+} from '~/system/request-cache'
 import { genericDataConverter } from '~/utils/firestore'
 
 const households = () =>
@@ -31,11 +35,14 @@ export const findMembership = (userId: UserId): Promise<HouseholdMember | null> 
     return doc.data() ?? null
   })
 
-// Drop the memoized membership after a write that changes it, so a re-query later
-// in the same request (e.g. joinHousehold returning the fresh household view) does
-// not see the pre-write state — the read-then-write caveat in request-cache.ts.
-export const evictMembershipCache = (userId: UserId): void =>
+// Drop the memoized membership and household scopes after a write that changes
+// membership, so follow-up reads in the same request (e.g. joinHousehold
+// returning the fresh view, or dashboard stamping after leaveHousehold) never
+// see pre-write state.
+export const evictMembershipCache = (userId: UserId): void => {
   evictFromRequestCache(memberCacheKey(userId))
+  evictPrefixFromRequestCache('household:scope:')
+}
 
 export const findHousehold = async (id: HouseholdId): Promise<Household | null> => {
   const doc = await households().doc(id).get()
@@ -52,8 +59,20 @@ export const findInvitation = async (code: InvitationCode): Promise<HouseholdInv
   return doc.data() ?? null
 }
 
-// Every invitation of a household, whatever its status. Callers filter to usable
-// codes themselves (the settings view) or need the full set (leave cleanup).
+// Only non-expired invitations, filtered in Firestore so historical expired
+// codes never accumulate in the settings view's read budget.
+export const findActiveInvitationsByHousehold = async (
+  householdId: HouseholdId,
+  now: Date,
+): Promise<HouseholdInvitation[]> => {
+  const snap = await invitations()
+    .where('householdId', '==', householdId)
+    .where('expiresAt', '>', now)
+    .get()
+  return snap.docs.map((doc) => doc.data())
+}
+
+// Every invitation of a household, whatever its status (used by leave cleanup).
 export const findInvitationsByHousehold = async (
   householdId: HouseholdId,
 ): Promise<HouseholdInvitation[]> => {

@@ -1,5 +1,6 @@
 import { match } from 'ts-pattern'
 import { GiftCommand } from '~/domain/gift/command'
+import { SearchIndexUseCase } from '~/domain/search/use-case'
 import { builder } from '~/domain/shared/graphql/builder'
 import { notFound } from '~/domain/shared/graphql/errors'
 import { stripNulls } from '~/utils/input'
@@ -26,6 +27,7 @@ builder.mutationField('updateGift', (t) =>
       const result = await GiftCommand.correct(userId, beverageId, {
         given: { date: giftedDate, recipientName },
       })
+      if (result === undefined) await SearchIndexUseCase.refresh(userId, beverageId)
       return match(result)
         .with('not-found', () => notFound('This bottle was not given away'))
         .with(undefined, () => true)

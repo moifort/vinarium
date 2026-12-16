@@ -1,23 +1,64 @@
-import type { WriteBatch } from 'firebase-admin/firestore'
+import type { FirestoreDataConverter, WriteBatch } from 'firebase-admin/firestore'
 import { uniq } from 'lodash-es'
+import { wineDetails } from '~/domain/beverage/business-rules'
 import type { Beverage, BeverageId, BeverageSort, SortOrder } from '~/domain/beverage/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
 import { evictFromRequestCache, memoizedPerRequest } from '~/system/request-cache'
 import { deleteInBatches, genericDataConverter } from '~/utils/firestore'
 
-const beverages = () => db().collection('beverages').withConverter(genericDataConverter<Beverage>())
+// Storage-only sort keys written alongside every beverage so Firestore's
+// `orderBy` keeps documents missing an optional field (`null` is indexed and
+// ordered by Firestore, whereas absent/undefined fields are dropped). Stripped
+// on read so domain types never carry `null` or internal storage fields.
+export type BeverageSortKeys = {
+  vintage: number | null
+  region: string | null
+  color: string | null
+  price: number | null
+}
 
-// The beverage document field each sort option maps to. Price lives under the
-// purchase sub-object; vintage and color are wine details (nested under `wine`).
+export const sortKeysOf = (beverage: Beverage): BeverageSortKeys => {
+  const details = wineDetails(beverage)
+  return {
+    vintage: details?.vintage ?? null,
+    region: beverage.region ?? null,
+    color: details?.color ?? null,
+    price: beverage.purchase?.price ?? null,
+  }
+}
+
+const baseConverter = genericDataConverter<Beverage>()
+const beverageConverter: FirestoreDataConverter<Beverage> = {
+  toFirestore: (beverage: Beverage) => ({
+    ...baseConverter.toFirestore(beverage),
+    _sort: sortKeysOf(beverage),
+  }),
+  fromFirestore: (snapshot) => {
+    const raw = baseConverter.fromFirestore(snapshot) as Beverage & { _sort?: unknown }
+    if ('_sort' in raw) {
+      const { _sort: _ignored, ...clean } = raw
+      return clean as Beverage
+    }
+    return raw
+  },
+}
+
+const beverages = () => db().collection('beverages').withConverter(beverageConverter)
+
+// The Firestore field each sort option orders by. Optional fields route through
+// `_sort.*` (which always holds a value or explicit `null`) so cursor pagination
+// never drops beverages missing a vintage, region, color, or price.
 const sortField = (sort: BeverageSort) =>
   sort === 'price'
-    ? 'purchase.price'
+    ? '_sort.price'
     : sort === 'vintage'
-      ? 'wine.vintage'
+      ? '_sort.vintage'
       : sort === 'color'
-        ? 'wine.color'
-        : sort
+        ? '_sort.color'
+        : sort === 'region'
+          ? '_sort.region'
+          : sort
 
 // `cursor` is the wine the page resumed after, when it still exists: a caller
 // merging other owners' wines into the page places them relative to it.
@@ -127,10 +168,10 @@ export const findManyByBeverageIdsForUsers = async (
 }
 
 // One page of beverages ordered by the chosen field. Reads limit+1 docs to know
-// if a next page exists, then trims. Nullable sort fields (vintage/region/color/
-// price) drop beverages missing that field — expected Firestore orderBy behaviour.
-// The cursor may be another member's wine: Firestore resumes after its position
-// (sort value, then id), whoever owns it.
+// if a next page exists, then trims. All six sort fields are present on every
+// stored beverage (timestamps on the doc, optional fields as value-or-null under
+// `_sort.*`). The cursor may be another member's wine: Firestore resumes after
+// its position (sort value, then id), whoever owns it.
 export const findPage = async (userId: UserId, args: PageArgs): Promise<BeveragePage> => {
   let query = beverages().where('userId', '==', userId).orderBy(sortField(args.sort), args.order)
   let cursor: Beverage | undefined
@@ -145,6 +186,39 @@ export const findPage = async (userId: UserId, args: PageArgs): Promise<Beverage
   rememberDocs(docs)
   const hasMore = docs.length > args.limit
   return { beverages: hasMore ? docs.slice(0, args.limit) : docs, hasMore, cursor }
+}
+
+// One cursor-paginated page of an owner's beverages matching a single exact
+// `searchIndex` term, ordered by `createdAt` or `updatedAt` — backed by the
+// `(userId, searchIndex CONTAINS, createdAt|updatedAt DESC)` composite indexes.
+export const findPageByTerm = async (
+  ownerId: UserId,
+  term: string,
+  args: PageArgs,
+): Promise<BeveragePage> => {
+  let query = beverages()
+    .where('userId', '==', ownerId)
+    .where('searchIndex', 'array-contains', term)
+    .orderBy(sortField(args.sort), args.order)
+  let cursor: Beverage | undefined
+  if (args.after) {
+    const snapshot = await beverages().doc(args.after).get()
+    cursor = snapshot.data()
+    if (cursor) docMap().set(cursor.id, Promise.resolve(cursor))
+    if (snapshot.exists) query = query.startAfter(snapshot)
+  }
+  const snap = await query.limit(args.limit + 1).get()
+  const docs = snap.docs.map((doc) => doc.data())
+  rememberDocs(docs)
+  const hasMore = docs.length > args.limit
+  return { beverages: hasMore ? docs.slice(0, args.limit) : docs, hasMore, cursor }
+}
+
+// Cheap 1-doc probe used only if a `_sort.*` page-1 query returns 0 docs (e.g.
+// during the brief deploy window before migration 0009 has backfilled `_sort`).
+export const hasAnyByUser = async (userId: UserId): Promise<boolean> => {
+  const snap = await beverages().where('userId', '==', userId).select().limit(1).get()
+  return snap.docs.length > 0
 }
 
 // The owner's wines carrying one exact term — a facet such as `color:red`. The
@@ -176,7 +250,7 @@ export const remove = async (id: BeverageId, batch?: WriteBatch): Promise<void> 
 }
 
 export const removeAllByUser = async (userId: UserId): Promise<void> => {
-  const snap = await beverages().where('userId', '==', userId).get()
+  const snap = await beverages().where('userId', '==', userId).select().get()
   await deleteInBatches(snap.docs.map((doc) => doc.ref))
   evictFromRequestCache(DOC_MAP_KEY)
   evictFromRequestCache(allCacheKey(userId))

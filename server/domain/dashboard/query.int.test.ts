@@ -327,9 +327,10 @@ describe('DashboardQuery.view', () => {
     await DashboardQuery.view(userId)
 
     // The cellar scan, the household's extra cellars, the journal page, the
-    // limit(1) latest exit and the favorites query — never a scan of the
-    // beverages or the whole journal.
-    expect(fake.queryReads - before.queryReads).toBe(5)
+    // limit(1) latest exit, the favorite count aggregation and the limit(5)
+    // top favorites query — never a scan of the beverages, journal, or all
+    // favorites.
+    expect(fake.queryReads - before.queryReads).toBe(6)
     // Keyed doc reads: the scope membership doc, the cellar-config doc, plus
     // each unique wine once (w1, w2) — overlapping sections share the per-request
     // beverage cache instead of re-reading the same document.
@@ -363,8 +364,35 @@ describe('DashboardQuery.view', () => {
     expect(view.bottleCount).toBe(1)
     expect(view.lastExit).toMatchObject({ beverageId: 'w2', type: 'out' })
     // Identical to the small-account budget: growth costs nothing.
-    expect(fake.queryReads - before.queryReads).toBe(5)
+    expect(fake.queryReads - before.queryReads).toBe(6)
     expect(fake.docReads - before.docReads).toBe(4)
+  })
+
+  test('bounds favorite reads to the section limit even with dozens of favorites', async () => {
+    seedDashboardData()
+    for (let i = 0; i < 30; i++) {
+      fake.seed('beverages', `fav-${i}`, {
+        id: `fav-${i}`,
+        userId,
+        name: `Fav ${i}`,
+        beverageType: 'wine',
+        createdAt: new Date('2025-01-01'),
+      })
+      fake.seed('tasting', `${userId}_fav-${i}`, {
+        userId,
+        beverageId: `fav-${i}`,
+        favorite: true,
+      })
+    }
+
+    const before = fake.queryDocReads
+    const view = await DashboardQuery.view(userId)
+
+    expect(view.favoriteCount).toBe(31)
+    expect(view.favorites).toHaveLength(5)
+    // Cellar (1) + extra cellars empty (1) + journal (2) + lastExit (1) + topFavorites (5) = 10,
+    // never 31 favorite documents.
+    expect(fake.queryDocReads - before).toBeLessThanOrEqual(11)
   })
 })
 

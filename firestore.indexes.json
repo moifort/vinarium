@@ -25,6 +25,56 @@
       ]
     },
     {
+      "collectionGroup": "beverages",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "searchIndex", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "beverages",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "searchIndex", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "updatedAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "beverages",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "_sort.vintage", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "beverages",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "_sort.region", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "beverages",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "_sort.color", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "beverages",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "_sort.price", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "cellar",
       "queryScope": "COLLECTION",
       "fields": [
@@ -39,6 +89,32 @@
         { "fieldPath": "userId", "order": "ASCENDING" },
         { "fieldPath": "row", "order": "ASCENDING" },
         { "fieldPath": "col", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "cellar",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "cellarId", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "cellar",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "cellarId", "order": "ASCENDING" },
+        { "fieldPath": "row", "order": "ASCENDING" },
+        { "fieldPath": "col", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "household-invitations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "householdId", "order": "ASCENDING" },
+        { "fieldPath": "expiresAt", "order": "ASCENDING" }
       ]
     },
     {
@@ -64,6 +140,14 @@
       "fields": [
         { "fieldPath": "userId", "order": "ASCENDING" },
         { "fieldPath": "favorite", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "tasting",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "consumedDate", "order": "DESCENDING" }
       ]
     }
   ],

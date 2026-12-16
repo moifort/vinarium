@@ -52,12 +52,12 @@ export const removeAllByBeverage = async (
   beverageId: BeverageId,
   batch?: WriteBatch,
 ): Promise<void> => {
-  const snap = await attachments().where('beverageId', '==', beverageId).get()
+  const snap = await attachments().where('beverageId', '==', beverageId).select().get()
   if (batch) for (const doc of snap.docs) batch.delete(doc.ref)
   else await deleteInBatches(snap.docs.map((doc) => doc.ref))
 }
 
 export const removeAllByUser = async (userId: UserId): Promise<void> => {
-  const snap = await attachments().where('userId', '==', userId).get()
+  const snap = await attachments().where('userId', '==', userId).select().get()
   await deleteInBatches(snap.docs.map((doc) => doc.ref))
 }

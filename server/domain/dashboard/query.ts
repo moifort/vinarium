@@ -72,24 +72,24 @@ export namespace DashboardQuery {
 
   export const view = async (userId: UserId, now: Date = new Date()): Promise<DashboardView> => {
     // Every read here is bounded: the placed bottles (with their wines by id), a
-    // page of the journal, the single latest exit and the viewer's favorited
-    // notes — never a scan of the whole library or journal. Sharing a cellar
-    // shares what the cellar holds: its bottles, their value and every movement
-    // span the whole household. Favorites stay personal — they are filtered by
-    // the viewer's own tasting notes.
+    // page of the journal, the single latest exit, the server-side favorite count
+    // and at most 5 favorite notes — never a scan of the whole library, journal,
+    // or favorites list. Sharing a cellar shares what the cellar holds: its
+    // bottles, their value and every movement span the whole household. Favorites
+    // stay personal — they are filtered by the viewer's own tasting notes.
     const favoritesWork = Promise.all([
-      TastingQuery.favorites(userId),
+      TastingQuery.favoriteCount(userId),
+      TastingQuery.topFavorites(userId, DASHBOARD_SECTION_LIMIT),
       HouseholdQuery.cellarScope(userId),
-    ]).then(async ([tastings, scope]) => {
-      const top = tastings.slice(0, DASHBOARD_SECTION_LIMIT)
+    ]).then(async ([favoriteCount, tastings, scope]) => {
       const wines =
-        top.length === 0
+        tastings.length === 0
           ? []
           : await BeverageQuery.byBeverageIdsForUsers(
               scope.memberIds,
-              top.map(({ beverageId }) => beverageId),
+              tastings.map(({ beverageId }) => beverageId),
             )
-      return { tastings, wines }
+      return { favoriteCount, tastings, wines }
     })
 
     const [allBottles, historyPage, lastExit, favoriteData, cellars] = await Promise.all([
@@ -101,23 +101,35 @@ export namespace DashboardQuery {
     ])
 
     const currentYear = now.getFullYear()
-    const { tastings: favoriteTastings, wines: favoriteWines } = favoriteData
+    const { favoriteCount, tastings: favoriteTastings, wines: favoriteWines } = favoriteData
 
     const totalValue = allBottles.reduce((sum, b) => sum + (b.wine.purchase?.price ?? 0), 0)
 
-    // The viewer's favorites, from the notes already read: no extra lookup.
-    const favoriteIds = new Set(favoriteTastings.map(({ beverageId }) => beverageId))
     // The placed bottles grouped by wine, for each shelf's stock and a
     // favorite's slot: one pass over what is already loaded.
     const bottlesByWine = groupBy(allBottles, (b) => sameWineKey(b.wine))
-    const allReady = sortBy(
-      allBottles
-        .filter((b) => isReadyToDrink(wineDetails(b.wine)?.drinkWindow ?? {}, currentYear))
-        .map((b) => toReadyToDrinkWine(b, currentYear, favoriteIds, bottlesByWine)),
-      (w) => (w.urgent ? 0 : 1),
-      (w) => w.drinkUntil ?? Number.POSITIVE_INFINITY,
+    const allReadyBottles = sortBy(
+      allBottles.filter((b) => isReadyToDrink(wineDetails(b.wine)?.drinkWindow ?? {}, currentYear)),
+      (b) => (urgentToDrink(wineDetails(b.wine)?.drinkWindow ?? {}, currentYear) ? 0 : 1),
+      (b) => wineDetails(b.wine)?.drinkWindow?.until ?? Number.POSITIVE_INFINITY,
     )
-    const readyToDrink = allReady.slice(0, DASHBOARD_SECTION_LIMIT)
+    const topReadyBottles = allReadyBottles.slice(0, DASHBOARD_SECTION_LIMIT)
+
+    // Resolve `isFavorite` for the top 5 ready bottles only. When the user has
+    // at most 5 favorites total, `favoriteTastings` already holds all of them
+    // (0 extra reads). Beyond that, probe only the unchecked ready bottles.
+    const favoriteIds = new Set(favoriteTastings.map(({ beverageId }) => beverageId))
+    if (favoriteCount > favoriteTastings.length && topReadyBottles.length > 0) {
+      const unchecked = topReadyBottles.map((b) => b.wine.id).filter((id) => !favoriteIds.has(id))
+      if (unchecked.length > 0) {
+        for (const note of await TastingQuery.byBeverageIds(userId, unchecked)) {
+          if (note.favorite === true) favoriteIds.add(note.beverageId)
+        }
+      }
+    }
+    const readyToDrink = topReadyBottles.map((b) =>
+      toReadyToDrinkWine(b, currentYear, favoriteIds, bottlesByWine),
+    )
 
     const sortedBottles = sortBy(allBottles, (bottle) => -new Date(bottle.createdAt).getTime())
     const lastBottle = toLastBottle(sortedBottles[0])
@@ -136,8 +148,8 @@ export namespace DashboardQuery {
       capacity: cellars.reduce((sum, { rows, cols }) => sum + rows * cols, 0),
       totalValue,
       readyToDrink,
-      readyToDrinkCount: allReady.length,
-      favoriteCount: favoriteTastings.length,
+      readyToDrinkCount: allReadyBottles.length,
+      favoriteCount,
       favorites,
       lastBottle,
       lastExit,

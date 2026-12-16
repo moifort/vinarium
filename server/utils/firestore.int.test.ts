@@ -23,12 +23,14 @@ describe('userBeverageRecordRepository.findManyByBeverageIds', () => {
     fake.seed('records', `${userId}_w3`, { userId, beverageId: 'w3', note: 'c' })
   }
 
-  test('loads only the requested ids, one read each (no full scan)', async () => {
+  test('loads only the requested ids in one documentId-in query (no full scan, misses free)', async () => {
     seed()
-    const before = fake.reads
+    const before = { reads: fake.reads, queryDocReads: fake.queryDocReads }
     const result = await repo.findManyByBeverageIds(userId, ['w1', 'w3'] as BeverageId[])
     expect(result.map((r) => String(r.beverageId)).sort()).toEqual(['w1', 'w3'])
-    expect(fake.reads - before).toBe(2)
+    // One batched `documentId() in` query returning only the 2 matching docs.
+    expect(fake.reads - before.reads).toBe(1)
+    expect(fake.queryDocReads - before.queryDocReads).toBe(2)
   })
 
   test('returns [] with zero reads for an empty id list', async () => {

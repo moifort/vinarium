@@ -3,14 +3,19 @@ import SwiftUI
 /// The bottle's life under its "Historique" title. Folded, it is a compact strip across
 /// the width: up to four discs on a pink thread, each with a short word and a short date
 /// under it, the present (today in the cellar, or how the bottle ended) on a disc filled
-/// with the wine's colour, its words in the plain ink of the others. "Voir plus" unfolds it in place into the full story, one row per step
-/// with its day on the trailing edge and its detail under it, ending on what is still to
-/// come (the end of the drinking window) on a dotted thread. The strip fades out, the
+/// with the wine's colour, its words in the plain ink of the others. A bottle still to
+/// open ends on its drinking window, a glass with its two years, ringed by how much of
+/// the window has gone, on a dotted thread from today; it takes the place of the latest
+/// move. "Voir plus" unfolds it in place into the full story, one row per step with its
+/// day on the trailing edge and its detail under it, ending on the window's one line:
+/// "Dégustation" and how long is left. The strip fades out, the
 /// section grows smoothly and the story fades in, the discs never travelling; folding
 /// runs the same way back. A tap on a disc of the strip unfolds it too and lights that
 /// step's row a moment. Pure: the screen words the steps.
 struct WineTimeline: View {
     let steps: [Step]
+    /// A hairline over the title; off when the row above already closes on one.
+    var separated = true
 
     @State private var isExpanded = false
     /// The step whose row lights up after a tap on its disc.
@@ -37,10 +42,16 @@ struct WineTimeline: View {
         var detail: String?
         var state: State = .past
 
-        enum State {
+        enum State: Equatable {
             case past
             case current
-            case future
+            /// The drinking window ahead; how much of it has gone, from 0 to 1, when both
+            /// its years are known.
+            case window(progress: Double?)
+        }
+
+        var isWindow: Bool {
+            if case .window = state { true } else { false }
         }
     }
 
@@ -48,11 +59,16 @@ struct WineTimeline: View {
     /// How many steps the strip shows at most.
     private static let stripLength = 4
 
-    /// The strip: what happened, the first step and the latest ones, never what is to come.
+    /// The strip: what happened, the first step and the latest ones, then the drinking
+    /// window in place of the latest move.
     private var strip: [Step] {
-        let happened = steps.filter { $0.state != .future }
-        guard happened.count > Self.stripLength else { return happened }
-        return [happened[0]] + happened.suffix(Self.stripLength - 1)
+        let happened = steps.filter { !$0.isWindow }
+        var strip = happened.count > Self.stripLength
+            ? [happened[0]] + happened.suffix(Self.stripLength - 1)
+            : happened
+        guard let window = steps.first(where: \.isWindow) else { return strip }
+        if strip.count == Self.stripLength { strip.remove(at: strip.count - 2) }
+        return strip + [window]
     }
 
     var body: some View {
@@ -65,9 +81,11 @@ struct WineTimeline: View {
         .padding(.bottom, 13)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .top) {
-            Rectangle().fill(Color(.separator)).frame(height: 1 / 3)
+            if separated {
+                Rectangle().fill(Color(.separator)).frame(height: 1 / 3)
+            }
         }
-        .padding(.top, 16)
+        .padding(.top, separated ? 16 : 6)
     }
 
     // MARK: - Stage
@@ -162,20 +180,37 @@ struct WineTimeline: View {
     /// the edges, the thread running between their centres.
     private var folded: some View {
         let strip = strip
-        let column: CGFloat = 84
+        let count = CGFloat(strip.count)
+        let windowed = strip.last?.isWindow == true
         return HStack(alignment: .top, spacing: 0) {
-            ForEach(Array(strip.enumerated()), id: \.element.id) { index, step in
-                if index > 0 { Spacer(minLength: 0) }
+            ForEach(strip) { step in
                 milestone(step)
-                    .frame(width: column)
+                    .frame(maxWidth: .infinity)
             }
         }
         .background(alignment: .top) {
             if strip.count > 1 {
-                LinearGradient(colors: [thread.0, thread.1], startPoint: .leading, endPoint: .trailing)
-                    .frame(height: 1.6)
-                    .padding(.horizontal, column / 2)
-                    .padding(.top, 7 + Self.disc / 2 - 0.8)
+                // From the first disc's centre to the present's, then dotted on to the window.
+                GeometryReader { proxy in
+                    let column = proxy.size.width / count
+                    let present = windowed ? count - 2 : count - 1
+                    ZStack(alignment: .topLeading) {
+                        if present > 0 {
+                            LinearGradient(colors: [thread.0, thread.1], startPoint: .leading, endPoint: .trailing)
+                                .frame(width: column * present, height: 1.55)
+                                .offset(x: column / 2)
+                        }
+                        if windowed {
+                            Path { path in
+                                path.move(to: CGPoint(x: column * (present + 0.5), y: 0.75))
+                                path.addLine(to: CGPoint(x: column * (count - 0.5), y: 0.75))
+                            }
+                            .stroke(Self.stem, style: StrokeStyle(lineWidth: 1.55, dash: [3.2, 3]))
+                        }
+                    }
+                }
+                .frame(height: 1.55)
+                .padding(.top, 7 + Self.disc / 2 - 0.8)
             }
         }
         .padding(.bottom, 10)
@@ -225,11 +260,18 @@ struct WineTimeline: View {
 
     private func row(_ step: Step, index: Int) -> some View {
         let next = index + 1 < steps.count ? steps[index + 1] : nil
-        return HStack(alignment: .top, spacing: 15) {
+        if step.isWindow {
+            // The window's one line, centred on its disc.
+            return AnyView(HStack(alignment: .center, spacing: 15) {
+                jewel(step)
+                story(step)
+            })
+        }
+        return AnyView(HStack(alignment: .top, spacing: 15) {
             VStack(spacing: 0) {
                 jewel(step)
                 if let next {
-                    connector(from: index, toFuture: next.state == .future)
+                    connector(from: index, toWindow: next.isWindow)
                 }
             }
             .frame(width: Self.disc)
@@ -238,7 +280,7 @@ struct WineTimeline: View {
                 .padding(.bottom, next == nil ? 0 : 14)
         }
         .frame(minHeight: next == nil ? nil : 58, alignment: .top)
-        .fixedSize(horizontal: false, vertical: true)
+        .fixedSize(horizontal: false, vertical: true))
     }
 
     private func story(_ step: Step) -> some View {
@@ -267,7 +309,7 @@ struct WineTimeline: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.top, 1)
+        .padding(.top, step.isWindow ? 0 : 1)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -281,23 +323,20 @@ struct WineTimeline: View {
     }
 
     private func titleStyle(_ step: Step) -> AnyShapeStyle {
-        switch step.state {
-        case .past, .current: AnyShapeStyle(.primary)
-        case .future: AnyShapeStyle(.secondary)
-        }
+        AnyShapeStyle(.primary)
     }
 
     /// The thread from one disc down to the next: pink, deepening along the story, or
-    /// dotted towards what is still to come.
-    @ViewBuilder private func connector(from index: Int, toFuture: Bool) -> some View {
-        if toFuture {
+    /// dotted in the ring's colour towards the drinking window.
+    @ViewBuilder private func connector(from index: Int, toWindow: Bool) -> some View {
+        if toWindow {
             Line()
-                .stroke(Self.hint, style: StrokeStyle(lineWidth: 1.4, lineCap: .round, dash: [2, 4.5]))
+                .stroke(Self.stem, style: StrokeStyle(lineWidth: 1.5, dash: [3.2, 3]))
                 .frame(width: 2)
                 .frame(maxHeight: .infinity)
                 .padding(.vertical, 4)
         } else {
-            let span = CGFloat(max(steps.filter { $0.state != .future }.count - 1, 1))
+            let span = CGFloat(max(steps.filter { !$0.isWindow }.count - 1, 1))
             let top = thread.0.mix(with: thread.1, by: Double(CGFloat(index) / span))
             let bottom = thread.0.mix(with: thread.1, by: Double(CGFloat(index + 1) / span))
             LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom)
@@ -312,7 +351,8 @@ struct WineTimeline: View {
     private var thread: (Color, Color) {
         isDark ? (Color(hex: 0x411422), Color(hex: 0x8B2442)) : (Color(hex: 0xEDCBD6), Color(hex: 0xBF5A7C))
     }
-    private static let hint = Color(light: 0xA6A2A3, dark: 0x888387)
+    /// The arc round the window's glass: how much of the window has gone.
+    private static let accent = Color(light: 0x8B2442, dark: 0xD95674)
     /// The ring round the present's disc.
     private static let stem = Color(light: 0xDDB8C3, dark: 0x631E35)
     private static let discGround = Color(light: 0xF9EDF1, dark: 0x2A1019)
@@ -350,14 +390,22 @@ struct WineTimeline: View {
                     .background(Circle().fill(ground).padding(-2.5))
                     .background(Circle().fill(Self.stem).padding(-4))
                     .shadow(color: Color(hex: 0xB51A47).opacity(isDark ? 0 : 0.15), radius: 7, y: 3)
-            case .future:
+            case let .window(progress):
                 icon
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Self.nodeInk)
                     .frame(width: Self.disc, height: Self.disc)
                     .background(Circle().fill(ground))
+                    .overlay { Circle().strokeBorder(Self.stem, lineWidth: 1.4) }
                     .overlay {
-                        Circle().strokeBorder(Self.hint, style: StrokeStyle(lineWidth: 1.35, dash: [3, 3]))
+                        if let progress, progress > 0 {
+                            Circle()
+                                .inset(by: 0.6)
+                                .trim(from: 0, to: min(progress, 1))
+                                .stroke(Self.accent, style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                        }
                     }
+                    .background(Circle().fill(ground).padding(-3))
             }
         }
     }
@@ -379,13 +427,13 @@ extension WineTimeline.Step {
         .init(id: "in-0", symbol: "tray.and.arrow.down", title: "Entrée en cave", short: "Entrée", date: "4 oct. 2026", shortDate: "4 oct.", detail: "B3"),
         .init(id: "move-1", symbol: "arrow.left.arrow.right", title: "Déplacée par Marie", short: "Déplacée", date: "2 nov. 2026", shortDate: "2 nov.", detail: "De B3 vers A1"),
         .init(id: "today", symbol: "mappin.and.ellipse", title: "Aujourd’hui", date: "15 déc. 2026", shortDate: "15 déc.", detail: "En cave depuis 2 mois", state: .current),
-        .init(id: "window", symbol: "wineglass", title: "Fin de garde", date: "2040", detail: "Prête à déguster, encore 14 ans", state: .future),
+        .init(id: "window", symbol: "wineglass", title: "Dégustation", date: "Encore 8 ans de garde", shortDate: "2021 – 2034", state: .window(progress: 5.0 / 13)),
     ]
 
     static let previewTasted: [WineTimeline.Step] = [
         .init(id: "acquired", symbol: "bag", title: "Achetée", short: "Achat", date: "12 sept. 2026", shortDate: "12 sept.", detail: "Prix d'achat · 250 €"),
         .init(id: "in-0", symbol: "tray.and.arrow.down", title: "Entrée en cave", short: "Entrée", date: "4 oct. 2026", shortDate: "4 oct.", detail: "A1"),
-        .init(id: "end", symbol: "wineglass", title: "Dégustée avec Jean et Marie", short: "Dégustée", date: "8 nov. 2026", shortDate: "8 nov.", detail: "Sortie de A1", state: .current),
+        .init(id: "end", symbol: "wineglass", title: "Dégustée", date: "8 nov. 2026", shortDate: "8 nov.", detail: "Avec Jean et Marie · Sortie de A1", state: .current),
     ]
 }
 

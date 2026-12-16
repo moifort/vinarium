@@ -1,12 +1,13 @@
-import type {
-  DocumentData,
-  DocumentReference,
-  FirestoreDataConverter,
-  QueryDocumentSnapshot,
-  Transaction,
-  WriteBatch,
+import {
+  type DocumentData,
+  type DocumentReference,
+  FieldPath,
+  type FirestoreDataConverter,
+  type QueryDocumentSnapshot,
+  type Transaction,
+  type WriteBatch,
 } from 'firebase-admin/firestore'
-import { chunk } from 'lodash-es'
+import { chunk, uniq } from 'lodash-es'
 import type { BeverageId } from '~/domain/beverage/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
@@ -57,6 +58,9 @@ export const deleteInBatches = async (refs: DocumentReference[]): Promise<void> 
   }
 }
 
+// Firestore caps an `in` clause at 30 values.
+const IN_QUERY_LIMIT = 30
+
 // Repository for collections holding one record per (user, beverage) pair, stored
 // under the deterministic doc id `${userId}_${beverageId}` — the shared shape of
 // the tasting/gift/recommendation satellite collections.
@@ -66,54 +70,114 @@ export const userBeverageRecordRepository = <T extends { userId: UserId; beverag
   const records = () => db().collection(collectionName).withConverter(genericDataConverter<T>())
   const docId = (userId: UserId, beverageId: BeverageId) => `${userId}_${beverageId}`
   const allCacheKey = (userId: UserId) => `${collectionName}:all:${userId}`
+  const docMapKey = `${collectionName}:docMap`
+
+  const docMap = () => memoizedPerRequest(docMapKey, () => new Map<string, Promise<T | null>>())
+
+  const remember = (items: T[]) => {
+    const map = docMap()
+    for (const item of items) map.set(docId(item.userId, item.beverageId), Promise.resolve(item))
+  }
 
   const findAllByUser = (userId: UserId): Promise<T[]> =>
     memoizedPerRequest(allCacheKey(userId), async () => {
       const snap = await records().where('userId', '==', userId).get()
-      return snap.docs.map((doc) => doc.data())
+      const items = snap.docs.map((doc) => doc.data())
+      remember(items)
+      return items
     })
 
   return {
     findAllByUser,
-    findBy: async (userId: UserId, beverageId: BeverageId): Promise<T | null> => {
-      const doc = await records().doc(docId(userId, beverageId)).get()
-      return doc.data() ?? null
+    remember,
+    findBy: (userId: UserId, beverageId: BeverageId): Promise<T | null> => {
+      const key = docId(userId, beverageId)
+      const map = docMap()
+      const cached = map.get(key)
+      if (cached) return cached
+      const loading = records()
+        .doc(key)
+        .get()
+        .then((doc) => doc.data() ?? null)
+      map.set(key, loading)
+      return loading
     },
-    // Batch-load the records for a page of beverages with a single getAll — one
-    // read per id, no full-collection scan. Missing docs come back undefined. When
-    // the full scan already ran in this request, reuse it: zero extra reads. The
-    // read-then-write flow that would make this stale (a mutation writing here and
-    // reindexing the wine in the same request) is covered: every write below drops
-    // the memoized scan.
+    // Batch-load the records for a page of beverages. When the full scan already
+    // ran in this request, reuse it (0 reads). Otherwise check the per-request
+    // doc map (populated by earlier queries, favorites, search or loaders). A
+    // single missing id uses a keyed doc read (0 query overhead); a page of ids
+    // uses `FieldPath.documentId() in` chunks of 30 so Firestore only bills
+    // documents that actually exist instead of charging 1 read per absent doc.
     findManyByBeverageIds: async (userId: UserId, beverageIds: BeverageId[]): Promise<T[]> => {
-      if (beverageIds.length === 0) return []
+      const uniqueIds = uniq(beverageIds)
+      if (uniqueIds.length === 0) return []
       if (isInRequestCache(allCacheKey(userId))) {
-        const wanted = new Set(beverageIds)
+        const wanted = new Set(uniqueIds)
         return (await findAllByUser(userId)).filter((record) => wanted.has(record.beverageId))
       }
-      const refs = beverageIds.map((beverageId) => records().doc(docId(userId, beverageId)))
-      const snaps = await db().getAll(...refs)
-      return snaps.map((snap) => snap.data()).filter((data): data is T => data !== undefined)
+      const map = docMap()
+      const missing = uniqueIds.filter((beverageId) => !map.has(docId(userId, beverageId)))
+      if (missing.length === 1) {
+        const key = docId(userId, missing[0])
+        map.set(
+          key,
+          records()
+            .doc(key)
+            .get()
+            .then((doc) => doc.data() ?? null),
+        )
+      } else if (missing.length > 1) {
+        const missingKeys = missing.map((beverageId) => docId(userId, beverageId))
+        const batch = Promise.all(
+          chunk(missingKeys, IN_QUERY_LIMIT).map((slice) =>
+            records().where(FieldPath.documentId(), 'in', slice).get(),
+          ),
+        ).then((snaps) => {
+          const found = new Map<string, T>()
+          for (const snap of snaps) {
+            for (const doc of snap.docs) {
+              const data = doc.data()
+              found.set(docId(data.userId, data.beverageId), data)
+            }
+          }
+          return found
+        })
+        for (const key of missingKeys) {
+          map.set(
+            key,
+            batch.then((found) => found.get(key) ?? null),
+          )
+        }
+      }
+      const resolved: Array<T | null> = await Promise.all(
+        uniqueIds.map((beverageId) => map.get(docId(userId, beverageId)) ?? Promise.resolve(null)),
+      )
+      return resolved.filter((data): data is T => data !== null)
     },
-    // Writes drop the memoized scan so a read later in the same request sees them.
-    // Search reindexing does exactly that: it rewrites the wine's terms right
-    // after a satellite changed, and a stale scan would index the previous state.
+    // Writes drop the memoized scan and per-doc cache so a read later in the
+    // same request sees them. Search reindexing does exactly that: it rewrites
+    // the wine's terms right after a satellite changed.
     save: async (record: T, batch?: WriteBatch): Promise<T> => {
-      const ref = records().doc(docId(record.userId, record.beverageId))
+      const key = docId(record.userId, record.beverageId)
+      const ref = records().doc(key)
       if (batch) batch.set(ref, record)
       else await ref.set(record)
+      docMap().delete(key)
       evictFromRequestCache(allCacheKey(record.userId))
       return record
     },
     remove: async (userId: UserId, beverageId: BeverageId, batch?: WriteBatch): Promise<void> => {
-      const ref = records().doc(docId(userId, beverageId))
+      const key = docId(userId, beverageId)
+      const ref = records().doc(key)
       if (batch) batch.delete(ref)
       else await ref.delete()
+      docMap().delete(key)
       evictFromRequestCache(allCacheKey(userId))
     },
     removeAllByUser: async (userId: UserId): Promise<void> => {
-      const snap = await records().where('userId', '==', userId).get()
+      const snap = await records().where('userId', '==', userId).select().get()
       await deleteInBatches(snap.docs.map((doc) => doc.ref))
+      evictFromRequestCache(docMapKey)
       evictFromRequestCache(allCacheKey(userId))
     },
   }
