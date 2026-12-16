@@ -62,6 +62,10 @@ struct DebugGallery: View {
             WinePageHost(content: Self.completeWine, opening: Self.completeWineOpening)
         case "wineDetailOut":
             WinePageHost(content: Self.tastedWine)
+        case "scanAnalyzing":
+            Color(.systemBackground)
+                .ignoresSafeArea()
+                .sheet(isPresented: .constant(true)) { ScanAnalyzingPage() }
         case "consumptionSheet":
             NoteSheetHost(sheet: .consumption)
         case "favoriteSheet":
