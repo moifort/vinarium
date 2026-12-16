@@ -13,7 +13,20 @@ import type {
 } from '~/domain/beverage/types'
 import type { CellarId } from '~/domain/cellar/types'
 import type { JournalEventView } from '~/domain/journal/types'
-import type { Eur, Year } from '~/domain/shared/types'
+import type { Eur, UserId, Year } from '~/domain/shared/types'
+
+export type DashboardProjection = {
+  userId: UserId
+  scopeKey: string
+  year: number
+  builtAt: Date
+  payload: string
+}
+
+export type DashboardStamp = {
+  scopeKey: string
+  changedAt: Date
+}
 
 export type DashboardView = {
   bottleCount: number

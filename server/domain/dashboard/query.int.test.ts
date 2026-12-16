@@ -7,6 +7,7 @@ import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
 
 const { DashboardQuery } = await import('~/domain/dashboard/query')
+const { DashboardCommand } = await import('~/domain/dashboard/command')
 const { CellarCommand } = await import('~/domain/cellar/command')
 
 const userId = 'user-1' as UserId
@@ -329,10 +330,10 @@ describe('DashboardQuery.view', () => {
     // limit(1) latest exit and the favorites query — never a scan of the
     // beverages or the whole journal.
     expect(fake.queryReads - before.queryReads).toBe(5)
-    // Keyed doc reads: the scope membership doc, the cellar-config doc, the
-    // placed bottle's wine (w1), the page's wines (w1+w2), the exit's wine (w2)
-    // and the favorite's wine (w2) — each batch bounded by its section cap.
-    expect(fake.docReads - before.docReads).toBe(7)
+    // Keyed doc reads: the scope membership doc, the cellar-config doc, plus
+    // each unique wine once (w1, w2) — overlapping sections share the per-request
+    // beverage cache instead of re-reading the same document.
+    expect(fake.docReads - before.docReads).toBe(4)
   })
 
   test('the read budget stays flat as the journal and library grow', async () => {
@@ -363,6 +364,59 @@ describe('DashboardQuery.view', () => {
     expect(view.lastExit).toMatchObject({ beverageId: 'w2', type: 'out' })
     // Identical to the small-account budget: growth costs nothing.
     expect(fake.queryReads - before.queryReads).toBe(5)
-    expect(fake.docReads - before.docReads).toBe(7)
+    expect(fake.docReads - before.docReads).toBe(4)
+  })
+})
+
+describe('DashboardQuery.projected (read model)', () => {
+  test('reopening reads back the exact view with Dates revived in 2 doc reads and 0 queries', async () => {
+    seedDashboardData()
+    const t0 = new Date(`${currentYear}-06-15T10:00:00.000Z`)
+    const computed = await DashboardQuery.projected(userId, t0)
+
+    const before = { docReads: fake.docReads, queryReads: fake.queryReads }
+    const cached = await DashboardQuery.projected(
+      userId,
+      new Date(`${currentYear}-06-15T10:05:00.000Z`),
+    )
+
+    expect(cached).toEqual(computed)
+    expect(cached.lastBottle?.date).toEqual(computed.lastBottle?.date)
+    expect(cached.lastExit?.date).toEqual(computed.lastExit?.date)
+    expect(cached.favorites[0]?.tastingDate).toEqual(computed.favorites[0]?.tastingDate)
+    expect(cached.history[0]?.date).toEqual(computed.history[0]?.date)
+    // Projection + stamp in one getAll (membership doc is already memoized in
+    // this request; in a fresh request it is 1 membership + 2 getAll = 3 docReads,
+    // 0 queries).
+    expect(fake.queryReads - before.queryReads).toBe(0)
+    expect(fake.docReads - before.docReads).toBe(2)
+  })
+
+  test('rebuilds once the scope is stamped after builtAt', async () => {
+    seedDashboardData()
+    const t0 = new Date(`${currentYear}-06-15T10:00:00.000Z`)
+    const first = await DashboardQuery.projected(userId, t0)
+    expect(first.bottleCount).toBe(1)
+
+    await CellarCommand.removeBeverage(userId, 'w1' as BeverageId)
+    await DashboardCommand.stamp(userId, new Date(`${currentYear}-06-15T10:01:00.000Z`))
+
+    const rebuilt = await DashboardQuery.projected(
+      userId,
+      new Date(`${currentYear}-06-15T10:02:00.000Z`),
+    )
+    expect(rebuilt.bottleCount).toBe(0)
+    expect(rebuilt.totalValue).toBe(0)
+  })
+
+  test('rebuilds in a new calendar year so drinking windows stay accurate', async () => {
+    seedDashboardData()
+    const thisYear = new Date(`${currentYear}-12-31T23:59:00.000Z`)
+    await DashboardQuery.projected(userId, thisYear)
+
+    const nextYear = new Date(`${currentYear + 1}-01-01T00:01:00.000Z`)
+    const before = { queryReads: fake.queryReads }
+    await DashboardQuery.projected(userId, nextYear)
+    expect(fake.queryReads - before.queryReads).toBeGreaterThan(0)
   })
 })

@@ -167,11 +167,14 @@ export namespace CellarQuery {
     userId: UserId,
     { limit, after, cellarId }: { limit: number; after?: BeverageId; cellarId?: CellarIdType },
   ) => {
-    const cellar = await byId(userId, cellarId)
+    const [cellar, scope, placed] = await Promise.all([
+      byId(userId, cellarId),
+      HouseholdQuery.cellarScope(userId),
+      placedBottles(userId),
+    ])
     if (cellar === 'not-found') return 'not-found' as const
-    const scope = await HouseholdQuery.cellarScope(userId)
     const inGrid = sortBy(
-      await bottlesIn(userId, cellar.id),
+      placed.filter((bottle) => bottle.cellarId === cellar.id),
       ({ row }) => row,
       ({ col }) => col,
     )
@@ -220,10 +223,16 @@ export namespace CellarQuery {
 
   // Every bottle of the household with the cellar it actually stands in, written
   // onto it: past this point a bottle's `cellarId` is never stale nor absent.
+  // Starts reading the bottles as soon as the scope resolves, in parallel with
+  // loading the household's cellar configs — removes a sequential round trip.
   const placedBottles = async (userId: UserId) => {
-    const [scope, all] = await Promise.all([HouseholdQuery.cellarScope(userId), cellars(userId)])
+    const [all, bottles] = await Promise.all([
+      cellars(userId),
+      HouseholdQuery.cellarScope(userId).then((scope) =>
+        repository.findAllByUsers(scope.memberIds),
+      ),
+    ])
     const ids = new Set(all.map(({ id }) => id))
-    const bottles = await repository.findAllByUsers(scope.memberIds)
     return bottles.map((bottle) => ({
       ...bottle,
       cellarId: effectiveCellarId(bottle, ids, all[0].id),

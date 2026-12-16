@@ -82,7 +82,7 @@ export const CellarBottleWithWineType = builder
       cellarId: t.field({
         type: 'CellarId',
         description: 'The cellar this slot belongs to, one of `cellars`.',
-        resolve: (bottle, _, { userId }) => CellarQuery.cellarOf(userId, bottle),
+        resolve: (bottle, _, { userId }) => bottle.cellarId ?? CellarQuery.cellarOf(userId, bottle),
       }),
       row: t.exposeInt('row', { description: 'Grid row index, 0-based.' }),
       col: t.exposeInt('col', { description: 'Grid column index, 0-based.' }),

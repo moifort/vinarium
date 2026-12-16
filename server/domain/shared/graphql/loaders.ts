@@ -28,12 +28,12 @@ export type BeverageLoader<T, A = BeverageId> = { load: (arg: A) => Promise<T | 
 // sibling list item, so their loads land in one batch. Each load carries an arg
 // `A` (a bare beverageId for most satellites, or the owned-beverage pair the
 // cellar loader needs to read the owner's exact slot); the cache and result map
-// are keyed by the beverageId extracted from it.
-const batchedByBeverageId = <T, A = BeverageId>(
-  keyOf: (arg: A) => BeverageId,
-  batch: (args: A[]) => Promise<Map<BeverageId, T>>,
+// are keyed by `keyOf(arg)`.
+const batchedByKey = <T, A = BeverageId, K extends string = BeverageId>(
+  keyOf: (arg: A) => K,
+  batch: (args: A[]) => Promise<Map<K, T>>,
 ): BeverageLoader<T, A> => {
-  const cache = new Map<BeverageId, Promise<T | undefined>>()
+  const cache = new Map<K, Promise<T | undefined>>()
   let pending: {
     arg: A
     resolve: (value: T | undefined) => void
@@ -70,9 +70,13 @@ const identity = (beverageId: BeverageId) => beverageId
 const indexByBeverageId = <T extends { beverageId: BeverageId }>(records: T[]) =>
   new Map(records.map((record) => [record.beverageId, record]))
 
+const ownedKey = (userId: UserId, beverageId: BeverageId) => `${userId}_${beverageId}`
+
 // The cellar loader reads a wine's bottle at its owner's exact slot (see
 // OwnedBeverage): a bottle is always keyed `${owner}_${beverageId}`, so the owner
 // carried on the parent beverage locates it with one read — no household scan.
+// Keyed by `${userId}_${id}` so speculative prefetch for the viewer never collides
+// with a housemate's bottle.
 export type BeverageSatelliteLoaders = {
   cellar: BeverageLoader<CellarBottleView, OwnedBeverage>
   consumption: BeverageLoader<TastingNote>
@@ -83,20 +87,26 @@ export type BeverageSatelliteLoaders = {
 }
 
 export const beverageSatelliteLoaders = (userId: UserId): BeverageSatelliteLoaders => ({
-  cellar: batchedByBeverageId(
-    (wine) => wine.id,
-    async (wines) => indexByBeverageId(await CellarQuery.placementsByOwnedBeverages(wines)),
+  cellar: batchedByKey(
+    (wine) => ownedKey(wine.userId, wine.id),
+    async (wines) =>
+      new Map(
+        (await CellarQuery.placementsByOwnedBeverages(wines)).map((bottle) => [
+          ownedKey(bottle.userId, bottle.beverageId),
+          bottle,
+        ]),
+      ),
   ),
-  consumption: batchedByBeverageId(identity, async (beverageIds) =>
+  consumption: batchedByKey(identity, async (beverageIds) =>
     indexByBeverageId(await TastingQuery.byBeverageIds(userId, beverageIds)),
   ),
-  gift: batchedByBeverageId(identity, async (beverageIds) =>
+  gift: batchedByKey(identity, async (beverageIds) =>
     indexByBeverageId(await GiftQuery.byBeverageIds(userId, beverageIds)),
   ),
-  recommendation: batchedByBeverageId(identity, async (beverageIds) =>
+  recommendation: batchedByKey(identity, async (beverageIds) =>
     indexByBeverageId(await RecommendationQuery.byBeverageIds(userId, beverageIds)),
   ),
-  attachments: batchedByBeverageId(identity, async (beverageIds) => {
+  attachments: batchedByKey(identity, async (beverageIds) => {
     const files = await AttachmentQuery.byBeverageIds(beverageIds)
     const grouped = new Map<BeverageId, Attachment[]>(
       beverageIds.map((beverageId) => [beverageId, []]),
@@ -104,7 +114,7 @@ export const beverageSatelliteLoaders = (userId: UserId): BeverageSatelliteLoade
     for (const file of files) grouped.get(file.beverageId)?.push(file)
     return grouped
   }),
-  history: batchedByBeverageId(identity, async (beverageIds) => {
+  history: batchedByKey(identity, async (beverageIds) => {
     const entries = await JournalQuery.entriesByBeverageIds(userId, beverageIds)
     const grouped = new Map<BeverageId, JournalEntry[]>(
       beverageIds.map((beverageId) => [beverageId, []]),

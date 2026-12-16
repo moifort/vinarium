@@ -1,3 +1,4 @@
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { groupBy, keyBy, sortBy } from 'lodash-es'
 import {
   readyToDrink as isReadyToDrink,
@@ -10,6 +11,8 @@ import { BeverageQuery } from '~/domain/beverage/query'
 import type { Beverage, BeverageId } from '~/domain/beverage/types'
 import { CellarQuery } from '~/domain/cellar/query'
 import type { PlacedBottleWithWine } from '~/domain/cellar/types'
+import { DashboardCommand } from '~/domain/dashboard/command'
+import * as repository from '~/domain/dashboard/infrastructure/repository'
 import { HouseholdQuery } from '~/domain/household/query'
 import { JournalQuery } from '~/domain/journal/query'
 import type { UserId } from '~/domain/shared/types'
@@ -19,24 +22,86 @@ import type { DashboardView, FavoriteWine, LastBottle, ReadyToDrinkWine } from '
 
 // Dashboard sections are a glanceable preview, not a full list — cap each one.
 const DASHBOARD_SECTION_LIMIT = 5
+// Firestore caps a document at 1 MiB; skip persisting an oversized projection.
+const MAX_PROJECTION_BYTES = 900_000
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
+
+const pack = (view: DashboardView): string =>
+  gzipSync(Buffer.from(JSON.stringify(view), 'utf8')).toString('base64')
+
+const unpack = (payload: string): DashboardView =>
+  JSON.parse(gunzipSync(Buffer.from(payload, 'base64')).toString('utf8'), (_key, value) =>
+    typeof value === 'string' && ISO_DATE.test(value) ? new Date(value) : value,
+  ) as DashboardView
 
 export namespace DashboardQuery {
-  export const view = async (userId: UserId): Promise<DashboardView> => {
+  // The dashboard read model: two keyed reads (projection + scope stamp) when
+  // fresh, otherwise computes the full view once, stores it compactly and
+  // returns it. Fresh when built in the same calendar year (drinking windows
+  // depend on the year) and not older than the scope's latest change stamp.
+  export const projected = async (
+    userId: UserId,
+    now: Date = new Date(),
+  ): Promise<DashboardView> => {
+    const scopeKey = await CellarQuery.configKey(userId)
+    const currentYear = now.getFullYear()
+    const { projection, stamp } = await repository.findProjectionAndStamp(scopeKey, userId)
+    if (
+      projection &&
+      projection.year === currentYear &&
+      (!stamp || projection.builtAt.getTime() >= stamp.changedAt.getTime())
+    ) {
+      return unpack(projection.payload)
+    }
+    // Taken BEFORE the first read of the rebuild so a concurrent mutation
+    // stamping after this instant wins over our write.
+    const builtAt = now
+    const fresh = await view(userId, now)
+    const payload = pack(fresh)
+    if (Buffer.byteLength(payload, 'utf8') <= MAX_PROJECTION_BYTES) {
+      await DashboardCommand.saveProjection({
+        userId,
+        scopeKey,
+        year: currentYear,
+        builtAt,
+        payload,
+      })
+    }
+    return fresh
+  }
+
+  export const view = async (userId: UserId, now: Date = new Date()): Promise<DashboardView> => {
     // Every read here is bounded: the placed bottles (with their wines by id), a
     // page of the journal, the single latest exit and the viewer's favorited
     // notes — never a scan of the whole library or journal. Sharing a cellar
     // shares what the cellar holds: its bottles, their value and every movement
     // span the whole household. Favorites stay personal — they are filtered by
     // the viewer's own tasting notes.
-    const [allBottles, historyPage, lastExit, favoriteTastings, cellars] = await Promise.all([
+    const favoritesWork = Promise.all([
+      TastingQuery.favorites(userId),
+      HouseholdQuery.cellarScope(userId),
+    ]).then(async ([tastings, scope]) => {
+      const top = tastings.slice(0, DASHBOARD_SECTION_LIMIT)
+      const wines =
+        top.length === 0
+          ? []
+          : await BeverageQuery.byBeverageIdsForUsers(
+              scope.memberIds,
+              top.map(({ beverageId }) => beverageId),
+            )
+      return { tastings, wines }
+    })
+
+    const [allBottles, historyPage, lastExit, favoriteData, cellars] = await Promise.all([
       CellarQuery.householdBottlesWithWine(userId),
       JournalQuery.page(userId, { limit: DASHBOARD_SECTION_LIMIT, offset: 0 }),
       JournalQuery.latestExit(userId),
-      TastingQuery.favorites(userId),
+      favoritesWork,
       CellarQuery.cellars(userId),
     ])
 
-    const currentYear = new Date().getFullYear()
+    const currentYear = now.getFullYear()
+    const { tastings: favoriteTastings, wines: favoriteWines } = favoriteData
 
     const totalValue = allBottles.reduce((sum, b) => sum + (b.wine.purchase?.price ?? 0), 0)
 
@@ -57,7 +122,13 @@ export namespace DashboardQuery {
     const sortedBottles = sortBy(allBottles, (bottle) => -new Date(bottle.createdAt).getTime())
     const lastBottle = toLastBottle(sortedBottles[0])
 
-    const favorites = await loadFavorites(userId, favoriteTastings, allBottles, bottlesByWine)
+    const favorites = buildFavorites(
+      userId,
+      favoriteTastings,
+      favoriteWines,
+      allBottles,
+      bottlesByWine,
+    )
 
     return {
       bottleCount: allBottles.length,
@@ -122,25 +193,18 @@ export namespace DashboardQuery {
     }
   }
 
-  // The wines the viewer's favorite notes point at, loaded by id and kept only
-  // when visible to them: their own wine, or a housemate's currently in the
-  // shared cellar (already loaded with the bottles) — the same visibility rule
-  // as the wine list, without its library scan. Truncated before the wine load
-  // so the section never costs more than its display cap in reads; a favorite
-  // whose wine is gone leaves a shorter section rather than widening the read.
-  const loadFavorites = async (
+  // Project the top favorite wines already fetched in parallel with the rest of
+  // the dashboard, keeping only wines visible to the viewer (their own, or a
+  // housemate's currently in the shared cellar).
+  const buildFavorites = (
     userId: UserId,
     tastings: TastingNote[],
+    wines: Beverage[],
     allBottles: PlacedBottleWithWine[],
     bottlesByWine: Record<string, PlacedBottleWithWine[]>,
-  ): Promise<FavoriteWine[]> => {
+  ): FavoriteWine[] => {
     const favorites = tastings.slice(0, DASHBOARD_SECTION_LIMIT)
     if (favorites.length === 0) return []
-    const scope = await HouseholdQuery.cellarScope(userId)
-    const wines = await BeverageQuery.byBeverageIdsForUsers(
-      scope.memberIds,
-      favorites.map(({ beverageId }) => beverageId),
-    )
     const placed = new Set(allBottles.map(({ beverageId }) => beverageId))
     const visible = keyBy(
       wines.filter((wine) => wine.userId === userId || placed.has(wine.id)),

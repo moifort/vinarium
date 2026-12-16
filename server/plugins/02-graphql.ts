@@ -2,6 +2,8 @@ import { ApolloServer, type ApolloServerPlugin } from '@apollo/server'
 import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin/landingPage/default'
 import * as Sentry from '@sentry/node'
 import { GraphQLError } from 'graphql'
+import { CellarQuery } from '~/domain/cellar/query'
+import { DashboardCommand } from '~/domain/dashboard/command'
 import type { GraphQLContext } from '~/domain/shared/graphql/builder'
 import { schema } from '~/domain/shared/graphql/schema'
 import { logBootSteps, markBootStep } from '~/system/boot-marks'
@@ -10,6 +12,54 @@ import { startReadMeter } from '~/system/read-meter'
 import { setApollo } from '~/utils/apollo'
 
 const logger = createLogger('graphql')
+
+// Root mutation fields guaranteed to leave the dashboard projection unchanged
+// (or deleteAccount, which wipes the projection and stamp itself). Everything
+// else stamps the scope once the mutation finishes so the next dashboard read
+// rebuilds cleanly.
+const DASHBOARD_NEUTRAL_MUTATIONS = new Set([
+  'scanBeverage',
+  'identifyBeverage',
+  'deleteAccount',
+  'syncSubscription',
+  'prepareAttachmentUpload',
+  'registerAttachment',
+  'deleteAttachment',
+  'createHouseholdInvitation',
+  'revokeHouseholdInvitation',
+])
+
+const dashboardStamping: ApolloServerPlugin<GraphQLContext> = {
+  requestDidStart: async ({ contextValue }) => {
+    let previousScopeKey: string | undefined
+    return {
+      executionDidStart: async ({ operation }) => {
+        if (operation.operation !== 'mutation') return
+        const fields = operation.selectionSet.selections
+          .filter((selection) => selection.kind === 'Field')
+          .map((selection) => selection.name.value)
+        if (fields.every((name) => DASHBOARD_NEUTRAL_MUTATIONS.has(name))) return
+        // Capture the scope before the mutation in case leaving a household
+        // changes the user's scope while remaining members still share it.
+        if (fields.some((name) => name === 'leaveHousehold' || name === 'removeHouseholdMember')) {
+          previousScopeKey = await CellarQuery.configKey(contextValue.userId)
+        }
+        return {
+          executionDidEnd: async () => {
+            try {
+              const currentScopeKey = await CellarQuery.configKey(contextValue.userId)
+              const scopes = new Set([currentScopeKey])
+              if (previousScopeKey) scopes.add(previousScopeKey)
+              await Promise.all([...scopes].map((scope) => DashboardCommand.stampScope(scope)))
+            } catch (error) {
+              logger.warn('dashboard stamp failed', { error })
+            }
+          },
+        }
+      },
+    }
+  },
+}
 
 // Apollo answers resolver exceptions with HTTP 200 + errors[], so Nitro's
 // `error` hook never sees them. Capture unexpected ones (anything that is not
@@ -54,7 +104,11 @@ const operationMetrics: ApolloServerPlugin<GraphQLContext> = {
 }
 
 export default defineNitroPlugin(async () => {
-  const plugins: ApolloServerPlugin<GraphQLContext>[] = [sentryErrorCapture, operationMetrics]
+  const plugins: ApolloServerPlugin<GraphQLContext>[] = [
+    sentryErrorCapture,
+    operationMetrics,
+    dashboardStamping,
+  ]
   // Dev-only: serve the embedded Apollo Sandbox on GET /graphql (Accept: text/html).
   if (import.meta.dev) plugins.push(ApolloServerPluginLandingPageLocalDefault({ embed: true }))
   const apollo = new ApolloServer<GraphQLContext>({

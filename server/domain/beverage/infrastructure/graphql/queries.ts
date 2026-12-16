@@ -1,3 +1,4 @@
+import type { GraphQLResolveInfo, SelectionSetNode } from 'graphql'
 import { builder } from '~/domain/shared/graphql/builder'
 import { pageLimit } from '~/utils/input'
 import { BeverageQuery } from '../../query'
@@ -11,6 +12,27 @@ import {
   WineColorEnum,
 } from './enums'
 import { BeveragesType, BeverageType } from './types'
+
+// Collect the top-level field names selected on the current GraphQL field,
+// expanding fragments so `beverage(id)` can start loading selected satellites
+// in parallel with the beverage document itself instead of waiting a round trip.
+const selectedFieldNames = (info: GraphQLResolveInfo): Set<string> => {
+  const names = new Set<string>()
+  const walk = (selectionSet?: SelectionSetNode) => {
+    if (!selectionSet) return
+    for (const selection of selectionSet.selections) {
+      if (selection.kind === 'Field') {
+        names.add(selection.name.value)
+      } else if (selection.kind === 'InlineFragment') {
+        walk(selection.selectionSet)
+      } else if (selection.kind === 'FragmentSpread') {
+        walk(info.fragments[selection.name.value]?.selectionSet)
+      }
+    }
+  }
+  for (const node of info.fieldNodes) walk(node.selectionSet)
+  return names
+}
 
 builder.queryField('beverages', (t) =>
   t.field({
@@ -81,7 +103,20 @@ builder.queryField('beverage', (t) =>
     args: {
       id: t.arg({ type: 'BeverageId', required: true, description: 'Id of the beverage to fetch' }),
     },
-    resolve: async (_root, { id }, { userId }) => {
+    resolve: async (_root, { id }, { userId, loaders }, info) => {
+      // Start loading selected satellites in parallel with the beverage document
+      // itself so opening a wine sheet costs one parallel Firestore round trip
+      // instead of two sequential ones. The cellar probe is keyed by (userId, id)
+      // so a housemate's wine falls through cleanly to its owner's slot.
+      const wanted = selectedFieldNames(info)
+      const noop = () => {}
+      if (wanted.has('cellar')) void loaders.cellar.load({ id, userId }).catch(noop)
+      if (wanted.has('consumption')) void loaders.consumption.load(id).catch(noop)
+      if (wanted.has('gift')) void loaders.gift.load(id).catch(noop)
+      if (wanted.has('recommendation')) void loaders.recommendation.load(id).catch(noop)
+      if (wanted.has('attachments')) void loaders.attachments.load(id).catch(noop)
+      if (wanted.has('history')) void loaders.history.load(id).catch(noop)
+
       const beverage = await BeverageQuery.byIdForViewer(userId, id)
       return beverage === 'not-found' ? null : beverage
     },

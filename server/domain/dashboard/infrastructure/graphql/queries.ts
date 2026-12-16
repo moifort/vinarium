@@ -10,6 +10,6 @@ builder.queryField('dashboard', (t) =>
       'Returns cellar counters, total value, drink-window alerts, favorites and recent journal ' +
       'activity in a single payload. Everything is derived from the user records; the dashboard ' +
       'itself is never written.',
-    resolve: (_root, _args, { userId }) => DashboardQuery.view(userId),
+    resolve: (_root, _args, { userId }) => DashboardQuery.projected(userId),
   }),
 )

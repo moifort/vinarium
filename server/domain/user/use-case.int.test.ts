@@ -173,6 +173,17 @@ describe('UserUseCase.deleteAccount', () => {
     fake.seed('user-profiles', id, { userId: user(id), firstName: id })
     fake.seed('cellar-configs', `usr_${id}`, { rows: 8, cols: 6, zones: 1 })
     fake.seed('attachments', `${id}_a`, { id: `${id}_a`, userId: user(id), beverageId: `${id}_b` })
+    fake.seed('dashboard-projections', `usr_${id}_${id}`, {
+      userId: user(id),
+      scopeKey: `usr_${id}`,
+      year: 2026,
+      builtAt: new Date('2026-01-01'),
+      payload: '',
+    })
+    fake.seed('dashboard-stamps', `usr_${id}`, {
+      scopeKey: `usr_${id}`,
+      changedAt: new Date('2026-01-01'),
+    })
     fakeStorage.put(`attachments/${user(id)}/${id}_b/${id}_a`)
   }
 
@@ -188,6 +199,7 @@ describe('UserUseCase.deleteAccount', () => {
     'ai-credits',
     'user-profiles',
     'cellar-configs',
+    'dashboard-projections',
   ]
 
   test('wipes every collection the account owns and deletes the auth user', async () => {
@@ -202,6 +214,7 @@ describe('UserUseCase.deleteAccount', () => {
       expect(remaining.every((doc) => (doc as { userId?: string }).userId !== 'u1')).toBe(true)
     }
     expect(fake.snapshot('cellar-configs').has('usr_u1')).toBe(false)
+    expect(fake.snapshot('dashboard-stamps').has('usr_u1')).toBe(false)
     expect((await UserQuery.me(user('u1'))).firstName).toBeUndefined()
     expect(deletedAuthUsers).toEqual(['u1'])
     // The attached files go with the account: a user who asked to be forgotten

@@ -14,6 +14,37 @@ import { config } from '~/system/config'
 import '~/system/firebase'
 
 const DOWNLOAD_WINDOW_MS = 60 * 60 * 1000
+// Reuse signed download URLs for half their lifetime on warm instances: each
+// V4 signature in Cloud Run makes an IAM signBlob RPC (~100-200ms).
+const SIGNED_URL_CACHE_TTL_MS = 30 * 60 * 1000
+const SIGNED_URL_CACHE_MAX = 500
+const signedUrlCache = new Map<string, { url: SignedUrlValue; validUntil: number }>()
+
+const cachedDownloadUrl = async (
+  path: ObjectPathValue,
+  sign: () => Promise<SignedUrlValue>,
+): Promise<SignedUrlValue> => {
+  const now = Date.now()
+  const hit = signedUrlCache.get(path)
+  if (hit && hit.validUntil > now) return hit.url
+  const url = await sign()
+  if (signedUrlCache.size >= SIGNED_URL_CACHE_MAX) {
+    const oldest = signedUrlCache.keys().next().value
+    if (oldest !== undefined) signedUrlCache.delete(oldest)
+  }
+  signedUrlCache.set(path, { url, validUntil: now + SIGNED_URL_CACHE_TTL_MS })
+  return url
+}
+
+const evictSignedUrl = (path: ObjectPathValue) => {
+  signedUrlCache.delete(path)
+}
+
+const evictSignedUrlPrefix = (prefix: ObjectPathValue) => {
+  for (const key of signedUrlCache.keys()) {
+    if (key.startsWith(prefix)) signedUrlCache.delete(key)
+  }
+}
 
 // Where the bytes go. The bucket is private and its objects are never public:
 // every read and every write goes through a URL this server signed, for one
@@ -51,16 +82,17 @@ const gcs: ObjectStore = {
       })
     return SignedUrl(url)
   },
-  downloadUrl: async (path) => {
-    const [url] = await bucket()
-      .file(path)
-      .getSignedUrl({
-        version: 'v4',
-        action: 'read',
-        expires: Date.now() + DOWNLOAD_WINDOW_MS,
-      })
-    return SignedUrl(url)
-  },
+  downloadUrl: async (path) =>
+    cachedDownloadUrl(path, async () => {
+      const [url] = await bucket()
+        .file(path)
+        .getSignedUrl({
+          version: 'v4',
+          action: 'read',
+          expires: Date.now() + DOWNLOAD_WINDOW_MS,
+        })
+      return SignedUrl(url)
+    }),
   stat: async (path) => {
     const file = bucket().file(path)
     const [exists] = await file.exists()
@@ -72,9 +104,11 @@ const gcs: ObjectStore = {
     }
   },
   remove: async (path) => {
+    evictSignedUrl(path)
     await bucket().file(path).delete({ ignoreNotFound: true })
   },
   removeByPrefix: async (prefix) => {
+    evictSignedUrlPrefix(prefix)
     await bucket().deleteFiles({ prefix, force: true })
   },
   list: async (prefix) => {
