@@ -692,10 +692,6 @@ struct WineDetailView: View {
                     grid: grid
                 )
             } : nil,
-            // Like the slot, the drinking window only matters for a bottle still to open.
-            window: inCellar ? detail.drinkFrom.flatMap { from in
-                detail.drinkUntil.flatMap { until in until >= from ? .init(from: from, until: until) : nil }
-            } : nil,
             facts: facts,
             consumption: detail.consumption.flatMap { consumption in
                 var facts: [WineFactList.Fact] = []
