@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.7/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -11,6 +11,7 @@
       "**",
       "!shared",
       "!site",
+      "!design",
       "!server/system/changelog-content.ts",
       "!ios/Vinarium/Assets.xcassets",
       "!ios/Vinarium/Resources/Localizable.xcstrings",
