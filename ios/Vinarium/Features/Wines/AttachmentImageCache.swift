@@ -29,6 +29,12 @@ final class AttachmentImageCache: @unchecked Sendable {
     /// Reads memory -> disk -> network, decoding off the main thread.
     func image(id: String, url: URL) async -> UIImage? {
         if let hit = memory.object(forKey: id as NSString) { return hit }
+        #if DEBUG
+        // The gallery's label is bundled with the app and has no HTTP response.
+        if url.isFileURL, url.deletingLastPathComponent() == Bundle.main.resourceURL {
+            return (try? Data(contentsOf: url)).flatMap(decode)
+        }
+        #endif
         let file = Self.fileURL(for: id)
         if let data = try? Data(contentsOf: file), let decoded = decode(data) {
             storeInMemory(decoded, id: id)

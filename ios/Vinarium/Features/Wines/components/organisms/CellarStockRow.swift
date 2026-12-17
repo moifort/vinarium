@@ -3,7 +3,7 @@ import SwiftUI
 /// The bottle’s position and time in the cellar. Tapping the tile opens the move sheet.
 struct CellarStockRow: View {
     let position: String
-    /// "En cave depuis 3 mois".
+    /// VoiceOver also announces the time in the cellar shown in the timeline.
     var status: String?
     /// The cellar's name, once the household has several.
     var cellarName: String?
@@ -21,31 +21,25 @@ struct CellarStockRow: View {
     var body: some View {
         Button(action: onTap) {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 7) {
+                HStack(alignment: .top, spacing: 7) {
                     if let grid {
                         SlotDots(grid: grid)
                     } else {
                         Image(systemName: "mappin.and.ellipse")
                             .font(.system(size: 20))
                             .foregroundStyle(Color.wine)
+                            .accessibilityHidden(true)
                     }
-                    Spacer(minLength: 0)
                     HomeWinePosition(position: position)
-                        .foregroundStyle(Color.wineInk)
+                        .foregroundStyle(Color(light: 0x8B2442, dark: 0xB4B2B7))
                         .accessibilityIdentifier("wine-detail-position")
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                    TileChevron()
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 Spacer(minLength: 8)
                 Text(cellarName ?? String(localized: "Cave"))
                     .font(.body.weight(.semibold))
                     .tracking(-0.5)
-                if let status {
-                    Text(status)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 13)
@@ -55,6 +49,7 @@ struct CellarStockRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+        .accessibilityValue(Text(verbatim: status ?? ""))
         .accessibilityIdentifier("wine-detail-slot")
     }
 }

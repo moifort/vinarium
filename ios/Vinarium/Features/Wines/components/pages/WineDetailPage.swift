@@ -3,7 +3,7 @@ import SwiftUI
 /// One drink’s page: the bottle standing in its landscape up under the toolbar,
 /// then a sheet rising over the landscape's foot with the wine's name in a serif,
 /// the domain and the vintage, its colour and region. The cellar and tasting place
-/// precede the history and facts. Comments close the sheet. While the
+/// precede the history and facts. Comments and attachments close the sheet. While the
 /// bottle is in the cellar, "Sortir de la cave" and the move stay at the foot of the
 /// screen. Only what is known is drawn. Pure and previewable: the screen owns the
 /// sheets and the calls, the page says what was tapped.
@@ -302,6 +302,8 @@ struct WineDetailPage: View {
             if let consumption = content.consumption, consumption.hasFacts {
                 block("Consommé") { consumptionBody(consumption) }
             }
+            comments
+            Color.clear.frame(height: 1).id("comment-end")
             if content.canAttach || !content.attachments.isEmpty {
                 block("Pièces jointes") {
                     AttachmentShelf(
@@ -312,11 +314,8 @@ struct WineDetailPage: View {
                         onOpen: { onAction(.openAttachment($0)) },
                         onDelete: { onAction(.deleteAttachment($0)) }
                     )
-                    .padding(.horizontal, -24)
                 }
             }
-            comments
-            Color.clear.frame(height: 1).id("comment-end")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

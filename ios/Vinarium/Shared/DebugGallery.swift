@@ -69,6 +69,10 @@ struct DebugGallery: View {
                 .environment(SubscriptionStore())
         case "wineDetail":
             WinePageHost(content: Self.completeWine)
+        case "wineDetailShared":
+            WinePageHost(content: Self.sharedWine)
+        case "wineDetailFull":
+            WinePageHost(content: Self.fullWine)
         case "wineDetailOpening":
             WinePageHost(content: Self.completeWine, opening: Self.completeWineOpening)
         case "wineDetailOut":
@@ -422,6 +426,24 @@ extension DebugGallery {
             ]
         )
         return WineDetailView.mapContent(wine, cellars: cellars, isUploadingAttachment: false)
+    }
+
+    static var sharedWine: WineDetailPage.Content {
+        var content = completeWine
+        content.canEdit = false
+        content.canAttach = false
+        return content
+    }
+
+    static var fullWine: WineDetailPage.Content {
+        var content = completeWine
+        content.attachments = (1...5).map { index in
+            BeverageAttachment(
+                id: "file-\(index)", kind: .document, fileName: "fiche-\(index).pdf", contentType: "application/pdf",
+                size: 88_000, url: URL(string: "https://example.com/fiche-\(index).pdf")!, createdAt: .now
+            )
+        }
+        return content
     }
 
     /// A wine from abroad, its country written in its own language: the Moselle's

@@ -27,7 +27,7 @@ struct WineLocationMap: View {
 
     private var tile: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
+            HStack(alignment: .top) {
                 if coordinate == nil {
                     Image(systemName: "mappin.and.ellipse")
                         .font(.title3)
@@ -35,20 +35,13 @@ struct WineLocationMap: View {
                 }
                 Spacer(minLength: 0)
                 if canEdit {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
-                        .frame(width: 23, height: 23)
-                        .background(.regularMaterial, in: .circle)
-                        .accessibilityHidden(true)
+                    TileChevron()
                 }
             }
             Spacer(minLength: coordinate == nil ? 8 : 26)
             Text(verbatim: name)
                 .font(fullWidth ? .title3.weight(.semibold) : .body.weight(.semibold))
                 .tracking(-0.5)
-            Text("Lieu de dégustation")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
         }
         .padding(.horizontal, fullWidth ? 17 : 14)
         .padding(.vertical, 13)
@@ -61,7 +54,9 @@ struct WineLocationMap: View {
         .background(Color(.secondarySystemBackground))
         .clipShape(.rect(cornerRadius: 19))
         .contentShape(.rect)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Lieu de dégustation")
+        .accessibilityValue(Text(verbatim: name))
     }
 
     private func map(_ coordinate: CLLocationCoordinate2D) -> some View {

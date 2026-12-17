@@ -8,7 +8,7 @@ struct AttachmentThumbnail: View {
     let kind: BeverageAttachment.Kind
     let fileName: String
     let url: URL
-    /// A square on the edit form; the sheet's shelf sets its tiles taller, as covers.
+    /// The sheet uses a smaller square than the edit form.
     var size = CGSize(width: 84, height: 84)
     var cornerRadius: CGFloat = 10
 
@@ -35,11 +35,13 @@ struct AttachmentThumbnail: View {
         .frame(width: size.width, height: size.height)
         .background(Color(.secondarySystemBackground))
         .clipShape(.rect(cornerRadius: cornerRadius))
+        .contentShape(.rect)
         .overlay(
             RoundedRectangle(cornerRadius: cornerRadius)
                 .stroke(Color(.separator), lineWidth: 0.5)
         )
-        .accessibilityLabel(fileName)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: fileName))
         .task(id: effectiveKey) {
             guard kind == .image else { return }
             if let hit = AttachmentImageCache.shared.cachedInMemory(id: effectiveKey) {
@@ -55,18 +57,21 @@ struct AttachmentThumbnail: View {
     }
 
     private func placeholder(systemImage: String, caption: String?) -> some View {
-        VStack(spacing: 4) {
-            Image(systemName: systemImage)
-                .font(.title2)
-                .foregroundStyle(.secondary)
+        ViewThatFits(in: .vertical) {
+            VStack(spacing: 6) {
+                Image(systemName: systemImage).font(.title2)
+                if let caption {
+                    Text(verbatim: caption)
+                }
+            }
             if let caption {
-                Text(caption)
-                    .font(.caption2)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
+                Text(verbatim: caption)
             }
         }
+        .font(.caption2)
+        .lineLimit(2)
+        .multilineTextAlignment(.center)
+        .foregroundStyle(.secondary)
         .padding(6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

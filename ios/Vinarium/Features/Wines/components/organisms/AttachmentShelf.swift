@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The files hung on a sheet, as a shelf of tiles the height of covers, scrolled
-/// sideways past the width: photos, documents under their name, and a dashed tile to
+/// The files on a sheet, in a scrolling row of squares:
+/// photos, documents under their name, and a dashed tile to
 /// add one while there is room. Shown for a wine as for a whisky or a beer.
 /// Presentational: the pickers, the upload and the viewer belong to the screen.
 struct AttachmentShelf: View {
@@ -16,11 +16,11 @@ struct AttachmentShelf: View {
     /// Mirrors the server ceiling, so the tile disappears at the same moment the
     /// server would start refusing.
     private static let maximum = 5
-    private static let tile = CGSize(width: 104, height: 140)
+    private static let tile = CGSize(width: 78, height: 78)
 
     var body: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 ForEach(attachments) { attachment in
                     Button { onOpen(attachment) } label: {
                         AttachmentThumbnail(
@@ -46,7 +46,6 @@ struct AttachmentShelf: View {
                     addTile
                 }
             }
-            .padding(.horizontal, 20)
         }
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
@@ -54,17 +53,21 @@ struct AttachmentShelf: View {
 
     private var addTile: some View {
         Button(action: onAdd) {
-            VStack(spacing: 6) {
+            Group {
                 if isUploading {
                     ProgressView()
                 } else {
-                    Image(systemName: "plus")
-                        .font(.title2)
-                    Text("Ajouter")
-                        .font(.subheadline.weight(.semibold))
+                    ViewThatFits {
+                        VStack(spacing: 6) {
+                            Image(systemName: "plus").font(.title2)
+                            Text("Ajouter").font(.footnote.weight(.semibold))
+                        }
+                        Image(systemName: "plus").font(.title2)
+                    }
+                    .padding(4)
                 }
             }
-            .foregroundStyle(.tint)
+            .foregroundStyle(Color.wineInk)
             .frame(width: Self.tile.width, height: Self.tile.height)
             .overlay(
                 RoundedRectangle(cornerRadius: 14)
@@ -74,6 +77,7 @@ struct AttachmentShelf: View {
         }
         .buttonStyle(.plain)
         .disabled(isUploading)
+        .accessibilityLabel("Ajouter")
         .accessibilityIdentifier("add-attachment-button")
     }
 }
