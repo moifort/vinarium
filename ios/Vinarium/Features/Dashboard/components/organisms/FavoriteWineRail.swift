@@ -134,6 +134,7 @@ private struct FavoriteShelf: View {
             items: [
                 .init(id: "l1", wineId: "l1", color: .red, producer: "Château Pichon Longueville Comtesse de Lalande", name: "Réserve de la Comtesse de Lalande", vintage: 2016, domain: "Château Pichon Longueville Comtesse de Lalande", position: "A2", labelFamily: .chateau),
             ] + DashboardPage.Content.sample.favorites,
+            onSeeAll: {},
             onOpen: { _ in }
         )
     }

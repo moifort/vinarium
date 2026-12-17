@@ -10,8 +10,8 @@ struct DashboardPage: View {
     var onWineTapped: (String) -> Void = { _ in }
     /// The hero's heart: asks to add the wine to the favourites, or to take it off.
     var onFavoriteTapped: (FeaturedWineCarousel.Item) -> Void = { _ in }
-    var onRecentTapped: (() -> Void)?
-    var onFavoritesTapped: (() -> Void)?
+    var onRecentTapped: () -> Void = {}
+    var onFavoritesTapped: () -> Void = {}
     var onSettingsTapped: () -> Void = {}
     /// Opens the add flow, as the Scanner tab does: the empty cellar's one button.
     var onScanTapped: () -> Void = {}
