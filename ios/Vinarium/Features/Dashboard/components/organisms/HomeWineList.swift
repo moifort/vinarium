@@ -54,8 +54,9 @@ private struct HomeWineRow: View {
                             .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 9)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .padding(.top, 10)
+                .padding(.bottom, 9)
                 if let position = item.position, !position.isEmpty {
                     HomeWinePosition(position: position)
                         .foregroundStyle(Color(light: 0x5D5A5F, dark: 0xB4B2B7))
