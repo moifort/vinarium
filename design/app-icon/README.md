@@ -1,23 +1,39 @@
-# App icon
+# Nacre grenat
 
-The tilted wine glass, drawn by hand as SVG on Apple's 1024 px grid (direction "B, Incliné"
-on the Vinarium Board, retained on 2026-11-15). The asset catalog holds PNG renders of these
-three files, unmasked: iOS applies the rounded mask.
+Approved on 2026-12-17. The pearl glass has a thin transparent stem and foot.
+The default background blends from `#CA2038` through `#990925` to `#58051C`,
+with a diffuse highlight near the upper left. Dark mode runs from `#77132B`
+to `#200811`.
 
-| File | Appearance | Rendered to |
-|---|---|---|
-| `AppIcon.svg` | Default (light) | `ios/Vinarium/Assets.xcassets/AppIcon.appiconset/AppIcon.png`, `site/icon-256.png`, `site/favicon.png` (64 px) |
-| `AppIcon-Dark.svg` | Dark | `AppIcon.appiconset/AppIcon-Dark.png` |
-| `AppIcon-Tinted.svg` | Tinted (grey, the system applies the tint) | `AppIcon.appiconset/AppIcon-Tinted.png` |
+## iOS
 
-The glass alone, without the tile, is the mark of the login and onboarding screens (`BrandLogo`):
-the same drawing cropped to `246 136 532 760`, shown at 70 × 100 pt.
+The shipping artwork lives in
+[`AppIcon.appiconset`](../../ios/Vinarium/Assets.xcassets/AppIcon.appiconset).
+The three opaque 1024 × 1024 PNGs preserve the approved default, dark and
+tinted appearances. iOS supplies the mask and applies the user's selected
+color to the grayscale tinted image.
 
-| File | Appearance | Rendered to |
-|---|---|---|
-| `BrandGlass.svg` | Default (light) | `ios/Vinarium/Assets.xcassets/BrandGlass.imageset/BrandGlass{,@2x,@3x}.png` (transparent) |
-| `BrandGlass-Dark.svg` | Dark | `BrandGlass.imageset/BrandGlass-Dark{,@2x,@3x}.png` (transparent) |
+[`AppIcon.icon`](AppIcon.icon) is the editable Icon Composer alternative. It
+keeps the [transparent glass](AppIcon.icon/Assets/Glass.png) on its own
+layer. Its automatic gradients and system lighting can differ from the
+approved PNGs. Use only one source named `AppIcon` in the app target.
 
-To change the icon: edit the SVG, render it at 1024 × 1024 with a headless browser, and save it
-as an opaque PNG (no alpha channel, or App Store Connect refuses the upload). Redo the smaller
-copies from the light render.
+## Android
+
+[`Android/res`](Android/res) contains legacy launcher icons, adaptive
+foreground and background layers, and a monochrome layer for themed icons.
+Use `@mipmap/ic_launcher` for both icon attributes. The
+[512 px store image](Android/Play-512.png) stays unmasked. This repository
+does not contain an Android app target.
+
+## Site and in-app branding
+
+Use the icon resize commands in [`site-screens.sh`](../../scripts/site-screens.sh)
+to derive `site/icon-256.png` and `site/favicon.png` from the default iOS PNG.
+Render [`site/og.html`](../../site/og.html) at 1200 × 630 to refresh the share
+image after resizing the icon.
+
+The standalone login and onboarding mark uses [`BrandGlass.svg`](BrandGlass.svg)
+and [`BrandGlass-Dark.svg`](BrandGlass-Dark.svg), rendered to the `BrandGlass`
+image set at 70 × 100 pt. The previous launcher SVGs in [`legacy/`](legacy/)
+are archived.
