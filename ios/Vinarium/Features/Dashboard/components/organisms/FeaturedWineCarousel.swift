@@ -91,7 +91,7 @@ struct FeaturedWineCarousel: View {
             .accessibilityHidden(true)
     }
 
-    /// The shown wine's dot white and drawn out, the others translucent.
+    /// A solid white capsule marks the selected wine among the translucent dots.
     private var dots: some View {
         HStack(spacing: 0) {
             ForEach(items) { item in
@@ -101,8 +101,9 @@ struct FeaturedWineCarousel: View {
                 } label: {
                     Capsule()
                         .fill(.white.opacity(selected ? 1 : 0.44))
-                        .frame(width: selected ? 23 : 7, height: 7)
-                        .frame(width: selected ? 40 : 28, height: 36)
+                        .frame(width: selected ? 24 : 7, height: 7)
+                        .padding(.horizontal, 5)
+                        .frame(height: 36)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)

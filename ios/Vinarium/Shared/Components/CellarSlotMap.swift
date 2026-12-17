@@ -58,7 +58,10 @@ struct CellarSlotMap: View {
         let step = step
         let dot = step * (style.isLine ? 0.6 : 2 / 3)
         let colours = colours
+        // Keep the entire ring inside the canvas, including on the outermost slots.
+        let rim: CGFloat = 2
         Canvas { context, _ in
+            context.translateBy(x: rim, y: rim)
             for r in 0..<max(rows, 0) {
                 for c in 0..<max(cols, 0) where !(r == row && c == col) {
                     let rect = CGRect(x: CGFloat(c) * step, y: CGFloat(r) * step, width: dot, height: dot)
@@ -67,12 +70,14 @@ struct CellarSlotMap: View {
             }
             guard (0..<rows).contains(row), (0..<cols).contains(col) else { return }
             let lit = CGRect(x: CGFloat(col) * step, y: CGFloat(row) * step, width: dot, height: dot)
-            context.fill(Path(ellipseIn: lit.insetBy(dx: -2, dy: -2)), with: .color(colours.outer))
+            context.fill(Path(ellipseIn: lit.insetBy(dx: -rim, dy: -rim)), with: .color(colours.outer))
             context.fill(Path(ellipseIn: lit.insetBy(dx: -1, dy: -1)), with: .color(colours.ring))
             context.fill(Path(ellipseIn: lit), with: .color(colours.lit))
         }
-        .frame(width: CGFloat(cols) * step - (step - dot), height: CGFloat(rows) * step - (step - dot))
-        .padding(2)
+        .frame(
+            width: CGFloat(cols - 1) * step + dot + 2 * rim,
+            height: CGFloat(rows - 1) * step + dot + 2 * rim
+        )
         .shadow(color: Color(hex: 0x120C20).opacity(casts ? 0.6 : 0), radius: 1, y: 1)
         .accessibilityHidden(true)
     }
@@ -93,7 +98,7 @@ struct CellarSlotMap: View {
         CellarSlotMap(rows: 5, cols: 6, row: 1, col: 3, style: .line(ink: Color(hex: 0x421B2A), dark: false))
             .padding(20)
             .background(Color(hex: 0xC0D1E8))
-        CellarSlotMap(rows: 5, cols: 6, row: 1, col: 3, style: .line(ink: .white, dark: true))
+        CellarSlotMap(rows: 6, cols: 8, row: 0, col: 4, style: .line(ink: .white, dark: true))
             .padding(20)
             .background(Color(hex: 0x1B203A))
     }
