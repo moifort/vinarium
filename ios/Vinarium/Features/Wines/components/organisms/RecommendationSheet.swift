@@ -9,6 +9,12 @@ struct RecommendationSheet: View {
     @State private var showContactPicker = false
     @FocusState private var focusedField: Field?
 
+    init(initial: RecommendationInfo? = nil, onConfirm: @escaping (String?, String?) async -> Void) {
+        _recommenderName = State(initialValue: initial?.recommenderName ?? "")
+        _comment = State(initialValue: initial?.comment ?? "")
+        self.onConfirm = onConfirm
+    }
+
     private enum Field { case name, comment }
 
     var body: some View {

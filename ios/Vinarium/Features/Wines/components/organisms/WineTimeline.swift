@@ -16,8 +16,6 @@ import SwiftUI
 /// screen words the steps.
 struct WineTimeline: View {
     let steps: [Step]
-    /// A hairline over the title; off when the row above already closes on one.
-    var separated = true
 
     @State private var isExpanded = false
     /// The step whose row lights up after a tap on its disc.
@@ -93,15 +91,9 @@ struct WineTimeline: View {
                     .padding(.top, 5)
             }
         }
-        .padding(.top, 10)
+        .padding(.top, 12)
         .padding(.bottom, 13)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) {
-            if separated {
-                Rectangle().fill(Color(.separator)).frame(height: 1 / 3)
-            }
-        }
-        .padding(.top, separated ? 16 : 6)
     }
 
     // MARK: - Stage

@@ -14,6 +14,7 @@ struct WineDetailView: View {
     @State private var detail: UserWineDetail?
     @State private var isLoading: Bool
     @State private var isRefreshing = false
+    @State private var detailRevision = 0
     @State private var error: String?
     @State private var showConsumption = false
     @State private var showRemovalChoice = false
@@ -75,7 +76,8 @@ struct WineDetailView: View {
                 WineDetailPage(
                     content: content,
                     onAction: handle,
-                    onRefresh: { await loadData(showScrim: true) }
+                    onRefresh: { await loadData(showScrim: true) },
+                    onSaveComment: saveComment
                 )
             } else if isLoading {
                 LoadingStateView()
@@ -270,7 +272,7 @@ struct WineDetailView: View {
         }
         .sheet(isPresented: $showRecommendation) {
             if let detail {
-                RecommendationSheet { recommenderName, comment in
+                RecommendationSheet(initial: detail.recommendation) { recommenderName, comment in
                     await sheetError.run {
                         let saved = try await WineAPI.saveNotes(
                             id: detail.id,
@@ -330,6 +332,7 @@ struct WineDetailView: View {
     }
 
     private func applyDetail(_ updated: UserWineDetail) {
+        detailRevision += 1
         detail = updated
         WineDetailCache.shared.updateDetail(updated)
         rebuildContent()
@@ -446,11 +449,35 @@ struct WineDetailView: View {
         case .rate(let stars): rate(stars)
         case .move: showMove = true
         case .edit: isEditing = true
-        case .editLocation: showLocationEditor = true
+        case .editLocation: showLocationEditor = detail?.isMine == true
+        case .editRecommendation: showRecommendation = detail?.isMine == true
         case .addAttachment: showAttachmentChoice = true
         case .openAttachment(let attachment): Task { await openAttachment(attachment) }
         case .deleteAttachment(let attachment): Task { await deleteAttachment(attachment) }
         }
+    }
+
+    /// Each bubble edits only its own field. Erasure is an explicit null on
+    /// the bottle and an empty string on the viewer's tasting.
+    private func saveComment(_ target: WineDetailPage.Comment, text: String?) async -> Bool {
+        guard let detail, !actionError.isRunning, !isRefreshing,
+              detail.isMine || target == .tasting else { return false }
+        var succeeded = false
+        await actionError.run {
+            let saved: UserWineDetail
+            switch target {
+            case .bottle:
+                let update = UpdateWineRequest(notes: text, cleared: text == nil ? [.notes] : [])
+                saved = try await WineAPI.saveSheet(id: detail.id, wine: update)
+            case .tasting:
+                saved = try await WineAPI.saveNotes(id: detail.id, tasting: TastingEntry(tastingNotes: text ?? ""))
+            }
+            applyDetail(saved)
+        } onSuccess: {
+            succeeded = true
+            onUpdated?()
+        }
+        return succeeded
     }
 
     /// The stars tapped on the hero, saved at once on the wine's note: the server
@@ -493,11 +520,14 @@ struct WineDetailView: View {
         if showScrim, detail != nil { isRefreshing = true }
         defer { isRefreshing = false }
         let hadDetail = detail != nil
+        let revision = detailRevision
         do {
             // One request: the wine and the cellars that name its slot. Two sent
             // together could wake a second server instance, and the sheet waited
             // for the slower one.
             let loaded = try await WineAPI.getDetail(id: wineId)
+            // A background read started on a cached sheet must not undo a saved edit.
+            guard revision == detailRevision else { return }
             WineDetailCache.shared.store(loaded.detail, cellars: loaded.cellars)
             let updatedContent = Self.mapContent(
                 loaded.detail,
@@ -706,7 +736,7 @@ struct WineDetailView: View {
                 // tasting it has not had.
                 let rating = inCellar ? nil : consumption.rating
                 guard !facts.isEmpty || rating != nil || notes != nil else { return nil }
-                return .init(facts: facts, rating: rating, tastingNotes: notes)
+                return .init(facts: facts, rating: rating, tastingNotes: notes, date: consumption.consumedDate)
             },
             timeline: timeline(detail, now: now),
             recommendation: detail.recommendation.map {
@@ -719,6 +749,7 @@ struct WineDetailView: View {
             latitude: detail.latitude,
             longitude: detail.longitude,
             notes: detail.notes.flatMap { $0.isEmpty ? nil : $0 },
+            ownerName: detail.ownerName,
             attachments: detail.attachments,
             canEdit: detail.isMine,
             canAttach: detail.isMine,

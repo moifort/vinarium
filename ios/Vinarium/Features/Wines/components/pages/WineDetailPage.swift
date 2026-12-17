@@ -2,10 +2,8 @@ import SwiftUI
 
 /// One drink’s page: the bottle standing in its landscape up under the toolbar,
 /// then a sheet rising over the landscape's foot with the wine's name in a serif,
-/// the domain and the vintage, its colour and region; where the bottle stands; then
-/// blocks on the page, each under a hairline: the bottle's life as a strip that unfolds
-/// in place, ending on its drinking window, the facts, the comments as a conversation in Messages,
-/// the tasting, where it was tasted and the files. While the
+/// the domain and the vintage, its colour and region. The cellar and tasting place
+/// precede the history and facts. Comments close the sheet. While the
 /// bottle is in the cellar, "Sortir de la cave" and the move stay at the foot of the
 /// screen. Only what is known is drawn. Pure and previewable: the screen owns the
 /// sheets and the calls, the page says what was tapped.
@@ -13,9 +11,23 @@ struct WineDetailPage: View {
     let content: Content
     var onAction: (Action) -> Void = { _ in }
     var onRefresh: () async -> Void = {}
+    var onSaveComment: (Comment, String?) async -> Bool = { _, _ in false }
+
+    enum Comment: Hashable {
+        case bottle, tasting
+    }
+
+    private struct CommentRequest: Equatable {
+        let target: Comment
+        let id = UUID()
+    }
+
+    @State private var editing: Comment?
+    @State private var commentRequest: CommentRequest?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// The landscape's height, status bar included.
-    static let heroHeight: CGFloat = 419
+    nonisolated static let heroHeight: CGFloat = 419
 
     enum Action {
         case removeFromCellar
@@ -23,6 +35,7 @@ struct WineDetailPage: View {
         case move
         case edit
         case editLocation
+        case editRecommendation
         case addAttachment
         case openAttachment(BeverageAttachment)
         case deleteAttachment(BeverageAttachment)
@@ -31,6 +44,33 @@ struct WineDetailPage: View {
     private var showsDock: Bool { content.hero.isInCellar && content.phase == .loaded }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            page
+                .onChange(of: commentRequest) {
+                    if let commentRequest {
+                        reveal(commentRequest.target, in: proxy)
+                    }
+                }
+                .task(id: editing) {
+                    guard let editing else { return }
+                    // Let the keyboard and composer settle before aligning the bubble.
+                    do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+                    reveal(editing, in: proxy)
+                }
+        }
+    }
+
+    private func reveal(_ target: Comment, in proxy: ScrollViewProxy) {
+        withAnimation(.smooth) {
+            if content.text(for: target) != nil {
+                proxy.scrollTo(target, anchor: editing == nil ? .center : .bottom)
+            } else {
+                proxy.scrollTo("comment-end", anchor: .bottom)
+            }
+        }
+    }
+
+    private var page: some View {
         ScrollView {
             VStack(spacing: 0) {
                 hero
@@ -66,7 +106,20 @@ struct WineDetailPage: View {
         .background(Color(.systemBackground))
         .refreshable { await onRefresh() }
         .safeAreaInset(edge: .bottom) {
-            if showsDock { dock }
+            if let editing {
+                WineCommentComposer(
+                    current: content.text(for: editing),
+                    onCancel: { self.editing = nil }
+                ) { text in
+                    guard await onSaveComment(editing, text) else { return false }
+                    self.editing = nil
+                    commentRequest = CommentRequest(target: editing)
+                    return true
+                }
+                .id(editing)
+            } else if showsDock {
+                dock
+            }
         }
     }
 
@@ -121,35 +174,61 @@ struct WineDetailPage: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            if let subtitle = content.hero.subtitle {
-                Text(subtitle)
-                    .font(.system(size: 17, weight: .semibold))
-                    .tracking(-0.45)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 6)
+            VStack(spacing: 0) {
+                detailsUnderName
             }
-            if let origin = content.hero.origin {
-                HStack(spacing: 7) {
-                    Circle()
-                        .fill(content.hero.bottle.style.template.map { Color(artworkHex: $0.swatch) } ?? content.hero.tint.swatch)
-                        .frame(width: 10, height: 10)
-                        .accessibilityHidden(true)
-                    Text(origin)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
+            .padding(.horizontal, showsCommentsButton && !content.hero.isInCellar ? 44 : 0)
+            .frame(maxWidth: .infinity, minHeight: showsCommentsButton ? 44 : 0)
+            .overlay(alignment: .bottomTrailing) {
+                if showsCommentsButton {
+                    Button(action: showComment) {
+                        Image(systemName: "text.bubble")
+                            .font(.system(size: 17, weight: .medium))
+                            .foregroundStyle(Color.wineInk)
+                            .frame(width: 38, height: 38)
+                            .background(Color(.secondarySystemBackground), in: .circle)
+                            .frame(width: 44, height: 44)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Commentaires")
+                    .accessibilityIdentifier("wine-detail-comments")
                 }
-                .font(.system(size: 15))
-                .foregroundStyle(.secondary)
-                .padding(.top, 6)
-            }
-            if content.hero.isInCellar {
-                rating
-                    .padding(.top, 12)
-                    // Rating waits for the wine itself.
-                    .allowsHitTesting(content.phase == .loaded)
             }
         }
         .frame(maxWidth: .infinity)
+    }
+
+    private var showsCommentsButton: Bool { content.phase == .loaded }
+
+    @ViewBuilder private var detailsUnderName: some View {
+        if let subtitle = content.hero.subtitle {
+            Text(subtitle)
+                .font(.system(size: 17, weight: .semibold))
+                .tracking(-0.45)
+                .multilineTextAlignment(.center)
+                .padding(.top, 6)
+        }
+        if let origin = content.hero.origin {
+            HStack(spacing: 7) {
+                Circle()
+                    .fill(content.hero.bottle.style.template.map { Color(artworkHex: $0.swatch) } ?? content.hero.tint.swatch)
+                    .frame(width: 10, height: 10)
+                    .accessibilityHidden(true)
+                Text(origin)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+            .font(.system(size: 15))
+            .foregroundStyle(.secondary)
+            .padding(.top, 6)
+        }
+        if content.hero.isInCellar {
+            rating
+                .padding(.top, 12)
+                // Rating waits for the wine itself.
+                .allowsHitTesting(content.phase == .loaded)
+        }
     }
 
     /// Five stars under the title: a tap sets the rating in place, without a sheet.
@@ -181,9 +260,10 @@ struct WineDetailPage: View {
 
     // MARK: - Details
 
-    /// Everything under the title, once the wine has answered.
-    private var details: some View {
-        VStack(alignment: .leading, spacing: 0) {
+    private var locations: some View {
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
             if let slot = content.slot {
                 CellarStockRow(
                     position: slot.position,
@@ -192,25 +272,35 @@ struct WineDetailPage: View {
                     grid: slot.grid,
                     onTap: { onAction(.move) }
                 )
-                .padding(.top, 27)
             }
-            if !content.timeline.isEmpty {
-                WineTimeline(steps: content.timeline, separated: content.slot == nil)
-            }
-            block("Informations", detail: content.canEdit ? "modifier" : nil, action: { onAction(.edit) }) {
-                WineFactList(facts: content.facts)
-            }
-            comments
-            if let consumption = content.consumption, consumption.hasFacts {
-                block("Consommé") { consumptionBody(consumption) }
-            }
-            block("Lieu de dégustation") {
+            if content.canEdit || content.hasLocation {
                 WineLocationMap(
                     placeName: content.placeName,
                     latitude: content.latitude,
                     longitude: content.longitude,
+                    fullWidth: stacked || content.slot == nil,
+                    canEdit: content.canEdit,
                     onTap: { onAction(.editLocation) }
                 )
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, -4)
+        .padding(.top, 19)
+    }
+
+    /// Everything under the title, once the wine has answered.
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if content.slot != nil || content.canEdit || content.hasLocation { locations }
+            if !content.timeline.isEmpty {
+                WineTimeline(steps: content.timeline)
+            }
+            block("Informations", detail: content.canEdit ? "modifier" : nil, action: { onAction(.edit) }) {
+                WineFactList(facts: content.facts)
+            }
+            if let consumption = content.consumption, consumption.hasFacts {
+                block("Consommé") { consumptionBody(consumption) }
             }
             if content.canAttach || !content.attachments.isEmpty {
                 block("Pièces jointes") {
@@ -225,45 +315,62 @@ struct WineDetailPage: View {
                     .padding(.horizontal, -24)
                 }
             }
+            comments
+            Color.clear.frame(height: 1).id("comment-end")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// What was said of the wine, as a conversation in Messages, as Shiori's book page
-    /// draws it: the recommender's words first in grey on the leading edge under their
-    /// name, then the owner's notes and those of the tasting in blue on the trailing
-    /// one. A tap on the owner's words edits them. Nothing when nobody said anything.
+    /// A shared bottle's notes belong to its owner. The tasting always belongs
+    /// to the viewer, even in a shared cellar.
+    private func showComment() {
+        if let target = editing ?? content.myComment {
+            commentRequest = CommentRequest(target: target)
+        } else {
+            editing = content.canEdit ? .bottle : .tasting
+        }
+    }
+
     @ViewBuilder private var comments: some View {
         let tastingNotes = content.consumption?.tastingNotes
         if content.recommendation != nil || content.notes != nil || tastingNotes != nil {
             block("Commentaires") {
                 VStack(spacing: 10) {
-                    // A recommendation that names someone and says nothing still reads as
-                    // their word on it.
                     if let recommendation = content.recommendation {
                         MessageBubble(
                             text: recommendation.comment ?? String(localized: "Je te le conseille."),
-                            sender: recommendation.recommenderName ?? String(localized: "Conseillé")
+                            sender: recommendation.recommenderName ?? String(localized: "Conseillé"),
+                            action: content.canEdit ? { onAction(.editRecommendation) } : nil
                         )
                         .accessibilityIdentifier("wine-recommendation-comment")
                     }
                     if let notes = content.notes {
-                        MessageBubble(text: notes, isMine: true, action: editAction)
-                            .accessibilityIdentifier("wine-notes")
+                        MessageBubble(
+                            text: notes,
+                            isMine: content.canEdit,
+                            sender: content.ownerName,
+                            action: content.canEdit && editing == nil ? { editing = .bottle } : nil
+                        )
+                        .opacity(editing == .bottle ? 0.4 : 1)
+                        .accessibilityIdentifier("wine-notes")
+                        .id(Comment.bottle)
                     }
                     if let tastingNotes {
-                        MessageBubble(text: tastingNotes, isMine: true, action: editAction)
+                        if let date = content.consumption?.date {
+                            Text(verbatim: date.formatted(.dateTime.month(.wide).year()).capitalized(with: .current))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .padding(.top, 4)
+                        }
+                        MessageBubble(text: tastingNotes, isMine: true, action: editing == nil ? { editing = .tasting } : nil)
+                            .opacity(editing == .tasting ? 0.4 : 1)
                             .accessibilityIdentifier("wine-tasting-notes")
+                            .id(Comment.tasting)
                     }
                 }
                 .padding(.top, 2)
             }
         }
-    }
-
-    /// Editing the wine, when the owner can.
-    private var editAction: (() -> Void)? {
-        content.canEdit ? { onAction(.edit) } : nil
     }
 
     private func block(
@@ -292,12 +399,8 @@ struct WineDetailPage: View {
             }
             content()
         }
-        .padding(.top, 22)
+        .padding(.top, 18)
         .padding(.bottom, 4)
-        .overlay(alignment: .top) {
-            Rectangle().fill(Color(.separator)).frame(height: 1 / 3)
-        }
-        .padding(.top, 16)
     }
 
     private func consumptionBody(_ consumption: Content.Consumption) -> some View {
@@ -383,12 +486,23 @@ extension WineDetailPage {
         var latitude: Double?
         var longitude: Double?
         var notes: String?
+        var ownerName: String?
         var attachments: [BeverageAttachment] = []
-        /// Only the owner edits the page and attaches files; a housemate's bottle
-        /// shows its facts and files read-only.
+        /// A housemate can edit their own tasting but not the bottle or its files.
         var canEdit = false
         var canAttach = false
         var isUploadingAttachment = false
+
+        var myComment: Comment? {
+            if canEdit, notes != nil { return .bottle }
+            return consumption?.tastingNotes == nil ? nil : .tasting
+        }
+
+        func text(for comment: Comment) -> String? {
+            comment == .bottle ? notes : consumption?.tastingNotes
+        }
+
+        var hasLocation: Bool { (latitude != nil && longitude != nil) || placeName?.isEmpty == false }
 
         enum Phase {
             case loading, failed, loaded
@@ -428,7 +542,8 @@ extension WineDetailPage {
         struct Consumption {
             let facts: [WineFactList.Fact]
             let rating: Int?
-            let tastingNotes: String?
+            var tastingNotes: String?
+            var date: Date?
 
             /// The tasting's day, company or rating: its words alone go to the notes.
             var hasFacts: Bool { !facts.isEmpty || rating != nil }

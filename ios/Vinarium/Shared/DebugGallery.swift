@@ -454,6 +454,7 @@ private struct WinePageHost: View {
     var opening: WineDetailPage.Content?
     @State private var opened: WineIdWrapper?
     @State private var hasAnswered = false
+    @State private var edited: WineDetailPage.Content?
 
     var body: some View {
         NavigationStack {
@@ -464,7 +465,19 @@ private struct WinePageHost: View {
                 // Pushed once the stack is up, as a tapped row pushes it in the app.
                 .task { opened = WineIdWrapper(id: "1") }
                 .pushesDetail(item: $opened) { _ in
-                    WineDetailPage(content: hasAnswered ? content : opening ?? content)
+                    WineDetailPage(content: edited ?? (hasAnswered ? content : opening ?? content), onSaveComment: { target, text in
+                        var updated = edited ?? content
+                        switch target {
+                        case .bottle: updated.notes = text
+                        case .tasting:
+                            if updated.consumption == nil {
+                                updated.consumption = .init(facts: [], rating: nil, tastingNotes: nil)
+                            }
+                            updated.consumption?.tastingNotes = text
+                        }
+                        edited = updated
+                        return true
+                    })
                         .task {
                             guard opening != nil else { return }
                             try? await Task.sleep(for: .seconds(2))

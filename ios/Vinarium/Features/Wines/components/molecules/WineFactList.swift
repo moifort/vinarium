@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// What a wine is, as Shiori's book page sets its "Informations": one grid of tiles
-/// two to a row, parted by hairlines and bordered by one, rounded only outside, each a small caption over
+/// two to a row, with a divider between columns and a rounded edge, each a small caption over
 /// its value. A long value (the grape varieties) takes a row of its own, and a last
 /// odd tile runs across the width, so the grid never ends on a hole. Only the facts
 /// given are drawn. A long press copies a value.
@@ -25,7 +25,7 @@ struct WineFactList: View {
         // the grid's outer corners are rounded.
         let hairline = 1 / displayScale
         VStack(spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 HStack(spacing: 0) {
                     ForEach(Array(row.enumerated()), id: \.element.id) { column, fact in
                         tile(fact)
@@ -37,11 +37,6 @@ struct WineFactList: View {
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                .overlay(alignment: .top) {
-                    if index > 0 {
-                        Rectangle().fill(Color(.separator)).frame(height: hairline)
-                    }
-                }
             }
         }
         .background(Color(.secondarySystemBackground))

@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Where the bottle stands, as one row between hairlines: a small map of the cellar
-/// with the bottle's slot lit in wine red, how long it has been there, the cellar's
-/// name, then the slot itself in red and a chevron. A tap moves the bottle.
+/// The bottle’s position and time in the cellar. Tapping the tile opens the move sheet.
 struct CellarStockRow: View {
     let position: String
     /// "En cave depuis 3 mois".
@@ -22,39 +20,37 @@ struct CellarStockRow: View {
 
     var body: some View {
         Button(action: onTap) {
-            HStack(spacing: 13) {
-                if let grid {
-                    SlotDots(grid: grid)
-                } else {
-                    Image(systemName: "mappin.and.ellipse")
-                        .font(.system(size: 20))
-                        .foregroundStyle(Color.wine)
-                        .frame(width: 33)
-                }
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(status ?? String(localized: "En cave"))
-                        .font(.system(size: 18, weight: .semibold))
-                        .tracking(-0.5)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Text(cellarName ?? String(localized: "Cave"))
-                        .font(.system(size: 14.5))
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 7) {
+                    if let grid {
+                        SlotDots(grid: grid)
+                    } else {
+                        Image(systemName: "mappin.and.ellipse")
+                            .font(.system(size: 20))
+                            .foregroundStyle(Color.wine)
+                    }
+                    Spacer(minLength: 0)
+                    HomeWinePosition(position: position)
+                        .foregroundStyle(Color.wineInk)
+                        .accessibilityIdentifier("wine-detail-position")
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Text(position)
-                    .font(.system(size: 21, weight: .semibold))
-                    .tracking(-0.7)
-                    .foregroundStyle(Color.wineInk)
-                    .accessibilityIdentifier("wine-detail-position")
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.tertiary)
+                Spacer(minLength: 8)
+                Text(cellarName ?? String(localized: "Cave"))
+                    .font(.body.weight(.semibold))
+                    .tracking(-0.5)
+                if let status {
+                    Text(status)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
-            .padding(.vertical, 19)
-            .overlay(alignment: .top) { Rectangle().fill(Color(.separator)).frame(height: 1 / 3) }
-            .overlay(alignment: .bottom) { Rectangle().fill(Color(.separator)).frame(height: 1 / 3) }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 13)
+            .frame(maxWidth: .infinity, minHeight: 112, maxHeight: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 19))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -106,10 +102,11 @@ private struct SlotDots: View {
 }
 
 #Preview {
-    VStack(spacing: 0) {
+    VStack(spacing: 10) {
         CellarStockRow(position: "B4", status: "En cave depuis 3 mois", grid: .init(rows: 5, cols: 6, row: 1, col: 3))
         CellarStockRow(position: "K14", status: "En cave depuis 2 ans", cellarName: "Cave du garage", grid: .init(rows: 20, cols: 24, row: 10, col: 13))
         CellarStockRow(position: "A1")
     }
-    .padding(24)
+    .frame(width: 177)
+    .fixedSize(horizontal: false, vertical: true)
 }

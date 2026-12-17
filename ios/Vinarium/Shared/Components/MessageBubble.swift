@@ -28,6 +28,11 @@ struct MessageBubble: View {
                         .padding(.leading, 12)
                 }
                 bubble
+                    .contextMenu {
+                        Button("Copier", systemImage: "doc.on.doc") {
+                            UIPasteboard.general.string = text
+                        }
+                    }
             }
             if !isMine { Spacer(minLength: 48) }
         }
