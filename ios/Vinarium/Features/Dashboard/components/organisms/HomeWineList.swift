@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// A short list of wines on the home screen, under its title: each row the bottle on
-/// a small tile of the wine's colour, the name, the domain and the vintage, then the
-/// slot and a chevron. Hairlines between the rows, from the words on. The title, with
-/// its chevron, opens the whole list when there is one.
+/// The latest additions, with the slot in the top trailing corner.
 struct HomeWineList: View {
     let title: LocalizedStringKey
     let items: [Item]
@@ -18,15 +15,15 @@ struct HomeWineList: View {
             if items.isEmpty {
                 Text(emptyMessage)
                     .font(.system(size: 15))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color(light: 0x68656C, dark: 0xB4B2B7))
                     .padding(.horizontal, 22)
             } else {
-                VStack(spacing: 0) {
-                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                        HomeWineRow(item: item, isFirst: index == 0) { onOpen(item.wineId) }
+                VStack(spacing: 9) {
+                    ForEach(items) { item in
+                        HomeWineRow(item: item) { onOpen(item.wineId) }
                     }
                 }
-                .padding(.horizontal, 22)
+                .padding(.horizontal, 20)
             }
         }
     }
@@ -35,64 +32,53 @@ struct HomeWineList: View {
 /// One wine of the list.
 private struct HomeWineRow: View {
     let item: HomeWineList.Item
-    let isFirst: Bool
     let onTap: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Button(action: onTap) {
-            HStack(spacing: 14) {
-                tile
-                HStack(spacing: 5) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(item.name)
-                            .font(.system(size: 17.5, weight: .semibold))
-                            .tracking(-0.48)
-                            .lineLimit(1)
-                        if let subtitle = item.subtitle {
-                            Text(subtitle)
-                                .font(.system(size: 14.5))
-                                .tracking(-0.25)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if let position = item.position {
-                        Text(position)
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(.secondary)
-                            .padding(.trailing, 3)
-                    }
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.tertiary)
-                }
-                .frame(minHeight: 86)
-                .overlay(alignment: .top) {
-                    if !isFirst {
-                        Rectangle().fill(Color(.separator)).frame(height: 1 / 3)
+            HStack(spacing: 0) {
+                HomeWineArtwork(item: item)
+                    .frame(width: 72, height: 84)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(item.name)
+                        .font(.body.weight(.semibold))
+                        .tracking(-0.45)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                    if let subtitle = item.subtitle {
+                        Text(subtitle)
+                            .font(.subheadline)
+                            .tracking(-0.25)
+                            .foregroundStyle(Color(light: 0x68656C, dark: 0xB4B2B7))
+                            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 9)
+                if let position = item.position, !position.isEmpty {
+                    HomeWinePosition(position: position)
+                        .foregroundStyle(Color(light: 0x5D5A5F, dark: 0xB4B2B7))
+                        .padding(.leading, 8)
+                        .padding(.top, 10)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                }
+            }
+            .padding(.trailing, 10)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+                shape.fill(Color(light: 0xF6F5F6, dark: 0x19191B))
+                shape.fill(RadialGradient(
+                    colors: [item.tint.tile.opacity(colorScheme == .dark ? 0.27 : 0.67), .clear],
+                    center: UnitPoint(x: 0.08, y: 0.52), startRadius: 0, endRadius: 100
+                ))
+                shape.strokeBorder(.primary.opacity(0.04), lineWidth: 1)
             }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(item.identifier ?? "home-wine-row")
-    }
-
-    private var tile: some View {
-        RoundedRectangle(cornerRadius: 15, style: .continuous)
-            .fill(item.tint.tile)
-            .frame(width: 56, height: 66)
-            .overlay(alignment: .top) {
-                BottleArtwork(
-                    style: item.style, producer: item.producer, name: item.name, vintage: item.vintage,
-                    appellation: item.appellation, classification: item.classification, height: 60
-                )
-                .padding(.top, 3)
-            }
-            .clipShape(.rect(cornerRadius: 15, style: .continuous))
     }
 }
 
@@ -128,7 +114,7 @@ extension HomeWineList {
         var tint: WineTint { WineTint(beverageType: beverageType, subtype: subtype, color: color) }
 
         var subtitle: String? {
-            let parts = [domain, vintage.map { String($0) }].compactMap(\.self)
+            let parts = [caption ?? domain, vintage.map { String($0) }].compactMap(\.self)
             return parts.isEmpty ? nil : parts.joined(separator: " · ")
         }
     }

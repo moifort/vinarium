@@ -1,16 +1,13 @@
 import SwiftUI
 
-/// The favorites on the home screen, as a shelf scrolled sideways: each wine a bottle
-/// leaning on a tall tile of its colour, the vintage in a corner and a heart in the
-/// other, the name under it and one line that tells it apart: the domain, else the
-/// appellation, else the colour or the kind.
+/// Favorites scroll horizontally, two cards at a time.
 struct FavoriteWineRail: View {
     let items: [HomeWineList.Item]
     var onSeeAll: (() -> Void)?
     var onOpen: (String) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 8) {
             HomeSectionHeader(title: "Mes favoris", onTapped: items.isEmpty ? nil : onSeeAll)
             if items.isEmpty {
                 Text("Aucun favori")
@@ -22,11 +19,12 @@ struct FavoriteWineRail: View {
                     LazyHStack(alignment: .top, spacing: 13) {
                         ForEach(items) { item in
                             FavoriteShelf(item: item) { onOpen(item.wineId) }
+                                .containerRelativeFrame(.horizontal, count: 2, spacing: 13)
                         }
                     }
                     .scrollTargetLayout()
                 }
-                .contentMargins(.horizontal, 22, for: .scrollContent)
+                .contentMargins(.horizontal, 20, for: .scrollContent)
                 .scrollTargetBehavior(.viewAligned)
                 .scrollIndicators(.hidden)
             }
@@ -39,90 +37,90 @@ private struct FavoriteShelf: View {
     let item: HomeWineList.Item
     let onTap: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         Button(action: onTap) {
-            VStack(alignment: .leading, spacing: 0) {
-                stage
-                    .padding(.bottom, 9)
-                // One line each across the tile's width, cut at the end when long.
-                Text(item.name)
-                    .font(.system(size: 14, weight: .semibold))
-                    .tracking(-0.2)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .allowsTightening(true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if let caption = item.caption ?? item.domain {
-                    Text(caption)
-                        .font(.system(size: 12))
-                        .tracking(-0.1)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .allowsTightening(true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 2)
-                }
+            VStack(spacing: 0) {
+                HomeWineArtwork(item: item, favorite: true)
+                    .overlay(alignment: .topLeading) {
+                        if let position = item.position, !position.isEmpty {
+                            HomeWinePosition(position: position)
+                                .opacity(0.9)
+                                .padding(13)
+                        }
+                    }
+                    .overlay(alignment: .bottomLeading) {
+                        if !typeSize.isAccessibilitySize { caption }
+                    }
+                if typeSize.isAccessibilitySize { caption }
             }
-            .frame(width: 148, alignment: .leading)
+            .background { FavoriteBackdrop(tint: item.tint) }
+            .clipShape(.rect(cornerRadius: 16, style: .continuous))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(item.name))
-        .accessibilityValue(Text(accessibilityValue))
-        .accessibilityAddTraits(.isButton)
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("favorite-wine-shelf")
     }
 
-    /// The line under the name and the vintage, read after the name.
-    private var accessibilityValue: String {
-        [item.caption ?? item.domain, item.vintage.map { String($0) }]
-            .compactMap(\.self)
-            .joined(separator: " · ")
+    private var caption: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(item.name)
+                .font(.callout.weight(.semibold))
+                .tracking(-0.4)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                .allowsTightening(true)
+            if let subtitle = item.subtitle {
+                Text(subtitle)
+                    .font(.footnote)
+                    .tracking(-0.2)
+                    .opacity(0.78)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                    .allowsTightening(true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 13)
+        .padding(.bottom, 13)
+    }
+}
+
+/// Diffuse highlights sampled from the wine's colour. The lower edge returns
+/// to the ground colour, keeping the caption legible without a separate footer.
+private struct FavoriteBackdrop: View {
+    let tint: WineTint
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var colors: (ground: UInt32, wine: UInt32, light: UInt32, rim: UInt32) {
+        switch (tint, colorScheme) {
+        case (.red, .dark): (0x321C25, 0x963338, 0xF3B4A1, 0x661A2C)
+        case (.white, .dark): (0x383732, 0xB9AE76, 0xF9F8D4, 0x70663A)
+        case (.rosé, .dark): (0x422724, 0xC37557, 0xFBD7B6, 0x85432D)
+        case (_, .dark): (0x3E342A, 0xD7AD6C, 0xFFF0C8, 0x65492E)
+        case (.red, _): (0xD7BFBB, 0xB45B50, 0xFFF4EA, 0xB97977)
+        case (.white, _): (0xE0E1CE, 0xD8C780, 0xFFFFF6, 0xC7C594)
+        case (.rosé, _): (0xF0D7CA, 0xED9874, 0xFFFCF0, 0xE6A184)
+        default: (0xE9DFD0, 0xF2C583, 0xFFFDF1, 0xE9C99C)
+        }
     }
 
-    private var stage: some View {
-        let shape = RoundedRectangle(cornerRadius: 23, style: .continuous)
-        return ZStack(alignment: .topLeading) {
-            shape.fill(item.tint.tile)
-            // The light falling on the tile from the upper right, and a soft sheen across it.
-            shape.fill(
-                EllipticalGradient(
-                    colors: [Color.white.opacity(0.47), .clear],
-                    center: UnitPoint(x: 0.68, y: 0.32),
-                    endRadiusFraction: 0.74
-                )
-            )
-            shape.fill(
-                LinearGradient(
-                    colors: [Color(hex: 0x57302A).opacity(0.19), .clear, .clear, Color(hex: 0x623128).opacity(0.08)],
-                    startPoint: .topLeading, endPoint: .bottomTrailing
-                )
-            )
-            BottleArtwork(
-                style: item.style, producer: item.producer, name: item.name, vintage: item.vintage,
-                appellation: item.appellation, classification: item.classification, height: 175
-            )
-            .rotationEffect(.degrees(10))
-            .shadow(color: Color(hex: 0x312120).opacity(0.3), radius: 3, x: 7, y: 8)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 13)
-            if let vintage = item.vintage {
-                Text(String(vintage))
-                    .font(.system(size: 13, weight: .semibold))
-                    .tracking(-0.25)
-                    .foregroundStyle(WineTint.tileInk)
-                    .padding([.top, .leading], 13)
-            }
-            Image(systemName: "heart.fill")
-                .font(.system(size: 15))
-                .foregroundStyle(Color(hex: 0x8B2442))
-                .padding([.bottom, .trailing], 13)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+    var body: some View {
+        let palette = colors
+        let dark = colorScheme == .dark
+        ZStack {
+            Color(hex: palette.ground)
+            glow(palette.rim, x: 0.15, y: dark ? 0.78 : 0.88)
+            glow(palette.wine, x: 0.34, y: dark ? 0.5 : 0.57)
+            glow(palette.light, x: 0.68, y: dark ? 0.21 : 0.25)
         }
-        .frame(width: 148, height: 201)
-        .clipShape(shape)
+    }
+
+    private func glow(_ color: UInt32, x: CGFloat, y: CGFloat) -> EllipticalGradient {
+        EllipticalGradient(
+            colors: [Color(hex: color).opacity(0.8), Color(hex: color).opacity(0.43), Color(hex: color).opacity(0.1), .clear],
+            center: UnitPoint(x: x, y: y), endRadiusFraction: 0.72
+        )
     }
 }
 
