@@ -6,6 +6,8 @@ struct FavoriteWineRail: View {
     var onSeeAll: (() -> Void)?
     var onOpen: (String) -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HomeSectionHeader(title: "Mes favoris", onTapped: items.isEmpty ? nil : onSeeAll)
@@ -14,6 +16,15 @@ struct FavoriteWineRail: View {
                     .font(.system(size: 15))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 22)
+            } else if typeSize.isAccessibilitySize {
+                // In a horizontal lazy stack, the first card fixes the rail height.
+                // Give each large caption its own height in the page's scroll view.
+                LazyVStack(spacing: 13) {
+                    ForEach(items) { item in
+                        FavoriteShelf(item: item) { onOpen(item.wineId) }
+                    }
+                }
+                .padding(.horizontal, 20)
             } else {
                 ScrollView(.horizontal) {
                     LazyHStack(alignment: .top, spacing: 13) {
@@ -43,6 +54,8 @@ private struct FavoriteShelf: View {
         Button(action: onTap) {
             VStack(spacing: 0) {
                 HomeWineArtwork(item: item, favorite: true)
+                    .frame(maxHeight: typeSize.isAccessibilitySize ? 260 : nil)
+                    .frame(maxWidth: .infinity)
                     .overlay(alignment: .topLeading) {
                         if let position = item.position, !position.isEmpty {
                             HomeWinePosition(position: position)
@@ -53,7 +66,7 @@ private struct FavoriteShelf: View {
                     .overlay(alignment: .bottomLeading) {
                         if !typeSize.isAccessibilitySize { caption }
                     }
-                if typeSize.isAccessibilitySize { caption }
+                if typeSize.isAccessibilitySize { caption.fixedSize(horizontal: false, vertical: true) }
             }
             .background { FavoriteBackdrop(tint: item.tint) }
             .clipShape(.rect(cornerRadius: 16, style: .continuous))
