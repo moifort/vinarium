@@ -682,7 +682,11 @@ struct WineDetailView: View {
         fact(String(localized: "Classification"), detail.classification, "classification")
         fact(String(localized: "Entrée le"), detail.cellar.map { day($0.dateIn) }, "dateIn")
         fact(String(localized: "Prix d'achat"), detail.purchasePrice.map { Money.formattedFromEur($0, fractionLength: 0) }, "price")
-        fact(String(localized: "Date d'achat"), detail.purchaseDate.map { Self.purchaseDay($0) ?? $0 }, "purchaseDate")
+        // A gift's inferred receipt day belongs only in history. Keep a purchase
+        // date in the facts if one was actually entered.
+        let acquisition = detail.acquisition
+        let purchased = acquisition?.giver == nil ? acquisition?.date : detail.recordedPurchaseDate
+        fact(String(localized: "Date d'achat"), purchased.map(day), "purchaseDate")
         fact(String(localized: "Propriétaire"), detail.ownerName, "owner")
         fact(String(localized: "Cépages"), detail.grapeVarieties.isEmpty ? nil : detail.grapeVarieties.joined(separator: ", "), wide: true, "grapes")
 
@@ -835,20 +839,7 @@ struct WineDetailView: View {
         return String(localized: "En cave depuis \(days) jours")
     }
 
-    /// The purchase day the API gives ("2026-09-12"), written as the sheet writes days.
-    static func purchaseDay(_ raw: String) -> String? {
-        purchaseDate(raw)?.formatted(date: .abbreviated, time: .omitted)
-    }
-
-    /// The purchase day the API sends as an ISO date, "2026-09-12".
-    static func purchaseDate(_ raw: String) -> Date? {
-        GraphQLHelpers.parseISODate(raw)
-    }
-
     private static func editFields(from detail: UserWineDetail) -> WineEditForm.Fields {
-        let parsedPurchaseDate = detail.purchaseDate.flatMap {
-            GraphQLHelpers.parseISO8601($0) ?? GraphQLHelpers.parseISODate($0)
-        }
         return WineEditForm.Fields(
             name: detail.name,
             beverageType: detail.beverageType,
@@ -863,7 +854,8 @@ struct WineDetailView: View {
             classification: detail.classification ?? "",
             grapeVarieties: detail.grapeVarieties.joined(separator: ", "),
             purchasePrice: detail.purchasePrice.map(Money.editableTextFromEur) ?? "",
-            purchaseDate: parsedPurchaseDate,
+            purchaseDate: detail.recordedPurchaseDate,
+            suggestedPurchaseDate: detail.createdAt,
             drinkFrom: detail.drinkFrom.map(String.init) ?? "",
             drinkUntil: detail.drinkUntil.map(String.init) ?? "",
             giftedBy: detail.giftedBy ?? "",

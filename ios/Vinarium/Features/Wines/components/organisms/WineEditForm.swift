@@ -267,7 +267,7 @@ struct WineEditForm: View {
                         }
                     } else {
                         Button("Ajouter") {
-                            purchaseDate = Date()
+                            purchaseDate = initial.suggestedPurchaseDate
                         }
                     }
                 } label: {
@@ -579,6 +579,8 @@ extension WineEditForm {
         var grapeVarieties: String
         var purchasePrice: String
         var purchaseDate: Date?
+        /// Used only when the user explicitly adds a date.
+        var suggestedPurchaseDate: Date = .now
         var drinkFrom: String
         var drinkUntil: String
         var giftedBy: String

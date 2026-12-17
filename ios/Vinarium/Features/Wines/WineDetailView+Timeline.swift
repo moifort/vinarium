@@ -25,28 +25,29 @@ extension WineDetailView {
         var steps: [WineTimeline.Step] = []
 
         // How it came.
-        let boughtOn = detail.purchaseDate.flatMap { purchaseDate($0) }
-        let price = detail.purchasePrice.map { Money.formattedFromEur($0, fractionLength: 0) }
-        if let giver = detail.giftedBy, !giver.isEmpty {
-            steps.append(.init(
-                id: "acquired",
-                symbol: "gift",
-                title: String(localized: "Offerte par \(giver)"),
-                short: String(localized: "Reçue"),
-                date: boughtOn.map(day),
-                shortDate: boughtOn.map(shortDay),
-                detail: price.map { String(localized: "Valeur \($0)") }
-            ))
-        } else if boughtOn != nil || price != nil {
-            steps.append(.init(
-                id: "acquired",
-                symbol: "bag",
-                title: String(localized: "Achetée"),
-                short: String(localized: "Achat"),
-                date: boughtOn.map(day),
-                shortDate: boughtOn.map(shortDay),
-                detail: price.flatMap { joined([String(localized: "Prix d'achat"), $0]) }
-            ))
+        if let (date, giver) = detail.acquisition {
+            let price = detail.purchasePrice.map { Money.formattedFromEur($0, fractionLength: 0) }
+            if let giver {
+                steps.append(.init(
+                    id: "acquired",
+                    symbol: "gift",
+                    title: String(localized: "Offerte par \(giver)"),
+                    short: String(localized: "Reçue"),
+                    date: day(date),
+                    shortDate: shortDay(date),
+                    detail: price.map { String(localized: "Valeur \($0)") }
+                ))
+            } else {
+                steps.append(.init(
+                    id: "acquired",
+                    symbol: "bag",
+                    title: String(localized: "Achetée"),
+                    short: String(localized: "Achat"),
+                    date: day(date),
+                    shortDate: shortDay(date),
+                    detail: price.flatMap { joined([String(localized: "Prix d'achat"), $0]) }
+                ))
+            }
         }
 
         // The cellar journal; a wine placed before the journal existed still has its slot.

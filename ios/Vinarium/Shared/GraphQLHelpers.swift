@@ -25,6 +25,8 @@ enum GraphQLHelpers {
     private nonisolated(unsafe) static let isoDateOnly: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withFullDate]
+        // A calendar day has no UTC offset. Keep it on that day west of Greenwich too.
+        formatter.timeZone = .autoupdatingCurrent
         return formatter
     }()
 
@@ -80,9 +82,9 @@ enum GraphQLHelpers {
 
     /// Decode an ISO-8601 date-only string ("2026-09-12") using a cached formatter.
     static func parseISODate(_ string: String) -> Date? {
-        let day = String(string.prefix(10))
+        guard string.count == 10 else { return nil }
         return formatterLock.withLock {
-            isoDateOnly.date(from: day)
+            isoDateOnly.date(from: string)
         }
     }
 

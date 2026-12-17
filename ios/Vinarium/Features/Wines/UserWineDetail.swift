@@ -142,6 +142,24 @@ struct UserWineDetail: Codable, Identifiable, Sendable {
     }
 }
 
+extension UserWineDetail {
+    /// Only this value belongs in the editor. Older records can hold a calendar
+    /// day, while the current API supplies a timestamp with a time zone.
+    var recordedPurchaseDate: Date? {
+        purchaseDate.flatMap { GraphQLHelpers.parseISO8601($0) ?? GraphQLHelpers.parseISODate($0) }
+    }
+
+    /// The addition timestamp dates an existing purchase or gift. A tasting
+    /// or recommendation alone does not establish how the bottle was acquired.
+    var acquisition: (date: Date, giver: String?)? {
+        let recorded = recordedPurchaseDate
+        let giver = giftedBy?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let giver, !giver.isEmpty { return (recorded ?? createdAt, giver) }
+        guard recorded != nil || purchasePrice != nil else { return nil }
+        return (recorded ?? createdAt, nil)
+    }
+}
+
 struct CellarInfo: Codable, Sendable {
     let row: String
     let col: Int
