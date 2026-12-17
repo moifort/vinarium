@@ -4,8 +4,8 @@ import UIKit
 /// A whole bottle drawn with its label written on it, in the house style of the
 /// wine's family (see `BottleLabel.swift`): a framed château label on a Bordeaux
 /// bottle, a domaine label on a Burgundy one, a shield on a Champagne, a veil on a
-/// Provence flute. The glass and the capsule take the wine's tint. Drawn in a
-/// 100 × 300 space scaled to `height`, then cached as a rasterized image so
+/// Provence flute. Beer and spirits use wider templates with blank labels.
+/// Drawn in a 300-unit-tall space scaled to `height`, then cached as a rasterized image so
 /// scrolling, tab switching and pushing detail pages never redraw the glass
 /// slices, five blur filters or custom-font label layout.
 struct BottleArtwork: View {
@@ -24,7 +24,7 @@ struct BottleArtwork: View {
 
     var body: some View {
         let scale = height / 300
-        let width = 100 * scale
+        let width = style.canvasWidth * scale
         let text = LabelText(
             producer: producer, name: name, vintage: vintage,
             appellation: appellation, classification: classification, kind: style.kind
@@ -106,7 +106,7 @@ struct BottleArtwork: View {
                 context.scaleBy(x: scale, y: scale)
                 draw(style: style, text: text, legible: legible, in: &context)
             }
-            .frame(width: 100 * scale, height: height)
+            .frame(width: style.canvasWidth * scale, height: height)
         )
         renderer.scale = displayScale
         guard let image = renderer.uiImage else { return nil }
@@ -116,6 +116,27 @@ struct BottleArtwork: View {
     }
 
     private static func draw(style: Style, text: LabelText, legible: Bool, in context: inout GraphicsContext) {
+        if let template = style.template {
+            if let image = UIImage(named: template.file) {
+                let canvas = CGRect(x: 0, y: 0, width: style.canvasWidth, height: 300)
+                context.draw(Image(uiImage: image), in: canvas)
+                let ink = Color(artworkHex: template.ink)
+                let pen = LabelPen(context: context)
+                pen.write(
+                    text.name.uppercased(), .baskervilleBold, template.nameSize, ink,
+                    x: canvas.midX, y: template.nameY + template.nameSize * 0.32, maxWidth: template.width
+                )
+                if let kind = text.kind {
+                    pen.write(
+                        kind.uppercased(), .baskervilleBold, template.kindSize, ink, tracking: 1.1,
+                        x: canvas.midX, y: template.kindY + template.kindSize * 0.32, maxWidth: template.width
+                    )
+                }
+                return
+            }
+            // A missing file still gets a centered, hand-drawn bottle.
+            context.translateBy(x: (style.canvasWidth - 100) / 2, y: 0)
+        }
         let shape = style.shape
         let outline = shape.profile.outline
         // The glass, shaded across its own width at every height (`BottleGlass`).
@@ -175,6 +196,19 @@ extension BottleArtwork {
         let look: LabelLook
         /// What a drink that is not wine is, written on its label.
         var kind: String? = nil
+        var template: BeverageArtwork.Bottle? = nil
+
+        var canvasWidth: CGFloat { template == nil ? 100 : 160 }
+
+        /// Width of the actual glass and position of its foot, excluding transparent
+        /// margins. Used by the portrait tiles to keep the facts clear of the glass.
+        var outline: CGRect {
+            guard let template else { return shape.path.boundingRect }
+            return CGRect(
+                x: (canvasWidth - template.glassWidth) / 2, y: 0,
+                width: template.glassWidth, height: template.baseY
+            )
+        }
 
         /// The bottle a wine is drawn in. The family picks the shape, the glass and
         /// the label's layout; the wine's id picks one of the family's nine looks,
@@ -200,7 +234,7 @@ extension BottleArtwork {
             var look = looks[index % looks.count]
             let aged = vintage.map { $0 <= year - 25 } ?? false
             look.aged = aged && [.chateau, .burgundy, .south, .sweet, .italy, .rhone, .spain, .portugal].contains(family)
-            let kind: String? = beverageType == .wine ? nil : subtype.map { $0.label(for: beverageType) } ?? beverageType.label
+            let kind: String? = beverageType == .wine ? nil : beverageType.kindLabel(subtype)
             let (shape, glass): (Shape, Glass) = switch family {
             case .chateau: (.bordeaux, aged || pick % 4 == 0 ? .brown : .green)
             case .burgundy: (.burgundy, color == .white ? .olive : .green)
@@ -220,7 +254,12 @@ extension BottleArtwork {
             case .newWorld: (.bordeaux, color == .white ? .olive : .green)
             case .sparkling: (.champagne, .green)
             }
-            return Style(shape: shape, glass: glass, capsule: look.capsule, look: look, kind: kind)
+            var style = Style(shape: shape, glass: glass, capsule: look.capsule, look: look, kind: kind)
+            if beverageType == .beer || beverageType == .spirit {
+                let key = BeverageArtwork.key(for: beverageType, subtype: subtype)
+                style.template = BeverageArtwork.shipped?.bottles[key]
+            }
+            return style
         }
     }
 
@@ -430,6 +469,11 @@ struct BottleBackdrop: View {
 }
 
 extension Color {
+    /// Hex strings in the bundled artwork catalogues.
+    init(artworkHex: String) {
+        self.init(hex: UInt32(artworkHex.drop { $0 == "#" }, radix: 16) ?? 0)
+    }
+
     /// A colour written as `0xRRGGBB`, the way the board's artboards spell them.
     init(hex: UInt32) {
         self.init(

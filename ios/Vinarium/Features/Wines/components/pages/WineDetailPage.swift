@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// One wine's page: the bottle standing in a photograph of its region's vineyards (the
-/// painted vineyard for another drink) up under the toolbar,
+/// One drink’s page: the bottle standing in its landscape up under the toolbar,
 /// then a sheet rising over the landscape's foot with the wine's name in a serif,
 /// the domain and the vintage, its colour and region; where the bottle stands; then
 /// blocks on the page, each under a hairline: the bottle's life as a strip that unfolds
@@ -104,7 +103,7 @@ struct WineDetailPage: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// The wine's photograph, the same as on the home; another drink's painting.
+    /// The same landscape as on the home, with a painting if the catalogue is unavailable.
     @ViewBuilder
     private var landscape: some View {
         if content.hero.photo != nil || content.hero.awaitsOrigin {
@@ -132,7 +131,7 @@ struct WineDetailPage: View {
             if let origin = content.hero.origin {
                 HStack(spacing: 7) {
                     Circle()
-                        .fill(content.hero.tint.swatch)
+                        .fill(content.hero.bottle.style.template.map { Color(artworkHex: $0.swatch) } ?? content.hero.tint.swatch)
                         .frame(width: 10, height: 10)
                         .accessibilityHidden(true)
                     Text(origin)
@@ -401,8 +400,8 @@ extension WineDetailPage {
             let tint: WineTint
             /// The painted landscape of a drink that is not a wine.
             var scene: VineyardLandscape.Scene = .plain
-            /// The photograph a wine stands in, from its origin.
-            var photo: VineyardAtlas.Entry? = nil
+            /// The landscape for the wine’s origin or the drink’s style.
+            var photo: BeverageArtwork.Landscape? = nil
             /// A wine whose origin the tapped row did not know: its sky alone until the
             /// wine answers, never the neutral vineyard swapped for its own.
             var awaitsOrigin = false

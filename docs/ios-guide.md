@@ -45,6 +45,26 @@ Two layers split the "screen": the feature-root **`{Feature}View`** is the coord
 
 Xcode uses `fileSystemSynchronizedGroups`, so new files are picked up automatically — no manual project edits.
 
+## Bottle artwork and landscapes
+
+The dashboard and detail page choose artwork offline. Wine uses the appellation, region and
+country matcher in `VineyardAtlas`. For other drinks, the keys in
+[`beverage-artwork.json`](../ios/Vinarium/Resources/BeverageArtwork/beverage-artwork.json)
+come from the raw values of `BeverageType` and `BeverageSubtype`. Beer and spirits each have
+an `other` fallback. Cider, sake and other drinks use one landscape per type and keep their
+existing bottle renderer. The generated scenes illustrate a style. Only the record's own
+fields supply the origin shown to the user.
+
+Each landscape has a 1206 × 1206 WebP and two colours for the sky and ground on the home
+screen. Several entries can share a file, including the Savoie and South West France
+landscapes in the wine atlas. Resource names must be unique in the app bundle.
+
+Beer and spirit bottle templates are transparent 480 × 900 WebPs. Keep names, subtypes,
+ages and grades out of the images. The app supplies the name and localized kind at runtime.
+Measure the two line centres (`nameY`, `kindY`), available text width and font sizes in a
+160 × 300 coordinate space. Measure `glassWidth` and `baseY` on the visible silhouette so
+cropped tiles keep the same alignment across shapes.
+
 ## Feature Pattern
 
 ### ViewModel

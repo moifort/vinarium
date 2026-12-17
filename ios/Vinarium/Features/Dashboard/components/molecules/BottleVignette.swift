@@ -67,7 +67,7 @@ struct BottleVignette: View {
     /// standing on the tile's bottom edge, its base just below it: the neck
     /// runs off the top.
     private var scene: some View {
-        let outline = style.shape.path.boundingRect
+        let outline = style.outline
         let scale = Self.bottleWidth / outline.width
         return BottleBackdrop(beverageType: beverageType, color: color)
             .frame(width: Self.size.width, height: Self.size.height)

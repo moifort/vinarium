@@ -10,23 +10,26 @@ extension VineyardAtlas {
         return try? VineyardAtlas(data: data)
     }()
 
-    /// The photograph a wine stands in, from its origin; nil for any other drink,
-    /// which keeps its painted vineyard.
+    /// Wine uses its origin. Other drinks use the same style key as the bottle.
     static func photo(
-        beverageType: BeverageType, country: String?, appellation: String?, region: String?
-    ) -> Entry? {
-        guard beverageType == .wine else { return nil }
-        return shipped?.landscape(country: country, appellation: appellation, region: region)
+        beverageType: BeverageType, subtype: BeverageSubtype? = nil,
+        country: String?, appellation: String?, region: String?
+    ) -> BeverageArtwork.Landscape? {
+        if beverageType == .wine {
+            return shipped?.landscape(country: country, appellation: appellation, region: region).photo
+        }
+        let key = BeverageArtwork.key(for: beverageType, subtype: subtype)
+        return BeverageArtwork.shipped?.landscapes[key]
     }
 }
 
 extension VineyardAtlas.Entry {
-    var skyColor: Color { Color(hex: Self.hex(sky)) }
-    var groundColor: Color { Color(hex: Self.hex(ground)) }
+    var photo: BeverageArtwork.Landscape { .init(file: file, sky: sky, ground: ground) }
+}
 
-    private static func hex(_ text: String) -> UInt32 {
-        UInt32(text.drop { $0 == "#" }, radix: 16) ?? 0
-    }
+extension BeverageArtwork.Landscape {
+    var skyColor: Color { Color(artworkHex: sky) }
+    var groundColor: Color { Color(artworkHex: ground) }
 }
 
 /// The decoded photographs, a few at a time: the one on screen and its neighbours in
@@ -43,11 +46,11 @@ final class VineyardPhotoLibrary: @unchecked Sendable {
         return cache
     }()
 
-    func cached(_ entry: VineyardAtlas.Entry) -> UIImage? {
+    func cached(_ entry: BeverageArtwork.Landscape) -> UIImage? {
         cache.object(forKey: entry.file as NSString)
     }
 
-    func image(for entry: VineyardAtlas.Entry) async -> UIImage? {
+    func image(for entry: BeverageArtwork.Landscape) async -> UIImage? {
         if let hit = cached(entry) { return hit }
         let file = entry.file
         let image = await Task.detached(priority: .userInitiated) { () -> UIImage? in
@@ -71,13 +74,13 @@ final class VineyardPhotoLibrary: @unchecked Sendable {
 /// decoded, its sky and its ground already stand in its place.
 struct VineyardPhoto: View {
     /// What to draw; nil while the wine's origin is not known yet: the sky alone.
-    let entry: VineyardAtlas.Entry?
-    var layout: Layout = .home
+    let entry: BeverageArtwork.Landscape?
+    var layout: Layout = .home(.wine, nil)
 
-    enum Layout { case home, sheet }
+    enum Layout { case home(BeverageType, BeverageSubtype?), sheet }
 
     @Environment(\.colorScheme) private var colorScheme
-    @State private var image: UIImage?
+    @State private var image: (file: String, bitmap: UIImage)?
 
     /// Where the picture starts below the top of the home, and how tall it is drawn.
     static let homeTop: CGFloat = 117
@@ -105,7 +108,7 @@ struct VineyardPhoto: View {
 
     /// The colour the home's sky has at the top of its lead: what carries the sky on
     /// above it, for a pull past the top, so the two meet without a seam.
-    static func skyAbove(_ entry: VineyardAtlas.Entry, dark: Bool) -> some View {
+    static func skyAbove(_ entry: BeverageArtwork.Landscape, dark: Bool) -> some View {
         entry.skyColor
             .overlay { Color.white.opacity(hazeLead) }
             .overlay { if dark { dusk.opacity(duskLead) } }
@@ -116,21 +119,24 @@ struct VineyardPhoto: View {
     private var ground: Color { entry?.groundColor ?? Color(hex: 0x22220B) }
     private var shown: UIImage? {
         guard let entry else { return nil }
-        return image ?? VineyardPhotoLibrary.shared.cached(entry)
+        if let image, image.file == entry.file { return image.bitmap }
+        return VineyardPhotoLibrary.shared.cached(entry)
     }
 
     var body: some View {
         GeometryReader { proxy in
             switch layout {
-            case .home: home(proxy.size)
+            case let .home(type, subtype): home(proxy.size, type: type, subtype: subtype)
             case .sheet: sheet(proxy.size)
             }
         }
-        .task(id: entry?.id) {
+        .task(id: entry?.file) {
             guard let entry else { image = nil; return }
             let loaded = await VineyardPhotoLibrary.shared.image(for: entry)
             guard !Task.isCancelled else { return }
-            withAnimation(.easeOut(duration: 0.25)) { image = loaded }
+            withAnimation(.easeOut(duration: 0.25)) {
+                image = loaded.map { (entry.file, $0) }
+            }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -140,7 +146,9 @@ struct VineyardPhoto: View {
 
     /// The home's layers, the sky's lead on top: every place is given in points from the
     /// top of the home, below the lead.
-    private func home(_ size: CGSize) -> some View {
+    private func home(_ size: CGSize, type: BeverageType, subtype: BeverageSubtype?) -> some View {
+        // Keep the mill, cliffs, abbey or hops visible beside the bottle on the right.
+        let mirror = type == .beer && [.blonde, .stout, .triple, .other].contains(subtype ?? .other)
         let lead = Self.homeLead
         let height = size.height
         let rest = height - lead
@@ -158,6 +166,7 @@ struct VineyardPhoto: View {
             ], startPoint: .top, endPoint: .bottom)
             if let shown {
                 picture(shown, box)
+                    .scaleEffect(x: mirror ? -1 : 1, y: 1)
                     .mask(LinearGradient(stops: [
                         .init(color: .clear, location: 0), .init(color: .black, location: 0.21),
                     ], startPoint: .top, endPoint: .bottom))
@@ -175,6 +184,18 @@ struct VineyardPhoto: View {
                     .init(color: Color(hex: 0x432429).opacity(0.13), location: of(0.65)),
                     .init(color: Color(hex: 0x432429).opacity(0), location: of(0.8)),
                 ], startPoint: .top, endPoint: .bottom)
+            } else if type != .wine {
+                // A light haze behind the name keeps dark lettering legible on foliage.
+                EllipticalGradient(
+                    stops: [
+                        .init(color: Color(hex: 0xEDF6FF).opacity(0.93), location: 0),
+                        .init(color: Color(hex: 0xEDF6FF).opacity(0.67), location: 0.43),
+                        .init(color: .clear, location: 0.9),
+                    ],
+                    center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5
+                )
+                .frame(width: size.width * 1.5, height: rest * 0.6)
+                .position(x: size.width * 0.15, y: lead + rest * 0.4)
             }
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
@@ -245,12 +266,12 @@ struct VineyardPhoto: View {
 }
 
 #Preview("Accueil") {
-    VineyardPhoto(entry: VineyardAtlas.shipped?.entries.first { $0.id == "fr-bandol" })
+    VineyardPhoto(entry: VineyardAtlas.shipped?.entries.first { $0.id == "fr-bandol" }?.photo)
         .frame(height: 544 + VineyardPhoto.homeLead)
         .ignoresSafeArea()
 }
 
 #Preview("Fiche") {
-    VineyardPhoto(entry: VineyardAtlas.shipped?.entries.first { $0.id == "fr-medoc" }, layout: .sheet)
+    VineyardPhoto(entry: VineyardAtlas.shipped?.entries.first { $0.id == "fr-medoc" }?.photo, layout: .sheet)
         .frame(height: 419)
 }

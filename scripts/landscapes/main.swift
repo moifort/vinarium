@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 
 // Cases for VineyardAtlas (the main file of the check), compiled with it by scripts/check-landscapes.sh:
 // which landscape a wine's origin gives, and that every alias of the catalogue
@@ -69,3 +70,54 @@ for entry in atlas.entries {
 }
 if failures > 0 { print("\(failures) wrong"); exit(1) }
 print("\(cases.count) cases and \(aliases) aliases of \(atlas.entries.count) landscapes match.")
+
+// Every selectable style must have artwork; a missing or mismatched subtype
+// must use the right family's default without affecting wine's origin matcher.
+let resources = URL(fileURLWithPath: path).deletingLastPathComponent().deletingLastPathComponent()
+let folder = resources.appendingPathComponent("BeverageArtwork")
+let artwork = try JSONDecoder().decode(
+    BeverageArtwork.self, from: Data(contentsOf: folder.appendingPathComponent("beverage-artwork.json"))
+)
+var keys: Set<String> = []
+for type in [BeverageType.beer, .spirit] {
+    for subtype in BeverageSubtype.allowed(for: type) {
+        let key = BeverageArtwork.key(for: type, subtype: subtype)
+        precondition(key == "\(type.rawValue)-\(subtype.rawValue)", "Wrong artwork for \(type) / \(subtype)")
+        keys.insert(key)
+    }
+    for subtype in [nil, .other, .junmai] as [BeverageSubtype?] {
+        precondition(BeverageArtwork.key(for: type, subtype: subtype) == "\(type.rawValue)-other")
+        precondition(type.kindLabel(subtype) == type.label)
+    }
+}
+precondition(keys == Set(artwork.bottles.keys), "Unexpected or missing bottle templates")
+for type in [BeverageType.cider, .sake, .other] {
+    for subtype in BeverageSubtype.allowed(for: type) {
+        precondition(BeverageArtwork.key(for: type, subtype: subtype) == type.rawValue)
+    }
+    keys.insert(type.rawValue)
+}
+precondition(keys == Set(artwork.landscapes.keys), "Unexpected or missing landscapes")
+for (key, bottle) in artwork.bottles {
+    precondition(bottle.file == "bottle-\(key).webp")
+    precondition((0...160).contains(bottle.glassWidth) && bottle.glassWidth >= bottle.width && bottle.width > 0)
+    precondition(bottle.nameY > 0 && bottle.nameY < bottle.kindY && bottle.kindY < bottle.baseY && bottle.baseY <= 300)
+    precondition(bottle.nameSize > 0 && bottle.kindSize > 0)
+}
+let files = Set(artwork.bottles.values.map(\.file) + artwork.landscapes.values.map(\.file))
+let inAtlas = Set(atlas.entries.map(\.file))
+let bundled = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".webp") }
+precondition(files.subtracting(inAtlas) == Set(bundled), "Unreferenced or missing asset")
+for file in bundled {
+    let url = folder.appendingPathComponent(file)
+    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+          let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+    else { fatalError("Cannot decode \(file)") }
+    if file.hasPrefix("bottle-") {
+        precondition(image.width == 480 && image.height == 900, "Wrong template size for \(file)")
+        precondition([.premultipliedLast, .premultipliedFirst, .first, .last].contains(image.alphaInfo), "Opaque \(file)")
+    } else {
+        precondition(image.width == 1206 && image.height == 1206, "Wrong landscape size for \(file)")
+    }
+}
+print("\(artwork.bottles.count) bottle templates and \(artwork.landscapes.count) beverage landscapes match.")

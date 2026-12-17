@@ -737,8 +737,9 @@ struct WineDetailView: View {
     /// The hero, from the loaded wine or from the row it was tapped on: one path, so
     /// the bottle and its words do not move when the wine answers.
     private static func hero(of wine: WineSheetPreview) -> WineDetailPage.Content.Hero {
-        let kind = wine.subtype?.label(for: wine.beverageType)
-            ?? (wine.beverageType == .wine ? wine.color?.label : wine.beverageType.label)
+        let kind = wine.beverageType == .wine
+            ? wine.subtype?.label(for: .wine) ?? wine.color?.label
+            : wine.beverageType.kindLabel(wine.subtype)
         // "Margaux, Bordeaux": the appellation, then the region when it says more.
         let places = [wine.appellation, wine.region ?? wine.country].compactMap { $0 }
         let place = places.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
@@ -773,9 +774,9 @@ struct WineDetailView: View {
                 appellation: wine.appellation, region: wine.region, name: wine.name, family: wine.labelFamily
             ),
             // The same question the home asks, so the wine stands in the same place.
-            photo: wine.knowsOrigin
+            photo: wine.knowsOrigin || wine.beverageType != .wine
                 ? VineyardAtlas.photo(
-                    beverageType: wine.beverageType, country: wine.country,
+                    beverageType: wine.beverageType, subtype: wine.subtype, country: wine.country,
                     appellation: wine.appellation, region: wine.region
                 )
                 : nil,

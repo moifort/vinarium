@@ -94,10 +94,10 @@ final class DashboardViewModel {
         let width = 402
         let pageHeight = Int(WineDetailPage.heroHeight)
         var targets: [(scene: VineyardLandscape.Scene, layout: VineyardLandscape.Layout, dark: Bool, width: Int, height: Int)] = []
-        for item in content.featured.prefix(3) {
+        for item in content.featured.prefix(3) where item.photo == nil {
             targets.append((item.scene, .page, false, width, pageHeight))
         }
-        VineyardLandscape.prewarm(scenes: targets)
+        if !targets.isEmpty { VineyardLandscape.prewarm(scenes: targets) }
     }
 
     private static func map(_ data: DashboardData) -> DashboardPage.Content {

@@ -116,8 +116,7 @@ struct FeaturedWineCarousel: View {
     }
 }
 
-/// A page's landscape, its sky first: the wine's photograph, or the painted vineyard of
-/// another drink. The photograph's own sky runs on above it with the colour it has at its
+/// A page's landscape, its sky first. The photograph's own sky runs on above it with the colour it has at its
 /// top, so a pull past the top meets no seam.
 private struct FeaturedWineLandscape: View {
     let item: FeaturedWineCarousel.Item
@@ -129,7 +128,7 @@ private struct FeaturedWineLandscape: View {
             VStack(spacing: 0) {
                 VineyardPhoto.skyAbove(photo, dark: colorScheme == .dark)
                     .frame(height: FeaturedWineCarousel.skyAbove - VineyardPhoto.homeLead)
-                VineyardPhoto(entry: photo)
+                VineyardPhoto(entry: photo, layout: .home(item.beverageType, item.subtype))
                     .frame(height: FeaturedWineCarousel.sectionHeight + VineyardPhoto.homeLead)
             }
         } else {
@@ -256,6 +255,7 @@ private struct FeaturedWineCard: View {
             style: item.style, producer: item.producer, name: item.name, vintage: item.vintage,
             appellation: item.appellation, classification: item.classification, height: 240
         )
+        .frame(width: 80)
         .background(alignment: .bottom) {
             // Where the bottle stands on the ground.
             Ellipse()
@@ -269,7 +269,11 @@ private struct FeaturedWineCard: View {
     }
 
     /// Room kept on the trailing edge for the bottle, so the words run up to it.
-    private static let bottleRoom: CGFloat = 108
+    private var bottleRoom: CGFloat {
+        guard let template = item.style.template else { return 108 }
+        // The bottle's axis stays 68 points from the trailing edge even on a wide decanter.
+        return max(108, 68 + template.glassWidth * 0.4 + 8)
+    }
     /// The gap between the slot and the state's tag under it.
     private static let tagTop: CGFloat = 11
     /// How tall the words may run, the tag under them included.
@@ -309,7 +313,7 @@ private struct FeaturedWineCard: View {
         // Across the card up to the bottle, whatever the screen's width.
         .frame(maxWidth: .infinity, maxHeight: Self.wordsHeight, alignment: .topLeading)
         .padding(.leading, 23)
-        .padding(.trailing, Self.bottleRoom)
+        .padding(.trailing, bottleRoom)
         .padding(.top, 24)
     }
 
@@ -376,10 +380,12 @@ extension FeaturedWineCarousel {
         var country: String? = nil
         var classification: String? = nil
 
-        /// The photograph the wine stands in, from its origin; nil for another drink,
-        /// which stands in the painted vineyard.
-        var photo: VineyardAtlas.Entry? {
-            VineyardAtlas.photo(beverageType: beverageType, country: country, appellation: appellation, region: region)
+        /// The same photograph as on the detail page.
+        var photo: BeverageArtwork.Landscape? {
+            VineyardAtlas.photo(
+                beverageType: beverageType, subtype: subtype,
+                country: country, appellation: appellation, region: region
+            )
         }
 
         var style: BottleArtwork.Style {
@@ -393,8 +399,14 @@ extension FeaturedWineCarousel {
             .of(beverageType: beverageType, subtype: subtype, color: color, appellation: appellation, name: name, family: labelFamily)
         }
 
-        /// "Château Margaux · 2015".
+        /// "Château Margaux · 2015" for wine or "Cidre · Bretagne" for other drinks.
         var subtitle: String? {
+            if beverageType != .wine {
+                let kind = beverageType.kindLabel(subtype)
+                let origin = [region, country].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .first { !$0.isEmpty }
+                return origin.map { "\(kind) · \($0)" } ?? kind
+            }
             let parts = [domain, vintage.map { String($0) }].compactMap(\.self)
             return parts.isEmpty ? nil : parts.joined(separator: " · ")
         }

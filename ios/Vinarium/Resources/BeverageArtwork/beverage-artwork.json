@@ -1,0 +1,344 @@
+{
+  "bottles": {
+    "beer-blonde": {
+      "file": "bottle-beer-blonde.webp",
+      "ink": "#712606",
+      "nameY": 216.99,
+      "kindY": 232.89,
+      "width": 74.8,
+      "nameSize": 13.09,
+      "kindSize": 7.01,
+      "glassWidth": 84.67,
+      "baseY": 296.67,
+      "swatch": "#e6ad3e"
+    },
+    "beer-blanche": {
+      "file": "bottle-beer-blanche.webp",
+      "ink": "#264773",
+      "nameY": 228.84,
+      "kindY": 242.35,
+      "width": 83.78,
+      "nameSize": 11.13,
+      "kindSize": 5.96,
+      "glassWidth": 94.67,
+      "baseY": 296.67,
+      "swatch": "#efd9a5"
+    },
+    "beer-amber": {
+      "file": "bottle-beer-amber.webp",
+      "ink": "#ffe4aa",
+      "nameY": 216.99,
+      "kindY": 232.89,
+      "width": 74.8,
+      "nameSize": 13.09,
+      "kindSize": 7.01,
+      "glassWidth": 84.67,
+      "baseY": 296.67,
+      "swatch": "#c76429"
+    },
+    "beer-brune": {
+      "file": "bottle-beer-brune.webp",
+      "ink": "#ecc281",
+      "nameY": 228.84,
+      "kindY": 242.35,
+      "width": 83.78,
+      "nameSize": 11.13,
+      "kindSize": 5.96,
+      "glassWidth": 94.67,
+      "baseY": 296.67,
+      "swatch": "#88492e"
+    },
+    "beer-ipa": {
+      "file": "bottle-beer-ipa.webp",
+      "ink": "#f6ef9e",
+      "nameY": 213.44,
+      "kindY": 230.05,
+      "width": 67.32,
+      "nameSize": 13.68,
+      "kindSize": 7.33,
+      "glassWidth": 76,
+      "baseY": 296.67,
+      "swatch": "#d29b2a"
+    },
+    "beer-stout": {
+      "file": "bottle-beer-stout.webp",
+      "ink": "#fae6b5",
+      "nameY": 216.99,
+      "kindY": 232.89,
+      "width": 74.8,
+      "nameSize": 13.09,
+      "kindSize": 7.01,
+      "glassWidth": 84.67,
+      "baseY": 296.67,
+      "swatch": "#826454"
+    },
+    "beer-pils": {
+      "file": "bottle-beer-pils.webp",
+      "ink": "#1d573f",
+      "nameY": 213.44,
+      "kindY": 230.05,
+      "width": 67.32,
+      "nameSize": 13.68,
+      "kindSize": 7.33,
+      "glassWidth": 76,
+      "baseY": 296.67,
+      "swatch": "#f2c558"
+    },
+    "beer-triple": {
+      "file": "bottle-beer-triple.webp",
+      "ink": "#ffdd8e",
+      "nameY": 228.84,
+      "kindY": 242.35,
+      "width": 83.78,
+      "nameSize": 11.13,
+      "kindSize": 5.96,
+      "glassWidth": 94.67,
+      "baseY": 296.67,
+      "swatch": "#e29930"
+    },
+    "beer-other": {
+      "file": "bottle-beer-other.webp",
+      "ink": "#284c33",
+      "nameY": 216.99,
+      "kindY": 232.89,
+      "width": 74.8,
+      "nameSize": 13.09,
+      "kindSize": 7.01,
+      "glassWidth": 84.67,
+      "baseY": 296.67,
+      "swatch": "#b0782e"
+    },
+    "spirit-whisky": {
+      "file": "bottle-spirit-whisky.webp",
+      "ink": "#342524",
+      "nameY": 196.43,
+      "kindY": 222.17,
+      "width": 77.4,
+      "nameSize": 15.68,
+      "kindSize": 7.96,
+      "glassWidth": 93.33,
+      "baseY": 295.67,
+      "swatch": "#bb731b"
+    },
+    "spirit-rum": {
+      "file": "bottle-spirit-rum.webp",
+      "ink": "#ffe6ab",
+      "nameY": 201.97,
+      "kindY": 223.75,
+      "width": 86,
+      "nameSize": 13.27,
+      "kindSize": 6.73,
+      "glassWidth": 117.33,
+      "baseY": 295.67,
+      "swatch": "#c88634"
+    },
+    "spirit-gin": {
+      "file": "bottle-spirit-gin.webp",
+      "ink": "#11483f",
+      "nameY": 190.15,
+      "kindY": 217.87,
+      "width": 72.24,
+      "nameSize": 16.88,
+      "kindSize": 8.57,
+      "glassWidth": 117.33,
+      "baseY": 295.67,
+      "swatch": "#549d92"
+    },
+    "spirit-vodka": {
+      "file": "bottle-spirit-vodka.webp",
+      "ink": "#203e70",
+      "nameY": 186.8,
+      "kindY": 220.24,
+      "width": 58.48,
+      "nameSize": 20.37,
+      "kindSize": 10.34,
+      "glassWidth": 73.33,
+      "baseY": 295.67,
+      "swatch": "#a6bfe0"
+    },
+    "spirit-cognac": {
+      "file": "bottle-spirit-cognac.webp",
+      "ink": "#f3d09a",
+      "nameY": 207.1,
+      "kindY": 225.58,
+      "width": 75.68,
+      "nameSize": 11.26,
+      "kindSize": 5.71,
+      "glassWidth": 139.33,
+      "baseY": 295.67,
+      "swatch": "#914723"
+    },
+    "spirit-armagnac": {
+      "file": "bottle-spirit-armagnac.webp",
+      "ink": "#522b19",
+      "nameY": 210.15,
+      "kindY": 229.07,
+      "width": 77.4,
+      "nameSize": 11.52,
+      "kindSize": 5.85,
+      "glassWidth": 99.33,
+      "baseY": 295.67,
+      "swatch": "#b85b18"
+    },
+    "spirit-tequila": {
+      "file": "bottle-spirit-tequila.webp",
+      "ink": "#133c46",
+      "nameY": 207.03,
+      "kindY": 229.25,
+      "width": 72.24,
+      "nameSize": 13.53,
+      "kindSize": 6.87,
+      "glassWidth": 129.33,
+      "baseY": 295.67,
+      "swatch": "#8cb7ad"
+    },
+    "spirit-liqueur": {
+      "file": "bottle-spirit-liqueur.webp",
+      "ink": "#234a33",
+      "nameY": 187.95,
+      "kindY": 213.91,
+      "width": 68.8,
+      "nameSize": 15.81,
+      "kindSize": 8.02,
+      "glassWidth": 87.33,
+      "baseY": 295.67,
+      "swatch": "#869d36"
+    },
+    "spirit-eau-de-vie": {
+      "file": "bottle-spirit-eau-de-vie.webp",
+      "ink": "#3a4b1b",
+      "nameY": 224,
+      "kindY": 241.6,
+      "width": 55.04,
+      "nameSize": 10.72,
+      "kindSize": 5.44,
+      "glassWidth": 69.33,
+      "baseY": 295.67,
+      "swatch": "#a7b989"
+    },
+    "spirit-other": {
+      "file": "bottle-spirit-other.webp",
+      "ink": "#f4d49b",
+      "nameY": 195.8,
+      "kindY": 220.44,
+      "width": 73.96,
+      "nameSize": 15.01,
+      "kindSize": 7.62,
+      "glassWidth": 93.33,
+      "baseY": 295.67,
+      "swatch": "#b0782e"
+    }
+  },
+  "landscapes": {
+    "beer-blonde": {
+      "file": "scene-beer-blonde.webp",
+      "sky": "#7a92b7",
+      "ground": "#362613"
+    },
+    "beer-blanche": {
+      "file": "scene-beer-blanche.webp",
+      "sky": "#b3ccf2",
+      "ground": "#424b2a"
+    },
+    "beer-amber": {
+      "file": "scene-beer-amber.webp",
+      "sky": "#a4a3b6",
+      "ground": "#463522"
+    },
+    "beer-brune": {
+      "file": "scene-beer-brune.webp",
+      "sky": "#8b6971",
+      "ground": "#19120a"
+    },
+    "beer-ipa": {
+      "file": "scene-beer-ipa.webp",
+      "sky": "#4e83b0",
+      "ground": "#464619"
+    },
+    "beer-stout": {
+      "file": "scene-beer-stout.webp",
+      "sky": "#5c748e",
+      "ground": "#202915"
+    },
+    "beer-pils": {
+      "file": "scene-beer-pils.webp",
+      "sky": "#87acd4",
+      "ground": "#4c4c49"
+    },
+    "beer-triple": {
+      "file": "scene-beer-triple.webp",
+      "sky": "#a5a1b1",
+      "ground": "#33330e"
+    },
+    "beer-other": {
+      "file": "scene-beer-other.webp",
+      "sky": "#7c9db7",
+      "ground": "#3b3816"
+    },
+    "spirit-whisky": {
+      "file": "scene-spirit-whisky.webp",
+      "sky": "#7f9cc5",
+      "ground": "#312210"
+    },
+    "spirit-rum": {
+      "file": "scene-spirit-rum.webp",
+      "sky": "#4a8ed5",
+      "ground": "#2e3309"
+    },
+    "spirit-gin": {
+      "file": "scene-spirit-gin.webp",
+      "sky": "#6fa3d0",
+      "ground": "#29352a"
+    },
+    "spirit-vodka": {
+      "file": "scene-spirit-vodka.webp",
+      "sky": "#849cbc",
+      "ground": "#2b3640"
+    },
+    "spirit-cognac": {
+      "file": "scene-spirit-cognac.webp",
+      "sky": "#8e9dbb",
+      "ground": "#4f3d28"
+    },
+    "spirit-armagnac": {
+      "file": "fr-sud-ouest.webp",
+      "sky": "#c0cfe8",
+      "ground": "#303211"
+    },
+    "spirit-tequila": {
+      "file": "scene-spirit-tequila.webp",
+      "sky": "#bea3ba",
+      "ground": "#291f15"
+    },
+    "spirit-liqueur": {
+      "file": "fr-savoie.webp",
+      "sky": "#c0cfe4",
+      "ground": "#32350c"
+    },
+    "spirit-eau-de-vie": {
+      "file": "scene-cider.webp",
+      "sky": "#819db9",
+      "ground": "#363913"
+    },
+    "spirit-other": {
+      "file": "scene-other.webp",
+      "sky": "#83a5cc",
+      "ground": "#403510"
+    },
+    "cider": {
+      "file": "scene-cider.webp",
+      "sky": "#819db9",
+      "ground": "#363913"
+    },
+    "sake": {
+      "file": "scene-sake.webp",
+      "sky": "#96bae8",
+      "ground": "#313d3a"
+    },
+    "other": {
+      "file": "scene-other.webp",
+      "sky": "#83a5cc",
+      "ground": "#403510"
+    }
+  }
+}
