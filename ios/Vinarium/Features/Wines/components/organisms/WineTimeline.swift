@@ -11,7 +11,7 @@ import SwiftUI
 /// "Dégustation" and how long is left. The strip fades out, the
 /// section grows smoothly and the story fades in, the discs never travelling; folding
 /// runs the same way back. A tap on a disc of the strip unfolds it too and lights that
-/// step's row a moment. A history of exactly two steps (the window counted) has nothing
+/// step's row a moment. A history of one or two steps (the window counted) has nothing
 /// to fold: it stays unfolded, under a plain title, with no "Voir plus". Pure: the
 /// screen words the steps.
 struct WineTimeline: View {
@@ -57,10 +57,10 @@ struct WineTimeline: View {
 
     private static let disc: CGFloat = 38
     /// How many steps make a history short enough to show whole, with nothing to fold.
-    static let fixedLength = 2
+    private static let maxFixedLength = 2
 
     /// A short history shown unfolded for good, the title no longer a button.
-    private var isFixed: Bool { steps.count == Self.fixedLength }
+    private var isFixed: Bool { steps.count <= Self.maxFixedLength }
     private var showsStory: Bool { isFixed || isExpanded }
     /// How many steps the strip shows at most.
     private static let stripLength = 4
@@ -461,8 +461,9 @@ extension WineTimeline.Step {
         .padding(24)
 }
 
-#Preview("Two steps") {
+#Preview("Short histories") {
     VStack(spacing: 24) {
+        WineTimeline(steps: Array(WineTimeline.Step.previewTasted.prefix(1)))
         WineTimeline(steps: Array(WineTimeline.Step.previewInCellar[1...1]) + [WineTimeline.Step.previewInCellar[3]])
         WineTimeline(steps: Array(WineTimeline.Step.previewTasted.suffix(2)))
     }
