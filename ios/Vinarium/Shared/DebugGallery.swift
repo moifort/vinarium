@@ -469,11 +469,7 @@ private struct WinePageHost: View {
                         var updated = edited ?? content
                         switch target {
                         case .bottle: updated.notes = text
-                        case .tasting:
-                            if updated.consumption == nil {
-                                updated.consumption = .init(facts: [], rating: nil, tastingNotes: nil)
-                            }
-                            updated.consumption?.tastingNotes = text
+                        case .tasting: updated.tastingNotes = text
                         }
                         edited = updated
                         return true

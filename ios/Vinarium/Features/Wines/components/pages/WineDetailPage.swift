@@ -299,9 +299,6 @@ struct WineDetailPage: View {
             block("Informations", detail: content.canEdit ? "modifier" : nil, action: { onAction(.edit) }) {
                 WineFactList(facts: content.facts)
             }
-            if let consumption = content.consumption, consumption.hasFacts {
-                block("Consommé") { consumptionBody(consumption) }
-            }
             if content.canAttach || !content.attachments.isEmpty {
                 block("Pièces jointes") {
                     AttachmentShelf(
@@ -332,7 +329,7 @@ struct WineDetailPage: View {
     }
 
     @ViewBuilder private var comments: some View {
-        let tastingNotes = content.consumption?.tastingNotes
+        let tastingNotes = content.tastingNotes
         if content.recommendation != nil || content.notes != nil || tastingNotes != nil {
             block("Commentaires") {
                 VStack(spacing: 10) {
@@ -356,7 +353,7 @@ struct WineDetailPage: View {
                         .id(Comment.bottle)
                     }
                     if let tastingNotes {
-                        if let date = content.consumption?.date {
+                        if let date = content.tastingDate {
                             Text(verbatim: date.formatted(.dateTime.month(.wide).year()).capitalized(with: .current))
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
@@ -401,25 +398,6 @@ struct WineDetailPage: View {
         }
         .padding(.top, 18)
         .padding(.bottom, 4)
-    }
-
-    private func consumptionBody(_ consumption: Content.Consumption) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if !consumption.facts.isEmpty {
-                WineFactList(facts: consumption.facts)
-            }
-            if let rating = consumption.rating {
-                HStack {
-                    Text("Note")
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    StarRatingView(rating: rating, font: .subheadline)
-                        .foregroundStyle(Color.wine)
-                }
-                .font(.system(size: 16))
-                .padding(.vertical, 12)
-            }
-        }
     }
 
     // MARK: - Dock
@@ -478,7 +456,8 @@ extension WineDetailPage {
         var phase: Phase = .loaded
         var slot: Slot?
         let facts: [WineFactList.Fact]
-        var consumption: Consumption?
+        var tastingNotes: String?
+        var tastingDate: Date?
         /// The bottle's life, oldest first, ending on the present.
         var timeline: [WineTimeline.Step] = []
         var recommendation: Recommendation?
@@ -495,11 +474,11 @@ extension WineDetailPage {
 
         var myComment: Comment? {
             if canEdit, notes != nil { return .bottle }
-            return consumption?.tastingNotes == nil ? nil : .tasting
+            return tastingNotes == nil ? nil : .tasting
         }
 
         func text(for comment: Comment) -> String? {
-            comment == .bottle ? notes : consumption?.tastingNotes
+            comment == .bottle ? notes : tastingNotes
         }
 
         var hasLocation: Bool { (latitude != nil && longitude != nil) || placeName?.isEmpty == false }
@@ -537,16 +516,6 @@ extension WineDetailPage {
             var status: String?
             var cellarName: String?
             var grid: CellarStockRow.Grid?
-        }
-
-        struct Consumption {
-            let facts: [WineFactList.Fact]
-            let rating: Int?
-            var tastingNotes: String?
-            var date: Date?
-
-            /// The tasting's day, company or rating: its words alone go to the notes.
-            var hasFacts: Bool { !facts.isEmpty || rating != nil }
         }
 
         struct Recommendation {
@@ -634,14 +603,7 @@ extension WineDetailPage.Content {
             .init(title: "Cépages", value: "Sauvignon Blanc", isWide: true, id: "grapes"),
         ]
     )
-    content.consumption = .init(
-        facts: [
-            .init(title: "Consommé le", value: "14 avr. 2024", id: "consumed"),
-            .init(title: "Avec", value: "Jean, Marie", id: "contacts"),
-        ],
-        rating: 4,
-        tastingNotes: "Très frais, belle minéralité"
-    )
+    content.tastingNotes = "Très frais, belle minéralité"
     content.recommendation = .init(recommenderName: "Marie", comment: "Parfait sur des huîtres.")
     content.timeline = WineTimeline.Step.previewTasted
     return NavigationStack {

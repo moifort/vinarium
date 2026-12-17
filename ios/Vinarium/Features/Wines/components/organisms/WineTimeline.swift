@@ -40,6 +40,7 @@ struct WineTimeline: View {
         var shortDate: String?
         /// What the unfolded row says under its title: "De B3 vers A1".
         var detail: String?
+        var rating: Int?
         var state: State = .past
 
         enum State: Equatable {
@@ -320,6 +321,10 @@ struct WineTimeline: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if let rating = step.rating {
+                StarRatingView(rating: rating, font: .subheadline)
+                    .padding(.top, 4)
+            }
         }
         .padding(.top, step.isWindow ? 0 : 1)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -445,7 +450,7 @@ extension WineTimeline.Step {
     static let previewTasted: [WineTimeline.Step] = [
         .init(id: "acquired", symbol: "bag", title: "Achetée", short: "Achat", date: "12 sept. 2026", shortDate: "12 sept.", detail: "Prix d'achat · 250 €"),
         .init(id: "in-0", symbol: "tray.and.arrow.down", title: "Entrée en cave", short: "Entrée", date: "4 oct. 2026", shortDate: "4 oct.", detail: "A1"),
-        .init(id: "end", symbol: "wineglass", title: "Dégustée", date: "8 nov. 2026", shortDate: "8 nov.", detail: "Avec Jean et Marie · Sortie de A1", state: .current),
+        .init(id: "end", symbol: "wineglass", title: "Dégustée", date: "8 nov. 2026", shortDate: "8 nov.", detail: "Avec Jean et Marie · Sortie de A1", rating: 4, state: .current),
     ]
 }
 

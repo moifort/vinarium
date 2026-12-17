@@ -20,11 +20,6 @@ struct WineDetailPage {
         try app.staticTexts["Cellar"].waitOrFail("'Cellar' section not found")
     }
 
-    func verifyConsumptionSection() throws {
-        app.swipeUp()
-        try app.staticTexts["Consumed"].waitOrFail("'Consumed' section not found")
-    }
-
     func tapRemoveFromCellar() throws -> ConsumptionPage {
         try openRemovalDialog()
         try app.buttons["choice-consume"].firstMatch.tapOrFail()
