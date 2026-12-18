@@ -23,6 +23,7 @@ struct WineDetailView: View {
     @State private var showPlacement = false
     @State private var showMove = false
     @State private var pendingFavorite: Bool?
+    @State private var pendingRating: Int?
     @State private var showRecommendation = false
     @State private var companionPhotos: [String: Data] = [:]
     @State private var peoplePhotos = WineContactPhotos()
@@ -77,11 +78,15 @@ struct WineDetailView: View {
     private var displayedContent: WineDetailPage.Content? {
         guard var content = mappedContent else { return nil }
         if let pendingFavorite { content.hero.isFavorite = pendingFavorite }
+        if let pendingRating { content.hero.rating = pendingRating }
         return content
     }
 
+    /// The heart and the stars answer at once and save behind the page.
+    private var isSavingInPlace: Bool { pendingFavorite != nil || pendingRating != nil }
+
     private var showsLoadingScrim: Bool {
-        isRefreshing || (actionError.isRunning && pendingFavorite == nil)
+        isRefreshing || (actionError.isRunning && !isSavingInPlace)
     }
 
     var body: some View {
@@ -120,7 +125,7 @@ struct WineDetailView: View {
         } message: {
             Text("Comment souhaitez-vous sortir ce vin ?")
         }
-        // The heart gives immediate feedback. Other actions use the loading scrim.
+        // The heart and the stars give immediate feedback. Other actions use the loading scrim.
         .overlay {
             if showsLoadingScrim {
                 ZStack {
@@ -400,7 +405,7 @@ struct WineDetailView: View {
                     ToolbarIconButton(title: "Ajouter à la cave", systemImage: "plus") {
                         showPlacement = true
                     }
-                    .disabled(pendingFavorite != nil)
+                    .disabled(isSavingInPlace)
                 }
             }
 
@@ -446,7 +451,7 @@ struct WineDetailView: View {
                 } label: {
                     Image(systemName: "ellipsis")
                 }
-                .disabled(pendingFavorite != nil)
+                .disabled(isSavingInPlace)
                 .accessibilityIdentifier("wine-detail-menu")
                 .confirmationDialog(
                     "Supprimer ce vin ?",
@@ -480,7 +485,7 @@ struct WineDetailView: View {
     /// What the page asks for. Taking the bottle out, moving it, editing it and its
     /// place open their sheets; the stars are saved at once.
     private func handle(_ action: WineDetailPage.Action) {
-        guard pendingFavorite == nil else { return }
+        guard !isSavingInPlace else { return }
         switch action {
         case .removeFromCellar: showRemovalChoice = true
         case .rate(let stars): rate(stars)
@@ -498,7 +503,7 @@ struct WineDetailView: View {
     /// Each bubble edits only its own field. Erasure is an explicit null on
     /// the bottle and an empty string on the viewer's tasting.
     private func saveComment(_ target: WineDetailPage.Comment, text: String?) async -> Bool {
-        guard let detail, pendingFavorite == nil, !actionError.isRunning, !isRefreshing,
+        guard let detail, !isSavingInPlace, !actionError.isRunning, !isRefreshing,
               detail.isMine || target == .tasting else { return false }
         var succeeded = false
         await actionError.run {
@@ -520,10 +525,13 @@ struct WineDetailView: View {
 
     /// The stars tapped on the hero, saved at once on the wine's note: the server
     /// merges them in, so the favourite and the tasting notes stay as they were.
+    /// The stars fill at once; a failed save puts the previous rating back.
     private func rate(_ stars: Int) {
-        guard let detail, detail.consumption?.rating != stars else { return }
+        guard let detail, detail.consumption?.rating != stars,
+              !isSavingInPlace, !actionError.isRunning, !isRefreshing else { return }
+        pendingRating = stars
         Task {
-            guard pendingFavorite == nil, !actionError.isRunning, !isRefreshing else { return }
+            defer { pendingRating = nil }
             await actionError.run {
                 let saved = try await WineAPI.saveNotes(id: detail.id, tasting: TastingEntry(rating: stars))
                 applyDetail(saved)
@@ -535,7 +543,7 @@ struct WineDetailView: View {
 
     /// Send only the heart, so a favourite never changes the tasting or its date.
     private func toggleFavorite() {
-        guard let detail, pendingFavorite == nil, !actionError.isRunning, !isRefreshing else { return }
+        guard let detail, !isSavingInPlace, !actionError.isRunning, !isRefreshing else { return }
         let favorite = detail.consumption?.favorite != true
         pendingFavorite = favorite
         Task {

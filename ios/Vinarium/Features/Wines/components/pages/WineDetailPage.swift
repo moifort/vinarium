@@ -255,7 +255,7 @@ struct WineDetailPage: View {
                 Button { onAction(.rate(star)) } label: {
                     Image(systemName: star <= stars ? "star.fill" : "star")
                         .font(.system(size: 15))
-                        .foregroundStyle(star <= stars ? AnyShapeStyle(Color.wine) : AnyShapeStyle(.secondary))
+                        .foregroundStyle(star <= stars ? AnyShapeStyle(.yellow) : AnyShapeStyle(.secondary))
                         .frame(width: 26, height: 30)
                         .contentShape(.rect)
                 }
