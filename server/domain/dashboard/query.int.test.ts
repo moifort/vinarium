@@ -511,8 +511,7 @@ describe('DashboardQuery.projected (read model)', () => {
     const [[id, packed]] = [...fake.snapshot('dashboard-projections')] as [
       [string, Record<string, unknown>],
     ]
-    const { shape: _shape, ...older } = packed
-    fake.seed('dashboard-projections', id, older)
+    fake.seed('dashboard-projections', id, { ...packed, shape: 4 })
 
     const before = { queryReads: fake.queryReads }
     await DashboardQuery.projected(userId, new Date(`${currentYear}-06-15T10:05:00.000Z`))
@@ -569,9 +568,27 @@ describe('DashboardQuery rebuy', () => {
     seed('c', 'Bandol Rosé', tasted, { color: 'rosé' })
     const view = await DashboardQuery.view(userId)
     expect(view.favorites).toHaveLength(5)
-    expect(view.rebuy).toMatchObject([{ id: 'b' }, { id: 'c', rating: 4 }])
+    expect(view.rebuy).toMatchObject([
+      { id: 'b', isFavorite: true },
+      { id: 'c', isFavorite: false, rating: 4 },
+    ])
+    expect(view.rebuy[1]?.estimatedPrice).toBeUndefined()
     expect(fake.queryReads).toBeLessThanOrEqual(12)
     expect(fake.docReads).toBeLessThanOrEqual(105)
+  })
+
+  test('keeps favorites ahead of tasted wines and caps the shortlist at three', async () => {
+    seed('a', 'Favorite', { favorite: true, rating: 2 })
+    seed('b', 'Five', { ...tasted, rating: 5 })
+    seed('c', 'Four', tasted)
+    seed('d', 'Another four', tasted)
+    const { rebuy } = await DashboardQuery.projected(userId)
+    expect(rebuy).toHaveLength(3)
+    expect(rebuy[0]).toMatchObject({ id: 'a', isFavorite: true, rating: 2 })
+    expect(rebuy.slice(1)).toMatchObject([
+      { isFavorite: false, rating: 5 },
+      { isFavorite: false, rating: 4 },
+    ])
   })
 
   test('deduplicates repeated cuvées and honors vintages, ratings, wine family and consumption', async () => {

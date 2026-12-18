@@ -32,7 +32,7 @@ const DASHBOARD_SECTION_LIMIT = 5
 // Firestore caps a document at 1 MiB; skip persisting an oversized projection.
 const MAX_PROJECTION_BYTES = 900_000
 // Raised whenever DashboardView gains a field, so cached projections rebuild.
-export const DASHBOARD_PROJECTION_SHAPE = 4
+export const DASHBOARD_PROJECTION_SHAPE = 5
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 
 const pack = (view: DashboardView): string =>
@@ -339,6 +339,8 @@ const rebuyList = async (
         cuvee: details?.cuvee,
         vintage: details?.vintage,
         rating: note.rating,
+        isFavorite: note.favorite === true,
+        estimatedPrice: wine.purchase?.price,
         labelFamily: labelFamily(wine),
         labelTraits: wine.labelTraits,
       })

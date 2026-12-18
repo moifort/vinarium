@@ -32,18 +32,24 @@ test('home stays independent from retail lookup, which shares only the producer 
     })
   const fetch = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 503 }))
   try {
-    const home = await read('name vintage rating')
+    const home = await read('name vintage rating isFavorite estimatedPrice')
     expect(home.errors).toBeUndefined()
     expect(home.data).toMatchObject({
-      dashboard: { rebuy: [{ id, name: 'Reserve', vintage: 2018, rating: 5 }] },
+      dashboard: {
+        rebuy: [
+          { id, name: 'Reserve', vintage: 2018, rating: 5, isFavorite: true, estimatedPrice: 150 },
+        ],
+      },
     })
     expect(fetch).not.toHaveBeenCalled()
-    const fields = 'offer { euroCents url merchant checkedAt }'
+    const fields = 'isFavorite estimatedPrice offer { euroCents url merchant checkedAt }'
     expect((await read(fields, 'other' as UserId)).data).toEqual({ dashboard: { rebuy: [] } })
     expect(fetch).not.toHaveBeenCalled()
     const prices = await read(fields)
     expect(prices.errors).toBeUndefined()
-    expect(prices.data).toEqual({ dashboard: { rebuy: [{ id, offer: null }] } })
+    expect(prices.data).toEqual({
+      dashboard: { rebuy: [{ id, isFavorite: true, estimatedPrice: 150, offer: null }] },
+    })
     expect(fetch).toHaveBeenCalledTimes(1)
     const [url, options] = fetch.mock.calls[0] ?? []
     const endpoint = new URL(String(url))

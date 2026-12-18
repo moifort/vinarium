@@ -66,6 +66,14 @@ export const RebuyWineType = builder.objectRef<RebuyWine>('RebuyWine').implement
       nullable: true,
       description: 'Personal rating, one to five stars.',
     }),
+    isFavorite: t.exposeBoolean('isFavorite', {
+      description: 'Whether the viewer marked this wine as a favorite, regardless of rating.',
+    }),
+    estimatedPrice: t.expose('estimatedPrice', {
+      type: 'Eur',
+      nullable: true,
+      description: 'Price saved on the wine record in euros. May be an estimate.',
+    }),
     offer: t.field({
       type: RebuyOfferType,
       nullable: true,

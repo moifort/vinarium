@@ -6,6 +6,8 @@ struct RebuyWine: Codable, Equatable, Identifiable, Sendable {
     let producer: String?
     let vintage: Int?
     let color: WineColor?
+    let isFavorite: Bool
+    let estimatedPrice: Double?
     let rating: Int?
     let labelFamily: BottleArtwork.LabelFamily?
     var cuvee: String?
@@ -18,6 +20,11 @@ struct RebuyWine: Codable, Equatable, Identifiable, Sendable {
               name.range(of: cuvee, options: [.caseInsensitive, .diacriticInsensitive]) == nil
         else { return name }
         return "\(name) · \(cuvee)"
+    }
+
+    var savedPrice: String? {
+        guard let estimatedPrice, estimatedPrice.isFinite, estimatedPrice > 0 else { return nil }
+        return Money.formattedFromEur(estimatedPrice)
     }
 
     var comparisonURL: URL? {
@@ -39,6 +46,11 @@ struct RebuyOffer: Sendable {
     let checkedAt: Date
 
     var expiresAt: Date { checkedAt.addingTimeInterval(6 * 60 * 60) }
+
+    var isFresh: Bool {
+        let now = Date.now
+        return checkedAt <= now && now < expiresAt
+    }
 
     func price(locale: Locale) -> String {
         (Decimal(euroCents) / 100).formatted(.currency(code: "EUR").locale(locale))

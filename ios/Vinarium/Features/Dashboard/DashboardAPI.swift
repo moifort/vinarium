@@ -125,7 +125,8 @@ enum DashboardAPI {
                 RebuyWine(
                     id: $0.id, name: $0.name, producer: $0.producer, vintage: $0.vintage,
                     color: $0.color.map { WineColor(graphql: $0) },
-                    rating: $0.rating, labelFamily: BottleArtwork.LabelFamily(graphql: $0.labelFamily),
+                    isFavorite: $0.isFavorite, estimatedPrice: $0.estimatedPrice, rating: $0.rating,
+                    labelFamily: BottleArtwork.LabelFamily(graphql: $0.labelFamily),
                     cuvee: $0.cuvee, appellation: $0.appellation,
                     subtype: $0.subtype.flatMap { BeverageSubtype(graphql: $0) },
                     labelTraits: BottleArtwork.LabelTraits($0.labelTraits?.fragments.labelTraitsFields)

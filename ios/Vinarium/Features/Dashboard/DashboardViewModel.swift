@@ -24,16 +24,16 @@ final class DashboardViewModel {
 
     private var nextOfferCheck = Date.distantPast
 
-    /// A failed quote never hides a wine. Prices live only in memory. Resuming
+    /// A failed quote never hides a wine. Merchant quotes live only in memory. Resuming
     /// the task after a tab switch reuses them until expiry or a home reload.
     func refreshOffers() async {
         guard offerRevision > 0, let data, !data.rebuy.isEmpty else { return }
         let revision = offerRevision
-        offers = offers.filter { $0.value.expiresAt > .now }
+        offers = offers.filter { $0.value.isFresh }
         if nextOfferCheck <= .now {
             let quotes = try? await DashboardAPI.rebuyOffers()
             guard !Task.isCancelled, revision == offerRevision else { return }
-            offers = (quotes ?? [:]).filter { $0.value.expiresAt > .now }
+            offers = (quotes ?? [:]).filter { $0.value.isFresh }
             let retry = Date.now.addingTimeInterval(quotes == nil ? 60 : 300)
             let expiry = offers.values.map(\.expiresAt).min() ?? retry
             nextOfferCheck = offers.count == data.rebuy.count ? expiry : min(expiry, retry)
@@ -42,7 +42,7 @@ final class DashboardViewModel {
         while let expiry = offers.values.map(\.expiresAt).min() {
             try? await Task.sleep(for: .seconds(max(0, expiry.timeIntervalSinceNow)))
             guard !Task.isCancelled, revision == offerRevision else { return }
-            offers = offers.filter { $0.value.expiresAt > .now }
+            offers = offers.filter { $0.value.isFresh }
         }
     }
 
@@ -51,7 +51,7 @@ final class DashboardViewModel {
 
     /// The last dashboard on disk. Bump the version whenever `DashboardData` changes
     /// shape.
-    private let cache = SnapshotCache<DashboardData>("dashboard", version: 4)
+    private let cache = SnapshotCache<DashboardData>("dashboard", version: 5)
 
     /// A cellar worth opening the app for. Below this the app is a form that was
     /// filled in once; above it, it is being used.

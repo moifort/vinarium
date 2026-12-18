@@ -2691,8 +2691,16 @@ type RebuyWine {
   """Specific bottling."""
   cuvee: Cuvee
 
+  """Price saved on the wine record in euros. May be an estimate."""
+  estimatedPrice: Eur
+
   """Identifier of the original wine."""
   id: BeverageId!
+
+  """
+  Whether the viewer marked this wine as a favorite, regardless of rating.
+  """
+  isFavorite: Boolean!
 
   """Style of the bottle artwork."""
   labelFamily: LabelFamily!

@@ -64,6 +64,8 @@ query Dashboard {
         ...LabelTraitsFields
       }
       rating
+      isFavorite
+      estimatedPrice
     }
     favorites {
       id

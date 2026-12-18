@@ -57,6 +57,8 @@ export type RebuyWine = {
   labelFamily: LabelFamily
   labelTraits?: LabelTraits
   rating?: number
+  isFavorite: boolean
+  estimatedPrice?: Eur
 }
 
 export type RebuyOffer = {

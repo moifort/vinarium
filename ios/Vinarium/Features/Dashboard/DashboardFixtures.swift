@@ -69,11 +69,11 @@ extension DashboardPage.Content {
         recent: sample.recent, favorites: sample.favorites,
         rebuy: [
             .init(id: "rose", name: "Bandol Rosé", producer: "Domaine Tempier",
-                  vintage: 2025, color: .rosé, rating: 5, labelFamily: .provence),
+                  vintage: 2025, color: .rosé, isFavorite: true, estimatedPrice: 26, rating: 5, labelFamily: .provence),
             .init(id: "lulu", name: "Lulu et Lucien", producer: "Domaine Tempier",
-                  vintage: 2023, color: .red, rating: 4, labelFamily: .south),
+                  vintage: 2023, color: .red, isFavorite: false, estimatedPrice: 43.99, rating: 4, labelFamily: .south),
             .init(id: "charmes", name: "Les Charmes", producer: "Domaine Roulot",
-                  vintage: 2019, color: .white, rating: 4, labelFamily: .burgundy),
+                  vintage: 2019, color: .white, isFavorite: false, estimatedPrice: 0, rating: 5, labelFamily: .burgundy),
         ]
     )
 
@@ -85,8 +85,8 @@ extension DashboardPage.Content {
         else { return [:] }
         return [
             "rose": RebuyOffer(merchant: retailer, url: rose, euroCents: 2990, checkedAt: .now),
-            "lulu": RebuyOffer(merchant: retailer, url: lulu, euroCents: 4399, checkedAt: .now),
-        ]
+            "lulu": RebuyOffer(merchant: retailer, url: lulu, euroCents: 4990, checkedAt: .now.addingTimeInterval(-21600)),
+        ].filter { $0.value.isFresh }
     }
 }
 #endif

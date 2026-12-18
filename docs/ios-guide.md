@@ -177,7 +177,13 @@ The server must expose the new field before the app starts requesting it.
 household. The viewer’s own favorites take priority, followed by their consumed tastings
 rated at least four stars. The first page reuses the favorites shelf. Further pages scan
 30 personal notes at a time and batch-load only unplaced records. Another member’s private
-wine is never suggested. The shortlist is covered by the dashboard projection and snapshot.
+wine is never suggested. The server projection and iOS snapshot both use version 5 to include
+`isFavorite` and `estimatedPrice` (the wine's `purchase?.price` in EUR, possibly an estimate).
+
+The horizontal rail fits two square cards and the edge of a third. A single wine takes the
+full width. Accessibility text sizes stack the cards and allow captions to wrap. Both the
+card and the sheet show a heart for a favorite regardless of rating. Other wines show
+four or five stars.
 
 `RebuyOffers` asks the authenticated dashboard for each shortlisted wine’s optional `offer`
 after home has loaded. Only the producer goes to the public
@@ -191,13 +197,17 @@ The offer requires a single purchasable 75 cl bottle with an unambiguous produce
 cuvée and vintage in the title and attributes. An old year in the product URL is ignored.
 A dated price from this French retailer is in EUR cents, including tax and excluding delivery.
 The app formats it in the current locale, leaves the currency unchanged and never saves it
-to disk. A missing or expired offer leaves the web search available, including offline
-snapshots. Only tapping the web link sends the wine search to Google.
+to disk. The card uses the offer for six hours after the check. Without a current offer
+it shows a positive saved price via `Money.formattedFromEur`, then falls back to search.
+The sheet lists the saved price separately even when an offer exists. Only a current
+offer enables the merchant link. Web search remains available from offline snapshots.
+Only tapping the web link sends the wine search to Google.
 
 Before rolling out the backend, build the `tasting` composite index on `userId ASC, rating DESC`
 from `firestore.indexes.json` and wait for it to be ready. Deploy the schema before releasing
-iOS. Use `-debugGallery -debugScreen dashboardRebuy` for two sample offers and a wine with
-only web search.
+iOS. Use `-debugGallery -debugScreen dashboardRebuy` for a rated favorite with both prices,
+a four-star wine with an expired offer and a saved price, and a five-star wine with a zero
+price and only web search.
 
 ### Coordinator (`{Feature}View`)
 

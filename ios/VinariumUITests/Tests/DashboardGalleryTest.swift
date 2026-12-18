@@ -28,20 +28,56 @@ final class DashboardGalleryTest: XCTestCase {
         return app
     }
 
-    func testRebuyOfferAndWebFallback() throws {
+    func testRebuyRailShowsOfferThenSavedPriceThenSearch() throws {
         let app = open("dashboardRebuy")
         let rose = app.buttons["rebuy-rose"]
-        XCTAssertTrue(app.scrollTo(app.buttons["rebuy-charmes"]))
+        let lulu = app.buttons["rebuy-lulu"]
+        let charmes = app.buttons["rebuy-charmes"]
+        XCTAssertTrue(app.scrollTo(rose))
+        XCTAssertEqual(rose.frame.width, rose.frame.height, accuracy: 1)
+        XCTAssertEqual(rose.frame.minY, lulu.frame.minY, accuracy: 1)
+        XCTAssertLessThan(lulu.frame.maxX, app.frame.maxX)
+        XCTAssertLessThan(charmes.frame.minX, app.frame.maxX)
+        XCTAssertGreaterThan(charmes.frame.maxX, app.frame.maxX)
+        XCTAssertTrue(rose.label.contains("Favori"))
+        XCTAssertFalse(rose.label.contains("Note"))
         XCTAssertTrue(rose.label.contains("29,90"))
+        XCTAssertFalse(rose.label.contains("26,00"))
+        XCTAssertTrue(lulu.label.contains("4 sur 5"))
+        XCTAssertTrue(lulu.label.contains("43,99"))
+        let saved = app.descendants(matching: .any)["rebuy-saved-price"]
         try rose.tapOrFail()
         try app.staticTexts["La Compagnie des Bonnes Bouteilles"].waitOrFail()
+        XCTAssertTrue(app.images["Favori"].exists)
+        XCTAssertTrue(saved.label.contains("26,00"))
         XCTAssertTrue(app.links["rebuy-shop"].exists)
         XCTAssertTrue(app.links["rebuy-search"].exists)
         try app.buttons["rebuy-close"].tapOrFail()
-        try app.buttons["rebuy-charmes"].tapOrFail()
-        try app.staticTexts["Prix à vérifier"].waitOrFail()
+        try lulu.tapOrFail()
+        try app.staticTexts["Aucune offre confirmée pour ce millésime."].waitOrFail()
+        XCTAssertTrue(saved.label.contains("43,99"))
         XCTAssertFalse(app.links["rebuy-shop"].exists)
         XCTAssertTrue(app.links["rebuy-search"].exists)
+        try app.buttons["rebuy-close"].tapOrFail()
+        lulu.swipeLeft()
+        XCTAssertTrue(charmes.label.contains("5 sur 5"))
+        XCTAssertTrue(charmes.label.contains("Chercher"))
+        try charmes.tapOrFail()
+        try app.staticTexts["Prix à vérifier"].waitOrFail()
+        XCTAssertFalse(saved.exists)
+        XCTAssertFalse(app.links["rebuy-shop"].exists)
+        XCTAssertTrue(app.links["rebuy-search"].exists)
+    }
+
+    func testRebuyStacksCardsAtAccessibilitySizes() throws {
+        let app = open("dashboardRebuy", largeText: true)
+        let rose = app.buttons["rebuy-rose"]
+        let lulu = app.buttons["rebuy-lulu"]
+        XCTAssertTrue(app.scrollTo(rose, maxSwipes: 12))
+        XCTAssertTrue(rose.label.contains("Domaine Tempier · 2025"))
+        XCTAssertLessThan(rose.frame.maxY, lulu.frame.minY)
+        XCTAssertTrue(app.scrollTo(lulu))
+        XCTAssertTrue(lulu.label.contains("43,99"))
     }
 
     func testFilterChangesOnlyCellarTilesAndResetsVintage() throws {
