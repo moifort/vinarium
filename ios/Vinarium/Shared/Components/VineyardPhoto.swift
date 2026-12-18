@@ -267,7 +267,7 @@ struct VineyardPhoto: View {
 
 #Preview("Accueil") {
     VineyardPhoto(entry: VineyardAtlas.shipped?.entries.first { $0.id == "fr-bandol" }?.photo)
-        .frame(height: 544 + VineyardPhoto.homeLead)
+        .frame(height: FeaturedWineCarousel.sectionHeight + VineyardPhoto.homeLead)
         .ignoresSafeArea()
 }
 

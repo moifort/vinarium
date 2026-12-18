@@ -19,14 +19,14 @@ struct FeaturedWineCarousel: View {
 
     @State private var selection: String?
 
-    static let cardHeight: CGFloat = 290
+    static let cardHeight: CGFloat = 258
     /// Where the painting starts above the card: the top of the screen when the home
     /// opens, so its sky runs under the figures and the status bar.
     static let paintingAbove: CGFloat = 133
     /// The painting's sky carried on above it, for a pull past the top.
     static let skyAbove: CGFloat = 600
     /// The room between the card and its buttons, and the buttons' row.
-    static let actionsLift: CGFloat = 19
+    static let actionsLift: CGFloat = 11
     static let actionsHeight: CGFloat = 49
     /// The room between the buttons and the dots, the dots' own row, and the ground
     /// under them down to the section's edge.
