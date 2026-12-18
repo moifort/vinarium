@@ -17,6 +17,7 @@ enum ScanStep {
 /// the recommendation are persisted separately, depending on what was filled in.
 struct ScanSubmission {
     let request: CreateWineRequest
+    let peoplePhotos: WineContactPhotos
     let choice: ScanDestination
     let favorite: Bool
     let rating: Int
@@ -154,6 +155,9 @@ final class ScanViewModel {
                 tasting: tastingEntry(submission, formatter: formatter),
                 recommendation: recommendationEntry(submission)
             )
+            if submission.peoplePhotos != WineContactPhotos() {
+                await photos.savePeople(submission.peoplePhotos, for: wine.id)
+            }
             if !submission.contacts.isEmpty {
                 await photos.save(submission.contacts.thumbnails, for: wine.id)
             }

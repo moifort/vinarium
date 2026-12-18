@@ -60,9 +60,15 @@ extension WineDetailView {
         if moves.isEmpty, let cellar = detail.cellar {
             moves = [CellarMove(kind: .placed, date: cellar.dateIn, position: "\(cellar.row)\(cellar.col)")]
         }
-        // The last removal of a bottle that left is told by how it left, below.
+        // Older bottles have cellar dates but no journal entry for their exit.
+        if let cellar = detail.cellar, let date = cellar.dateOut, moves.last?.kind != .removed {
+            moves.append(CellarMove(kind: .removed, date: date, position: "\(cellar.row)\(cellar.col)"))
+        }
+        // A gift or a bare removal ends the story. A dated tasting keeps the
+        // removal in the journal, even when both occurred at the same instant.
         var exit: CellarMove?
-        if !inCellar, let last = moves.last, last.kind == .removed {
+        if !inCellar, moves.last?.kind == .removed,
+           detail.gift != nil || detail.consumption?.consumedDate == nil {
             exit = moves.removeLast()
         }
         var index = 0
@@ -125,7 +131,6 @@ extension WineDetailView {
                     occurredAt: tasted,
                     date: tasted.map(day),
                     shortDate: tasted.map(shortDay),
-                    detail: endsHistory ? leftFrom : nil,
                     rating: consumption.rating,
                     state: endsHistory ? .current : .past
                 ))

@@ -1,16 +1,18 @@
 import SwiftUI
 
 struct RecommendationSheet: View {
-    let onConfirm: (String?, String?) async -> Void
+    let onConfirm: (TastingCompanion?, String?) async -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var recommenderName = ""
+    @State private var selected: TastingCompanion?
     @State private var comment = ""
     @State private var showContactPicker = false
     @FocusState private var focusedField: Field?
 
-    init(initial: RecommendationInfo? = nil, onConfirm: @escaping (String?, String?) async -> Void) {
+    init(initial: RecommendationInfo? = nil, contact: TastingCompanion? = nil, onConfirm: @escaping (TastingCompanion?, String?) async -> Void) {
         _recommenderName = State(initialValue: initial?.recommenderName ?? "")
+        _selected = State(initialValue: contact)
         _comment = State(initialValue: initial?.comment ?? "")
         self.onConfirm = onConfirm
     }
@@ -63,8 +65,9 @@ struct RecommendationSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     AsyncToolbarButton(title: "Confirmer", systemImage: "checkmark") {
+                        let name = recommenderName.trimmingCharacters(in: .whitespacesAndNewlines)
                         await onConfirm(
-                            recommenderName.isEmpty ? nil : recommenderName,
+                            name.isEmpty ? nil : .init(name: name, thumbnail: selected?.name == name ? selected?.thumbnail : nil),
                             comment.isEmpty ? nil : comment
                         )
                     }
@@ -72,8 +75,9 @@ struct RecommendationSheet: View {
                 }
             }
             .sheet(isPresented: $showContactPicker) {
-                ContactPicker { name in
-                    recommenderName = name
+                ContactPicker(includeThumbnail: true) { contact in
+                    selected = contact
+                    recommenderName = contact.name
                 }
             }
         }

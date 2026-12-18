@@ -26,6 +26,7 @@ struct ScanReviewPage: View {
     @State private var estimatedPrice: String
     @State private var drinkFrom: String
     @State private var drinkUntil: String
+    @State private var peoplePhotos = WineContactPhotos()
     @State private var giftedBy = ""
     @State private var showGiftedByPicker = false
     @State private var location: TastingLocationDraft?
@@ -126,8 +127,9 @@ struct ScanReviewPage: View {
             }
         }
         .sheet(isPresented: $showGiftedByPicker) {
-            ContactPicker { name in
-                giftedBy = name
+            ContactPicker(includeThumbnail: true) { contact in
+                giftedBy = contact.name
+                peoplePhotos.giver = contact
             }
         }
         .sheet(isPresented: $showContactPicker) {
@@ -136,8 +138,9 @@ struct ScanReviewPage: View {
             }
         }
         .sheet(isPresented: $showRecommenderPicker) {
-            ContactPicker { name in
-                recommenderName = name
+            ContactPicker(includeThumbnail: true) { contact in
+                recommenderName = contact.name
+                peoplePhotos.recommender = contact
             }
         }
         .sheet(isPresented: $showLocationEditor) {
@@ -468,6 +471,7 @@ struct ScanReviewPage: View {
     private func submit(_ choice: ScanDestination) async {
         let submission = ScanSubmission(
             request: buildRequest(),
+            peoplePhotos: peoplePhotos.matching(giver: giftedBy, recommender: recommenderName),
             choice: choice,
             favorite: favorite,
             rating: rating,

@@ -32,11 +32,16 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertTrue(app.buttons["remove-from-cellar-button"].exists)
     }
 
-    func testTastedWineShowsOnlyThePlaceAndOpensItsTastingComment() throws {
+    func testTastedWineShowsBothContactsBelowThePlaceAndOpensItsTastingComment() throws {
         let app = open("wineDetailOut", appearance: "dark")
         let place = try app.buttons["wine-detail-location"].waitOrFail()
         XCTAssertGreaterThan(place.frame.width, app.frame.width * 0.8)
         XCTAssertEqual(place.frame.height, 132, accuracy: 1)
+        let company = try app.buttons["wine-add-company"].waitOrFail()
+        let advice = try app.buttons["wine-add-recommendation"].waitOrFail()
+        XCTAssertGreaterThan(company.frame.minY, place.frame.maxY)
+        XCTAssertLessThan(company.frame.maxX, advice.frame.minX)
+        XCTAssertEqual(company.frame.width, advice.frame.width, accuracy: 1)
         XCTAssertFalse(app.buttons["wine-detail-slot"].exists)
         XCTAssertFalse(app.buttons["remove-from-cellar-button"].exists)
         try editComment("wine-tasting-notes", in: app)
@@ -49,11 +54,11 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertLessThan(slot.frame.maxY, place.frame.minY)
         XCTAssertEqual(slot.frame.width, place.frame.width, accuracy: 1)
         let add = app.buttons["add-attachment-button"]
-        XCTAssertTrue(app.scrollTo(add, maxSwipes: 12))
-        XCTAssertEqual(add.label, "Pièce jointe")
         let company = app.buttons["wine-add-company"]
-        XCTAssertTrue(app.scrollTo(company))
-        XCTAssertGreaterThan(company.frame.minY, add.frame.maxY)
+        XCTAssertTrue(app.scrollTo(company, maxSwipes: 15))
+        XCTAssertTrue(app.scrollTo(add))
+        XCTAssertEqual(add.label, "Pièce jointe")
+        XCTAssertLessThan(company.frame.maxY, add.frame.minY)
         XCTAssertEqual(company.frame.width, add.frame.width, accuracy: 1)
     }
 
@@ -109,13 +114,15 @@ final class WineDetailGalleryTest: XCTestCase {
         let advice = try app.buttons["wine-add-recommendation"].waitOrFail()
         XCTAssertEqual(add.label, "Pièce jointe")
         XCTAssertLessThan(app.buttons["wine-notes"].frame.maxY, giver.frame.minY)
-        XCTAssertLessThan(giver.frame.maxX, advice.frame.minX)
+        XCTAssertGreaterThan(advice.frame.minY, giver.frame.maxY)
         XCTAssertLessThan(advice.frame.maxX, add.frame.minX)
         let company = try app.buttons["wine-add-company"].waitOrFail()
         XCTAssertEqual(company.label, "Dégusté avec")
-        XCTAssertEqual(company.frame.minY - giver.frame.maxY, 8, accuracy: 1)
-        XCTAssertEqual(company.frame.minX, giver.frame.minX, accuracy: 1)
-        XCTAssertEqual(company.frame.maxX, add.frame.maxX, accuracy: 1)
+        XCTAssertEqual(giver.frame.minX - company.frame.maxX, 8, accuracy: 1)
+        XCTAssertEqual(company.frame.minX, advice.frame.minX, accuracy: 1)
+        XCTAssertEqual(giver.frame.maxX, add.frame.maxX, accuracy: 1)
+        XCTAssertEqual(company.frame.minY, giver.frame.minY, accuracy: 1)
+        XCTAssertEqual(advice.frame.minY, add.frame.minY, accuracy: 1)
         XCTAssertFalse(app.staticTexts["À compléter"].exists)
         // The folded history count still names the files for VoiceOver.
         // No separate gallery header should remain below the wine facts.
@@ -140,8 +147,9 @@ final class WineDetailGalleryTest: XCTestCase {
         field.typeText("Julien")
         try confirm.tapOrFail()
         XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+        for _ in 0..<4 where !company.isHittable { app.swipeDown() }
         XCTAssertTrue(company.label.contains("Camille et Julien"))
-
+        XCTAssertLessThan(company.frame.maxY, app.buttons["wine-history-fold"].frame.minY)
         try company.tapOrFail()
         try app.staticTexts["Camille"].waitOrFail(timeout: 5)
         XCTAssertTrue(app.staticTexts["Julien"].exists)
@@ -162,6 +170,10 @@ final class WineDetailGalleryTest: XCTestCase {
         let app = open("wineDetailOut", appearance: "light")
         let disclosure = app.buttons["wine-history-fold"]
         XCTAssertTrue(app.scrollTo(disclosure))
+        if disclosure.frame.midY > app.frame.height * 0.75 {
+            let from = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.75))
+            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.45)), withVelocity: .slow, thenHoldForDuration: 0.5)
+        }
         try disclosure.tapOrFail()
         let group = try app.buttons["wine-history-company"].waitOrFail(timeout: 5)
         XCTAssertTrue(app.scrollTo(group))
@@ -170,14 +182,17 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertGreaterThan(stars.frame.minX, title.frame.maxX)
         XCTAssertEqual(stars.frame.midY, title.frame.midY, accuracy: 2)
         XCTAssertGreaterThan(group.frame.minY, title.frame.maxY)
-        XCTAssertEqual(group.label, "Avec Jean et Marie")
+        XCTAssertEqual(group.label, "Jean, Marie")
+        let exit = try app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Sortie de la cave")).firstMatch.waitOrFail()
+        XCTAssertLessThan(exit.frame.maxY, title.frame.minY)
+        XCTAssertTrue(exit.label.contains("A1"))
         try group.tapOrFail()
         try app.staticTexts["Jean"].waitOrFail(timeout: 5)
         try app.buttons.matching(identifier: "wine-person-remove").firstMatch.tapOrFail()
         try app.buttons["wine-people-confirm"].tapOrFail()
-        XCTAssertTrue(group.wait(for: \.label, toEqual: "Avec Marie", timeout: 5))
+        XCTAssertTrue(group.wait(for: \.label, toEqual: "Marie", timeout: 5))
         let company = app.buttons["wine-add-company"]
-        XCTAssertTrue(app.scrollTo(company))
+        for _ in 0..<4 where !company.isHittable { app.swipeDown() }
         XCTAssertTrue(company.label.contains("Marie"))
         XCTAssertFalse(company.label.contains("Jean"))
     }
@@ -194,10 +209,24 @@ final class WineDetailGalleryTest: XCTestCase {
         let confirm = app.buttons["wine-people-confirm"]
         try confirm.tapOrFail()
         XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.scrollTo(company))
         XCTAssertEqual(company.label, "Dégusté avec")
         try company.tapOrFail()
         try app.textFields["wine-person-name"].waitOrFail(timeout: 5)
         XCTAssertFalse(remove.exists)
+    }
+
+    func testMapAndSingleRecommenderShareOneRow() throws {
+        let app = open("wineDetailSolo", appearance: "light")
+        let place = try app.buttons["wine-detail-location"].waitOrFail()
+        let advice = try app.buttons["wine-add-recommendation"].waitOrFail()
+        XCTAssertEqual(place.frame.width, advice.frame.width, accuracy: 1)
+        XCTAssertEqual(place.frame.height, advice.frame.height, accuracy: 1)
+        XCTAssertEqual(place.frame.minY, advice.frame.minY, accuracy: 1)
+        XCTAssertEqual(advice.frame.minX - place.frame.maxX, 8, accuracy: 1)
+        XCTAssertTrue(advice.label.contains("Marie"))
+        try advice.tapOrFail()
+        try app.buttons["confirm-recommendation-button"].waitOrFail()
     }
 
     func testAddingAFileUnfoldsTheHistoryAndCreatesADatedGroup() throws {
@@ -219,8 +248,8 @@ final class WineDetailGalleryTest: XCTestCase {
         let invoice = app.buttons["attachment-invoice"]
         XCTAssertTrue(app.scrollTo(invoice))
         XCTAssertFalse(app.buttons["add-attachment-button"].exists)
-        XCTAssertFalse(app.buttons["wine-add-giver"].exists)
-        XCTAssertFalse(app.buttons["wine-add-recommendation"].exists)
+        XCTAssertFalse(app.buttons["wine-add-giver"].isEnabled)
+        XCTAssertFalse(app.buttons["wine-add-recommendation"].isEnabled)
         XCTAssertEqual(app.buttons["wine-add-company"].label, "Dégusté avec")
         invoice.press(forDuration: 1)
         XCTAssertFalse(app.buttons["Supprimer"].exists)

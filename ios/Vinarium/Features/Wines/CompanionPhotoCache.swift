@@ -12,11 +12,31 @@ struct CompanionPhotoCache: Sendable {
         self.userID = userID
     }
 
-    private func snapshot(_ wineID: String) -> SnapshotCache<[String: Data]>? {
+    private func key(_ wineID: String) -> String? {
         guard let userID, userID == Auth.auth().currentUser?.uid else { return nil }
-        let key = SHA256.hash(data: Data("\(userID)\u{0}\(wineID)".utf8))
+        return SHA256.hash(data: Data("\(userID)\u{0}\(wineID)".utf8))
             .map { String(format: "%02x", $0) }.joined()
-        return SnapshotCache("tasting-\(key)", version: 1)
+    }
+
+    private func snapshot(_ wineID: String) -> SnapshotCache<[String: Data]>? {
+        key(wineID).map { SnapshotCache("tasting-\($0)", version: 1) }
+    }
+
+    private func people(_ wineID: String) -> SnapshotCache<WineContactPhotos>? {
+        key(wineID).map { SnapshotCache("wine-people-\($0)", version: 1) }
+    }
+
+    @concurrent func readPeople(for wineID: String) async -> WineContactPhotos {
+        people(wineID)?.read() ?? WineContactPhotos()
+    }
+
+    @concurrent func savePeople(_ photos: WineContactPhotos, for wineID: String) async {
+        guard let snapshot = people(wineID) else { return }
+        if photos == WineContactPhotos() {
+            snapshot.remove()
+        } else {
+            snapshot.write(photos)
+        }
     }
 
     @concurrent func read(for wineID: String) async -> [String: Data] {

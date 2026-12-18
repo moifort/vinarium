@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// Missing details and available file slots share the top row. The viewer can
-/// edit their tasting companions even before opening the bottle.
+/// Filled cards travel with the location above history. The same fields, when
+/// empty, are independent shortcuts alongside the file picker below comments.
 struct WineQuickActions: View {
+    enum Placement { case summary, shortcuts }
+    var placement: Placement = .shortcuts
     let content: WineDetailPage.Content
     var onAction: (WineDetailPage.Action) -> Void
     @Environment(\.colorScheme) private var colorScheme
@@ -62,47 +64,126 @@ struct WineQuickActions: View {
         }
     }
 
-    private var tiles: [Tile] {
+    private var people: [Tile] {
+        [.company, .giver, .recommendation].filter { !contacts(for: $0).isEmpty }
+    }
+
+    private func contacts(for tile: Tile) -> [TastingCompanion] {
+        switch tile {
+        case .company: content.people(for: .company)
+        case .giver: content.people(for: .giver)
+        case .recommendation: content.recommendation?.person.map { [$0] } ?? []
+        case .attachment: []
+        }
+    }
+
+    private var shortcuts: [Tile] {
         var result: [Tile] = []
-        if content.canEdit && !content.hasGiver { result.append(.giver) }
-        if content.canEdit && content.recommendation == nil { result.append(.recommendation) }
+        for tile in [Tile.company, .giver, .recommendation] where contacts(for: tile).isEmpty {
+            if tile == .company || content.canEdit { result.append(tile) }
+        }
         if content.canAttach && (content.attachments.count < 5 || content.isUploadingAttachment) {
             result.append(.attachment)
         }
         return result
     }
 
-    var body: some View {
-        let tiles = tiles
-        VStack(spacing: 19) {
-            divider
-            VStack(spacing: 8) {
-                if !tiles.isEmpty {
-                    let count = dynamicTypeSize.isAccessibilitySize ? 1 : tiles.count
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: count), spacing: 8) {
-                        ForEach(tiles) { tile in
-                            button(tile)
+    private var stacked: Bool { dynamicTypeSize.isAccessibilitySize }
+    private var showMap: Bool { content.canEdit || content.hasLocation }
+
+    @ViewBuilder var body: some View {
+        switch placement {
+        case .summary:
+            let people = people
+            if content.slot != nil || showMap || !people.isEmpty {
+                // A lone person shares the map's row once the bottle has left
+                // the cellar. While in stock the slot keeps its place beside it.
+                let paired = !stacked && content.slot == nil && showMap && people.count == 1
+                VStack(spacing: 8) {
+                    if content.slot != nil || showMap {
+                        let layout = stacked
+                            ? AnyLayout(VStackLayout(spacing: 10))
+                            : AnyLayout(HStackLayout(spacing: paired ? 8 : 10))
+                        layout {
+                            if let slot = content.slot {
+                                CellarStockRow(
+                                    position: slot.position, status: slot.status,
+                                    cellarName: slot.cellarName, grid: slot.grid,
+                                    onTap: { onAction(.move) }
+                                )
+                            }
+                            if showMap {
+                                WineLocationMap(
+                                    placeName: content.placeName,
+                                    latitude: content.latitude, longitude: content.longitude,
+                                    fullWidth: stacked || (content.slot == nil && !paired),
+                                    canEdit: content.canEdit,
+                                    onTap: { onAction(.editLocation) }
+                                )
+                            }
+                            if paired, let person = people.first {
+                                button(person, compact: false)
+                            }
                         }
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if !paired && !people.isEmpty {
+                        row(people)
                     }
                 }
-                button(.company)
+                .padding(.horizontal, -4)
+                .padding(.top, 19)
+            }
+        case .shortcuts:
+            let shortcuts = shortcuts
+            if !shortcuts.isEmpty {
+                VStack(spacing: 19) {
+                    divider
+                    if shortcuts.count == 4 {
+                        VStack(spacing: 8) {
+                            row(Array(shortcuts.prefix(2)))
+                            row(Array(shortcuts.suffix(2)))
+                        }
+                    } else {
+                        row(shortcuts)
+                    }
+                }
+                .padding(.top, 21)
             }
         }
-        .padding(.top, 21)
     }
 
-    private func button(_ tile: Tile) -> some View {
+    private func row(_ tiles: [Tile]) -> some View {
+        let layout = stacked
+            ? AnyLayout(VStackLayout(spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            ForEach(tiles) { tile in
+                button(tile, compact: !stacked && tiles.count == 3)
+            }
+            if !stacked && tiles.count == 1 && placement == .shortcuts {
+                Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func button(_ tile: Tile, compact: Bool) -> some View {
         let colors = tile.colors
         let uploading = tile == .attachment && content.isUploadingAttachment
         let shape = RoundedRectangle(cornerRadius: 17, style: .continuous)
+        let contacts = contacts(for: tile)
+        let readOnly = !contacts.isEmpty && tile != .company && !content.canEdit
         return Button { onAction(tile.action) } label: {
             Group {
-                if tile == .company {
-                    companyLabel
-                } else {
+                if contacts.isEmpty {
                     shortcutLabel(tile, uploading: uploading)
+                } else {
+                    peopleLabel(tile, contacts: contacts, compact: compact)
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: stacked ? nil : .infinity, alignment: .leading)
             .foregroundStyle(colors.ink)
             .background(EllipticalGradient(colors: [colors.start, colors.end], center: .topLeading, endRadiusFraction: 0.9), in: shape)
             .overlay {
@@ -113,47 +194,39 @@ struct WineQuickActions: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .disabled(uploading)
+        .disabled(uploading || readOnly)
         .accessibilityIdentifier(tile == .attachment ? "add-attachment-button" : "wine-add-\(tile.rawValue)")
     }
 
-    private var companyLabel: some View {
-        let tile = Tile.company
+    private func peopleLabel(_ tile: Tile, contacts: [TastingCompanion], compact: Bool) -> some View {
         let colors = tile.colors
-        let contacts = content.consumption?.contacts ?? []
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 12))
-        return layout {
-            if contacts.isEmpty {
-                Image(systemName: tile.symbol)
-                    .font(.system(size: 23, weight: .medium))
-                    .foregroundStyle(colors.icon)
-                    .accessibilityHidden(true)
-            } else {
-                CompanionAvatars(
-                    people: contacts, size: 36,
-                    border: Color(light: 0xE7F6F1, dark: 0x16372F), overflowInk: colors.end, overflowFill: colors.ink
-                )
-            }
+        let count = String(localized: "\(contacts.count) personnes")
+        return VStack(alignment: .leading, spacing: 8) {
+            CompanionAvatars(
+                people: contacts, size: compact ? (contacts.count > 2 ? 26 : 33) : 36,
+                border: colors.end, overflowInk: colors.end, overflowFill: colors.ink
+            )
             VStack(alignment: .leading, spacing: 2) {
                 Text(tile.label)
                     .font(.subheadline.weight(.semibold))
                     .tracking(-0.4)
-                if !contacts.isEmpty {
-                    Text(verbatim: contacts.count > 3 ? String(localized: "\(contacts.count) personnes") : contacts.shortNames)
-                        .font(.system(size: namesSize))
-                        .foregroundStyle(colors.ink.opacity(0.82))
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                        .accessibilityLabel(Text(verbatim: contacts.names.formatted(.list(type: .and))))
+                    .lineLimit(stacked ? nil : 1)
+                    .minimumScaleFactor(0.74)
+                ViewThatFits(in: .horizontal) {
+                    if contacts.count <= 2 {
+                        Text(verbatim: contacts.firstNames).fixedSize()
+                    }
+                    Text(verbatim: contacts.count == 1 ? contacts.firstNames : count)
+                        .lineLimit(stacked ? nil : 1)
                 }
+                .font(.system(size: namesSize))
+                .foregroundStyle(colors.ink.opacity(0.85))
+                .accessibilityLabel(Text(verbatim: contacts.names.formatted(.list(type: .and))))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            plus
         }
-        .padding(.horizontal, 13)
-        .padding(.vertical, 10)
-        .frame(minHeight: 68)
+        .padding(.horizontal, compact ? 9 : 13)
+        .padding(.vertical, 11)
+        .frame(minHeight: 94)
     }
 
     private func shortcutLabel(_ tile: Tile, uploading: Bool) -> some View {
@@ -174,7 +247,7 @@ struct WineQuickActions: View {
             Text(tile.label)
                 .font(.subheadline.weight(.semibold))
                 .tracking(-0.4)
-                .lineLimit(1)
+                .lineLimit(stacked ? nil : 1)
                 .minimumScaleFactor(0.74)
         }
         .padding(.horizontal, 9)

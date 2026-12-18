@@ -215,6 +215,25 @@ iOS. Use `-debugGallery -debugScreen dashboardRebuy` for a rated favorite with b
 a four-star wine with an expired offer and a saved price, and a five-star wine with a zero
 price and only web search.
 
+### Wine details
+
+`WineQuickActions` puts people with names above the history. When there is one
+contact card and no cellar slot, the contact and the location each take half the
+row. An occupied slot stays beside the location. Accessibility text sizes stack
+the cards. A recommendation with only a comment keeps its bubble and still offers
+the action to add a name.
+
+The remaining actions follow the comments. Four form two rows of two, two or
+three share one row, and a single action takes one third of the width. The owner
+can change the giver and recommender. Each viewer edits their own tasting group.
+Only names travel to the API. Contact thumbnails stay in the local snapshot cache,
+scoped to the viewer, bottle and role. A missing thumbnail falls back to initials.
+
+A recorded removal and a dated tasting have separate history rows, even at the
+same instant. The slot belongs on the removal row. The tasting shows the rating
+and first names. Use `wineDetailSolo`, `wineDetailOut` and `wineDetailActions`
+in the debug gallery for the paired map, the tasting history and the empty actions.
+
 ### Coordinator (`{Feature}View`)
 
 The feature-root `*View` owns the ViewModel and all side effects (loading, navigation, sheets), maps the ViewModel's domain models to the primitives its `Page` expects, and holds nothing presentational itself:

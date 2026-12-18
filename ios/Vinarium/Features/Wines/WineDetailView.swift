@@ -25,6 +25,7 @@ struct WineDetailView: View {
     @State private var showFavorite = false
     @State private var showRecommendation = false
     @State private var companionPhotos: [String: Data] = [:]
+    @State private var peoplePhotos = WineContactPhotos()
     private let photoCache = CompanionPhotoCache()
     @State private var peopleTarget: WinePeopleSheet.Target?
     @State private var isEditing = false
@@ -152,7 +153,8 @@ struct WineDetailView: View {
         }
         .task {
             companionPhotos = await photoCache.read(for: wineId)
-            if !companionPhotos.isEmpty { rebuildContent() }
+            peoplePhotos = await photoCache.readPeople(for: wineId)
+            if !companionPhotos.isEmpty || peoplePhotos != WineContactPhotos() { rebuildContent() }
             await loadData(showScrim: false)
         }
         // Editing is a task, so a sheet over the page, as Shiori edits a book.
@@ -161,9 +163,11 @@ struct WineDetailView: View {
                 NavigationStack {
                     WineEditForm(
                         initial: Self.editFields(from: detail, photos: companionPhotos),
+                        peoplePhotos: peoplePhotos,
                         onSave: { submission in
                             let saved = try await save(submission, of: detail)
                             await savePhotos(submission.tasting.contacts)
+                            await savePeople(submission.peoplePhotos, for: saved)
                             applyDetail(saved)
                             isEditing = false
                             onUpdated?()
@@ -281,12 +285,20 @@ struct WineDetailView: View {
         }
         .sheet(item: $peopleTarget) { target in
             if let detail {
-                WinePeopleSheet(target: target, contacts: mappedContent?.consumption?.contacts ?? []) { contacts in
+                WinePeopleSheet(target: target, contacts: mappedContent?.people(for: target) ?? []) { contacts in
                     await sheetError.run {
                         let saved: UserWineDetail
                         switch target {
                         case .giver:
-                            saved = try await WineAPI.saveSheet(id: detail.id, wine: UpdateWineRequest(giftedBy: contacts.first?.name))
+                            guard let giver = contacts.first else { return }
+                            if giver.name == detail.acquisition?.giver {
+                                saved = detail
+                            } else {
+                                saved = try await WineAPI.saveSheet(id: detail.id, wine: UpdateWineRequest(giftedBy: giver.name))
+                            }
+                            var photos = peoplePhotos
+                            photos.giver = giver
+                            await savePeople(photos, for: saved)
                         case .company:
                             // A photo change alone never needs a network request.
                             if contacts.names == detail.consumption?.contacts ?? [] {
@@ -307,15 +319,18 @@ struct WineDetailView: View {
         }
         .sheet(isPresented: $showRecommendation) {
             if let detail {
-                RecommendationSheet(initial: detail.recommendation) { recommenderName, comment in
+                RecommendationSheet(initial: detail.recommendation, contact: mappedContent?.recommendation?.person) { person, comment in
                     await sheetError.run {
                         let saved = try await WineAPI.saveNotes(
                             id: detail.id,
                             recommendation: RecommendationEntry(
-                                recommenderName: recommenderName,
+                                recommenderName: person?.name,
                                 comment: comment
                             )
                         )
+                        var photos = peoplePhotos
+                        photos.recommender = person
+                        await savePeople(photos, for: saved)
                         applyDetail(saved)
                     } onSuccess: {
                         showRecommendation = false
@@ -349,6 +364,13 @@ struct WineDetailView: View {
         }
     }
 
+    private func savePeople(_ photos: WineContactPhotos, for saved: UserWineDetail) async {
+        let matching = photos.matching(giver: saved.acquisition?.giver, recommender: saved.recommendation?.recommenderName)
+        guard matching != peoplePhotos else { return }
+        peoplePhotos = matching
+        await photoCache.savePeople(matching, for: saved.id)
+    }
+
     private func savePhotos(_ contacts: [TastingCompanion]) async {
         let photos = contacts.thumbnails
         guard photos != companionPhotos else { return }
@@ -363,7 +385,8 @@ struct WineDetailView: View {
                 detail,
                 cellars: cellars,
                 isUploadingAttachment: isUploadingAttachment,
-                photos: companionPhotos
+                photos: companionPhotos,
+                peoplePhotos: peoplePhotos
             )
             mappedContent?.addedAttachmentID = addedAttachmentID
         } else if let preview {
@@ -469,6 +492,7 @@ struct WineDetailView: View {
                             await actionError.run {
                                 try await WineAPI.delete(id: detail.id)
                                 await photoCache.save([:], for: detail.id)
+                                await photoCache.savePeople(.init(), for: detail.id)
                             } onSuccess: {
                                 WineDetailCache.shared.remove(id: detail.id)
                                 dismiss()
@@ -579,7 +603,8 @@ struct WineDetailView: View {
                 loaded.detail,
                 cellars: loaded.cellars,
                 isUploadingAttachment: isUploadingAttachment,
-                photos: companionPhotos
+                photos: companionPhotos,
+                peoplePhotos: peoplePhotos
             )
             withAnimation(hadDetail ? nil : .smooth(duration: 0.4)) {
                 cellars = loaded.cellars
@@ -707,6 +732,7 @@ struct WineDetailView: View {
         cellars: [CellarSummary],
         isUploadingAttachment: Bool,
         photos: [String: Data] = [:],
+        peoplePhotos: WineContactPhotos = .init(),
         now: Date = .now
     ) -> WineDetailPage.Content {
         let day: (Date) -> String = { $0.formatted(date: .abbreviated, time: .omitted) }
@@ -734,6 +760,7 @@ struct WineDetailView: View {
         // A gift's inferred receipt day belongs only in history. Keep a purchase
         // date in the facts if one was actually entered.
         let acquisition = detail.acquisition
+        let portraits = peoplePhotos.matching(giver: acquisition?.giver, recommender: detail.recommendation?.recommenderName)
         let purchased = acquisition?.giver == nil ? acquisition?.date : detail.recordedPurchaseDate
         fact(String(localized: "Date d'achat"), purchased.map(day), "purchaseDate")
         fact(String(localized: "Propriétaire"), detail.ownerName, "owner")
@@ -787,6 +814,7 @@ struct WineDetailView: View {
             recommendation: detail.recommendation.map {
                 .init(
                     recommenderName: $0.recommenderName.flatMap { $0.isEmpty ? nil : $0 },
+                    thumbnail: portraits.recommender?.thumbnail,
                     comment: $0.comment.flatMap { $0.isEmpty ? nil : $0 }
                 )
             },
@@ -797,7 +825,7 @@ struct WineDetailView: View {
             ownerName: detail.ownerName,
             attachments: detail.attachments,
             canEdit: detail.isMine,
-            hasGiver: acquisition?.giver != nil,
+            giver: acquisition?.giver.map { .init(name: $0, thumbnail: portraits.giver?.thumbnail) },
             canAttach: detail.isMine,
             isUploadingAttachment: isUploadingAttachment
         )

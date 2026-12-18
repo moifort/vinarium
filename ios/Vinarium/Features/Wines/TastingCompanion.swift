@@ -2,7 +2,7 @@ import Foundation
 
 /// Only the name is part of the shared tasting record. Keep the optional
 /// thumbnail with the draft until the user actually saves that record.
-struct TastingCompanion: Equatable, Sendable {
+struct TastingCompanion: Codable, Equatable, Sendable {
     let name: String
     var thumbnail: Data?
 
@@ -31,14 +31,22 @@ extension Array where Element == TastingCompanion {
         reduce(into: [:]) { $0[$1.name] = $1.thumbnail }
     }
 
-    var shortNames: String {
-        if count == 1 { return first?.name ?? "" }
-        let firstNames = names.map { $0.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? $0 }
-        var shown = prefix(3).enumerated().map { index, person in
-            let first = firstNames[index]
-            return firstNames.firstIndex(of: first) == firstNames.lastIndex(of: first) ? first : person.name
-        }
-        if count > 3 { shown.append(String(localized: "\(count - 3) autres")) }
-        return shown.formatted(.list(type: .and))
+    var firstNames: String {
+        names.map { $0.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? $0 }
+            .joined(separator: ", ")
+    }
+}
+
+/// A selected giver and recommender can have the same name as each other
+/// or a tasting companion. A portrait never crosses the field it came from.
+struct WineContactPhotos: Codable, Equatable, Sendable {
+    var giver: TastingCompanion?
+    var recommender: TastingCompanion?
+
+    func matching(giver name: String?, recommender advice: String?) -> Self {
+        Self(
+            giver: giver?.name == name && giver?.thumbnail != nil ? giver : nil,
+            recommender: recommender?.name == advice && recommender?.thumbnail != nil ? recommender : nil
+        )
     }
 }

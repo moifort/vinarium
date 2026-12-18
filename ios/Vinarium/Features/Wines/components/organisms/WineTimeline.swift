@@ -400,20 +400,15 @@ struct WineTimeline: View {
                 }
                 if !companions.isEmpty {
                     Button(action: onEditCompany) {
-                        HStack(spacing: 7) {
-                            CompanionAvatars(people: companions, size: 26, border: Color(uiColor: .systemBackground))
-                            Text("Avec \(companions.shortNames)")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .contentShape(.rect)
+                        Text(verbatim: companions.firstNames)
+                            .font(.system(size: 13))
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Avec \(companions.names.formatted(.list(type: .and)))"))
+                    .accessibilityLabel(Text(verbatim: companions.firstNames))
                     .accessibilityIdentifier("wine-history-company")
-                    .padding(.top, 4)
                 }
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -579,7 +574,8 @@ extension WineTimeline.Step {
     static let previewTasted: [WineTimeline.Step] = [
         .init(id: "acquired", symbol: "bag", title: "Achetée", short: "Achat", date: "12 sept. 2026", shortDate: "12 sept.", detail: "Prix d'achat · 250 €"),
         .init(id: "in-0", symbol: "tray.and.arrow.down", title: "Entrée en cave", short: "Entrée", date: "4 oct. 2026", shortDate: "4 oct.", detail: "A1"),
-        .init(id: "tasted", symbol: "wineglass", title: "Dégustée", date: "8 nov. 2026", shortDate: "8 nov.", detail: "Sortie de A1", rating: 4, state: .current),
+        .init(id: "out-1", symbol: "tray.and.arrow.up", title: "Sortie de la cave", short: "Sortie", date: "8 nov. 2026", shortDate: "8 nov.", detail: "A1"),
+        .init(id: "tasted", symbol: "wineglass", title: "Dégustée", date: "8 nov. 2026", shortDate: "8 nov.", rating: 4, state: .current),
     ]
 }
 

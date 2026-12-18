@@ -24,7 +24,6 @@ struct WineDetailPage: View {
 
     @State private var editing: Comment?
     @State private var commentRequest: CommentRequest?
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// The landscape's height, status bar included.
     nonisolated static let heroHeight: CGFloat = 419
@@ -271,39 +270,10 @@ struct WineDetailPage: View {
 
     // MARK: - Details
 
-    private var locations: some View {
-        let stacked = dynamicTypeSize.isAccessibilitySize
-        let layout = stacked ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
-        return layout {
-            if let slot = content.slot {
-                CellarStockRow(
-                    position: slot.position,
-                    status: slot.status,
-                    cellarName: slot.cellarName,
-                    grid: slot.grid,
-                    onTap: { onAction(.move) }
-                )
-            }
-            if content.canEdit || content.hasLocation {
-                WineLocationMap(
-                    placeName: content.placeName,
-                    latitude: content.latitude,
-                    longitude: content.longitude,
-                    fullWidth: stacked || content.slot == nil,
-                    canEdit: content.canEdit,
-                    onTap: { onAction(.editLocation) }
-                )
-            }
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, -4)
-        .padding(.top, 19)
-    }
-
     /// Everything under the title, once the wine has answered.
     private var details: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if content.slot != nil || content.canEdit || content.hasLocation { locations }
+            WineQuickActions(placement: .summary, content: content, onAction: onAction)
             if !content.timeline.isEmpty || !content.attachments.isEmpty {
                 WineTimeline(
                     steps: content.timeline,
@@ -477,9 +447,16 @@ extension WineDetailPage {
         /// A housemate can edit their own tasting but not the bottle or its files.
         var canEdit = false
         var addedAttachmentID: String?
-        var hasGiver = false
+        var giver: TastingCompanion?
         var canAttach = false
         var isUploadingAttachment = false
+
+        func people(for target: WinePeopleSheet.Target) -> [TastingCompanion] {
+            switch target {
+            case .giver: giver.map { [$0] } ?? []
+            case .company: consumption?.contacts ?? []
+            }
+        }
 
         var myComment: Comment? {
             if canEdit, notes != nil { return .bottle }
@@ -535,6 +512,10 @@ extension WineDetailPage {
 
         struct Recommendation {
             let recommenderName: String?
+            var thumbnail: Data? = nil
+            var person: TastingCompanion? {
+                recommenderName.map { .init(name: $0, thumbnail: thumbnail) }
+            }
             let comment: String?
         }
     }

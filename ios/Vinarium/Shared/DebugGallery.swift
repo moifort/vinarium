@@ -531,11 +531,15 @@ private struct WinePageHost: View {
     @State private var hasAnswered = false
     @State private var edited: WineDetailPage.Content?
     @State private var peopleTarget: WinePeopleSheet.Target?
+    @State private var showRecommendation = false
     @State private var showConsumption = false
 
     private func perform(_ action: WineDetailPage.Action) {
         var updated = edited ?? content
         switch action {
+        case .editRecommendation:
+            showRecommendation = true
+            return
         case .addPeople(let target):
             peopleTarget = target
             return
@@ -585,16 +589,30 @@ private struct WinePageHost: View {
                         }
                         .navigationBarTitleDisplayMode(.inline)
                         .sheet(item: $peopleTarget) { target in
-                            WinePeopleSheet(target: target, contacts: (edited ?? content).consumption?.contacts ?? []) { names in
+                            WinePeopleSheet(target: target, contacts: (edited ?? content).people(for: target)) { names in
                                 var updated = edited ?? content
                                 if target == .company {
                                     if updated.consumption == nil { updated.consumption = .init() }
                                     updated.consumption?.contacts = names
                                 } else {
-                                    updated.hasGiver = true
+                                    updated.giver = names.first
                                 }
                                 edited = updated
                                 peopleTarget = nil
+                            }
+                        }
+                        .sheet(isPresented: $showRecommendation) {
+                            let info = (edited ?? content).recommendation
+                            RecommendationSheet(
+                                initial: info.map { .init(recommenderName: $0.recommenderName, comment: $0.comment) },
+                                contact: info?.person
+                            ) { person, comment in
+                                var updated = edited ?? content
+                                updated.recommendation = .init(
+                                    recommenderName: person?.name, thumbnail: person?.thumbnail, comment: comment
+                                )
+                                edited = updated
+                                showRecommendation = false
                             }
                         }
                         .sheet(isPresented: $showConsumption) {

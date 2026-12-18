@@ -3,6 +3,7 @@ import SwiftUI
 /// What the wine sheet stores in three separate records, as the form hands it back.
 struct WineEditSubmission {
     var wine: UpdateWineRequest
+    var peoplePhotos: WineContactPhotos
     var tasting: TastingDraft
     var recommendation: RecommendationDraft
     /// Only for a bottle already given away — the form corrects that record, it
@@ -49,6 +50,7 @@ struct WineEditForm: View {
     @State private var purchaseDate: Date?
     @State private var drinkFrom: String
     @State private var drinkUntil: String
+    @State private var peoplePhotos: WineContactPhotos
     @State private var giftedBy: String
     @State private var notes: String
     @State private var alcoholContent: String
@@ -65,10 +67,12 @@ struct WineEditForm: View {
 
     init(
         initial: Fields,
+        peoplePhotos: WineContactPhotos = .init(),
         onSave: @escaping (WineEditSubmission) async throws -> Void,
         onCancel: @escaping () -> Void
     ) {
         self.initial = initial
+        _peoplePhotos = State(initialValue: peoplePhotos)
         self.onSave = onSave
         self.onCancel = onCancel
         _name = State(initialValue: initial.name)
@@ -461,7 +465,10 @@ struct WineEditForm: View {
             Text(saveError ?? "")
         }
         .sheet(isPresented: $showGiftedByPicker) {
-            ContactPicker { giftedBy = $0 }
+            ContactPicker(includeThumbnail: true) { contact in
+                giftedBy = contact.name
+                peoplePhotos.giver = contact
+            }
         }
         .sheet(isPresented: $showPlacePicker) {
             LocationEditorSheet(initial: place) { draft in
@@ -469,7 +476,10 @@ struct WineEditForm: View {
             }
         }
         .sheet(isPresented: $showRecommenderPicker) {
-            ContactPicker { recommendation.recommenderName = $0 }
+            ContactPicker(includeThumbnail: true) { contact in
+                recommendation.recommenderName = contact.name
+                peoplePhotos.recommender = contact
+            }
         }
         .sheet(isPresented: $showContactPicker) {
             ContactPicker(includeThumbnail: true) { contact in
@@ -523,6 +533,7 @@ struct WineEditForm: View {
             try await onSave(
                 WineEditSubmission(
                     wine: request,
+                    peoplePhotos: peoplePhotos,
                     tasting: tasting,
                     recommendation: recommendation,
                     gift: gift
