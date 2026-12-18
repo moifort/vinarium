@@ -133,8 +133,9 @@ struct WineQuickActions: View {
     }
 
     private var divider: some View {
+        let ink: Color = colorScheme == .dark ? .white : .black
         let line = LinearGradient(
-            colors: [.clear, colorScheme == .dark ? Color(hex: 0x713348) : .black.opacity(0.6)],
+            colors: [.clear, ink.opacity(0.6)],
             startPoint: .leading, endPoint: .trailing
         )
         return HStack(spacing: 12) {
@@ -149,7 +150,7 @@ struct WineQuickActions: View {
                     path.addEllipse(in: CGRect(x: CGFloat(x) - 2.55, y: CGFloat(y) - 2.55, width: 5.1, height: 5.1))
                 }
             }
-            .stroke(Color(light: 0x000000, dark: 0xCE6985), style: StrokeStyle(lineWidth: 1.45, lineCap: .round))
+            .stroke(ink, style: StrokeStyle(lineWidth: 1.45, lineCap: .round))
             .frame(width: 24, height: 24)
             .scaleEffect(20.0 / 24)
             .frame(width: 20, height: 20)
