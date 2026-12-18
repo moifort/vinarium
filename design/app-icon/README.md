@@ -1,9 +1,11 @@
-# Nacre grenat
+# Dark wine on garnet
 
-Approved on 2026-12-17. The pearl glass has a thin transparent stem and foot.
-The default background blends from `#CA2038` through `#990925` to `#58051C`,
-with a diffuse highlight near the upper left. Dark mode runs from `#77132B`
-to `#200811`.
+Approved on 2026-12-18. The glass is 91% of its original size to leave
+more space above the rim and below the foot. The bowl holds dark red wine
+with a soft reflection across the surface. The thin stem and foot are clear.
+The default and dark appearances share the same garnet background, blending
+from `#CA2038` through `#990925` to `#58051C` with a diffuse highlight near
+the upper left.
 
 ## iOS
 
