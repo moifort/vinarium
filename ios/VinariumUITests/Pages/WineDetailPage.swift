@@ -6,7 +6,8 @@ struct WineDetailPage {
 
     @discardableResult
     func verify() throws -> Self {
-        try app.buttons["Close"].waitOrFail()
+        // The page is pushed, not presented: its "..." menu is what marks it.
+        try app.buttons["wine-detail-menu"].firstMatch.waitOrFail("Wine detail never opened")
         return self
     }
 
@@ -15,14 +16,10 @@ struct WineDetailPage {
         try app.staticTexts.matching(predicate).firstMatch.waitOrFail("Wine name '\(name)' not found")
     }
 
+    /// A bottle in the cellar docks its "Sortir de la cave" button under the page.
     func verifyCellarSection() throws {
-        app.swipeUp()
-        try app.staticTexts["Cellar"].waitOrFail("'Cellar' section not found")
-    }
-
-    func verifyConsumptionSection() throws {
-        app.swipeUp()
-        try app.staticTexts["Consumed"].waitOrFail("'Consumed' section not found")
+        try app.buttons["remove-from-cellar-button"].firstMatch
+            .waitOrFail("Bottle is not shown in the cellar")
     }
 
     func tapRemoveFromCellar() throws -> ConsumptionPage {
@@ -37,22 +34,15 @@ struct WineDetailPage {
         return GiftPage(app: app)
     }
 
-    /// Two different controls carry `remove-from-cellar-button`: the toolbar's
-    /// "Sortir" and the cellar section's "Sortir de la cave". Both open the same
-    /// dialog, so aim at the toolbar one — it is the one always on screen.
+    /// The "Sortir de la cave" button docked under the page opens the dialog.
     private func openRemovalDialog() throws {
-        app.swipeUp()
-        let inToolbar = app.navigationBars.buttons["remove-from-cellar-button"].firstMatch
-        if inToolbar.waitForExistence(timeout: 15) {
-            inToolbar.tap()
-            return
-        }
         try app.buttons["remove-from-cellar-button"].firstMatch.tapOrFail()
     }
 
     func verifyGiftSection() throws {
-        app.swipeUp()
-        try app.staticTexts["Gifted"].waitOrFail("'Gifted' section not found")
+        // The history ends on "Given to <name>", or "Given" on the folded strip.
+        let given = NSPredicate(format: "label BEGINSWITH %@", "Given")
+        try app.staticTexts.matching(given).firstMatch.waitOrFail("Gift not found in the history")
     }
 
     func verifyRecommendationSection() throws {
