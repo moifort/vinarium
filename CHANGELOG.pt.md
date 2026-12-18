@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.9 (2026.12.18)
+
+### Novidades
+
+- O ecrã inicial e a ficha de um vinho foram totalmente redesenhados.
+
+### Correções
+
+- Sair da câmara já não bloqueia a app.
+
+### Desempenho
+
+- O ecrã inicial, a lista de vinhos e a ficha de um vinho abrem mais depressa.
+
 ## 1.8 (2026.11.11)
 
 ### Novidades

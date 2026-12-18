@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.9 (2026.12.18)
+
+### Novità
+
+- La schermata iniziale e la scheda di un vino sono state ridisegnate da capo.
+
+### Correzioni
+
+- Uscire dalla fotocamera non blocca più l'app.
+
+### Prestazioni
+
+- La schermata iniziale, l'elenco dei vini e la scheda di un vino si aprono più in fretta.
+
 ## 1.8 (2026.11.11)
 
 ### Novità

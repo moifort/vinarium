@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.9 (2026.12.18)
+
+### Nouveautés
+
+- L'accueil et la fiche d'un vin sont entièrement redessinés.
+
+### Corrections
+
+- Quitter l'appareil photo ne fige plus l'application.
+
+### Performance
+
+- L'accueil, la liste des vins et la fiche d'un vin s'ouvrent plus vite.
+
 ## 1.8 (2026.11.11)
 
 ### Nouveautés

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.9 (2026.12.18)
+
+### New
+
+- The home and the wine sheet are completely redesigned.
+
+### Fixes
+
+- Leaving the camera no longer freezes the app.
+
+### Performance
+
+- The home, the wine list and the wine sheet open faster.
+
 ## 1.8 (2026.11.11)
 
 ### New

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.9 (2026.12.18)
+
+### Neu
+
+- Die Startseite und die Weinseite sind komplett neu gestaltet.
+
+### Fehlerbehebungen
+
+- Das Verlassen der Kamera friert die App nicht mehr ein.
+
+### Leistung
+
+- Die Startseite, die Weinliste und die Weinseite öffnen sich schneller.
+
 ## 1.8 (2026.11.11)
 
 ### Neu
