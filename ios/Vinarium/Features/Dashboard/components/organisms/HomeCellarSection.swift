@@ -265,13 +265,25 @@ private struct VintageTile: View {
     @State private var picked: Int?
 
     var body: some View {
+        let selection = picked.flatMap { year in
+            vintages[year].map { (year: year, count: $0) }
+        }
         VStack(alignment: .leading, spacing: 0) {
-            Text("Millésimes").font(.callout.weight(.semibold))
+            Group {
+                if let selection {
+                    Text("\(selection.count) bouteilles de \(String(selection.year))")
+                } else {
+                    Text("Millésimes")
+                }
+            }
+            .font(.callout.weight(.semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.65)
+            .accessibilityIdentifier("cellar-vintage-title")
             if let peak = vintages.values.max(), peak > 0,
                let firstPeak = vintages.filter({ $0.value == peak }).keys.min() {
-                let selected = picked.flatMap { vintages[$0] == nil ? nil : $0 } ?? firstPeak
                 Spacer(minLength: 6)
-                chart(peak: peak, selected: selected)
+                chart(peak: peak, selected: selection?.year ?? firstPeak)
             } else {
                 Spacer(minLength: 8)
                 Text("Aucun millésime")
@@ -334,7 +346,7 @@ private struct VintageTile: View {
             VStack(spacing: 4) {
                 RoundedRectangle(cornerRadius: 2)
                     .fill(active ? Color.vintageAccent : Color(light: 0xD9BDC7, dark: 0x714355))
-                    .frame(width: 8, height: max(2, 46 * CGFloat(count) / CGFloat(peak)))
+                    .frame(width: 11, height: max(2, 46 * CGFloat(count) / CGFloat(peak)))
                 Text(verbatim: String(format: "%02d", year % 100))
                     .font(.system(size: 10.5, weight: active ? .semibold : .regular))
                     .monospacedDigit()

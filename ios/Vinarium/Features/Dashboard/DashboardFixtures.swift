@@ -50,7 +50,7 @@ extension DashboardPage.Content {
 
     static let cellarRack = cellarStats(.init(
         capacity: 48, occupied: 38, wines: [.red: 21, .white: 9, .rosé: 5, .sparkling: 3],
-        vintages: [2015: 2, 2016: 5, 2017: 3, 2018: 4, 2019: 8, 2020: 7, 2021: 5, 2022: 3, 2023: 1]
+        vintages: [1985: 2, 2016: 5, 2017: 3, 2018: 4, 2019: 8, 2020: 7, 2021: 5, 2022: 3, 2023: 1]
     ))
 
     static let largeCellar = cellarStats(.init(

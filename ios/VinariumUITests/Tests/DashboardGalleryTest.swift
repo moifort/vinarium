@@ -88,19 +88,26 @@ final class DashboardGalleryTest: XCTestCase {
         XCTAssertTrue(capacity.label.contains("18 occupées sur 42"))
         let peak = app.buttons["cellar-vintage-2020"]
         let vintage = app.buttons["cellar-vintage-2016"]
+        let title = app.staticTexts["cellar-vintage-title"]
+        XCTAssertEqual(title.label, "Millésimes")
         XCTAssertFalse(app.staticTexts["cellar-vintage-caption"].exists)
         XCTAssertTrue(peak.isSelected)
         XCTAssertEqual(peak.label, "2020 · 5 bouteilles")
         try vintage.tapOrFail()
         XCTAssertTrue(vintage.isSelected)
         XCTAssertEqual(vintage.label, "2016 · 1 bouteille")
+        XCTAssertEqual(title.label, "1 bouteille de 2016")
 
         try app.buttons["cellar-filter-main"].tapOrFail()
+        XCTAssertEqual(title.label, "Millésimes")
         XCTAssertTrue(peak.isSelected)
         XCTAssertEqual(peak.label, "2020 · 4 bouteilles")
+        try peak.tapOrFail()
+        XCTAssertEqual(title.label, "4 bouteilles de 2020")
         XCTAssertTrue(capacity.label.contains("13 occupées sur 30"))
         XCTAssertFalse(app.buttons["cellar-vintage-2016"].exists)
         try app.buttons["cellar-filter-garage"].tapOrFail()
+        XCTAssertEqual(title.label, "Millésimes")
         XCTAssertTrue(capacity.label.contains("5 occupées sur 12"))
         XCTAssertEqual(app.staticTexts["cellar-wine-total"].label, "5, bouteilles")
         XCTAssertEqual(hero.label, original)
@@ -114,11 +121,25 @@ final class DashboardGalleryTest: XCTestCase {
         let app = open("dashboardRack")
         let capacity = try app.staticTexts["cellar-capacity"].waitOrFail()
         XCTAssertTrue(capacity.label.contains("38 occupées sur 48"))
-        for year in 2015...2023 {
+        for year in [1985] + Array(2016...2023) {
             let bar = app.buttons["cellar-vintage-\(year)"]
             XCTAssertTrue(bar.isHittable)
             XCTAssertTrue(bar.label.hasPrefix(String(year)))
         }
+        let title = app.staticTexts["cellar-vintage-title"]
+        let peak = app.buttons["cellar-vintage-2019"]
+        let originalFrame = peak.frame
+        XCTAssertEqual(title.label, "Millésimes")
+        XCTAssertTrue(peak.isSelected)
+        try peak.tapOrFail()
+        XCTAssertEqual(title.label, "8 bouteilles de 2019")
+        try app.buttons["cellar-vintage-2016"].tapOrFail()
+        XCTAssertEqual(title.label, "5 bouteilles de 2016")
+        XCTAssertEqual(peak.frame, originalFrame)
+        try app.buttons["cellar-vintage-1985"].tapOrFail()
+        XCTAssertEqual(title.label, "2 bouteilles de 1985")
+        try app.buttons["cellar-vintage-2023"].tapOrFail()
+        XCTAssertEqual(title.label, "1 bouteille de 2023")
     }
 
     func testLargeWineCountsKeepTheirFullValue() throws {
