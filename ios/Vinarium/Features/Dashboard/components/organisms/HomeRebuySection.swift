@@ -53,29 +53,6 @@ private extension RebuyWine {
     }
 }
 
-private struct RebuyMark: View {
-    let wine: RebuyWine
-
-    var body: some View {
-        if wine.isFavorite {
-            Image(systemName: "heart.fill")
-                .font(.system(size: 18))
-                .foregroundStyle(Color(light: 0xBD1837, dark: 0xFF617B))
-                .accessibilityLabel(Text("Favori"))
-        } else if let stars = wine.rating, (4...5).contains(stars) {
-            HStack(spacing: 1) {
-                ForEach(1...5, id: \.self) { i in
-                    Image(systemName: "star.fill")
-                        .font(.system(size: 11))
-                        .opacity(i <= stars ? 1 : 0.22)
-                }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Note : \(stars) sur \(5)"))
-        }
-    }
-}
-
 private struct RebuyCard: View {
     let wine: RebuyWine
     let offer: RebuyOffer?
@@ -112,17 +89,10 @@ private struct RebuyCard: View {
             .rotationEffect(.degrees(12))
             .position(x: size.width * 0.22, y: size.height / 2 + 4)
 
-            VStack(alignment: .trailing, spacing: 0) {
-                RebuyMark(wine: wine)
-                    .frame(height: 20)
-                Spacer(minLength: 0)
-                tag
-                Spacer(minLength: 0)
-            }
-            .padding(.vertical, 12)
-            .padding(.trailing, 12)
-            .frame(width: size.width * 0.62, height: size.height, alignment: .trailing)
-            .frame(maxWidth: .infinity, alignment: .trailing)
+            tag
+                .padding([.top, .trailing], 12)
+                .frame(width: size.width * 0.62, alignment: .trailing)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
 
@@ -171,42 +141,6 @@ private struct RebuyCard: View {
     }
 }
 
-private struct RebuyBottle: View {
-    let wine: RebuyWine
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        HStack(spacing: 0) {
-            HomeWineArtwork(item: wine.item)
-                .frame(width: 98, height: 120)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: wine.title)
-                    .font(.body.weight(.semibold))
-                    .tracking(-0.45)
-                if let subtitle = wine.item.subtitle {
-                    Text(verbatim: subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                RebuyMark(wine: wine)
-            }
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.trailing, 10)
-        .frame(minHeight: 130)
-        .background {
-            let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-            shape.fill(Color(light: 0xF6F5F6, dark: 0x232325))
-            shape.fill(RadialGradient(
-                colors: [wine.item.tint.tile.opacity(colorScheme == .dark ? 0.27 : 0.67), .clear],
-                center: UnitPoint(x: 0.08, y: 0.52), startRadius: 0, endRadius: 100
-            ))
-            shape.strokeBorder(.primary.opacity(0.04), lineWidth: 1)
-        }
-    }
-}
-
 private struct PriceTag: Shape {
     let pointed: Bool
     func path(in rect: CGRect) -> Path {
@@ -229,90 +163,120 @@ struct RebuySheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    @State private var contentHeight: CGFloat?
+    private let detailColor = Color(light: 0x665F62, dark: 0xC2B9BC)
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    Text("Où l’acheter ?")
-                        .font(.title2.bold())
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark")
-                            .font(.subheadline.bold())
-                            .foregroundStyle(.secondary)
-                            .frame(width: 36, height: 36)
-                            .background(.quaternary, in: .circle)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Fermer"))
-                    .accessibilityIdentifier("rebuy-close")
-                }
-                RebuyBottle(wine: wine)
-                VStack(alignment: .leading, spacing: 4) {
-                    if let offer {
-                        HStack {
-                            Text(verbatim: offer.merchant)
-                            Spacer()
-                            Text(verbatim: offer.price(locale: locale)).fixedSize()
-                        }
-                        .font(.headline)
+                header
+                if let offer {
+                    Divider()
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: offer.merchant)
+                            .font(.callout.weight(.semibold))
                         let date = offer.checkedAt.formatted(.dateTime.day().month().year().locale(locale))
                         Text("75 cl · TTC hors livraison · Relevé le \(date)")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    } else {
-                        Text("Prix à vérifier").font(.headline)
-                        Text("Aucune offre confirmée pour ce millésime.")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.footnote)
+                            .foregroundStyle(detailColor)
                     }
                 }
-                if let price = wine.savedPrice {
-                    HStack {
-                        Text("Prix sur la fiche")
-                        Spacer()
-                        Text(verbatim: price).fixedSize()
-                    }
-                    .font(.headline)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("rebuy-saved-price")
-                }
-                VStack(spacing: 4) {
-                    if let offer {
-                        Link(destination: offer.url) {
-                            HStack {
-                                Text("Voir chez le caviste")
-                                Image(systemName: "arrow.up.right")
-                            }
-                            .font(.headline)
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity, minHeight: 50)
-                            .background(Color(hex: 0x8B2442), in: .capsule)
-                        }
-                        .accessibilityIdentifier("rebuy-shop")
-                    }
-                    if let url = wine.comparisonURL {
-                        Link(destination: url) {
-                            HStack {
-                                Image(systemName: "magnifyingglass")
-                                if offer != nil { Text("Comparer sur le web") }
-                                else { Text("Rechercher sur le web") }
-                            }
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color(light: 0x8B2442, dark: 0xF77B93))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                        }
-                        .accessibilityIdentifier("rebuy-search")
-                    }
-                }
+                actions
             }
-            .padding(20)
+            .padding(.horizontal, 20)
+            .padding(.top, 24)
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { contentHeight = $0 }
         }
+        .scrollBounceBehavior(.basedOnSize)
         .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(sheetHeight), .large])
         .presentationDragIndicator(.visible)
     }
 
     private var sheetHeight: CGFloat {
-        (offer == nil ? 345 : 398) + (wine.savedPrice == nil ? 0 : 40)
+        contentHeight ?? (offer == nil ? 170 : 290)
+    }
+
+    private var header: some View {
+        HStack(alignment: .top, spacing: 12) {
+            HStack(spacing: 12) {
+                BottleArtwork(
+                    style: wine.item.style, producer: wine.producer, name: wine.name, vintage: wine.vintage,
+                    appellation: wine.appellation, height: 80
+                )
+                .rotationEffect(.degrees(10))
+                .frame(width: 38)
+                .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: wine.title)
+                        .font(.title2.bold())
+                        .tracking(-0.5)
+                        .accessibilityAddTraits(.isHeader)
+                    if let subtitle = wine.item.subtitle {
+                        Text(verbatim: subtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(detailColor)
+                    }
+                    if let price = wine.savedPrice {
+                        Text("\(price) sur la fiche")
+                            .font(.footnote)
+                            .foregroundStyle(detailColor)
+                            .accessibilityIdentifier("rebuy-saved-price")
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Button { dismiss() } label: {
+                Image(systemName: "xmark")
+                    .font(.subheadline.bold())
+                    .frame(width: 34, height: 34)
+                    .background(.quaternary, in: .circle)
+                    .frame(width: 44, height: 44, alignment: .topTrailing)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Fermer"))
+            .accessibilityIdentifier("rebuy-close")
+        }
+    }
+
+    private var actions: some View {
+        VStack(spacing: 4) {
+            if let offer {
+                Link(destination: offer.url) {
+                    HStack {
+                        Text("Voir l’offre à \(offer.price(locale: locale))")
+                        Image(systemName: "arrow.up.right").accessibilityHidden(true)
+                    }
+                    .rebuyAction(primary: true)
+                }
+                .accessibilityIdentifier("rebuy-shop")
+            }
+            if let url = wine.comparisonURL {
+                Link(destination: url) {
+                    HStack {
+                        Image(systemName: "magnifyingglass").accessibilityHidden(true)
+                        if offer != nil { Text("Comparer les prix") }
+                        else { Text("Rechercher sur le web") }
+                    }
+                    .rebuyAction(primary: offer == nil)
+                }
+                .accessibilityIdentifier("rebuy-search")
+            }
+        }
+    }
+}
+
+private extension View {
+    func rebuyAction(primary: Bool) -> some View {
+        self
+            .font(primary ? .headline : .subheadline.weight(.semibold))
+            .multilineTextAlignment(.center)
+            .foregroundStyle(primary ? Color.white : Color(light: 0x8B2442, dark: 0xF77B93))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: primary ? 50 : 44)
+            .background(primary ? Color(light: 0x8B2442, dark: 0x992B4B) : .clear, in: Capsule())
+            .contentShape(.rect)
     }
 }
 

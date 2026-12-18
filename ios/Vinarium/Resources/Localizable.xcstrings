@@ -164,6 +164,46 @@
         }
       }
     },
+    "%@ sur la fiche": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ im Eintrag"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ on the wine sheet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ en la ficha"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nella scheda"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登録価格 %@"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ na ficha"
+          }
+        }
+      }
+    },
     "%@ vs %@": {
       "localizations": {
         "de": {
@@ -3888,46 +3928,6 @@
         }
       }
     },
-    "Aucune offre confirmée pour ce millésime.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kein bestätigtes Angebot für diesen Jahrgang."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No confirmed offer for this vintage."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No hay ofertas confirmadas para esta añada."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nessuna offerta confermata per questa annata."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このヴィンテージで確認できた販売情報はありません。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nenhuma oferta confirmada para esta safra."
-          }
-        }
-      }
-    },
     "Aucune session": {
       "localizations": {
         "de": {
@@ -6058,42 +6058,42 @@
         }
       }
     },
-    "Comparer sur le web": {
+    "Comparer les prix": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Online vergleichen"
+            "value": "Preise vergleichen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compare online"
+            "value": "Compare prices"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comparar en internet"
+            "value": "Comparar precios"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Confronta online"
+            "value": "Confronta i prezzi"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ウェブで比較"
+            "value": "価格を比較"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comparar na internet"
+            "value": "Comparar preços"
           }
         }
       }
@@ -14185,46 +14185,6 @@
         }
       }
     },
-    "Où l’acheter ?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wo kaufen?"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Where to buy"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Dónde comprarlo?"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dove acquistarlo?"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "購入先"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Onde comprar?"
-          }
-        }
-      }
-    },
     "Par personne": {
       "localizations": {
         "de": {
@@ -15317,86 +15277,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "購入価格"
-          }
-        }
-      }
-    },
-    "Prix sur la fiche": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preis im Weineintrag"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Price on file"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Precio en la ficha"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prezzo sulla scheda"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "登録価格"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preço na ficha"
-          }
-        }
-      }
-    },
-    "Prix à vérifier": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preis prüfen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check price"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Consultar precio"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prezzo da verificare"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "価格をご確認ください"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Consultar preço"
           }
         }
       }
@@ -20507,42 +20387,42 @@
       }
     },
     "Vodka": {},
-    "Voir chez le caviste": {
+    "Voir l’offre à %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zum Weinhändler"
+            "value": "Angebot für %@ ansehen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "View at retailer"
+            "value": "View offer at %@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ver en la tienda"
+            "value": "Ver oferta por %@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vedi in enoteca"
+            "value": "Vedi offerta a %@"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "販売店で見る"
+            "value": "%@ の商品を見る"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ver na loja"
+            "value": "Ver oferta por %@"
           }
         }
       }

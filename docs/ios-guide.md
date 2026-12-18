@@ -182,13 +182,13 @@ The server must expose the new field before the app starts requesting it.
 household. The viewer’s own favorites take priority, followed by their consumed tastings
 rated at least four stars. The first page reuses the favorites shelf. Further pages scan
 30 personal notes at a time and batch-load only unplaced records. Another member’s private
-wine is never suggested. The server projection and iOS snapshot both use version 5 to include
+wine is never suggested. The server projection (version 5) and iOS snapshot (version 6) include
 `isFavorite` and `estimatedPrice` (the wine's `purchase?.price` in EUR, possibly an estimate).
 
 The horizontal rail fits two square cards and the edge of a third. A single wine takes the
-full width. Accessibility text sizes stack the cards and allow captions to wrap. Both the
-card and the sheet show a heart for a favorite regardless of rating. Other wines show
-four or five stars.
+full width. Accessibility text sizes stack the cards and allow captions to wrap. The price or
+search tag sits in the top trailing corner. Favorites and ratings guide selection and
+stay off the cards and purchase sheets.
 
 `RebuyOffers` asks the authenticated dashboard for each shortlisted wine’s optional `offer`
 after home has loaded. Only the producer goes to the public
@@ -204,8 +204,9 @@ A dated price from this French retailer is in EUR cents, including tax and exclu
 The app formats it in the current locale, leaves the currency unchanged and never saves it
 to disk. The card uses the offer for six hours after the check. Without a current offer
 it shows a positive saved price via `Money.formattedFromEur`, then falls back to search.
-The sheet lists the saved price separately even when an offer exists. Only a current
-offer enables the merchant link. Web search remains available from offline snapshots.
+The sheet shows the saved price under the wine name. A current offer puts the price
+in the merchant link and keeps a comparison link below it. Otherwise search is the
+only action. Web search remains available from offline snapshots.
 Only tapping the web link sends the wine search to Google.
 
 Before rolling out the backend, build the `tasting` composite index on `userId ASC, rating DESC`
