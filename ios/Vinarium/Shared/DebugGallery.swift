@@ -8,6 +8,7 @@ import SwiftUI
 /// `-debugScreen <name>` opens one entry directly, so a capture needs no tap.
 struct DebugGallery: View {
     @State private var paywallTrigger: PremiumTrigger?
+    @State private var rebuyWine: RebuyWine?
     @State private var feedbackShown = false
 
     /// The appearance asked with `-debugAppearance dark|light`; the system's otherwise.
@@ -50,6 +51,14 @@ struct DebugGallery: View {
             NavigationStack { producerCellar(.journal) }
         case "dashboard":
             NavigationStack { producerDashboard }
+        case "dashboardRebuy":
+            let offers = DashboardPage.Content.sampleOffers
+            NavigationStack {
+                DashboardPage(content: .rebuySample, offers: offers, onRebuyTapped: { rebuyWine = $0 })
+            }
+            .sheet(item: $rebuyWine) { wine in
+                RebuySheet(wine: wine, offer: offers[wine.id])
+            }
         case "dashboardSingle":
             NavigationStack { DashboardPage(content: .singleCellar) }
         case "dashboardCellars":

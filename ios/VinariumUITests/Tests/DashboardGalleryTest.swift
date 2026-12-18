@@ -28,6 +28,22 @@ final class DashboardGalleryTest: XCTestCase {
         return app
     }
 
+    func testRebuyOfferAndWebFallback() throws {
+        let app = open("dashboardRebuy")
+        let rose = app.buttons["rebuy-rose"]
+        XCTAssertTrue(app.scrollTo(app.buttons["rebuy-charmes"]))
+        XCTAssertTrue(rose.label.contains("29,90"))
+        try rose.tapOrFail()
+        try app.staticTexts["La Compagnie des Bonnes Bouteilles"].waitOrFail()
+        XCTAssertTrue(app.links["rebuy-shop"].exists)
+        XCTAssertTrue(app.links["rebuy-search"].exists)
+        try app.buttons["rebuy-close"].tapOrFail()
+        try app.buttons["rebuy-charmes"].tapOrFail()
+        try app.staticTexts["Prix à vérifier"].waitOrFail()
+        XCTAssertFalse(app.links["rebuy-shop"].exists)
+        XCTAssertTrue(app.links["rebuy-search"].exists)
+    }
+
     func testFilterChangesOnlyCellarTilesAndResetsVintage() throws {
         let app = open("dashboard")
         let hero = try app.buttons.matching(identifier: "featured-wine").firstMatch.waitOrFail()
@@ -60,6 +76,7 @@ final class DashboardGalleryTest: XCTestCase {
         let empty = open("dashboardEmpty")
         try empty.buttons["empty-home-scan"].waitOrFail()
         XCTAssertFalse(empty.staticTexts["cellar-capacity"].exists)
+        XCTAssertFalse(empty.staticTexts["À racheter"].exists)
     }
 
     func testLargestTextStacksTheTiles() throws {

@@ -10,8 +10,7 @@ export namespace TastingQuery {
 
   // Server-side count and bounded preview of favorites for the dashboard.
   export const favoriteCount = async (userId: UserId) => repository.countFavoritesByUser(userId)
-  export const topFavorites = async (userId: UserId, limit: number) =>
-    repository.findTopFavoritesByUser(userId, limit)
+  export const dashboardPages = repository.dashboardPages
 
   // Only notes with a consumedDate — backed by the (userId, consumedDate) index.
   export const consumed = async (userId: UserId) => repository.findConsumedByUser(userId)

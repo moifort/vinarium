@@ -19,12 +19,39 @@ final class DashboardViewModel {
     /// Pre-mapped view content, rebuilt only when `data` changes instead of on
     /// every SwiftUI body evaluation.
     private(set) var pageContent: DashboardPage.Content?
+    private(set) var offers: [String: RebuyOffer] = [:]
+    private(set) var offerRevision = 0
+
+    private var nextOfferCheck = Date.distantPast
+
+    /// A failed quote never hides a wine. Prices live only in memory. Resuming
+    /// the task after a tab switch reuses them until expiry or a home reload.
+    func refreshOffers() async {
+        guard offerRevision > 0, let data, !data.rebuy.isEmpty else { return }
+        let revision = offerRevision
+        offers = offers.filter { $0.value.expiresAt > .now }
+        if nextOfferCheck <= .now {
+            let quotes = try? await DashboardAPI.rebuyOffers()
+            guard !Task.isCancelled, revision == offerRevision else { return }
+            offers = (quotes ?? [:]).filter { $0.value.expiresAt > .now }
+            let retry = Date.now.addingTimeInterval(quotes == nil ? 60 : 300)
+            let expiry = offers.values.map(\.expiresAt).min() ?? retry
+            nextOfferCheck = offers.count == data.rebuy.count ? expiry : min(expiry, retry)
+        }
+        // Also expire a quote when a detail sheet remains open across its cutoff.
+        while let expiry = offers.values.map(\.expiresAt).min() {
+            try? await Task.sleep(for: .seconds(max(0, expiry.timeIntervalSinceNow)))
+            guard !Task.isCancelled, revision == offerRevision else { return }
+            offers = offers.filter { $0.value.expiresAt > .now }
+        }
+    }
+
     var isLoading = false
     var error: String?
 
     /// The last dashboard on disk. Bump the version whenever `DashboardData` changes
     /// shape.
-    private let cache = SnapshotCache<DashboardData>("dashboard", version: 3)
+    private let cache = SnapshotCache<DashboardData>("dashboard", version: 4)
 
     /// A cellar worth opening the app for. Below this the app is a form that was
     /// filled in once; above it, it is being used.
@@ -43,6 +70,9 @@ final class DashboardViewModel {
             // Over the page already on screen, the shortlists' rows slide into place
             // and the figures roll over rather than the page snapping to the answer.
             withAnimation(data == nil ? nil : .smooth) {
+                offers = [:]
+                nextOfferCheck = .distantPast
+                offerRevision += 1
                 data = fetched
                 pageContent = mapped
             }
@@ -81,7 +111,8 @@ final class DashboardViewModel {
             lastBottle: current.lastBottle,
             lastExit: current.lastExit,
             history: current.history,
-            hasMultipleCellars: current.hasMultipleCellars
+            hasMultipleCellars: current.hasMultipleCellars,
+            rebuy: current.rebuy
         )
         withAnimation(.smooth) {
             data = patched
@@ -178,7 +209,8 @@ final class DashboardViewModel {
                     appellation: favorite.appellation,
                     classification: favorite.classification
                 )
-            }
+            },
+            rebuy: data.rebuy
         )
     }
 }

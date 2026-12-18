@@ -27,19 +27,31 @@ export const countFavoritesByUser = async (userId: UserId): Promise<number> => {
   return snap.data().count
 }
 
-// Bounded slice of favorites for the dashboard preview — never reads beyond the cap.
-export const findTopFavoritesByUser = async (
+// The dashboard reuses the first page of favorites for its shelf, then continues
+// only while looking for out-of-stock wines. Keep Firestore cursors in the repository.
+export async function* dashboardPages(
   userId: UserId,
-  limit: number,
-): Promise<TastingNote[]> => {
-  const snap = await tastings()
-    .where('userId', '==', userId)
-    .where('favorite', '==', true)
-    .limit(limit)
-    .get()
-  const notes = snap.docs.map((doc) => doc.data())
-  base.remember(notes)
-  return notes
+  kind: 'favorite' | 'rated',
+  pageSize: number,
+) {
+  const personal = tastings().where('userId', '==', userId)
+  const baseQuery =
+    kind === 'favorite'
+      ? personal.where('favorite', '==', true)
+      : personal.where('rating', '>=', 4).orderBy('rating', 'desc')
+  let size = pageSize
+  let query = baseQuery.limit(size)
+  while (true) {
+    const { docs } = await query.get()
+    const notes = docs.map((doc) => doc.data())
+    base.remember(notes)
+    yield notes
+    const last = docs.at(-1)
+    if (!last || docs.length < size) return
+    // Grow after the cheap preview for accounts with many stocked favorites.
+    size = 30
+    query = baseQuery.startAfter(last).limit(size)
+  }
 }
 
 // Only consumed tasting notes (Firestore's orderBy drops notes without

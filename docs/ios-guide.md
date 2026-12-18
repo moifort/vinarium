@@ -168,6 +168,34 @@ The debug gallery accepts `-debugScreen dashboard` for two cellars, `dashboardSi
 `dashboardCellars` for mixed contents and extreme capacities, and `dashboardEmpty` for a new home.
 The server must expose the new field before the app starts requesting it.
 
+### Buy again
+
+`Dashboard.rebuy` returns up to three distinct wines missing from every cellar in the
+household. The viewer’s own favorites take priority, followed by their consumed tastings
+rated at least four stars. The first page reuses the favorites shelf. Further pages scan
+30 personal notes at a time and batch-load only unplaced records. Another member’s private
+wine is never suggested. The shortlist is covered by the dashboard projection and snapshot.
+
+`RebuyOffers` asks the authenticated dashboard for each shortlisted wine’s optional `offer`
+after home has loaded. Only the producer goes to the public
+[La Compagnie des Bonnes Bouteilles catalog](https://lacompagniedesbonnesbouteilles.fr/wp-json/wc/store/v1/products).
+The backend checks the first 25 in-stock listings per producer, with a three-second timeout,
+up to three producer lookups per home and eight concurrent requests per instance. Concurrent
+lookups share one request. The in-memory cache holds 128 producer catalogs for six hours
+or five minutes for empty results and failures.
+
+The offer requires a single purchasable 75 cl bottle with an unambiguous producer, color,
+cuvée and vintage in the title and attributes. An old year in the product URL is ignored.
+A dated price from this French retailer is in EUR cents, including tax and excluding delivery.
+The app formats it in the current locale, leaves the currency unchanged and never saves it
+to disk. A missing or expired offer leaves the web search available, including offline
+snapshots. Only tapping the web link sends the wine search to Google.
+
+Before rolling out the backend, build the `tasting` composite index on `userId ASC, rating DESC`
+from `firestore.indexes.json` and wait for it to be ready. Deploy the schema before releasing
+iOS. Use `-debugGallery -debugScreen dashboardRebuy` for two sample offers and a wine with
+only web search.
+
 ### Coordinator (`{Feature}View`)
 
 The feature-root `*View` owns the ViewModel and all side effects (loading, navigation, sheets), maps the ViewModel's domain models to the primitives its `Page` expects, and holds nothing presentational itself:

@@ -15,6 +15,7 @@ import type {
   ReadyToDrinkWine,
   VintageCount,
 } from '../../types'
+import { RebuyWineType } from './rebuy'
 
 const FavoriteWineType = builder.objectRef<FavoriteWine>('FavoriteWine').implement({
   description:
@@ -321,6 +322,12 @@ export const DashboardType = builder.objectRef<DashboardView>('Dashboard').imple
     '}\n' +
     '```',
   fields: (t) => ({
+    rebuy: t.field({
+      type: [RebuyWineType],
+      description:
+        'Up to three distinct wines to buy again, absent from every cellar in the household.',
+      resolve: (dashboard) => dashboard.rebuy,
+    }),
     cellarStatistics: t.field({
       type: [CellarStatisticsType],
       description: 'All household cellars, including empty ones, in cellar order.',

@@ -24,6 +24,7 @@ import type {
   FavoriteWine,
   LastBottle,
   ReadyToDrinkWine,
+  RebuyWine,
 } from './types'
 
 // Dashboard sections are a glanceable preview, not a full list — cap each one.
@@ -31,7 +32,7 @@ const DASHBOARD_SECTION_LIMIT = 5
 // Firestore caps a document at 1 MiB; skip persisting an oversized projection.
 const MAX_PROJECTION_BYTES = 900_000
 // Raised whenever DashboardView gains a field, so cached projections rebuild.
-export const DASHBOARD_PROJECTION_SHAPE = 3
+export const DASHBOARD_PROJECTION_SHAPE = 4
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 
 const pack = (view: DashboardView): string =>
@@ -106,15 +107,13 @@ export namespace DashboardQuery {
   }
 
   export const view = async (userId: UserId, now: Date = new Date()): Promise<DashboardView> => {
-    // Every read here is bounded: the placed bottles (with their wines by id), a
-    // page of the journal, the single latest exit, the server-side favorite count
-    // and at most 5 favorite notes — never a scan of the whole library, journal,
-    // or favorites list. Sharing a cellar shares what the cellar holds: its
+    // Reuse the first page for both lists. Sharing a cellar shares what it holds: its
     // bottles, their value and every movement span the whole household. Favorites
     // stay personal — they are filtered by the viewer's own tasting notes.
+    const pages = TastingQuery.dashboardPages(userId, 'favorite', DASHBOARD_SECTION_LIMIT)
     const favoritesWork = Promise.all([
       TastingQuery.favoriteCount(userId),
-      TastingQuery.topFavorites(userId, DASHBOARD_SECTION_LIMIT),
+      pages.next().then(({ value }) => value ?? []),
       HouseholdQuery.cellarScope(userId),
     ]).then(async ([favoriteCount, tastings, scope]) => {
       const wines =
@@ -178,6 +177,7 @@ export namespace DashboardQuery {
     )
 
     return {
+      rebuy: await rebuyList(userId, allBottles, favoriteData, pages),
       cellarStatistics: cellarStatistics(cellars, allBottles),
       bottleCount: allBottles.length,
       // Every cellar of the household counts: the bottles above span them all.
@@ -293,4 +293,75 @@ export namespace DashboardQuery {
       })
       .filter((favorite): favorite is FavoriteWine => favorite !== undefined)
   }
+}
+
+// A wine's name may describe an appellation shared by several cuvées.
+// Separate them and their colors without changing the existing stock counters.
+const rebuyKey = (wine: Beverage) => {
+  const details = wineDetails(wine)
+  const normalize = (text: string) =>
+    text
+      .normalize('NFD')
+      .replace(/\p{Diacritic}/gu, '')
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim()
+  const label = normalize(details?.cuvee ?? '')
+  const cuvee = label && !` ${normalize(wine.name)} `.includes(` ${label} `) ? label : undefined
+  return JSON.stringify([sameWineKey(wine), details?.color, cuvee, wine.subtype === 'sparkling'])
+}
+
+const rebuyList = async (
+  userId: UserId,
+  bottles: PlacedBottleWithWine[],
+  first: { favoriteCount: number; tastings: TastingNote[]; wines: Beverage[] },
+  favorites: AsyncIterable<TastingNote[]>,
+): Promise<RebuyWine[]> => {
+  const seen = new Set(bottles.map(({ wine }) => rebuyKey(wine)))
+  const list: RebuyWine[] = []
+  const collect = (notes: TastingNote[], wines: Beverage[]) => {
+    const byId = new Map(wines.map((wine) => [wine.id, wine]))
+    for (const note of notes) {
+      const wine = byId.get(note.beverageId)
+      // A housemate's bottle stops being visible once removed from the cellar.
+      if (!wine || wine.userId !== userId || wine.beverageType !== 'wine') continue
+      const key = rebuyKey(wine)
+      if (seen.has(key)) continue
+      seen.add(key)
+      const details = wineDetails(wine)
+      list.push({
+        id: wine.id,
+        name: wine.name,
+        producer: wine.producer,
+        subtype: wine.subtype,
+        color: details?.color,
+        appellation: details?.appellation,
+        cuvee: details?.cuvee,
+        vintage: details?.vintage,
+        rating: note.rating,
+        labelFamily: labelFamily(wine),
+        labelTraits: wine.labelTraits,
+      })
+      if (list.length === 3) return true
+    }
+    return false
+  }
+  if (collect(first.tastings, first.wines)) return list
+  const placed = new Set(bottles.map(({ beverageId }) => beverageId))
+  const load = async (notes: TastingNote[]) => {
+    const ids = notes.map((n) => n.beverageId).filter((id) => !placed.has(id))
+    return (
+      ids.length > 0 && collect(notes, await BeverageQuery.byBeverageIdsForUsers([userId], ids))
+    )
+  }
+  if (first.favoriteCount > first.tastings.length) {
+    for await (const notes of favorites) {
+      if (await load(notes)) return list
+    }
+  }
+  // An in-cellar rating alone isn't a tasting. Favorites were already considered.
+  for await (const page of TastingQuery.dashboardPages(userId, 'rated', 30)) {
+    if (await load(page.filter((n) => !n.favorite && n.consumedDate))) break
+  }
+  return list
 }

@@ -2,6 +2,25 @@ import Apollo
 import Foundation
 
 enum DashboardAPI {
+    static func rebuyOffers() async throws -> [String: RebuyOffer] {
+        let data = try await GraphQLHelpers.fetch(
+            GraphQLClient.shared.apollo, query: VinariumGraphQL.RebuyOffersQuery()
+        )
+        var offers: [String: RebuyOffer] = [:]
+        for wine in data.dashboard.rebuy {
+            guard let quote = wine.offer, quote.euroCents > 0,
+                  let date = GraphQLHelpers.parseISO8601(quote.checkedAt),
+                  let url = URL(string: quote.url), url.scheme == "https",
+                  url.host == "lacompagniedesbonnesbouteilles.fr", url.port == nil,
+                  url.user == nil, url.password == nil, url.path.hasPrefix("/produit/")
+            else { continue }
+            offers[wine.id] = RebuyOffer(
+                merchant: quote.merchant, url: url, euroCents: quote.euroCents, checkedAt: date
+            )
+        }
+        return offers
+    }
+
     static func getData() async throws -> DashboardData {
         let data = try await GraphQLHelpers.fetch(
             GraphQLClient.shared.apollo,
@@ -101,7 +120,17 @@ enum DashboardAPI {
             },
             lastExit: d.lastExit.map { mapHistory($0) },
             history: d.history.map { mapHistory($0) },
-            hasMultipleCellars: cellars.count > 1
+            hasMultipleCellars: cellars.count > 1,
+            rebuy: d.rebuy.map {
+                RebuyWine(
+                    id: $0.id, name: $0.name, producer: $0.producer, vintage: $0.vintage,
+                    color: $0.color.map { WineColor(graphql: $0) },
+                    rating: $0.rating, labelFamily: BottleArtwork.LabelFamily(graphql: $0.labelFamily),
+                    cuvee: $0.cuvee, appellation: $0.appellation,
+                    subtype: $0.subtype.flatMap { BeverageSubtype(graphql: $0) },
+                    labelTraits: BottleArtwork.LabelTraits($0.labelTraits?.fragments.labelTraitsFields)
+                )
+            }
         )
     }
 }

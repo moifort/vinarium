@@ -1098,6 +1098,11 @@ type Dashboard {
   """
   readyToDrinkCount: Int!
 
+  """
+  Up to three distinct wines to buy again, absent from every cellar in the household.
+  """
+  rebuy: [RebuyWine!]!
+
   """Sum of the estimated values of all cellared bottles, in euros"""
   totalValue: Float!
 }
@@ -2653,6 +2658,64 @@ type ReadyToDrinkWine {
   urgent: Boolean!
 
   """Vintage year; null when unknown or not applicable"""
+  vintage: Year
+}
+
+"""
+An in-stock 75 cl retail listing for the exact wine and vintage, excluding delivery.
+"""
+type RebuyOffer {
+  """Last successful catalog lookup."""
+  checkedAt: DateTime!
+
+  """Price for one 75 cl bottle in euro cents including tax."""
+  euroCents: Int!
+
+  """Retailer name."""
+  merchant: String!
+
+  """HTTPS product page on the retailer website."""
+  url: String!
+}
+
+"""
+An out-of-stock favorite or a wine the viewer tasted and rated at least four stars.
+"""
+type RebuyWine {
+  """Wine appellation."""
+  appellation: Appellation
+
+  """Wine color."""
+  color: WineColor
+
+  """Specific bottling."""
+  cuvee: Cuvee
+
+  """Identifier of the original wine."""
+  id: BeverageId!
+
+  """Style of the bottle artwork."""
+  labelFamily: LabelFamily!
+
+  """Label design if scanned."""
+  labelTraits: LabelTraits
+
+  """Wine name."""
+  name: BeverageName!
+
+  """Optional merchant lookup, requested separately from the home feed."""
+  offer: RebuyOffer
+
+  """Estate on the label."""
+  producer: Producer
+
+  """Personal rating, one to five stars."""
+  rating: Int
+
+  """Wine style."""
+  subtype: BeverageSubtype
+
+  """Harvest year, when known."""
   vintage: Year
 }
 

@@ -392,9 +392,9 @@ describe('DashboardQuery.view', () => {
 
     // The cellar scan, the household's extra cellars, the journal page, the
     // limit(1) latest exit, the favorite count aggregation and the limit(5)
-    // top favorites query — never a scan of the beverages, journal, or all
+    // top favorites query plus an empty 4–5 star tasting page — no scan of the library, journal, or all
     // favorites.
-    expect(fake.queryReads - before.queryReads).toBe(6)
+    expect(fake.queryReads - before.queryReads).toBe(7)
     // Keyed doc reads: the scope membership doc, the cellar-config doc, plus
     // each unique wine once (w1, w2) — overlapping sections share the per-request
     // beverage cache instead of re-reading the same document.
@@ -428,7 +428,7 @@ describe('DashboardQuery.view', () => {
     expect(view.bottleCount).toBe(1)
     expect(view.lastExit).toMatchObject({ beverageId: 'w2', type: 'out' })
     // Identical to the small-account budget: growth costs nothing.
-    expect(fake.queryReads - before.queryReads).toBe(6)
+    expect(fake.queryReads - before.queryReads).toBe(7)
     expect(fake.docReads - before.docReads).toBe(4)
   })
 
@@ -486,9 +486,11 @@ describe('DashboardQuery.projected (read model)', () => {
 
   test('rebuilds once the scope is stamped after builtAt', async () => {
     seedDashboardData()
+    fake.seed('tasting', `${userId}_w1`, { userId, beverageId: 'w1', favorite: true })
     const t0 = new Date(`${currentYear}-06-15T10:00:00.000Z`)
     const first = await DashboardQuery.projected(userId, t0)
     expect(first.bottleCount).toBe(1)
+    expect(first.rebuy).toMatchObject([{ id: 'w2' }])
 
     await CellarCommand.removeBeverage(userId, 'w1' as BeverageId)
     await DashboardCommand.stamp(userId, new Date(`${currentYear}-06-15T10:01:00.000Z`))
@@ -499,6 +501,7 @@ describe('DashboardQuery.projected (read model)', () => {
     )
     expect(rebuilt.bottleCount).toBe(0)
     expect(rebuilt.totalValue).toBe(0)
+    expect(rebuilt.rebuy.map(({ id }) => String(id)).sort()).toEqual(['w1', 'w2'])
   })
 
   test('rebuilds a projection packed before the view gained a field', async () => {
@@ -525,5 +528,91 @@ describe('DashboardQuery.projected (read model)', () => {
     const before = { queryReads: fake.queryReads }
     await DashboardQuery.projected(userId, nextYear)
     expect(fake.queryReads - before.queryReads).toBeGreaterThan(0)
+  })
+})
+
+describe('DashboardQuery rebuy', () => {
+  const seed = (
+    id: string,
+    name: string,
+    note: Record<string, unknown>,
+    details: Record<string, unknown> = {},
+    owner: UserId = userId,
+  ) => {
+    fake.seed('beverages', id, {
+      id,
+      userId: owner,
+      name,
+      beverageType: 'wine',
+      producer: 'Domaine Tempier',
+      wine: { color: 'red', vintage: 2023, ...details },
+      createdAt: new Date(),
+    })
+    fake.seed('tasting', `${owner}_${id}`, { userId: owner, beverageId: id, ...note })
+  }
+  const tasted = { rating: 4, consumedDate: new Date('2026-01-05') }
+
+  test('scans past five favorites in batches and does not reload placed bottles', async () => {
+    for (let i = 0; i < 100; i++) {
+      const id = `a${String(i).padStart(3, '0')}`
+      seed(id, id, { favorite: true })
+      fake.seed('cellar', `${userId}_${id}`, {
+        userId,
+        beverageId: id,
+        row: Math.floor(i / 10),
+        col: i % 10,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+    }
+    seed('b', 'Lulu et Lucien', { favorite: true })
+    seed('c', 'Bandol Rosé', tasted, { color: 'rosé' })
+    const view = await DashboardQuery.view(userId)
+    expect(view.favorites).toHaveLength(5)
+    expect(view.rebuy).toMatchObject([{ id: 'b' }, { id: 'c', rating: 4 }])
+    expect(fake.queryReads).toBeLessThanOrEqual(12)
+    expect(fake.docReads).toBeLessThanOrEqual(105)
+  })
+
+  test('deduplicates repeated cuvées and honors vintages, ratings, wine family and consumption', async () => {
+    seed('a', 'Cuvée Réserve', { favorite: true }, { cuvee: 'Cuvee reserve' })
+    seed('b', 'CUVEE RESERVE', tasted)
+    seed('c', 'Cuvée Réserve', tasted, { vintage: 2021 })
+    seed('d', 'Under four', { ...tasted, rating: 3 })
+    seed('e', 'No tasting', { rating: 5 })
+    fake.seed('beverages', 'f', {
+      id: 'f',
+      userId,
+      beverageType: 'beer',
+      name: 'Beer',
+      createdAt: new Date(),
+    })
+    fake.seed('tasting', `${userId}_f`, { userId, beverageId: 'f', favorite: true })
+    expect((await DashboardQuery.view(userId)).rebuy).toMatchObject([
+      { id: 'a' },
+      { id: 'c', vintage: 2021 },
+    ])
+  })
+
+  test('excludes identical bottles in another cellar and hidden household records', async () => {
+    seedInvitedMember()
+    const guest = 'guest' as UserId
+    const owner = 'owner' as UserId
+    seed('a', 'Bandol', { favorite: true }, { cuvee: 'Tourtine' }, guest)
+    seed('b', 'Bandol', { favorite: true }, { cuvee: 'Migoua' }, guest)
+    seed('c', 'Bandol', {}, { cuvee: 'Tourtine' }, owner)
+    fake.seed('cellar', 'owner_c', {
+      userId: owner,
+      beverageId: 'c',
+      cellarId: 'garage',
+      row: 0,
+      col: 0,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    seed('d', 'Private', tasted, {}, owner)
+    fake.seed('tasting', 'guest_d', { userId: guest, beverageId: 'd', favorite: true })
+    seed('e', 'Housemate', tasted, {}, owner)
+    expect((await DashboardQuery.view(guest)).rebuy).toMatchObject([{ id: 'b', cuvee: 'Migoua' }])
   })
 })

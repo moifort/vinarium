@@ -50,6 +50,21 @@ query Dashboard {
       estimatedPrice
       stock
     }
+    rebuy {
+      id
+      name
+      producer
+      vintage
+      cuvee
+      appellation
+      subtype
+      color
+      labelFamily
+      labelTraits {
+        ...LabelTraitsFields
+      }
+      rating
+    }
     favorites {
       id
       name

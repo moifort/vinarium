@@ -5,6 +5,7 @@ import type {
   BeverageSubtype,
   BeverageType,
   Classification,
+  Cuvee,
   LabelFamily,
   LabelTraits,
   Notes,
@@ -44,7 +45,29 @@ export type CellarStatistics = {
   vintages: VintageCount[]
 }
 
+export type RebuyWine = {
+  id: BeverageId
+  name: BeverageName
+  producer?: Producer
+  color?: WineColor
+  subtype?: BeverageSubtype
+  appellation?: Appellation
+  cuvee?: Cuvee
+  vintage?: Year
+  labelFamily: LabelFamily
+  labelTraits?: LabelTraits
+  rating?: number
+}
+
+export type RebuyOffer = {
+  merchant: string
+  url: string
+  euroCents: number
+  checkedAt: Date
+}
+
 export type DashboardView = {
+  rebuy: RebuyWine[]
   cellarStatistics: CellarStatistics[]
   bottleCount: number
   capacity: number

@@ -15,6 +15,7 @@ struct DashboardData: Codable, Sendable {
     let history: [DashboardHistoryEvent]
     /// Older snapshots only recorded names for households with several cellars.
     var hasMultipleCellars: Bool? = nil
+    var rebuy: [RebuyWine] = []
 }
 
 struct DashboardFavorite: Codable, Identifiable, Sendable {

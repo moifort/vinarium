@@ -37,3 +37,32 @@ extension DashboardPage.Content {
         cellars: DashboardCellar.mixed, featured: [], recent: [], favorites: []
     )
 }
+
+#if DEBUG
+extension DashboardPage.Content {
+    static let rebuySample = DashboardPage.Content(
+        figures: sample.figures, cellars: sample.cellars, featured: sample.featured,
+        recent: sample.recent, favorites: sample.favorites,
+        rebuy: [
+            .init(id: "rose", name: "Bandol Rosé", producer: "Domaine Tempier",
+                  vintage: 2025, color: .rosé, rating: 5, labelFamily: .provence),
+            .init(id: "lulu", name: "Lulu et Lucien", producer: "Domaine Tempier",
+                  vintage: 2023, color: .red, rating: 4, labelFamily: .south),
+            .init(id: "charmes", name: "Les Charmes", producer: "Domaine Roulot",
+                  vintage: 2019, color: .white, rating: 4, labelFamily: .burgundy),
+        ]
+    )
+
+    static var sampleOffers: [String: RebuyOffer] {
+        let retailer = "La Compagnie des Bonnes Bouteilles"
+        let base = "https://lacompagniedesbonnesbouteilles.fr/produit/"
+        guard let rose = URL(string: base + "vin-rose-domaine-tempier-bandol-rose-2025-75cl/"),
+              let lulu = URL(string: base + "vin-rouge-domaine-tempier-bandol-rouge-lulu-et-lucien-2023-75cl/")
+        else { return [:] }
+        return [
+            "rose": RebuyOffer(merchant: retailer, url: rose, euroCents: 2990, checkedAt: .now),
+            "lulu": RebuyOffer(merchant: retailer, url: lulu, euroCents: 4399, checkedAt: .now),
+        ]
+    }
+}
+#endif

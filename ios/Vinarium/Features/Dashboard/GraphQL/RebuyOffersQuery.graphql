@@ -1,0 +1,13 @@
+query RebuyOffers {
+  dashboard {
+    rebuy {
+      id
+      offer {
+        merchant
+        url
+        euroCents
+        checkedAt
+      }
+    }
+  }
+}
