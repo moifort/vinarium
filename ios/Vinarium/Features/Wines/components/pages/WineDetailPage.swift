@@ -307,6 +307,8 @@ struct WineDetailPage: View {
             if !content.timeline.isEmpty || !content.attachments.isEmpty {
                 WineTimeline(
                     steps: content.timeline,
+                    companions: content.consumption?.contacts ?? [],
+                    onEditCompany: { onAction(.addPeople(.company)) },
                     attachments: content.attachments,
                     addedAttachmentID: content.addedAttachmentID,
                     canAttach: content.canAttach,
@@ -528,7 +530,7 @@ extension WineDetailPage {
         struct Consumption {
             var tastingNotes: String?
             var date: Date?
-            var contacts: [String] = []
+            var contacts: [TastingCompanion] = []
         }
 
         struct Recommendation {
@@ -616,7 +618,7 @@ extension WineDetailPage.Content {
             .init(title: "Cépages", value: "Sauvignon Blanc", isWide: true, id: "grapes"),
         ]
     )
-    content.consumption = .init(tastingNotes: "Très frais, belle minéralité")
+    content.consumption = .init(tastingNotes: "Très frais, belle minéralité", contacts: [.init(name: "Jean"), .init(name: "Marie")])
     content.recommendation = .init(recommenderName: "Marie", comment: "Parfait sur des huîtres.")
     content.timeline = WineTimeline.Step.previewTasted
     return NavigationStack {

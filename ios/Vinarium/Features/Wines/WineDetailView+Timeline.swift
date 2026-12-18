@@ -111,6 +111,28 @@ extension WineDetailView {
             index += 1
         }
 
+        // A planned group is not a tasting. Keep an undated rating or
+        // company on its own row once the bottle is out of the cellar.
+        let leftFrom = exit.map { String(localized: "Sortie de \($0.position)") }
+        if let consumption = detail.consumption {
+            let tasted = consumption.consumedDate
+            if tasted != nil || (!inCellar && (consumption.rating != nil || consumption.contacts?.isEmpty == false)) {
+                let endsHistory = !inCellar && detail.gift == nil && (tasted != nil || exit == nil)
+                steps.append(.init(
+                    id: "tasted",
+                    symbol: "wineglass",
+                    title: String(localized: "Dégustée"),
+                    occurredAt: tasted,
+                    date: tasted.map(day),
+                    shortDate: tasted.map(shortDay),
+                    detail: endsHistory ? leftFrom : nil,
+                    rating: consumption.rating,
+                    state: endsHistory ? .current : .past
+                ))
+                if endsHistory { return steps }
+            }
+        }
+
         // The present.
         if inCellar {
             let since = detail.cellar.map { timeInCellar(since: $0.dateIn, now: now) }
@@ -127,22 +149,6 @@ extension WineDetailView {
             if let window = drinkingWindow(from: detail.drinkFrom, until: detail.drinkUntil, now: now) {
                 steps.append(window)
             }
-            return steps
-        }
-
-        let leftFrom = exit.map { String(localized: "Sortie de \($0.position)") }
-        if let consumption = detail.consumption, let tasted = consumption.consumedDate {
-            let company = consumption.contacts.flatMap { $0.isEmpty ? nil : $0.formatted(.list(type: .and)) }
-            steps.append(.init(
-                id: "end",
-                symbol: "wineglass",
-                title: String(localized: "Dégustée"),
-                occurredAt: tasted,
-                date: day(tasted),
-                shortDate: shortDay(tasted),
-                detail: joined([company.map { String(localized: "Avec \($0)") }, leftFrom]),
-                state: .current
-            ))
         } else if let gift = detail.gift {
             steps.append(.init(
                 id: "end",

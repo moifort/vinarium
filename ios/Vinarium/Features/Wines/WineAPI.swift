@@ -158,7 +158,7 @@ enum WineAPI {
                         TastingEntry(
                             consumedDate: draft.consumedDate.map { GraphQLHelpers.formatISO8601($0) },
                             rating: draft.rating == 0 ? nil : draft.rating,
-                            contacts: draft.contacts,
+                            contacts: draft.contacts.names,
                             // An emptied comment travels as such: that is how it is erased.
                             tastingNotes: draft.tastingNotes
                         ).graphQLInput

@@ -21,7 +21,7 @@ struct ScanSubmission {
     let favorite: Bool
     let rating: Int
     let tastingDate: Date
-    let contacts: [String]
+    let contacts: [TastingCompanion]
     let tastingNotes: String?
     let recommenderName: String?
     let recommendationComment: String?
@@ -148,11 +148,15 @@ final class ScanViewModel {
             // The bottle, its tasting note and its recommendation land in one
             // mutation: a failure leaves nothing behind, so a retry starts over.
             let formatter = ISO8601DateFormatter()
+            let photos = CompanionPhotoCache()
             let wine = try await WineAPI.create(
                 submission.request,
                 tasting: tastingEntry(submission, formatter: formatter),
                 recommendation: recommendationEntry(submission)
             )
+            if !submission.contacts.isEmpty {
+                await photos.save(submission.contacts.thumbnails, for: wine.id)
+            }
             // The activation metric, counted where the bottle is really created.
             // Every bottle reaches the form through a scan today; the source is
             // carried anyway, for the day one does not.
@@ -193,7 +197,7 @@ final class ScanViewModel {
         return TastingEntry(
             consumedDate: formatter.string(from: s.tastingDate),
             rating: s.rating == 0 ? nil : s.rating,
-            contacts: s.contacts.isEmpty ? nil : s.contacts,
+            contacts: s.contacts.isEmpty ? nil : s.contacts.names,
             tastingNotes: s.tastingNotes,
             favorite: markFavorite ? true : nil
         )

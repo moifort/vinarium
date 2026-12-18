@@ -7,7 +7,7 @@ struct WineQuickActions: View {
     var onAction: (WineDetailPage.Action) -> Void
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .footnote) private var namesSize: CGFloat = 14
+    @ScaledMetric(relativeTo: .footnote) private var namesSize: CGFloat = 13
 
     private enum Tile: String, Identifiable {
         case giver, recommendation, company, attachment
@@ -120,20 +120,32 @@ struct WineQuickActions: View {
     private var companyLabel: some View {
         let tile = Tile.company
         let colors = tile.colors
-        return HStack(spacing: 12) {
-            Image(systemName: tile.symbol)
-                .font(.system(size: 23, weight: .medium))
-                .foregroundStyle(colors.icon)
-                .accessibilityHidden(true)
+        let contacts = content.consumption?.contacts ?? []
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
+            if contacts.isEmpty {
+                Image(systemName: tile.symbol)
+                    .font(.system(size: 23, weight: .medium))
+                    .foregroundStyle(colors.icon)
+                    .accessibilityHidden(true)
+            } else {
+                CompanionAvatars(
+                    people: contacts, size: 36,
+                    border: Color(light: 0xE7F6F1, dark: 0x16372F), overflowInk: colors.end, overflowFill: colors.ink
+                )
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(tile.label)
                     .font(.subheadline.weight(.semibold))
                     .tracking(-0.4)
-                if let contacts = content.consumption?.contacts, !contacts.isEmpty {
-                    Text(verbatim: contacts.formatted(.list(type: .and)))
+                if !contacts.isEmpty {
+                    Text(verbatim: contacts.count > 3 ? String(localized: "\(contacts.count) personnes") : contacts.shortNames)
                         .font(.system(size: namesSize))
                         .foregroundStyle(colors.ink.opacity(0.82))
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                        .accessibilityLabel(Text(verbatim: contacts.names.formatted(.list(type: .and))))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -141,7 +153,7 @@ struct WineQuickActions: View {
         }
         .padding(.horizontal, 13)
         .padding(.vertical, 10)
-        .frame(minHeight: 65)
+        .frame(minHeight: 68)
     }
 
     private func shortcutLabel(_ tile: Tile, uploading: Bool) -> some View {

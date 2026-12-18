@@ -48,6 +48,10 @@ struct SnapshotCache<Value: Codable & Sendable>: Sendable {
         try? data.write(to: file, options: .atomic)
     }
 
+    func remove() {
+        try? FileManager.default.removeItem(at: file)
+    }
+
     private struct Stored: Codable {
         let version: Int
         let value: Value

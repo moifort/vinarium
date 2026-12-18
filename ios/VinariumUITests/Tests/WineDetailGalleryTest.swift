@@ -112,7 +112,7 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertLessThan(giver.frame.maxX, advice.frame.minX)
         XCTAssertLessThan(advice.frame.maxX, add.frame.minX)
         let company = try app.buttons["wine-add-company"].waitOrFail()
-        XCTAssertEqual(company.label, "Déguster avec")
+        XCTAssertEqual(company.label, "Dégusté avec")
         XCTAssertEqual(company.frame.minY - giver.frame.maxY, 8, accuracy: 1)
         XCTAssertEqual(company.frame.minX, giver.frame.minX, accuracy: 1)
         XCTAssertEqual(company.frame.maxX, add.frame.maxX, accuracy: 1)
@@ -158,6 +158,30 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertTrue(app.staticTexts["Julien"].exists)
     }
 
+    func testTastingShowsItsRatingBesideTheTitleAndOpensTheSameGroup() throws {
+        let app = open("wineDetailOut", appearance: "light")
+        let disclosure = app.buttons["wine-history-fold"]
+        XCTAssertTrue(app.scrollTo(disclosure))
+        try disclosure.tapOrFail()
+        let group = try app.buttons["wine-history-company"].waitOrFail(timeout: 5)
+        XCTAssertTrue(app.scrollTo(group))
+        let title = try app.staticTexts["Dégustée"].waitOrFail(timeout: 5)
+        let stars = try app.descendants(matching: .any)["wine-history-rating"].firstMatch.waitOrFail(timeout: 5)
+        XCTAssertGreaterThan(stars.frame.minX, title.frame.maxX)
+        XCTAssertEqual(stars.frame.midY, title.frame.midY, accuracy: 2)
+        XCTAssertGreaterThan(group.frame.minY, title.frame.maxY)
+        XCTAssertEqual(group.label, "Avec Jean et Marie")
+        try group.tapOrFail()
+        try app.staticTexts["Jean"].waitOrFail(timeout: 5)
+        try app.buttons.matching(identifier: "wine-person-remove").firstMatch.tapOrFail()
+        try app.buttons["wine-people-confirm"].tapOrFail()
+        XCTAssertTrue(group.wait(for: \.label, toEqual: "Avec Marie", timeout: 5))
+        let company = app.buttons["wine-add-company"]
+        XCTAssertTrue(app.scrollTo(company))
+        XCTAssertTrue(company.label.contains("Marie"))
+        XCTAssertFalse(company.label.contains("Jean"))
+    }
+
     func testTastedWineCanClearTheLastCompanion() throws {
         let app = open("wineDetailOut", appearance: "dark")
         let company = app.buttons["wine-add-company"]
@@ -170,7 +194,7 @@ final class WineDetailGalleryTest: XCTestCase {
         let confirm = app.buttons["wine-people-confirm"]
         try confirm.tapOrFail()
         XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
-        XCTAssertEqual(company.label, "Déguster avec")
+        XCTAssertEqual(company.label, "Dégusté avec")
         try company.tapOrFail()
         try app.textFields["wine-person-name"].waitOrFail(timeout: 5)
         XCTAssertFalse(remove.exists)
@@ -197,7 +221,7 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertFalse(app.buttons["add-attachment-button"].exists)
         XCTAssertFalse(app.buttons["wine-add-giver"].exists)
         XCTAssertFalse(app.buttons["wine-add-recommendation"].exists)
-        XCTAssertEqual(app.buttons["wine-add-company"].label, "Déguster avec")
+        XCTAssertEqual(app.buttons["wine-add-company"].label, "Dégusté avec")
         invoice.press(forDuration: 1)
         XCTAssertFalse(app.buttons["Supprimer"].exists)
     }

@@ -115,6 +115,7 @@ struct CellarView: View {
             // Reload only after a successful mutation: cancelling a sheet must not
             // trigger a full refetch of the cellar.
             .sheet(item: $wineForConsumption) { item in
+                let photos = CompanionPhotoCache()
                 ConsumptionSheet { date, rating, notes, contacts in
                     await sheetError.run {
                         _ = try await CellarAPI.remove(
@@ -122,8 +123,11 @@ struct CellarView: View {
                             consumedDate: GraphQLHelpers.formatISO8601(date),
                             rating: rating,
                             tastingNotes: notes,
-                            contacts: contacts.isEmpty ? nil : contacts
+                            contacts: contacts.isEmpty ? nil : contacts.names
                         )
+                        if !contacts.isEmpty {
+                            await photos.save(contacts.thumbnails, for: item.id)
+                        }
                     } onSuccess: {
                         WineDetailCache.shared.remove(id: item.id)
                         wineForConsumption = nil

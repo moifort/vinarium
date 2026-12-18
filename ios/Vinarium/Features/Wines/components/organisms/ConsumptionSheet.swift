@@ -1,19 +1,19 @@
 import SwiftUI
 
 struct ConsumptionSheet: View {
-    let onConfirm: (Date, Int?, String?, [String]) async -> Void
+    let onConfirm: (Date, Int?, String?, [TastingCompanion]) async -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var consumedDate = Date()
     @State private var rating: Int = 0
     @State private var tastingNotes = ""
-    @State private var contacts: [String]
+    @State private var contacts: [TastingCompanion]
     @State private var showContactPicker = false
     @FocusState private var focusedField: Field?
 
     private enum Field { case notes }
 
-    init(contacts: [String] = [], onConfirm: @escaping (Date, Int?, String?, [String]) async -> Void) {
+    init(contacts: [TastingCompanion] = [], onConfirm: @escaping (Date, Int?, String?, [TastingCompanion]) async -> Void) {
         _contacts = State(initialValue: contacts)
         self.onConfirm = onConfirm
     }
@@ -32,9 +32,9 @@ struct ConsumptionSheet: View {
                             Label("Ajouter", systemImage: "plus.circle")
                         }
                     }
-                    ForEach(contacts, id: \.self) { contact in
+                    ForEach(contacts, id: \.name) { contact in
                         HStack {
-                            Text(contact)
+                            Text(verbatim: contact.name)
                             Spacer()
                             Button {
                                 contacts.removeAll { $0 == contact }
@@ -98,10 +98,8 @@ struct ConsumptionSheet: View {
             }
             .animation(.default, value: rating)
             .sheet(isPresented: $showContactPicker) {
-                ContactPicker { name in
-                    if !contacts.contains(name) {
-                        contacts.append(name)
-                    }
+                ContactPicker(includeThumbnail: true) { contact in
+                    contacts.select(contact)
                 }
             }
         }

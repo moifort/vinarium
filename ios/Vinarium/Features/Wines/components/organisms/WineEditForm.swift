@@ -19,7 +19,7 @@ struct GiftDraft: Equatable {
 struct TastingDraft: Equatable {
     var rating: Int = 0
     var consumedDate: Date?
-    var contacts: [String] = []
+    var contacts: [TastingCompanion] = []
     var tastingNotes: String = ""
 }
 
@@ -335,9 +335,9 @@ struct WineEditForm: View {
                     .buttonStyle(.plain)
                     .foregroundStyle(.tint)
                 }
-                ForEach(tasting.contacts, id: \.self) { contact in
+                ForEach(tasting.contacts, id: \.name) { contact in
                     HStack {
-                        Text(contact)
+                        Text(verbatim: contact.name)
                         Spacer()
                         Button {
                             tasting.contacts.removeAll { $0 == contact }
@@ -472,8 +472,8 @@ struct WineEditForm: View {
             ContactPicker { recommendation.recommenderName = $0 }
         }
         .sheet(isPresented: $showContactPicker) {
-            ContactPicker { name in
-                if !tasting.contacts.contains(name) { tasting.contacts.append(name) }
+            ContactPicker(includeThumbnail: true) { contact in
+                tasting.contacts.select(contact)
             }
         }
         // A subtype inherited from another beverage type no longer makes sense.
@@ -617,7 +617,7 @@ extension WineEditForm {
                 tasting: .init(
                     rating: 4,
                     consumedDate: Date(),
-                    contacts: ["Jean Dupont"],
+                    contacts: [.init(name: "Jean Dupont")],
                     tastingNotes: "Tanins souples"
                 ),
                 recommendation: .init(recommenderName: "Marie Martin", comment: "Un classique")

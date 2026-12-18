@@ -24,6 +24,8 @@ struct WineDetailView: View {
     @State private var showMove = false
     @State private var showFavorite = false
     @State private var showRecommendation = false
+    @State private var companionPhotos: [String: Data] = [:]
+    private let photoCache = CompanionPhotoCache()
     @State private var peopleTarget: WinePeopleSheet.Target?
     @State private var isEditing = false
     @State private var showLocationEditor = false
@@ -149,6 +151,8 @@ struct WineDetailView: View {
             }
         }
         .task {
+            companionPhotos = await photoCache.read(for: wineId)
+            if !companionPhotos.isEmpty { rebuildContent() }
             await loadData(showScrim: false)
         }
         // Editing is a task, so a sheet over the page, as Shiori edits a book.
@@ -156,9 +160,10 @@ struct WineDetailView: View {
             if let detail {
                 NavigationStack {
                     WineEditForm(
-                        initial: Self.editFields(from: detail),
+                        initial: Self.editFields(from: detail, photos: companionPhotos),
                         onSave: { submission in
                             let saved = try await save(submission, of: detail)
+                            await savePhotos(submission.tasting.contacts)
                             applyDetail(saved)
                             isEditing = false
                             onUpdated?()
@@ -170,15 +175,16 @@ struct WineDetailView: View {
         }
         .sheet(isPresented: $showConsumption) {
             if let detail {
-                ConsumptionSheet(contacts: detail.consumption?.contacts ?? []) { date, rating, notes, contacts in
+                ConsumptionSheet(contacts: mappedContent?.consumption?.contacts ?? []) { date, rating, notes, contacts in
                     await sheetError.run {
                         _ = try await CellarAPI.remove(
                             wineId: detail.id,
                             consumedDate: GraphQLHelpers.formatISO8601(date),
                             rating: rating,
                             tastingNotes: notes,
-                            contacts: contacts
+                            contacts: contacts.names
                         )
+                        await savePhotos(contacts)
                     } onSuccess: {
                         WineDetailCache.shared.remove(id: detail.id)
                         showConsumption = false
@@ -251,18 +257,19 @@ struct WineDetailView: View {
         }
         .sheet(isPresented: $showFavorite) {
             if let detail {
-                FavoriteSheet(contacts: detail.consumption?.contacts ?? []) { date, contacts, notes, rating in
+                FavoriteSheet(contacts: mappedContent?.consumption?.contacts ?? []) { date, contacts, notes, rating in
                     await sheetError.run {
                         let saved = try await WineAPI.saveNotes(
                             id: detail.id,
                             tasting: TastingEntry(
                                 consumedDate: GraphQLHelpers.formatISO8601(date),
                                 rating: rating == 0 ? nil : rating,
-                                contacts: contacts,
+                                contacts: contacts.names,
                                 tastingNotes: notes,
                                 favorite: true
                             )
                         )
+                        await savePhotos(contacts)
                         applyDetail(saved)
                     } onSuccess: {
                         showFavorite = false
@@ -274,14 +281,20 @@ struct WineDetailView: View {
         }
         .sheet(item: $peopleTarget) { target in
             if let detail {
-                WinePeopleSheet(target: target, contacts: detail.consumption?.contacts ?? []) { names in
+                WinePeopleSheet(target: target, contacts: mappedContent?.consumption?.contacts ?? []) { contacts in
                     await sheetError.run {
                         let saved: UserWineDetail
                         switch target {
                         case .giver:
-                            saved = try await WineAPI.saveSheet(id: detail.id, wine: UpdateWineRequest(giftedBy: names.first))
+                            saved = try await WineAPI.saveSheet(id: detail.id, wine: UpdateWineRequest(giftedBy: contacts.first?.name))
                         case .company:
-                            saved = try await WineAPI.saveNotes(id: detail.id, tasting: TastingEntry(contacts: names))
+                            // A photo change alone never needs a network request.
+                            if contacts.names == detail.consumption?.contacts ?? [] {
+                                saved = detail
+                            } else {
+                                saved = try await WineAPI.saveNotes(id: detail.id, tasting: TastingEntry(contacts: contacts.names))
+                            }
+                            await savePhotos(contacts)
                         }
                         applyDetail(saved)
                     } onSuccess: {
@@ -336,13 +349,21 @@ struct WineDetailView: View {
         }
     }
 
+    private func savePhotos(_ contacts: [TastingCompanion]) async {
+        let photos = contacts.thumbnails
+        guard photos != companionPhotos else { return }
+        companionPhotos = photos
+        await photoCache.save(photos, for: wineId)
+    }
+
     /// Rebuilds the cached page content whenever detail, cellars or upload state changes.
     private func rebuildContent() {
         if let detail {
             mappedContent = Self.mapContent(
                 detail,
                 cellars: cellars,
-                isUploadingAttachment: isUploadingAttachment
+                isUploadingAttachment: isUploadingAttachment,
+                photos: companionPhotos
             )
             mappedContent?.addedAttachmentID = addedAttachmentID
         } else if let preview {
@@ -447,6 +468,7 @@ struct WineDetailView: View {
                         Task {
                             await actionError.run {
                                 try await WineAPI.delete(id: detail.id)
+                                await photoCache.save([:], for: detail.id)
                             } onSuccess: {
                                 WineDetailCache.shared.remove(id: detail.id)
                                 dismiss()
@@ -556,7 +578,8 @@ struct WineDetailView: View {
             let updatedContent = Self.mapContent(
                 loaded.detail,
                 cellars: loaded.cellars,
-                isUploadingAttachment: isUploadingAttachment
+                isUploadingAttachment: isUploadingAttachment,
+                photos: companionPhotos
             )
             withAnimation(hadDetail ? nil : .smooth(duration: 0.4)) {
                 cellars = loaded.cellars
@@ -587,7 +610,7 @@ struct WineDetailView: View {
         _ submission: WineEditSubmission,
         of detail: UserWineDetail
     ) async throws -> UserWineDetail {
-        let initial = Self.editFields(from: detail)
+        let initial = Self.editFields(from: detail, photos: companionPhotos)
         return try await WineAPI.saveSheet(
             id: detail.id,
             wine: submission.wine,
@@ -683,6 +706,7 @@ struct WineDetailView: View {
         _ detail: UserWineDetail,
         cellars: [CellarSummary],
         isUploadingAttachment: Bool,
+        photos: [String: Data] = [:],
         now: Date = .now
     ) -> WineDetailPage.Content {
         let day: (Date) -> String = { $0.formatted(date: .abbreviated, time: .omitted) }
@@ -756,7 +780,7 @@ struct WineDetailView: View {
                 .init(
                     tastingNotes: consumption.tastingNotes.flatMap { $0.isEmpty ? nil : $0 },
                     date: consumption.consumedDate,
-                    contacts: consumption.contacts ?? []
+                    contacts: (consumption.contacts ?? []).map { .init(name: $0, thumbnail: photos[$0]) }
                 )
             },
             timeline: timeline(detail, now: now),
@@ -857,7 +881,7 @@ struct WineDetailView: View {
         return String(localized: "En cave depuis \(days) jours")
     }
 
-    private static func editFields(from detail: UserWineDetail) -> WineEditForm.Fields {
+    private static func editFields(from detail: UserWineDetail, photos: [String: Data]) -> WineEditForm.Fields {
         return WineEditForm.Fields(
             name: detail.name,
             beverageType: detail.beverageType,
@@ -886,7 +910,7 @@ struct WineDetailView: View {
             tasting: TastingDraft(
                 rating: detail.consumption?.rating ?? 0,
                 consumedDate: detail.consumption?.consumedDate,
-                contacts: detail.consumption?.contacts ?? [],
+                contacts: (detail.consumption?.contacts ?? []).map { .init(name: $0, thumbnail: photos[$0]) },
                 tastingNotes: detail.consumption?.tastingNotes ?? ""
             ),
             recommendation: RecommendationDraft(

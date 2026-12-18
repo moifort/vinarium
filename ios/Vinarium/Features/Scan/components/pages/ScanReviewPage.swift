@@ -34,7 +34,7 @@ struct ScanReviewPage: View {
     @State private var favorite = false
     @State private var rating = 0
     @State private var tastingDate = Date()
-    @State private var contacts: [String] = []
+    @State private var contacts: [TastingCompanion] = []
     @State private var tastingNotes = ""
     @State private var recommenderName = ""
     @State private var recommendationComment = ""
@@ -131,10 +131,8 @@ struct ScanReviewPage: View {
             }
         }
         .sheet(isPresented: $showContactPicker) {
-            ContactPicker { name in
-                if !contacts.contains(name) {
-                    contacts.append(name)
-                }
+            ContactPicker(includeThumbnail: true) { contact in
+                contacts.select(contact)
             }
         }
         .sheet(isPresented: $showRecommenderPicker) {
@@ -319,9 +317,9 @@ struct ScanReviewPage: View {
                     .font(.subheadline)
             }
         }
-        ForEach(contacts, id: \.self) { contact in
+        ForEach(contacts, id: \.name) { contact in
             HStack {
-                Text(contact)
+                Text(verbatim: contact.name)
                 Spacer()
                 Button {
                     contacts.removeAll { $0 == contact }

@@ -5,19 +5,19 @@ struct WinePeopleSheet: View {
     enum Target: String, Identifiable {
         case giver, company
         var id: String { rawValue }
-        var title: LocalizedStringKey { self == .giver ? "Offert par" : "Déguster avec" }
+        var title: LocalizedStringKey { self == .giver ? "Offert par" : "Dégusté avec" }
     }
 
     let target: Target
-    private let initialPeople: [String]
-    let onConfirm: ([String]) async -> Void
+    private let initialPeople: [TastingCompanion]
+    let onConfirm: ([TastingCompanion]) async -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
-    @State private var people: [String]
+    @State private var people: [TastingCompanion]
     @State private var showPicker = false
     @FocusState private var focused: Bool
 
-    init(target: Target, contacts: [String] = [], onConfirm: @escaping ([String]) async -> Void) {
+    init(target: Target, contacts: [TastingCompanion] = [], onConfirm: @escaping ([TastingCompanion]) async -> Void) {
         self.target = target
         self.onConfirm = onConfirm
         let initial = target == .company ? contacts : []
@@ -26,8 +26,8 @@ struct WinePeopleSheet: View {
     }
 
     private var candidate: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var names: [String] {
-        candidate.isEmpty || people.contains(candidate) ? people : people + [candidate]
+    private var names: [TastingCompanion] {
+        candidate.isEmpty || people.names.contains(candidate) ? people : people + [.init(name: candidate)]
     }
 
     var body: some View {
@@ -56,15 +56,16 @@ struct WinePeopleSheet: View {
                         .accessibilityIdentifier("wine-person-add")
                     }
                 }
-                ForEach(people, id: \.self) { person in
+                ForEach(people, id: \.name) { person in
                     HStack {
-                        Text(verbatim: person)
+                        CompanionAvatars(people: [person], size: 34, border: .clear)
+                        Text(verbatim: person.name)
                         Spacer()
                         Button { people.removeAll { $0 == person } } label: {
                             Label("Supprimer", systemImage: "xmark.circle.fill").labelStyle(.iconOnly)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityValue(Text(verbatim: person))
+                        .accessibilityValue(Text(verbatim: person.name))
                         .accessibilityIdentifier("wine-person-remove")
                     }
                 }
@@ -85,12 +86,12 @@ struct WinePeopleSheet: View {
             }
             .onAppear { focused = true }
             .sheet(isPresented: $showPicker) {
-                ContactPicker { contact in
+                ContactPicker(includeThumbnail: target == .company) { contact in
                     if target == .company {
                         addPerson()
-                        if !people.contains(contact) { people.append(contact) }
+                        people.select(contact)
                     } else {
-                        name = contact
+                        name = contact.name
                     }
                 }
             }

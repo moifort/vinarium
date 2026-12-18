@@ -16,6 +16,8 @@ import SwiftUI
 /// screen words the steps.
 struct WineTimeline: View {
     let steps: [Step]
+    var companions: [TastingCompanion] = []
+    var onEditCompany: () -> Void = {}
     var attachments: [BeverageAttachment] = []
     var addedAttachmentID: String?
     var canAttach = false
@@ -47,6 +49,7 @@ struct WineTimeline: View {
         var shortDate: String?
         /// What the unfolded row says under its title: "De B3 vers A1".
         var detail: String?
+        var rating: Int?
         var state: State = .past
 
         enum State: Equatable {
@@ -351,22 +354,72 @@ struct WineTimeline: View {
         .fixedSize(horizontal: false, vertical: true))
     }
 
+    private func titleLabel(_ step: Step) -> some View {
+        Text(verbatim: step.title)
+            .font(.system(size: 15, weight: .semibold))
+            .tracking(-0.28)
+            .foregroundStyle(titleStyle(step))
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private func dateLabel(_ step: Step) -> some View {
+        if let date = step.date {
+            Text(verbatim: date)
+                .font(.system(size: 12))
+                .tracking(-0.15)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .fixedSize()
+        }
+    }
+
+    private func tastingTitle(_ step: Step) -> some View {
+        HStack(spacing: 8) {
+            titleLabel(step)
+            if let rating = step.rating, rating > 0 {
+                StarRatingView(rating: rating, font: .system(size: 12))
+                    .accessibilityIdentifier("wine-history-rating")
+            }
+        }
+        .fixedSize()
+    }
+
     private func story(_ step: Step) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(verbatim: step.title)
-                    .font(.system(size: 15, weight: .semibold))
-                    .tracking(-0.28)
-                    .foregroundStyle(titleStyle(step))
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                if let date = step.date {
-                    Text(verbatim: date)
-                        .font(.system(size: 12))
-                        .tracking(-0.15)
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                        .fixedSize()
+            if step.id == "tasted" {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        tastingTitle(step)
+                        Spacer(minLength: 0)
+                        dateLabel(step)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        tastingTitle(step)
+                        dateLabel(step)
+                    }
+                }
+                if !companions.isEmpty {
+                    Button(action: onEditCompany) {
+                        HStack(spacing: 7) {
+                            CompanionAvatars(people: companions, size: 26, border: Color(uiColor: .systemBackground))
+                            Text("Avec \(companions.shortNames)")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Avec \(companions.names.formatted(.list(type: .and)))"))
+                    .accessibilityIdentifier("wine-history-company")
+                    .padding(.top, 4)
+                }
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    titleLabel(step)
+                    Spacer(minLength: 0)
+                    dateLabel(step)
                 }
             }
             if !step.attachments.isEmpty {
@@ -404,7 +457,7 @@ struct WineTimeline: View {
                 .padding(.vertical, -5)
                 .opacity(lit == step.id ? 1 : 0)
         }
-        .accessibilityElement(children: step.attachments.isEmpty ? .combine : .contain)
+        .accessibilityElement(children: step.attachments.isEmpty && step.id != "tasted" ? .combine : .contain)
         .accessibilityHidden(!showsStory)
     }
 
@@ -526,7 +579,7 @@ extension WineTimeline.Step {
     static let previewTasted: [WineTimeline.Step] = [
         .init(id: "acquired", symbol: "bag", title: "Achetée", short: "Achat", date: "12 sept. 2026", shortDate: "12 sept.", detail: "Prix d'achat · 250 €"),
         .init(id: "in-0", symbol: "tray.and.arrow.down", title: "Entrée en cave", short: "Entrée", date: "4 oct. 2026", shortDate: "4 oct.", detail: "A1"),
-        .init(id: "end", symbol: "wineglass", title: "Dégustée", date: "8 nov. 2026", shortDate: "8 nov.", detail: "Avec Jean et Marie · Sortie de A1", state: .current),
+        .init(id: "tasted", symbol: "wineglass", title: "Dégustée", date: "8 nov. 2026", shortDate: "8 nov.", detail: "Sortie de A1", rating: 4, state: .current),
     ]
 }
 
@@ -538,7 +591,7 @@ extension WineTimeline.Step {
 }
 
 #Preview("Tasted") {
-    WineTimeline(steps: WineTimeline.Step.previewTasted)
+    WineTimeline(steps: WineTimeline.Step.previewTasted, companions: [.init(name: "Jean"), .init(name: "Marie")])
         .padding(24)
 }
 

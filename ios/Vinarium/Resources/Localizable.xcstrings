@@ -245,6 +245,170 @@
       }
     },
     "%lld": {},
+    "%lld personnes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld people"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Personen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld personas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld persone"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld人"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld pessoas"
+          }
+        }
+      }
+    },
+    "%lld autres": {
+      "localizations": {
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld autre"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld autres"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld other"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld others"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld weitere Person"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld weitere"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld más"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld más"
+                }
+              }
+            }
+          }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld altra persona"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld altre persone"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ほか%lld人"
+                }
+              }
+            }
+          }
+        },
+        "pt": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld outra pessoa"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld outras pessoas"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld / %lld": {},
     "%lld / %lld bouteilles": {
       "localizations": {
@@ -8025,42 +8189,42 @@
         }
       }
     },
-    "Déguster avec": {
+    "Dégusté avec": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verkosten mit"
+            "value": "Verkostet mit"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Taste with"
+            "value": "Tasted with"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Degustar con"
+            "value": "Catado con"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Degustare con"
+            "value": "Degustato con"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "一緒に飲む人"
+            "value": "一緒に飲んだ人"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Degustar com"
+            "value": "Degustado com"
           }
         }
       }
