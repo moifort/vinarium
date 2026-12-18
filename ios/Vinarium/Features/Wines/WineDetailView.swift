@@ -727,20 +727,11 @@ struct WineDetailView: View {
                 )
             } : nil,
             facts: facts,
-            consumption: detail.consumption.flatMap { consumption in
-                var facts: [WineFactList.Fact] = []
-                if let date = consumption.consumedDate {
-                    facts.append(.init(title: String(localized: "Consommé le"), value: day(date), id: "consumed"))
-                }
-                if let contacts = consumption.contacts, !contacts.isEmpty {
-                    facts.append(.init(title: String(localized: "Avec"), value: contacts.joined(separator: ", "), id: "contacts"))
-                }
-                let notes = consumption.tastingNotes.flatMap { $0.isEmpty ? nil : $0 }
-                // A bottle still in the cellar shows its stars on the hero, not as a
-                // tasting it has not had.
-                let rating = inCellar ? nil : consumption.rating
-                guard !facts.isEmpty || rating != nil || notes != nil else { return nil }
-                return .init(facts: facts, rating: rating, tastingNotes: notes, date: consumption.consumedDate)
+            consumption: detail.consumption.map { consumption in
+                .init(
+                    tastingNotes: consumption.tastingNotes.flatMap { $0.isEmpty ? nil : $0 },
+                    date: consumption.consumedDate
+                )
             },
             timeline: timeline(detail, now: now),
             recommendation: detail.recommendation.map {

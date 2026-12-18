@@ -228,6 +228,10 @@ struct WineDetailPage: View {
                 .padding(.top, 12)
                 // Rating waits for the wine itself.
                 .allowsHitTesting(content.phase == .loaded)
+        } else if let stars = content.hero.rating, stars > 0 {
+            StarRatingView(rating: stars, font: .subheadline)
+                .foregroundStyle(Color.wine)
+                .padding(.top, 12)
         }
     }
 
@@ -298,9 +302,6 @@ struct WineDetailPage: View {
             }
             block("Informations", detail: content.canEdit ? "modifier" : nil, action: { onAction(.edit) }) {
                 WineFactList(facts: content.facts)
-            }
-            if let consumption = content.consumption, consumption.hasFacts {
-                block("Consommé") { consumptionBody(consumption) }
             }
             comments
             Color.clear.frame(height: 1).id("comment-end")
@@ -400,25 +401,6 @@ struct WineDetailPage: View {
         }
         .padding(.top, 18)
         .padding(.bottom, 4)
-    }
-
-    private func consumptionBody(_ consumption: Content.Consumption) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if !consumption.facts.isEmpty {
-                WineFactList(facts: consumption.facts)
-            }
-            if let rating = consumption.rating {
-                HStack {
-                    Text("Note")
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    StarRatingView(rating: rating, font: .subheadline)
-                        .foregroundStyle(Color.wine)
-                }
-                .font(.system(size: 16))
-                .padding(.vertical, 12)
-            }
-        }
     }
 
     // MARK: - Dock
@@ -539,13 +521,8 @@ extension WineDetailPage {
         }
 
         struct Consumption {
-            let facts: [WineFactList.Fact]
-            let rating: Int?
             var tastingNotes: String?
             var date: Date?
-
-            /// The tasting's day, company or rating: its words alone go to the notes.
-            var hasFacts: Bool { !facts.isEmpty || rating != nil }
         }
 
         struct Recommendation {
@@ -633,14 +610,7 @@ extension WineDetailPage.Content {
             .init(title: "Cépages", value: "Sauvignon Blanc", isWide: true, id: "grapes"),
         ]
     )
-    content.consumption = .init(
-        facts: [
-            .init(title: "Consommé le", value: "14 avr. 2024", id: "consumed"),
-            .init(title: "Avec", value: "Jean, Marie", id: "contacts"),
-        ],
-        rating: 4,
-        tastingNotes: "Très frais, belle minéralité"
-    )
+    content.consumption = .init(tastingNotes: "Très frais, belle minéralité")
     content.recommendation = .init(recommenderName: "Marie", comment: "Parfait sur des huîtres.")
     content.timeline = WineTimeline.Step.previewTasted
     return NavigationStack {

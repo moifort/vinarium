@@ -493,7 +493,7 @@ private struct WinePageHost: View {
                         case .bottle: updated.notes = text
                         case .tasting:
                             if updated.consumption == nil {
-                                updated.consumption = .init(facts: [], rating: nil, tastingNotes: nil)
+                                updated.consumption = .init()
                             }
                             updated.consumption?.tastingNotes = text
                         }
