@@ -5,6 +5,7 @@ import SwiftUI
 struct WineQuickActions: View {
     let content: WineDetailPage.Content
     var onAction: (WineDetailPage.Action) -> Void
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private enum Tile: String, Identifiable {
@@ -38,24 +39,24 @@ struct WineQuickActions: View {
             }
         }
 
-        var colors: (ink: Color, icon: Color, start: Color, end: Color, edge: Color) {
+        var colors: (ink: Color, icon: Color, start: Color, end: Color, darkEdge: Color) {
             switch self {
             case .giver:
                 (Color(light: 0x681C39, dark: 0xFFD7E0), Color(light: 0xA1224D, dark: 0xED829E),
                  Color(light: 0xFFD3DF, dark: 0x542432), Color(light: 0xFFF0F4, dark: 0x1D161A),
-                 Color(light: 0xF5C7D5, dark: 0x562735))
+                 Color(hex: 0x562735))
             case .recommendation:
                 (Color(light: 0x713509, dark: 0xFFDFAE), Color(light: 0x92450A, dark: 0xFFB75A),
                  Color(light: 0xFFE0AE, dark: 0x573718), Color(light: 0xFFF6E7, dark: 0x201B16),
-                 Color(light: 0xF1D9B6, dark: 0x523C23))
+                 Color(hex: 0x523C23))
             case .company:
                 (Color(light: 0x155346, dark: 0xBCF1E3), Color(light: 0x086A56, dark: 0x76DFC5),
                  Color(light: 0xBFEADE, dark: 0x184D42), Color(light: 0xEDF9F5, dark: 0x142320),
-                 Color(light: 0xBBE5D8, dark: 0x265347))
+                 Color(hex: 0x265347))
             case .attachment:
                 (Color(light: 0x432773, dark: 0xE3D3FF), Color(light: 0x6B3EB0, dark: 0xC7A6FD),
                  Color(light: 0xE3D6FF, dark: 0x413063), Color(light: 0xF6F1FF, dark: 0x201A2A),
-                 Color(light: 0xE2D6F8, dark: 0x45365A))
+                 Color(hex: 0x45365A))
             }
         }
     }
@@ -119,7 +120,11 @@ struct WineQuickActions: View {
             .padding(.horizontal, 9)
             .padding(.vertical, 12)
             .background(EllipticalGradient(colors: [colors.start, colors.end], center: .topLeading, endRadiusFraction: 0.9), in: shape)
-            .overlay(shape.strokeBorder(colors.edge, lineWidth: 1))
+            .overlay {
+                if colorScheme == .dark {
+                    shape.strokeBorder(colors.darkEdge, lineWidth: 1)
+                }
+            }
             .contentShape(shape)
         }
         .buttonStyle(.plain)
@@ -129,7 +134,7 @@ struct WineQuickActions: View {
 
     private var divider: some View {
         let line = LinearGradient(
-            colors: [.clear, Color(light: 0xE2ABB9, dark: 0x713348)],
+            colors: [.clear, colorScheme == .dark ? Color(hex: 0x713348) : .black.opacity(0.6)],
             startPoint: .leading, endPoint: .trailing
         )
         return HStack(spacing: 12) {
@@ -144,7 +149,7 @@ struct WineQuickActions: View {
                     path.addEllipse(in: CGRect(x: CGFloat(x) - 2.55, y: CGFloat(y) - 2.55, width: 5.1, height: 5.1))
                 }
             }
-            .stroke(Color(light: 0xA64565, dark: 0xCE6985), style: StrokeStyle(lineWidth: 1.45, lineCap: .round))
+            .stroke(Color(light: 0x000000, dark: 0xCE6985), style: StrokeStyle(lineWidth: 1.45, lineCap: .round))
             .frame(width: 24, height: 24)
             .scaleEffect(20.0 / 24)
             .frame(width: 20, height: 20)
