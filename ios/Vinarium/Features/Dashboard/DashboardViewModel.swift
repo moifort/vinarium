@@ -79,7 +79,8 @@ final class DashboardViewModel {
             favorites: favorites,
             lastBottle: current.lastBottle,
             lastExit: current.lastExit,
-            history: current.history
+            history: current.history,
+            hasMultipleCellars: current.hasMultipleCellars
         )
         withAnimation(.smooth) {
             data = patched
@@ -127,6 +128,7 @@ final class DashboardViewModel {
                     drinkUntil: wine.drinkUntil,
                     position: wine.position,
                     cellarName: wine.cellarName,
+                    hasMultipleCellars: data.hasMultipleCellars ?? (wine.cellarName != nil),
                     cellarRows: wine.cellarRows,
                     cellarCols: wine.cellarCols,
                     isFavorite: wine.isFavorite,

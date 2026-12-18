@@ -17,7 +17,8 @@ struct FavoriteConfirmationSheet: View {
     /// "Rouge · B4", the cellar's name before the slot once there are several.
     private var kindLine: String {
         let kind = item.subtype?.label ?? (item.beverageType == .wine ? item.color?.label : nil) ?? item.beverageType.label
-        let place = item.cellarName.map { "\($0) \(item.position)" } ?? item.position
+        let cellar = item.hasMultipleCellars ? item.cellarDisplayName : nil
+        let place = cellar.map { "\($0) \(item.position)" } ?? item.position
         return [kind, place].joined(separator: " · ")
     }
 

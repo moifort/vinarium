@@ -8,13 +8,11 @@ enum DashboardAPI {
             query: VinariumGraphQL.DashboardQuery()
         )
         let d = data.dashboard
-        // A slot is named with its cellar once the household has several.
+        // The journal only prefixes positions with a name in multi-cellar households.
         let cellars = data.cellars.map { (id: $0.id, name: $0.name) }
-        // The grid the hero draws the slot in: the bottle's cellar, or the only one.
-        func grid(_ cellarId: String?) -> (rows: Int, cols: Int)? {
-            let cellar = data.cellars.first { $0.id == cellarId }
-                ?? (data.cellars.count == 1 ? data.cellars.first : nil)
-            return cellar.map { (rows: $0.rows, cols: $0.cols) }
+        // A bottle without a cellar ID can only be placed when there is one choice.
+        func cellar(for id: String?) -> VinariumGraphQL.DashboardQuery.Data.Cellar? {
+            data.cellars.first { $0.id == id } ?? (data.cellars.count == 1 ? data.cellars.first : nil)
         }
         return DashboardData(
             bottleCount: d.bottleCount,
@@ -23,7 +21,8 @@ enum DashboardAPI {
             readyToDrinkCount: d.readyToDrinkCount,
             favoriteCount: d.favoriteCount,
             readyToDrink: d.readyToDrink.map {
-                DashboardWine(
+                let cellar = cellar(for: $0.cellarId)
+                return DashboardWine(
                     id: $0.id,
                     name: $0.name,
                     beverageType: BeverageType(graphql: $0.beverageType),
@@ -34,9 +33,9 @@ enum DashboardAPI {
                     notes: $0.notes,
                     isFavorite: $0.isFavorite,
                     position: $0.position,
-                    cellarName: CellarPositionLabel.cellarName(cellarId: $0.cellarId, cellars: cellars),
-                    cellarRows: grid($0.cellarId)?.rows,
-                    cellarCols: grid($0.cellarId)?.cols,
+                    cellarName: cellar?.name,
+                    cellarRows: cellar?.rows,
+                    cellarCols: cellar?.cols,
                     urgent: $0.urgent,
                     drinkFrom: $0.drinkFrom,
                     drinkUntil: $0.drinkUntil,
@@ -88,7 +87,8 @@ enum DashboardAPI {
                 )
             },
             lastExit: d.lastExit.map { mapHistory($0) },
-            history: d.history.map { mapHistory($0) }
+            history: d.history.map { mapHistory($0) },
+            hasMultipleCellars: cellars.count > 1
         )
     }
 }

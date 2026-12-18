@@ -276,6 +276,8 @@ private struct FeaturedWineCard: View {
     }
     /// The gap between the slot and the state's tag under it.
     private static let tagTop: CGFloat = 11
+    /// The badge, a four-point gap and the cellar name, aligned with the grid.
+    private static let placeHeight: CGFloat = 42
     /// How tall the words may run, the tag under them included.
     private static let wordsHeight: CGFloat = 236
 
@@ -314,7 +316,7 @@ private struct FeaturedWineCard: View {
         .frame(maxWidth: .infinity, maxHeight: Self.wordsHeight, alignment: .topLeading)
         .padding(.leading, 23)
         .padding(.trailing, bottleRoom)
-        .padding(.top, 24)
+        .padding(.top, 5)
     }
 
     private func name(size: CGFloat) -> some View {
@@ -333,20 +335,34 @@ private struct FeaturedWineCard: View {
         }
     }
 
-    /// Under the subtitle, in the words' own ink: the cellar's grid with the bottle's
-    /// slot lit, then the slot and the stock.
     private var place: some View {
-        HStack(spacing: 9) {
-            if let rows = item.cellarRows, let cols = item.cellarCols, let slot = item.slot {
-                CellarSlotMap(rows: rows, cols: cols, row: slot.row, col: slot.col, style: .line(ink: ink, dark: isDark))
+        HStack(spacing: 8) {
+            if let rows = item.cellarRows, rows > 0, let cols = item.cellarCols, cols > 0, let slot = item.slot {
+                CellarSlotMap(
+                    rows: rows, cols: cols, row: slot.row, col: slot.col,
+                    style: .line(ink: ink, dark: isDark, height: Self.placeHeight)
+                )
             }
-            Text(item.placeLine)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 7) {
+                    HomeWinePosition(position: item.position)
+                        .fixedSize()
+                    if let stock = item.stock, stock > 1 {
+                        Text(verbatim: "·").accessibilityHidden(true)
+                        Text("\(stock) bouteilles")
+                    }
+                }
+                Spacer(minLength: 0)
+                Text(verbatim: item.cellarDisplayName ?? String(localized: "Cave"))
+                    // Align the letters with the bottom dots, allowing for the font’s descenders.
+                    .offset(y: 2)
+            }
+            .font(.system(size: 15, weight: .medium))
+            .tracking(-0.24)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
         }
-        .font(.system(size: 15, weight: .medium))
-        .tracking(-0.24)
-        .frame(height: 23)
+        .frame(height: Self.placeHeight)
     }
 }
 
@@ -364,9 +380,10 @@ extension FeaturedWineCarousel {
         var domain: String? = nil
         let urgent: Bool
         let drinkUntil: Int?
-        /// The bottle's slot, and its cellar once the household has several.
+        /// The bottle’s slot and its own cellar, even for a single-cellar household.
         let position: String
         var cellarName: String? = nil
+        var hasMultipleCellars = false
         /// The size of the bottle's cellar, to draw the slot in its grid.
         var cellarRows: Int? = nil
         var cellarCols: Int? = nil
@@ -422,11 +439,9 @@ extension FeaturedWineCarousel {
             return (Int(letter) - 65, col - 1)
         }
 
-        /// "B4 · 3 bouteilles", the cellar's name first once there are several.
-        var placeLine: String {
-            var parts = [cellarName.map { "\($0) \(position)" } ?? position]
-            if let stock, stock > 1 { parts.append(String(localized: "\(stock) bouteilles")) }
-            return parts.joined(separator: "  ·  ")
+        var cellarDisplayName: String? {
+            if let cellarName, !cellarName.isEmpty { return cellarName }
+            return cellarRows == nil ? nil : String(localized: "Cave principale")
         }
     }
 }

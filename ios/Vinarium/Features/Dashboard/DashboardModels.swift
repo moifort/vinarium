@@ -12,6 +12,8 @@ struct DashboardData: Codable, Sendable {
     let lastBottle: DashboardEntry?
     let lastExit: DashboardHistoryEvent?
     let history: [DashboardHistoryEvent]
+    /// Older snapshots only recorded names for households with several cellars.
+    var hasMultipleCellars: Bool? = nil
 }
 
 struct DashboardFavorite: Codable, Identifiable, Sendable {
@@ -78,7 +80,7 @@ struct DashboardWine: Codable, Identifiable, Sendable {
     let notes: String?
     let isFavorite: Bool
     let position: String
-    /// The cellar the bottle stands in, once the household has several.
+    /// The name given to the bottle’s cellar. An unnamed primary cellar uses the app’s default.
     var cellarName: String? = nil
     /// The size of that cellar's grid, to draw where the bottle stands in it.
     var cellarRows: Int? = nil
