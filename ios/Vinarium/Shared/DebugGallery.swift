@@ -69,12 +69,16 @@ struct DebugGallery: View {
                 .environment(SubscriptionStore())
         case "wineDetail":
             WinePageHost(content: Self.completeWine)
+        case "wineDetailActions":
+            WinePageHost(content: Self.makeWine(missingDetails: true))
         case "wineDetailShared":
             WinePageHost(content: Self.sharedWine)
         case "wineDetailFull":
             WinePageHost(content: Self.fullWine)
         case "wineDetailOpening":
             WinePageHost(content: Self.completeWine, opening: Self.completeWineOpening)
+        case "wineDetailSolo":
+            WinePageHost(content: Self.makeTastedWine(contacts: []))
         case "wineDetailOut":
             WinePageHost(content: Self.tastedWine)
         case "wineDetailForeign":
@@ -352,7 +356,9 @@ private struct NoteSheetHost: View {
 extension DebugGallery {
     /// A bottle taken out and drunk, with a drinking window on record: mapped as the
     /// live sheet maps it, so neither the slot nor the window shows.
-    static var tastedWine: WineDetailPage.Content {
+    static var tastedWine: WineDetailPage.Content { makeTastedWine(contacts: ["Jean", "Marie"]) }
+
+    private static func makeTastedWine(contacts: [String]) -> WineDetailPage.Content {
         let day: (Int, Int, Int) -> Date = { y, m, d in
             Calendar(identifier: .gregorian).date(from: DateComponents(year: y, month: m, day: d)) ?? .now
         }
@@ -367,7 +373,7 @@ extension DebugGallery {
             consumption: ConsumptionInfo(
                 consumedDate: day(2026, 11, 8), rating: 4,
                 tastingNotes: "Très belle tension, tanins fondus, une longue finale sur le cassis.",
-                contacts: ["Jean", "Marie"], favorite: false
+                contacts: contacts, favorite: false
             ),
             gift: nil, recommendation: RecommendationInfo(recommenderName: "Marie", comment: "Garde-le pour un gigot d'agneau, il est superbe."),
             latitude: 45.0436, longitude: -0.6731, placeName: "Margaux, France",
@@ -379,11 +385,33 @@ extension DebugGallery {
         return WineDetailView.mapContent(wine, cellars: [], isUploadingAttachment: false)
     }
 
+    fileprivate static let invoice: URL = {
+        let url = URL.temporaryDirectory.appending(path: "gallery-invoice.pdf")
+        let renderer = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 240, height: 320))
+        try? renderer.writePDF(to: url) { context in
+            context.beginPage()
+            let ink = UIColor(red: 0.55, green: 0.14, blue: 0.26, alpha: 1)
+            ("FACTURE" as NSString).draw(at: CGPoint(x: 20, y: 55), withAttributes: [
+                .font: UIFont.boldSystemFont(ofSize: 24), .foregroundColor: ink,
+            ])
+            ink.setFill()
+            UIRectFill(CGRect(x: 20, y: 100, width: 200, height: 10))
+            UIColor.lightGray.setFill()
+            for y in stride(from: 126, through: 206, by: 20) {
+                UIRectFill(CGRect(x: 20, y: y, width: 115, height: 5))
+                UIRectFill(CGRect(x: 180, y: y, width: 40, height: 5))
+            }
+        }
+        return url
+    }()
+
     /// A bottle in the cellar carrying every fact a wine can have, to see how each one
     /// shows: the cellar named among two, a classification, a gift received, a
     /// recommendation, notes, a rating, the place and two files. Mapped as the live
     /// page maps it.
-    static var completeWine: WineDetailPage.Content {
+    static var completeWine: WineDetailPage.Content { makeWine(missingDetails: false) }
+
+    private static func makeWine(missingDetails: Bool) -> WineDetailPage.Content {
         let day: (Int, Int, Int) -> Date = { y, m, d in
             Calendar(identifier: .gregorian).date(from: DateComponents(year: y, month: m, day: d)) ?? .now
         }
@@ -400,7 +428,7 @@ extension DebugGallery {
         }
         attachments.append(BeverageAttachment(
             id: "invoice", kind: .document, fileName: "facture.pdf", contentType: "application/pdf",
-            size: 88_000, url: URL(string: "https://example.com/facture.pdf")!, createdAt: day(2026, 10, 4)
+            size: 88_000, url: invoice, createdAt: day(2026, 10, 4)
         ))
         let wine = UserWineDetail(
             id: "debug-complete", name: "Pavillon Rouge du Château Margaux", color: .red,
@@ -409,12 +437,12 @@ extension DebugGallery {
             alcoholContent: 13.5, classification: "Premier Grand Cru Classé", purchasePrice: 250,
             purchaseDate: "2026-09-12", drinkFrom: 2025, drinkUntil: 2040,
             notes: "Acheté chez Lavinia pour les 40 ans de Paul. À carafer deux heures avant.",
-            giftedBy: "Julien", createdAt: day(2026, 9, 12), updatedAt: day(2026, 11, 8),
+            giftedBy: missingDetails ? nil : "Julien", createdAt: day(2026, 9, 12), updatedAt: day(2026, 11, 8),
             cellar: CellarInfo(row: "A", col: 1, dateIn: day(2026, 10, 4), dateOut: nil,
                                cellarId: "lower", rowIndex: 0, colIndex: 0),
             consumption: ConsumptionInfo(consumedDate: nil, rating: 4, tastingNotes: nil, contacts: nil, favorite: true),
             gift: nil,
-            recommendation: RecommendationInfo(recommenderName: "Marie", comment: "Le second vin de Margaux, à attendre encore cinq ans."),
+            recommendation: missingDetails ? nil : RecommendationInfo(recommenderName: "Marie", comment: "Le second vin de Margaux, à attendre encore cinq ans."),
             latitude: 45.0436, longitude: -0.6731, placeName: "Margaux, France",
             attachments: attachments,
             // Placed in B3, then moved to A1 by a housemate: a removal and a placement
@@ -440,7 +468,7 @@ extension DebugGallery {
         content.attachments = (1...5).map { index in
             BeverageAttachment(
                 id: "file-\(index)", kind: .document, fileName: "fiche-\(index).pdf", contentType: "application/pdf",
-                size: 88_000, url: URL(string: "https://example.com/fiche-\(index).pdf")!, createdAt: .now
+                size: 88_000, url: invoice, createdAt: .now
             )
         }
         return content
@@ -478,6 +506,23 @@ private struct WinePageHost: View {
     @State private var hasAnswered = false
     @State private var edited: WineDetailPage.Content?
 
+    private func editAttachments(_ action: WineDetailPage.Action) {
+        var updated = edited ?? content
+        switch action {
+        case .addAttachment:
+            updated.attachments.append(BeverageAttachment(
+                id: UUID().uuidString, kind: .document,
+                fileName: "fiche.pdf", contentType: "application/pdf", size: 1024,
+                url: DebugGallery.invoice, createdAt: .now
+            ))
+            updated.addedAttachmentID = updated.attachments.last?.id
+        case .deleteAttachment(let file):
+            updated.attachments.removeAll { $0.id == file.id }
+        default: return
+        }
+        edited = updated
+    }
+
     var body: some View {
         NavigationStack {
             Button("Rouvrir") {
@@ -487,7 +532,7 @@ private struct WinePageHost: View {
                 // Pushed once the stack is up, as a tapped row pushes it in the app.
                 .task { opened = WineIdWrapper(id: "1") }
                 .pushesDetail(item: $opened) { _ in
-                    WineDetailPage(content: edited ?? (hasAnswered ? content : opening ?? content), onSaveComment: { target, text in
+                    WineDetailPage(content: edited ?? (hasAnswered ? content : opening ?? content), onAction: editAttachments, onSaveComment: { target, text in
                         var updated = edited ?? content
                         switch target {
                         case .bottle: updated.notes = text

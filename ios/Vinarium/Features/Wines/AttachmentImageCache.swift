@@ -1,4 +1,5 @@
 import Foundation
+import PDFKit
 import UIKit
 
 /// Caches downloaded attachment images by their stable attachment id rather than
@@ -26,15 +27,25 @@ final class AttachmentImageCache: @unchecked Sendable {
         memory.object(forKey: id as NSString)
     }
 
-    /// Reads memory -> disk -> network, decoding off the main thread.
-    func image(id: String, url: URL) async -> UIImage? {
+    private static let previews = URLSession(configuration: .ephemeral)
+
+    /// Retain the rendered first page in memory only, never the source PDF.
+    func image(id: String, url: URL, isPDF: Bool) async -> UIImage? {
         if let hit = memory.object(forKey: id as NSString) { return hit }
         #if DEBUG
-        // The gallery's label is bundled with the app and has no HTTP response.
-        if url.isFileURL, url.deletingLastPathComponent() == Bundle.main.resourceURL {
-            return (try? Data(contentsOf: url)).flatMap(decode)
+        // The gallery's label and sample invoice are local files.
+        if url.isFileURL, let data = try? Data(contentsOf: url) {
+            return isPDF ? firstPage(data) : decode(data)
         }
         #endif
+        if isPDF {
+            guard let (data, response) = try? await Self.previews.data(from: url),
+                  let http = response as? HTTPURLResponse,
+                  (200..<300).contains(http.statusCode),
+                  let preview = firstPage(data) else { return nil }
+            storeInMemory(preview, id: id)
+            return preview
+        }
         let file = Self.fileURL(for: id)
         if let data = try? Data(contentsOf: file), let decoded = decode(data) {
             storeInMemory(decoded, id: id)
@@ -61,6 +72,12 @@ final class AttachmentImageCache: @unchecked Sendable {
     func clear() {
         memory.removeAllObjects()
         try? FileManager.default.removeItem(at: Self.folder)
+    }
+
+    private func firstPage(_ data: Data) -> UIImage? {
+        PDFDocument(data: data)?.page(at: 0)?.thumbnail(
+            of: CGSize(width: 180, height: 240), for: .cropBox
+        )
     }
 
     private func decode(_ data: Data) -> UIImage? {

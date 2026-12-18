@@ -1,87 +1,65 @@
 import SwiftUI
 
-/// One tile in the attachment gallery: the photo itself, or the name of a
-/// document under a page icon. Photos are cached by their stable attachment id
-/// rather than by their rotating signed URL.
+/// A photo or the first page of a PDF. Keep the file name available to VoiceOver.
 struct AttachmentThumbnail: View {
-    var cacheKey: String? = nil
-    let kind: BeverageAttachment.Kind
-    let fileName: String
-    let url: URL
-    /// The sheet uses a smaller square than the edit form.
-    var size = CGSize(width: 84, height: 84)
-    var cornerRadius: CGFloat = 10
+    let attachment: BeverageAttachment
+    var size = CGSize(width: 53, height: 53)
+    var cornerRadius: CGFloat = 11
 
     @State private var loadedImage: UIImage?
     @State private var failed = false
 
-    private var effectiveKey: String { cacheKey ?? url.path }
+    private var isPDF: Bool { attachment.contentType == "application/pdf" }
+    private var canPreview: Bool { attachment.kind == .image || isPDF }
 
     var body: some View {
         Group {
-            switch kind {
-            case .image:
-                if let image = loadedImage ?? AttachmentImageCache.shared.cachedInMemory(id: effectiveKey) {
-                    Image(uiImage: image).resizable().scaledToFill()
-                } else if failed {
-                    placeholder(systemImage: "photo", caption: nil)
-                } else {
-                    ProgressView()
-                }
-            case .document:
-                placeholder(systemImage: "doc.text", caption: fileName)
+            if let image = loadedImage ?? AttachmentImageCache.shared.cachedInMemory(id: attachment.id) {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else if failed || !canPreview {
+                Image(systemName: attachment.kind == .image ? "photo" : "doc.text")
+                    .font(.title2)
+                    .foregroundStyle(.secondary)
+            } else {
+                ProgressView()
             }
         }
         .frame(width: size.width, height: size.height)
         .background(Color(.secondarySystemBackground))
+        .overlay(alignment: .bottomTrailing) {
+            if isPDF {
+                Text(verbatim: "PDF")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 3)
+                    .padding(.vertical, 1)
+                    .background(Color.red, in: .rect(cornerRadius: 3))
+                    .padding(4)
+            }
+        }
         .clipShape(.rect(cornerRadius: cornerRadius))
         .contentShape(.rect)
         .overlay(
             RoundedRectangle(cornerRadius: cornerRadius)
-                .stroke(Color(.separator), lineWidth: 0.5)
+                .strokeBorder(Color(.separator), lineWidth: 0.5)
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: fileName))
-        .task(id: effectiveKey) {
-            guard kind == .image else { return }
-            if let hit = AttachmentImageCache.shared.cachedInMemory(id: effectiveKey) {
-                loadedImage = hit
-                return
-            }
-            if let image = await AttachmentImageCache.shared.image(id: effectiveKey, url: url) {
-                loadedImage = image
-            } else {
-                failed = true
-            }
+        .accessibilityLabel(Text(verbatim: attachment.fileName))
+        .task(id: attachment.url) {
+            guard canPreview else { return }
+            failed = false
+            loadedImage = await AttachmentImageCache.shared.image(
+                id: attachment.id, url: attachment.url, isPDF: isPDF
+            )
+            failed = loadedImage == nil
         }
-    }
-
-    private func placeholder(systemImage: String, caption: String?) -> some View {
-        ViewThatFits(in: .vertical) {
-            VStack(spacing: 6) {
-                Image(systemName: systemImage).font(.title2)
-                if let caption {
-                    Text(verbatim: caption)
-                }
-            }
-            if let caption {
-                Text(verbatim: caption)
-            }
-        }
-        .font(.caption2)
-        .lineLimit(2)
-        .multilineTextAlignment(.center)
-        .foregroundStyle(.secondary)
-        .padding(6)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
 #Preview("Document") {
-    AttachmentThumbnail(
-        kind: .document,
-        fileName: "facture-margaux-2018.pdf",
-        url: URL(string: "https://example.com/f.pdf")!
-    )
+    AttachmentThumbnail(attachment: BeverageAttachment(
+        id: "document", kind: .document, fileName: "facture.pdf", contentType: "application/pdf",
+        size: 88_000, url: URL(string: "https://example.com/facture.pdf")!, createdAt: .now
+    ))
     .padding()
 }

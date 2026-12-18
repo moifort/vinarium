@@ -50,46 +50,86 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertEqual(slot.frame.width, place.frame.width, accuracy: 1)
         let add = app.buttons["add-attachment-button"]
         XCTAssertTrue(app.scrollTo(add, maxSwipes: 12))
-        XCTAssertEqual(add.label, "Ajouter")
+        XCTAssertEqual(add.label, "Pièce jointe")
     }
 
-    func testCompactAttachmentsFollowTheLastComment() throws {
+    private func unfoldHistory(_ app: XCUIApplication) throws {
+        let fold = app.buttons["wine-history-fold"]
+        XCTAssertTrue(app.scrollTo(fold))
+        try fold.tapOrFail()
+    }
+
+    func testAttachmentsAreGroupedInHistoryAboveTheFacts() throws {
         let app = open("wineDetail", appearance: "dark")
-        let add = app.buttons["add-attachment-button"]
-        XCTAssertTrue(app.scrollTo(add))
+        XCTAssertFalse(app.buttons["attachment-label"].exists)
+        try unfoldHistory(app)
         let photo = try app.buttons["attachment-label"].waitOrFail()
         let invoice = try app.buttons["attachment-invoice"].waitOrFail()
-        let note = try app.buttons["wine-notes"].waitOrFail()
-        XCTAssertLessThan(note.frame.maxY, photo.frame.minY)
-        XCTAssertEqual(photo.frame.minX, app.frame.minX + 24, accuracy: 1)
-        XCTAssertEqual(invoice.frame.minX - photo.frame.maxX, 10, accuracy: 1)
-        XCTAssertEqual(add.frame.minX - invoice.frame.maxX, 10, accuracy: 1)
-        for tile in [photo, invoice, add] {
-            XCTAssertEqual(tile.frame.width, 78, accuracy: 1)
-            XCTAssertEqual(tile.frame.height, 78, accuracy: 1)
+        XCTAssertTrue(app.scrollTo(photo))
+        XCTAssertEqual(app.staticTexts.matching(identifier: "Pièces jointes ajoutées").count, 1)
+        XCTAssertLessThan(photo.frame.maxY, app.buttons["wine-detail-edit"].frame.minY)
+        XCTAssertEqual(invoice.frame.minX - photo.frame.maxX, 7, accuracy: 1)
+        for tile in [photo, invoice] {
+            XCTAssertEqual(tile.frame.width, 53, accuracy: 1)
+            XCTAssertEqual(tile.frame.height, 53, accuracy: 1)
             XCTAssertTrue(tile.isHittable)
         }
         XCTAssertEqual(photo.label, "Étiquette")
         XCTAssertEqual(invoice.label, "facture.pdf")
-        XCTAssertEqual(add.label, "Ajouter")
         invoice.press(forDuration: 1)
         try app.buttons["Supprimer"].waitOrFail()
     }
 
+    func testMissingDetailsFollowTheLastComment() throws {
+        let app = open("wineDetailActions", appearance: "dark")
+        let add = app.buttons["add-attachment-button"]
+        XCTAssertTrue(app.scrollTo(add))
+        let giver = try app.buttons["wine-add-giver"].waitOrFail()
+        let advice = try app.buttons["wine-add-recommendation"].waitOrFail()
+        XCTAssertEqual(add.label, "Pièce jointe")
+        XCTAssertLessThan(app.buttons["wine-notes"].frame.maxY, giver.frame.minY)
+        XCTAssertLessThan(giver.frame.maxX, advice.frame.minX)
+        XCTAssertLessThan(advice.frame.maxX, add.frame.minX)
+        XCTAssertFalse(app.buttons["wine-add-company"].exists)
+        XCTAssertFalse(app.staticTexts["À compléter"].exists)
+        // The folded history count still names the files for VoiceOver.
+        // No separate gallery header should remain below the wine facts.
+        let edit = app.buttons["wine-detail-edit"]
+        for label in app.staticTexts.matching(identifier: "Pièces jointes").allElementsBoundByIndex {
+            XCTAssertLessThan(label.frame.maxY, edit.frame.minY)
+        }
+    }
+
+    func testAddingAFileUnfoldsTheHistoryAndCreatesADatedGroup() throws {
+        let app = open("wineDetailSolo", appearance: "light")
+        let add = app.buttons["add-attachment-button"]
+        XCTAssertTrue(app.scrollTo(add))
+        XCTAssertTrue(app.buttons["wine-add-company"].exists)
+        try add.tapOrFail()
+        let event = try app.staticTexts["Pièce jointe ajoutée"].waitOrFail()
+        XCTAssertTrue(event.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertEqual(app.buttons["wine-history-fold"].label, "Voir moins")
+        XCTAssertFalse(app.staticTexts["Pièces jointes"].exists)
+    }
+
     func testSharedAttachmentsAreReadOnly() throws {
         let app = open("wineDetailShared", appearance: "light")
+        try unfoldHistory(app)
         let invoice = app.buttons["attachment-invoice"]
         XCTAssertTrue(app.scrollTo(invoice))
         XCTAssertFalse(app.buttons["add-attachment-button"].exists)
+        XCTAssertFalse(app.buttons["wine-add-giver"].exists)
+        XCTAssertFalse(app.buttons["wine-add-recommendation"].exists)
         invoice.press(forDuration: 1)
         XCTAssertFalse(app.buttons["Supprimer"].exists)
     }
 
     func testFiveFilesFillTheShelf() throws {
         let app = open("wineDetailFull", appearance: "light")
+        try unfoldHistory(app)
         let first = app.buttons["attachment-file-1"]
         XCTAssertTrue(app.scrollTo(first))
-        app.buttons["attachment-file-3"].swipeLeft()
+        if !app.buttons["attachment-file-5"].isHittable { app.buttons["attachment-file-3"].swipeLeft() }
         let last = try app.buttons["attachment-file-5"].waitOrFail()
         XCTAssertTrue(last.isHittable)
         XCTAssertFalse(app.buttons["add-attachment-button"].exists)

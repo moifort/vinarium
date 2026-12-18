@@ -24,6 +24,7 @@ struct WineDetailView: View {
     @State private var showMove = false
     @State private var showFavorite = false
     @State private var showRecommendation = false
+    @State private var peopleTarget: WinePeopleSheet.Target?
     @State private var isEditing = false
     @State private var showLocationEditor = false
     /// The household's cellars, to name the bottle's one once there are several.
@@ -40,6 +41,7 @@ struct WineDetailView: View {
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var showFileImporter = false
     @State private var isUploadingAttachment = false
+    @State private var addedAttachmentID: String?
     @State private var previewedFile: PreviewedFile?
     @State private var attachmentError = ErrorPresenter()
 
@@ -270,6 +272,26 @@ struct WineDetailView: View {
                 .errorAlert(sheetError)
             }
         }
+        .sheet(item: $peopleTarget) { target in
+            if let detail {
+                WinePeopleSheet(target: target) { names in
+                    await sheetError.run {
+                        let saved: UserWineDetail
+                        switch target {
+                        case .giver:
+                            saved = try await WineAPI.saveSheet(id: detail.id, wine: UpdateWineRequest(giftedBy: names.first))
+                        case .company:
+                            saved = try await WineAPI.saveNotes(id: detail.id, tasting: TastingEntry(contacts: names))
+                        }
+                        applyDetail(saved)
+                    } onSuccess: {
+                        peopleTarget = nil
+                        onUpdated?()
+                    }
+                }
+                .errorAlert(sheetError)
+            }
+        }
         .sheet(isPresented: $showRecommendation) {
             if let detail {
                 RecommendationSheet(initial: detail.recommendation) { recommenderName, comment in
@@ -322,6 +344,7 @@ struct WineDetailView: View {
                 cellars: cellars,
                 isUploadingAttachment: isUploadingAttachment
             )
+            mappedContent?.addedAttachmentID = addedAttachmentID
         } else if let preview {
             var content = Self.previewContent(preview)
             content.phase = isLoading ? .loading : .failed
@@ -451,6 +474,7 @@ struct WineDetailView: View {
         case .edit: isEditing = true
         case .editLocation: showLocationEditor = detail?.isMine == true
         case .editRecommendation: showRecommendation = detail?.isMine == true
+        case .addPeople(let target): peopleTarget = target
         case .addAttachment: showAttachmentChoice = true
         case .openAttachment(let attachment): Task { await openAttachment(attachment) }
         case .deleteAttachment(let attachment): Task { await deleteAttachment(attachment) }
@@ -626,6 +650,7 @@ struct WineDetailView: View {
                 contentType: contentType
             )
             self.detail?.attachments.append(attachment)
+            addedAttachmentID = attachment.id
             if let updated = self.detail { WineDetailCache.shared.updateDetail(updated) }
             rebuildContent()
         } onSuccess: {
@@ -747,6 +772,8 @@ struct WineDetailView: View {
             ownerName: detail.ownerName,
             attachments: detail.attachments,
             canEdit: detail.isMine,
+            hasGiver: acquisition?.giver != nil,
+            hasTastingCompany: detail.consumption?.contacts?.isEmpty == false,
             canAttach: detail.isMine,
             isUploadingAttachment: isUploadingAttachment
         )

@@ -33,6 +33,7 @@ extension WineDetailView {
                     symbol: "gift",
                     title: String(localized: "Offerte par \(giver)"),
                     short: String(localized: "Reçue"),
+                    occurredAt: date,
                     date: day(date),
                     shortDate: shortDay(date),
                     detail: price.map { String(localized: "Valeur \($0)") }
@@ -43,6 +44,7 @@ extension WineDetailView {
                     symbol: "bag",
                     title: String(localized: "Achetée"),
                     short: String(localized: "Achat"),
+                    occurredAt: date,
                     date: day(date),
                     shortDate: shortDay(date),
                     detail: price.flatMap { joined([String(localized: "Prix d'achat"), $0]) }
@@ -75,6 +77,7 @@ extension WineDetailView {
                     symbol: "arrow.left.arrow.right",
                     title: by.map { String(localized: "Déplacée par \($0)") } ?? String(localized: "Déplacée"),
                     short: String(localized: "Déplacée"),
+                    occurredAt: next.date,
                     date: day(next.date),
                     shortDate: shortDay(next.date),
                     detail: String(localized: "De \(move.position) vers \(next.position)")
@@ -88,6 +91,7 @@ extension WineDetailView {
                     symbol: "tray.and.arrow.down",
                     title: String(localized: "Entrée en cave"),
                     short: String(localized: "Entrée"),
+                    occurredAt: move.date,
                     date: day(move.date),
                     shortDate: shortDay(move.date),
                     detail: joined([move.position, move.byName])
@@ -98,6 +102,7 @@ extension WineDetailView {
                     symbol: "tray.and.arrow.up",
                     title: String(localized: "Sortie de la cave"),
                     short: String(localized: "Sortie"),
+                    occurredAt: move.date,
                     date: day(move.date),
                     shortDate: shortDay(move.date),
                     detail: joined([move.position, move.byName])
@@ -113,6 +118,7 @@ extension WineDetailView {
                 id: "today",
                 symbol: "mappin.and.ellipse",
                 title: String(localized: "Aujourd’hui"),
+                occurredAt: now,
                 date: day(now),
                 shortDate: shortDay(now),
                 detail: since,
@@ -131,6 +137,7 @@ extension WineDetailView {
                 id: "end",
                 symbol: "wineglass",
                 title: String(localized: "Dégustée"),
+                occurredAt: tasted,
                 date: day(tasted),
                 shortDate: shortDay(tasted),
                 detail: joined([company.map { String(localized: "Avec \($0)") }, leftFrom]),
@@ -142,6 +149,7 @@ extension WineDetailView {
                 symbol: "gift",
                 title: gift.recipientName.map { String(localized: "Offerte à \($0)") } ?? String(localized: "Offerte"),
                 short: String(localized: "Offerte"),
+                occurredAt: gift.giftedDate,
                 date: day(gift.giftedDate),
                 shortDate: shortDay(gift.giftedDate),
                 detail: leftFrom,
@@ -153,6 +161,7 @@ extension WineDetailView {
                 symbol: "tray.and.arrow.up",
                 title: String(localized: "Sortie de la cave"),
                 short: String(localized: "Sortie"),
+                occurredAt: exit.date,
                 date: day(exit.date),
                 shortDate: shortDay(exit.date),
                 detail: joined([exit.position, exit.byName]),

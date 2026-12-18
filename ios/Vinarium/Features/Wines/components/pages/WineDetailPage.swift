@@ -3,7 +3,7 @@ import SwiftUI
 /// One drink’s page: the bottle standing in its landscape up under the toolbar,
 /// then a sheet rising over the landscape's foot with the wine's name in a serif,
 /// the domain and the vintage, its colour and region. The cellar and tasting place
-/// precede the history and facts. Comments and attachments close the sheet. While the
+/// precede the history and facts. Comments and missing details close the sheet. While the
 /// bottle is in the cellar, "Sortir de la cave" and the move stay at the foot of the
 /// screen. Only what is known is drawn. Pure and previewable: the screen owns the
 /// sheets and the calls, the page says what was tapped.
@@ -36,6 +36,7 @@ struct WineDetailPage: View {
         case edit
         case editLocation
         case editRecommendation
+        case addPeople(WinePeopleSheet.Target)
         case addAttachment
         case openAttachment(BeverageAttachment)
         case deleteAttachment(BeverageAttachment)
@@ -46,6 +47,12 @@ struct WineDetailPage: View {
     var body: some View {
         ScrollViewReader { proxy in
             page
+                .task(id: content.addedAttachmentID) {
+                    guard let id = content.addedAttachmentID else { return }
+                    // Let the expanded timeline measure its new row before scrolling.
+                    do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+                    withAnimation(.smooth) { proxy.scrollTo(id, anchor: .center) }
+                }
                 .onChange(of: commentRequest) {
                     if let commentRequest {
                         reveal(commentRequest.target, in: proxy)
@@ -297,26 +304,22 @@ struct WineDetailPage: View {
     private var details: some View {
         VStack(alignment: .leading, spacing: 0) {
             if content.slot != nil || content.canEdit || content.hasLocation { locations }
-            if !content.timeline.isEmpty {
-                WineTimeline(steps: content.timeline)
+            if !content.timeline.isEmpty || !content.attachments.isEmpty {
+                WineTimeline(
+                    steps: content.timeline,
+                    attachments: content.attachments,
+                    addedAttachmentID: content.addedAttachmentID,
+                    canAttach: content.canAttach,
+                    onOpen: { onAction(.openAttachment($0)) },
+                    onDelete: { onAction(.deleteAttachment($0)) }
+                )
             }
             block("Informations", detail: content.canEdit ? "modifier" : nil, action: { onAction(.edit) }) {
                 WineFactList(facts: content.facts)
             }
             comments
             Color.clear.frame(height: 1).id("comment-end")
-            if content.canAttach || !content.attachments.isEmpty {
-                block("Pièces jointes") {
-                    AttachmentShelf(
-                        attachments: content.attachments,
-                        canEdit: content.canAttach,
-                        isUploading: content.isUploadingAttachment,
-                        onAdd: { onAction(.addAttachment) },
-                        onOpen: { onAction(.openAttachment($0)) },
-                        onDelete: { onAction(.deleteAttachment($0)) }
-                    )
-                }
-            }
+            WineQuickActions(content: content, onAction: onAction)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -471,6 +474,9 @@ extension WineDetailPage {
         var attachments: [BeverageAttachment] = []
         /// A housemate can edit their own tasting but not the bottle or its files.
         var canEdit = false
+        var addedAttachmentID: String?
+        var hasGiver = false
+        var hasTastingCompany = false
         var canAttach = false
         var isUploadingAttachment = false
 

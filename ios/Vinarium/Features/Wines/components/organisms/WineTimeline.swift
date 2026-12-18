@@ -16,6 +16,11 @@ import SwiftUI
 /// screen words the steps.
 struct WineTimeline: View {
     let steps: [Step]
+    var attachments: [BeverageAttachment] = []
+    var addedAttachmentID: String?
+    var canAttach = false
+    var onOpen: (BeverageAttachment) -> Void = { _ in }
+    var onDelete: (BeverageAttachment) -> Void = { _ in }
 
     @State private var isExpanded = false
     /// The step whose row lights up after a tap on its disc.
@@ -34,6 +39,8 @@ struct WineTimeline: View {
         let title: String
         /// The word under the disc on the strip, "Entrée"; the title when nil.
         var short: String?
+        var occurredAt: Date?
+        var attachments: [BeverageAttachment] = []
         /// The full day, on the trailing edge of the unfolded row: "4 oct. 2026".
         var date: String?
         /// The day under the disc on the strip: "4 oct.".
@@ -79,17 +86,17 @@ struct WineTimeline: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            header
             if isFixed {
-                title
-                    .frame(minHeight: 44, alignment: .leading)
-                    .accessibilityAddTraits(.isHeader)
                 unfolded
                     .padding(.top, 5)
             } else {
-                header
                 stage
                     .padding(.top, 5)
             }
+        }
+        .onChange(of: addedAttachmentID) {
+            if addedAttachmentID != nil { isExpanded = true }
         }
         .padding(.top, 12)
         .padding(.bottom, 13)
@@ -161,29 +168,39 @@ struct WineTimeline: View {
     }
 
     private var header: some View {
-        Button { toggle() } label: {
-            HStack(alignment: .firstTextBaseline) {
-                title
-                Spacer()
-                HStack(spacing: 4) {
-                    Text(foldLabel)
-                        .contentTransition(.opacity)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 13, weight: .semibold))
-                        .rotationEffect(.degrees(isExpanded ? 180 : 0))
-                        .accessibilityHidden(true)
+        HStack(spacing: 10) {
+            title.accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            if !isFixed {
+                Button { toggle() } label: {
+                    HStack(spacing: 4) {
+                        if !attachments.isEmpty && !isExpanded {
+                            Label("\(attachments.count)", systemImage: "paperclip")
+                                .font(.caption)
+                                .accessibilityLabel(Text("Pièces jointes"))
+                                .accessibilityValue(Text(verbatim: String(attachments.count)))
+                        }
+                        Text(foldLabel)
+                            .contentTransition(.opacity)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 13, weight: .semibold))
+                            .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                            .accessibilityHidden(true)
+                    }
+                    .font(.system(size: 15, weight: .medium))
+                    .tracking(-0.28)
+                    .foregroundStyle(Color.wineInk)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.32), value: isExpanded)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
                 }
-                .font(.system(size: 15, weight: .medium))
-                .tracking(-0.28)
-                .foregroundStyle(Color.wineInk)
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.32), value: isExpanded)
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("wine-history-fold")
             }
-            .frame(minHeight: 44)
-            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(.isHeader)
-        .accessibilityIdentifier("wine-history-fold")
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+        .frame(minHeight: 44)
     }
 
     // MARK: - Folded
@@ -260,17 +277,44 @@ struct WineTimeline: View {
 
     // MARK: - Unfolded
 
+    /// Keep the compact strip about the wine. In the full story, each day of
+    /// uploads follows that day's events and precedes today and the window.
+    private var storySteps: [Step] {
+        let calendar = Calendar.current
+        let groups = Dictionary(grouping: attachments) { calendar.startOfDay(for: $0.createdAt) }
+        var result = steps
+        for day in groups.keys.sorted() {
+            guard let files = groups[day] else { continue }
+            let row = Step(
+                id: "attachments-\(day.timeIntervalSince1970)",
+                symbol: "paperclip",
+                title: files.count == 1 ? String(localized: "Pièce jointe ajoutée") : String(localized: "Pièces jointes ajoutées"),
+                occurredAt: day,
+                attachments: files,
+                date: day.formatted(date: .abbreviated, time: .omitted)
+            )
+            let index = result.firstIndex { step in
+                step.isWindow || step.id == "today" || step.occurredAt.map {
+                    calendar.compare($0, to: day, toGranularity: .day) == .orderedDescending
+                } == true
+            }
+            result.insert(row, at: index ?? result.endIndex)
+        }
+        return result
+    }
+
     private var unfolded: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let steps = storySteps
+        return VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
-                row(step, index: index)
+                row(step, index: index, steps: steps)
             }
         }
         .padding(.top, 7)
         .padding(.bottom, 4)
     }
 
-    private func row(_ step: Step, index: Int) -> some View {
+    private func row(_ step: Step, index: Int, steps: [Step]) -> some View {
         let next = index + 1 < steps.count ? steps[index + 1] : nil
         if step.isWindow {
             // The window's one line, centred on its disc.
@@ -283,7 +327,7 @@ struct WineTimeline: View {
             VStack(spacing: 0) {
                 jewel(step)
                 if let next {
-                    connector(from: index, toWindow: next.isWindow)
+                    connector(from: index, toWindow: next.isWindow, steps: steps)
                 }
             }
             .frame(width: Self.disc)
@@ -313,6 +357,24 @@ struct WineTimeline: View {
                         .fixedSize()
                 }
             }
+            if !step.attachments.isEmpty {
+                // Keep measurement stable without downloading files behind the strip.
+                Group {
+                    if showsStory {
+                        AttachmentShelf(
+                            attachments: step.attachments,
+                            canEdit: canAttach,
+                            onOpen: onOpen,
+                            onDelete: onDelete
+                        )
+                    } else {
+                        Color.clear
+                    }
+                }
+                .frame(height: AttachmentShelf.tile.height)
+                .id(step.attachments.last?.id ?? step.id)
+                .padding(.top, 7)
+            }
             if let detail = step.detail {
                 Text(verbatim: detail)
                     .font(.system(size: 13))
@@ -330,7 +392,7 @@ struct WineTimeline: View {
                 .padding(.vertical, -5)
                 .opacity(lit == step.id ? 1 : 0)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: step.attachments.isEmpty ? .combine : .contain)
         .accessibilityHidden(!showsStory)
     }
 
@@ -340,7 +402,7 @@ struct WineTimeline: View {
 
     /// The thread from one disc down to the next: pink, deepening along the story, or
     /// dotted in the ring's colour towards the drinking window.
-    @ViewBuilder private func connector(from index: Int, toWindow: Bool) -> some View {
+    @ViewBuilder private func connector(from index: Int, toWindow: Bool, steps: [Step]) -> some View {
         if toWindow {
             Line()
                 .stroke(Self.stem, style: StrokeStyle(lineWidth: 1.5, dash: [3.2, 3]))
@@ -377,6 +439,11 @@ struct WineTimeline: View {
         let ground = Color(.systemBackground)
         Group {
             switch step.state {
+            case .past where !step.attachments.isEmpty:
+                icon
+                    .foregroundStyle(Color(light: 0x673C92, dark: 0xD1ADFF))
+                    .frame(width: Self.disc, height: Self.disc)
+                    .background(Color(light: 0xF1E9FF, dark: 0x2E2140), in: .circle)
             case .past:
                 icon
                     .foregroundStyle(Self.nodeInk)
