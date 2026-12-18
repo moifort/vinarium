@@ -167,19 +167,31 @@ struct WineTimeline: View {
             .foregroundStyle(.primary)
     }
 
+    private var attachmentBadge: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "paperclip")
+            Text(verbatim: String(attachments.count))
+        }
+        .font(.system(size: 12.5, weight: .semibold))
+        .foregroundStyle(Self.attachmentInk)
+        .padding(.horizontal, 7)
+        .frame(height: 22)
+        .background(Self.attachmentGround, in: .capsule)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Pièces jointes"))
+        .accessibilityValue(Text(verbatim: String(attachments.count)))
+    }
+
     private var header: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             title.accessibilityAddTraits(.isHeader)
+            if !showsStory && !attachments.isEmpty {
+                attachmentBadge
+            }
             Spacer(minLength: 0)
             if !isFixed {
                 Button { toggle() } label: {
                     HStack(spacing: 4) {
-                        if !attachments.isEmpty && !isExpanded {
-                            Label("\(attachments.count)", systemImage: "paperclip")
-                                .font(.caption)
-                                .accessibilityLabel(Text("Pièces jointes"))
-                                .accessibilityValue(Text(verbatim: String(attachments.count)))
-                        }
                         Text(foldLabel)
                             .contentTransition(.opacity)
                         Image(systemName: "chevron.down")
@@ -431,6 +443,8 @@ struct WineTimeline: View {
     private static let stem = Color(light: 0xDDB8C3, dark: 0x631E35)
     private static let discGround = Color(light: 0xF9EDF1, dark: 0x2A1019)
     private static let nodeInk = Color(light: 0x8F2B4C, dark: 0xD98197)
+    private static let attachmentInk = Color(light: 0x673C92, dark: 0xD1ADFF)
+    private static let attachmentGround = Color(light: 0xF1E9FF, dark: 0x2E2140)
 
     @ViewBuilder private func jewel(_ step: Step) -> some View {
         let icon = Image(systemName: step.symbol)
@@ -441,9 +455,9 @@ struct WineTimeline: View {
             switch step.state {
             case .past where !step.attachments.isEmpty:
                 icon
-                    .foregroundStyle(Color(light: 0x673C92, dark: 0xD1ADFF))
+                    .foregroundStyle(Self.attachmentInk)
                     .frame(width: Self.disc, height: Self.disc)
-                    .background(Color(light: 0xF1E9FF, dark: 0x2E2140), in: .circle)
+                    .background(Self.attachmentGround, in: .circle)
             case .past:
                 icon
                     .foregroundStyle(Self.nodeInk)
