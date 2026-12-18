@@ -135,6 +135,10 @@ struct DashboardPage: View {
                 .padding(.top, 8)
         }
 
+        if !content.cellars.isEmpty {
+            HomeCellarSection(cellars: content.cellars)
+        }
+
         HomeWineList(
             title: "Ajouts récents",
             items: content.recent,
@@ -142,7 +146,7 @@ struct DashboardPage: View {
             onSeeAll: onRecentTapped,
             onOpen: onWineTapped
         )
-        .padding(.top, content.featured.isEmpty ? 30 : 12)
+        .padding(.top, content.cellars.isEmpty ? 12 : 18)
 
         FavoriteWineRail(
             items: content.favorites,
@@ -164,6 +168,7 @@ private struct ScrollRoom: Equatable {
 extension DashboardPage {
     struct Content: Equatable {
         let figures: HomeFigures.Figures
+        let cellars: [DashboardCellar]
         /// The wines ready to open, as cards.
         let featured: [FeaturedWineCarousel.Item]
         /// The latest bottles put in the cellar.
@@ -181,6 +186,7 @@ extension DashboardPage.Content {
     /// The board's home screen, for the previews and the debug gallery.
     static let sample = DashboardPage.Content(
         figures: .init(bottleCount: 18, readyCount: 5, favoriteCount: 4, totalValue: 2434),
+        cellars: DashboardCellar.samples,
         featured: [
             .init(id: "w1", color: .red, producer: "Château Margaux", name: "Pavillon Rouge", vintage: 2015, domain: "Château Margaux", urgent: false, drinkUntil: 2034, position: "B4", cellarRows: 5, cellarCols: 6, isFavorite: true, stock: 3, labelFamily: .chateau, appellation: "Margaux", region: "Bordeaux", country: "France"),
             .init(id: "w2", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", urgent: false, drinkUntil: 2030, position: "C3", cellarRows: 5, cellarCols: 6, isFavorite: true, stock: 2, labelFamily: .burgundy, appellation: "Meursault", region: "Bourgogne", country: "France"),
@@ -203,6 +209,7 @@ extension DashboardPage.Content {
     /// A cellar with nothing in it yet.
     static let empty = DashboardPage.Content(
         figures: .init(bottleCount: 0, readyCount: 0, favoriteCount: 0, totalValue: 0),
+        cellars: [.init(id: "main", name: nil, inventory: .init(capacity: 30))],
         featured: [],
         recent: [],
         favorites: []

@@ -6,6 +6,19 @@ query Dashboard {
     cols
   }
   dashboard {
+    cellarStatistics {
+      cellarId
+      occupied
+      red
+      white
+      rose
+      sparkling
+      unclassified
+      vintages {
+        year
+        count
+      }
+    }
     bottleCount
     capacity
     totalValue

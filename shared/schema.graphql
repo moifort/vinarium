@@ -903,6 +903,35 @@ type CellarReconfigureBlocked {
 }
 
 """
+Occupancy for all beverages and mutually exclusive wine counts for one cellar.
+"""
+type CellarStatistics {
+  """Identifier in the household’s cellars."""
+  cellarId: CellarId!
+
+  """Slots occupied by any beverage."""
+  occupied: Int!
+
+  """Still red wines."""
+  red: Int!
+
+  """Still rosé wines."""
+  rose: Int!
+
+  """Sparkling wines of any color."""
+  sparkling: Int!
+
+  """Still wines without a known color."""
+  unclassified: Int!
+
+  """Wines with a known vintage, grouped by year."""
+  vintages: [VintageCount!]!
+
+  """Still white wines."""
+  white: Int!
+}
+
+"""
 A temperature in degrees Celsius, a number between -50 and 100.
 
 Used for a wine serving temperature. Example: 16.
@@ -1040,6 +1069,9 @@ type Dashboard {
 
   """Total cellar capacity (number of grid spots)"""
   capacity: Int!
+
+  """All household cellars, including empty ones, in cellar order."""
+  cellarStatistics: [CellarStatistics!]!
 
   """How many wines the user flagged as favorites, `favorites` being capped"""
   favoriteCount: Int!
@@ -2975,6 +3007,15 @@ A Firebase Auth user identifier, carried as an opaque non-empty string.
 Every beverage and satellite record is owned by a `UserId`; the viewer identity is derived from the request Bearer token, so this is rarely passed as an input. Example: "KyTjMU39NBhfakGxExfqLmC5OYU2".
 """
 scalar UserId
+
+"""Wine bottles of one known vintage."""
+type VintageCount {
+  """Number of bottles of this vintage."""
+  count: Int!
+
+  """Harvest year."""
+  year: Year!
+}
 
 """
 The color category of a wine.

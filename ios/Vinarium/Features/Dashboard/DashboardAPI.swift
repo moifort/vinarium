@@ -14,9 +14,22 @@ enum DashboardAPI {
         func cellar(for id: String?) -> VinariumGraphQL.DashboardQuery.Data.Cellar? {
             data.cellars.first { $0.id == id } ?? (data.cellars.count == 1 ? data.cellars.first : nil)
         }
+        let statistics = Dictionary(d.cellarStatistics.map { ($0.cellarId, $0) }, uniquingKeysWith: { first, _ in first })
         return DashboardData(
             bottleCount: d.bottleCount,
             capacity: d.capacity,
+            cellars: data.cellars.compactMap { cellar in
+                guard let stats = statistics[cellar.id] else { return nil }
+                return DashboardCellar(
+                    id: cellar.id, name: cellar.name,
+                    inventory: .init(
+                        capacity: cellar.rows * cellar.cols, occupied: stats.occupied,
+                        wines: [.red: stats.red, .white: stats.white, .rosé: stats.rose,
+                                .sparkling: stats.sparkling, .unclassified: stats.unclassified],
+                        vintages: Dictionary(stats.vintages.map { ($0.year, $0.count) }, uniquingKeysWith: +)
+                    )
+                )
+            },
             totalValue: d.totalValue,
             readyToDrinkCount: d.readyToDrinkCount,
             favoriteCount: d.favoriteCount,

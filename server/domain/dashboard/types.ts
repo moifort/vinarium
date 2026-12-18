@@ -31,7 +31,21 @@ export type DashboardStamp = {
   changedAt: Date
 }
 
+export type VintageCount = { year: Year; count: number }
+
+export type CellarStatistics = {
+  cellarId: CellarId
+  occupied: number
+  red: number
+  white: number
+  rose: number
+  sparkling: number
+  unclassified: number
+  vintages: VintageCount[]
+}
+
 export type DashboardView = {
+  cellarStatistics: CellarStatistics[]
   bottleCount: number
   capacity: number
   totalValue: number

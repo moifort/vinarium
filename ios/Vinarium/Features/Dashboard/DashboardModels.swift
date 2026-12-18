@@ -3,6 +3,7 @@ import Foundation
 struct DashboardData: Codable, Sendable {
     let bottleCount: Int
     let capacity: Int
+    let cellars: [DashboardCellar]
     let totalValue: Double
     /// Every ready bottle and every favorite, the two lists below being capped.
     let readyToDrinkCount: Int

@@ -156,6 +156,18 @@ The rule is in [stack/rules/10-ios.md](../stack/rules/10-ios.md).
 Debug gallery (`-debugGallery`), under "Chargement": the cached list, dashboard and cellar whose
 refresh failed.
 
+### Home cellar statistics
+
+`Dashboard.cellarStatistics` groups the household placements already loaded by the dashboard.
+Every beverage occupies a slot. The wine ring counts sparkling wines once, regardless of color,
+and gives still wines without a known color their own group. Only known harvest years appear in
+the chart. The app combines the per-cellar counts locally for “Toutes” and keeps both selections
+inside `HomeCellarSection`. Above 72 slots the dots show a proportion while the figures stay exact.
+
+The debug gallery accepts `-debugScreen dashboard` for two cellars, `dashboardSingle` for one,
+`dashboardCellars` for mixed contents and extreme capacities, and `dashboardEmpty` for a new home.
+The server must expose the new field before the app starts requesting it.
+
 ### Coordinator (`{Feature}View`)
 
 The feature-root `*View` owns the ViewModel and all side effects (loading, navigation, sheets), maps the ViewModel's domain models to the primitives its `Page` expects, and holds nothing presentational itself:

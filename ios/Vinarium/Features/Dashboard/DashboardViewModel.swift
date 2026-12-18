@@ -24,7 +24,7 @@ final class DashboardViewModel {
 
     /// The last dashboard on disk. Bump the version whenever `DashboardData` changes
     /// shape.
-    private let cache = SnapshotCache<DashboardData>("dashboard", version: 2)
+    private let cache = SnapshotCache<DashboardData>("dashboard", version: 3)
 
     /// A cellar worth opening the app for. Below this the app is a form that was
     /// filled in once; above it, it is being used.
@@ -72,6 +72,7 @@ final class DashboardViewModel {
         let patched = DashboardData(
             bottleCount: current.bottleCount,
             capacity: current.capacity,
+            cellars: current.cellars,
             totalValue: current.totalValue,
             readyToDrinkCount: current.readyToDrinkCount,
             favoriteCount: max(current.favoriteCount + (isFavorite ? 1 : -1), 0),
@@ -114,6 +115,7 @@ final class DashboardViewModel {
                 favoriteCount: data.favoriteCount,
                 totalValue: data.totalValue
             ),
+            cellars: data.cellars,
             featured: ready.prefix(cardCount).map { wine in
                 .init(
                     id: wine.id,

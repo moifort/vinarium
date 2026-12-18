@@ -10,22 +10,28 @@ import {
 import { BeverageQuery } from '~/domain/beverage/query'
 import type { Beverage, BeverageId } from '~/domain/beverage/types'
 import { CellarQuery } from '~/domain/cellar/query'
-import type { PlacedBottleWithWine } from '~/domain/cellar/types'
+import type { Cellar, PlacedBottleWithWine } from '~/domain/cellar/types'
 import { DashboardCommand } from '~/domain/dashboard/command'
 import * as repository from '~/domain/dashboard/infrastructure/repository'
 import { HouseholdQuery } from '~/domain/household/query'
 import { JournalQuery } from '~/domain/journal/query'
-import type { UserId } from '~/domain/shared/types'
+import type { UserId, Year } from '~/domain/shared/types'
 import { TastingQuery } from '~/domain/tasting/query'
 import type { TastingNote } from '~/domain/tasting/types'
-import type { DashboardView, FavoriteWine, LastBottle, ReadyToDrinkWine } from './types'
+import type {
+  CellarStatistics,
+  DashboardView,
+  FavoriteWine,
+  LastBottle,
+  ReadyToDrinkWine,
+} from './types'
 
 // Dashboard sections are a glanceable preview, not a full list — cap each one.
 const DASHBOARD_SECTION_LIMIT = 5
 // Firestore caps a document at 1 MiB; skip persisting an oversized projection.
 const MAX_PROJECTION_BYTES = 900_000
 // Raised whenever DashboardView gains a field, so cached projections rebuild.
-export const DASHBOARD_PROJECTION_SHAPE = 2
+export const DASHBOARD_PROJECTION_SHAPE = 3
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 
 const pack = (view: DashboardView): string =>
@@ -35,6 +41,31 @@ const unpack = (payload: string): DashboardView =>
   JSON.parse(gunzipSync(Buffer.from(payload, 'base64')).toString('utf8'), (_key, value) =>
     typeof value === 'string' && ISO_DATE.test(value) ? new Date(value) : value,
   ) as DashboardView
+
+// Keep empty cellars selectable. Placements already carry their effective cellar
+// and beverage, including bottles owned by other members of the household.
+const cellarStatistics = (
+  cellars: Cellar[],
+  bottles: PlacedBottleWithWine[],
+): CellarStatistics[] => {
+  const placed = groupBy(bottles, (bottle) => bottle.cellarId)
+  return cellars.map(({ id }) => {
+    const contents = placed[id] ?? []
+    const counts = { red: 0, white: 0, rose: 0, sparkling: 0, unclassified: 0 }
+    const years = new Map<Year, number>()
+    for (const { wine } of contents) {
+      if (wine.beverageType !== 'wine') continue
+      const { color, vintage } = wineDetails(wine) ?? {}
+      if (wine.subtype === 'sparkling') counts.sparkling++
+      else if (color === 'rosé') counts.rose++
+      else if (color === 'red' || color === 'white') counts[color]++
+      else counts.unclassified++
+      if (vintage != null) years.set(vintage, (years.get(vintage) ?? 0) + 1)
+    }
+    const vintages = Array.from(years, ([year, count]) => ({ year, count }))
+    return { cellarId: id, occupied: contents.length, ...counts, vintages }
+  })
+}
 
 export namespace DashboardQuery {
   // The dashboard read model: two keyed reads (projection + scope stamp) when
@@ -147,6 +178,7 @@ export namespace DashboardQuery {
     )
 
     return {
+      cellarStatistics: cellarStatistics(cellars, allBottles),
       bottleCount: allBottles.length,
       // Every cellar of the household counts: the bottles above span them all.
       capacity: cellars.reduce((sum, { rows, cols }) => sum + rows * cols, 0),

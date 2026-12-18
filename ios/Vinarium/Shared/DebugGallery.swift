@@ -50,6 +50,10 @@ struct DebugGallery: View {
             NavigationStack { producerCellar(.journal) }
         case "dashboard":
             NavigationStack { producerDashboard }
+        case "dashboardSingle":
+            NavigationStack { DashboardPage(content: .singleCellar) }
+        case "dashboardCellars":
+            NavigationStack { DashboardPage(content: .mixedCellars) }
         case "bottleLabels":
             DebugBottleLabels()
         case "labelMatch":

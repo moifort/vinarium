@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import type { BeverageId } from '~/domain/beverage/types'
+import { CellarId } from '~/domain/cellar/primitives'
 import type { HouseholdId, HouseholdMember } from '~/domain/household/types'
+import { Year } from '~/domain/shared/primitives'
 import type { PersonName, UserId } from '~/domain/shared/types'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 
@@ -130,6 +132,7 @@ describe('DashboardQuery.view (household)', () => {
     const view = await DashboardQuery.view('guest' as UserId)
 
     expect(view.bottleCount).toBe(1)
+    expect(view.cellarStatistics).toMatchObject([{ occupied: 1, red: 1, vintages: [] }])
     expect(view.totalValue).toBe(42)
     expect(view.readyToDrink).toMatchObject([{ id: 'o1', position: 'A1' }])
     expect(view.lastBottle).toMatchObject({ wine: { id: 'o1' }, position: 'A1' })
@@ -162,6 +165,47 @@ describe('DashboardQuery.view (household)', () => {
 })
 
 describe('DashboardQuery.view', () => {
+  test('counts each placed wine once and leaves unknown years out of the histogram', async () => {
+    seedDashboardData()
+    const drinks = [
+      { beverageType: 'wine', subtype: 'sparkling', wine: { color: 'white', vintage: 2018 } },
+      { beverageType: 'wine', wine: { color: 'rosé' } },
+      { beverageType: 'wine', wine: { vintage: 2020 } },
+      { beverageType: 'sake', subtype: 'sparkling' },
+      { beverageType: 'beer' },
+    ]
+    for (const [col, drink] of drinks.entries()) {
+      const id = `drink${col}`
+      fake.seed('beverages', id, { id, userId, name: id, ...drink, createdAt: new Date() })
+      fake.seed('cellar', `${userId}_${id}`, {
+        userId,
+        beverageId: id,
+        row: 1,
+        col,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+    }
+
+    const view = await DashboardQuery.view(userId)
+
+    expect(view.cellarStatistics).toEqual([
+      {
+        cellarId: CellarId('usr_user-1'),
+        occupied: 6,
+        red: 1,
+        white: 0,
+        rose: 1,
+        sparkling: 1,
+        unclassified: 1,
+        vintages: [
+          { year: Year(2018), count: 2 },
+          { year: Year(2020), count: 1 },
+        ],
+      },
+    ])
+  })
+
   test('assembles the dashboard view', async () => {
     seedDashboardData()
 
@@ -305,6 +349,7 @@ describe('DashboardQuery.view', () => {
 
     expect(view.readyToDrink).toHaveLength(5)
     expect(view.readyToDrinkCount).toBe(8)
+    expect(view.cellarStatistics).toMatchObject([{ occupied: 8, red: 1, white: 7 }])
     expect(view.favorites).toHaveLength(5)
     expect(view.favoriteCount).toBe(8)
   })

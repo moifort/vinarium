@@ -105,6 +105,47 @@ describe('several cellars', () => {
     })
   })
 
+  test('dashboard includes the empty cellar and keeps wine counts separate by cellar', async () => {
+    const garage = await createGarage()
+    fake.seed('beverages', W2, {
+      ...wine(W2),
+      beverageType: 'wine',
+      subtype: 'sparkling',
+      wine: { color: 'rosé', vintage: 2019 },
+    })
+    await place(W2, 0, 0, garage)
+    const result = await execute(`{
+      dashboard {
+        cellarStatistics { cellarId occupied red white rose sparkling unclassified vintages { year count } }
+      }
+    }`)
+    expect(result.errors).toBeUndefined()
+    expect(result.data?.dashboard).toEqual({
+      cellarStatistics: [
+        {
+          cellarId: 'usr_user-1',
+          occupied: 0,
+          red: 0,
+          white: 0,
+          rose: 0,
+          sparkling: 0,
+          unclassified: 0,
+          vintages: [],
+        },
+        {
+          cellarId: garage,
+          occupied: 1,
+          red: 0,
+          white: 0,
+          rose: 0,
+          sparkling: 1,
+          unclassified: 0,
+          vintages: [{ year: 2019, count: 1 }],
+        },
+      ],
+    })
+  })
+
   test('a bottle moves to another cellar, swapping with the one standing there', async () => {
     const garage = await createGarage()
     await place(W1, 1, 1)

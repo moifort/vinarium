@@ -7,7 +7,14 @@ import {
 import { LabelTraitsType } from '~/domain/beverage/infrastructure/graphql/label-traits'
 import { JournalEventType } from '~/domain/journal/infrastructure/graphql/types'
 import { builder } from '~/domain/shared/graphql/builder'
-import type { DashboardView, FavoriteWine, LastBottle, ReadyToDrinkWine } from '../../types'
+import type {
+  CellarStatistics,
+  DashboardView,
+  FavoriteWine,
+  LastBottle,
+  ReadyToDrinkWine,
+  VintageCount,
+} from '../../types'
 
 const FavoriteWineType = builder.objectRef<FavoriteWine>('FavoriteWine').implement({
   description:
@@ -264,6 +271,37 @@ const LastBottleType = builder.objectRef<LastBottle>('LastBottle').implement({
   }),
 })
 
+const VintageCountType = builder.objectRef<VintageCount>('VintageCount').implement({
+  description: 'Wine bottles of one known vintage.',
+  fields: (t) => ({
+    year: t.expose('year', { type: 'Year', description: 'Harvest year.' }),
+    count: t.exposeInt('count', { description: 'Number of bottles of this vintage.' }),
+  }),
+})
+
+const CellarStatisticsType = builder.objectRef<CellarStatistics>('CellarStatistics').implement({
+  description: 'Occupancy for all beverages and mutually exclusive wine counts for one cellar.',
+  fields: (t) => ({
+    cellarId: t.expose('cellarId', {
+      type: 'CellarId',
+      description: 'Identifier in the household’s cellars.',
+    }),
+    occupied: t.exposeInt('occupied', { description: 'Slots occupied by any beverage.' }),
+    red: t.exposeInt('red', { description: 'Still red wines.' }),
+    white: t.exposeInt('white', { description: 'Still white wines.' }),
+    rose: t.exposeInt('rose', { description: 'Still rosé wines.' }),
+    sparkling: t.exposeInt('sparkling', { description: 'Sparkling wines of any color.' }),
+    unclassified: t.exposeInt('unclassified', {
+      description: 'Still wines without a known color.',
+    }),
+    vintages: t.field({
+      type: [VintageCountType],
+      description: 'Wines with a known vintage, grouped by year.',
+      resolve: (stats) => stats.vintages,
+    }),
+  }),
+})
+
 export const DashboardType = builder.objectRef<DashboardView>('Dashboard').implement({
   description:
     'Read-only home-screen summary of the current user cellar and activity.\n\n' +
@@ -283,6 +321,11 @@ export const DashboardType = builder.objectRef<DashboardView>('Dashboard').imple
     '}\n' +
     '```',
   fields: (t) => ({
+    cellarStatistics: t.field({
+      type: [CellarStatisticsType],
+      description: 'All household cellars, including empty ones, in cellar order.',
+      resolve: (dashboard) => dashboard.cellarStatistics,
+    }),
     bottleCount: t.exposeInt('bottleCount', {
       description: 'Number of bottles currently stored in the cellar',
     }),
