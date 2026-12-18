@@ -116,6 +116,7 @@ private struct DistributionTile: View {
         let size = min(230, max(114, diameter))
         VStack(alignment: .leading, spacing: 0) {
             Text("Répartition").font(.callout.weight(.semibold))
+            Spacer(minLength: 8.5)
             ZStack {
                 ring(total: total)
                 VStack(spacing: 0) {
@@ -132,10 +133,9 @@ private struct DistributionTile: View {
             }
             .frame(width: size, height: size)
             .frame(maxWidth: .infinity)
-            .padding(.top, 10)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("cellar-wine-total")
-            Spacer(minLength: 7)
+            Spacer(minLength: 8.5)
             VStack(spacing: 4) {
                 ForEach(DashboardCellar.WineGroup.allCases, id: \.self) { group in
                     let count = inventory.wines[group, default: 0]
