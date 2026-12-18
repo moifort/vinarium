@@ -2,13 +2,13 @@
   "fill-specializations": [
     {
       "value": {
-        "automatic-gradient": "srgb:0.60000,0.03529,0.14510,1.00000"
+        "automatic-gradient": "srgb:0.56078,0.01961,0.27451,1.00000"
       }
     },
     {
       "appearance": "dark",
       "value": {
-        "automatic-gradient": "srgb:0.60000,0.03529,0.14510,1.00000"
+        "automatic-gradient": "srgb:0.56078,0.01961,0.27451,1.00000"
       }
     }
   ],
@@ -20,7 +20,7 @@
           "image-name": "Glass.png"
         }
       ],
-      "specular": true,
+      "specular": false,
       "shadow": {
         "kind": "neutral",
         "opacity": 0.28

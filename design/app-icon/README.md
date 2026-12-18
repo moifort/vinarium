@@ -1,11 +1,11 @@
-# Dark wine on garnet
+# Carmin épuré
 
 Approved on 2026-12-18. The glass is 91% of its original size to leave
-more space above the rim and below the foot. The bowl holds dark red wine
-with a soft reflection across the surface. The thin stem and foot are clear.
-The default and dark appearances share the same garnet background, blending
-from `#CA2038` through `#990925` to `#58051C` with a diffuse highlight near
-the upper left.
+more space above the rim and below the foot. A single narrow highlight
+on the left of the white glass keeps the edge of the dark red wine visible
+at small sizes. The default and dark appearances share a carmine background
+that blends from `#C01D57` through `#8F0546` to `#46052C` with a diffuse
+highlight near the upper left.
 
 ## iOS
 
@@ -17,7 +17,8 @@ color to the grayscale tinted image.
 
 [`AppIcon.icon`](AppIcon.icon) is the editable Icon Composer alternative. It
 keeps the [transparent glass](AppIcon.icon/Assets/Glass.png) on its own
-layer. Its automatic gradients and system lighting can differ from the
+layer. Specular lighting is off to preserve the single highlight. The
+automatic gradient and system shadow can differ from the
 approved PNGs. Use only one source named `AppIcon` in the app target.
 
 ## Android
