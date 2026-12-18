@@ -19,10 +19,6 @@ mutation DeleteWine($id: BeverageId!) {
   deleteBeverage(id: $id)
 }
 
-mutation MarkFavorite($beverageId: BeverageId!, $favorite: Boolean!) {
-  markFavorite(beverageId: $beverageId, favorite: $favorite)
-}
-
 mutation SaveWineSheet($id: BeverageId!, $input: BeverageSheetInput!) {
   saveBeverageSheet(id: $id, input: $input) {
     ...WineDetailFields

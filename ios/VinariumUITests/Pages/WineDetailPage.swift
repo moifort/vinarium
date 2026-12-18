@@ -61,8 +61,7 @@ struct WineDetailPage {
             .waitOrFail("Recommendation comment not found")
     }
 
-    /// Flags the bottle as a favorite through the toolbar's heart and its sheet. A
-    /// rating does not make a favorite: the flag is its own field on the note.
+    /// The toolbar heart updates the detail in place, independently of its rating.
     func addToFavorites() throws {
         let heart = app.navigationBars.buttons["toolbar-favorite-button"].firstMatch
         if heart.waitForExistence(timeout: 5) {
@@ -70,7 +69,7 @@ struct WineDetailPage {
         } else {
             try app.navigationBars.buttons["Add to favorites"].firstMatch.tapOrFail()
         }
-        try app.buttons["confirm-favorite-button"].tapOrFail(timeout: 10)
+        try app.descendants(matching: .any)["hero-favorite"].firstMatch.waitOrFail("Favorite did not appear")
     }
 
     func tapDelete() throws {

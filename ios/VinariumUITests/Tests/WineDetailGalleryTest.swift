@@ -16,6 +16,52 @@ final class WineDetailGalleryTest: XCTestCase {
         return app
     }
 
+    func testFavoriteWithoutRatingTogglesInPlaceAndDoesNotInventATasting() throws {
+        let app = open("wineDetailFavorite", appearance: "dark")
+        let heart = try app.buttons["toolbar-favorite-button"].firstMatch.waitOrFail()
+        let status = try app.descendants(matching: .any)["hero-favorite"].firstMatch.waitOrFail()
+        XCTAssertEqual(status.label, "Favori")
+        XCTAssertEqual(status.frame.midX, app.frame.midX, accuracy: 1)
+        XCTAssertFalse(app.descendants(matching: .any)["hero-rating"].firstMatch.exists)
+        try heart.tapOrFail()
+        XCTAssertTrue(status.waitForNonExistence(timeout: 5))
+        try heart.tapOrFail()
+        try status.waitOrFail()
+        XCTAssertEqual(heart.label, "Retirer des favoris")
+        XCTAssertFalse(app.sheets.firstMatch.exists)
+        let history = app.buttons["wine-history-fold"]
+        XCTAssertTrue(app.scrollTo(history))
+        try history.tapOrFail()
+        XCTAssertFalse(app.staticTexts["Dégustée"].exists)
+    }
+
+    func testFavoriteKeepsEmptyCellarStarsAndIsIndependentOfTheRating() throws {
+        let app = open("wineDetailUnrated", appearance: "light")
+        let status = try app.descendants(matching: .any)["hero-favorite"].firstMatch.waitOrFail()
+        let rating = try app.descendants(matching: .any)["hero-rating"].firstMatch.waitOrFail()
+        XCTAssertLessThan(status.frame.maxX, rating.frame.minX)
+        XCTAssertEqual(status.frame.midY, rating.frame.midY, accuracy: 1)
+        XCTAssertTrue(rating.label.contains("0"))
+        rating.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(rating.label.contains("3"))
+        XCTAssertTrue(status.exists)
+        try app.buttons["toolbar-favorite-button"].firstMatch.tapOrFail()
+        XCTAssertTrue(status.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(rating.label.contains("3"))
+    }
+
+    func testAddingFavoriteKeepsTheRatingOutsideTheCellar() throws {
+        let app = open("wineDetailOut", appearance: "dark")
+        let rating = try app.descendants(matching: .any)["hero-rating"].firstMatch.waitOrFail()
+        XCTAssertTrue(rating.label.contains("4"))
+        try app.buttons["toolbar-favorite-button"].firstMatch.tapOrFail()
+        let status = try app.descendants(matching: .any)["hero-favorite"].firstMatch.waitOrFail()
+        XCTAssertLessThan(status.frame.maxX, rating.frame.minX)
+        XCTAssertEqual(status.frame.midY, rating.frame.midY, accuracy: 1)
+        XCTAssertTrue(rating.label.contains("4"))
+        XCTAssertFalse(app.sheets.firstMatch.exists)
+    }
+
     func testCellarAndLocationShareTheRowAndTheOwnerCanEditANote() throws {
         let app = open("wineDetail", appearance: "light")
         let slot = try app.buttons["wine-detail-slot"].waitOrFail()

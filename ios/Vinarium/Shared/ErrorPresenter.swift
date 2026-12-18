@@ -11,7 +11,7 @@ import SwiftUI
 /// await errorPresenter.run {
 ///     try await WineAPI.saveNotes(...)
 /// } onSuccess: {
-///     showFavorite = false
+///     showRecommendation = false
 /// }
 ///
 /// // On the view (inside the sheet content if the action runs in a sheet,

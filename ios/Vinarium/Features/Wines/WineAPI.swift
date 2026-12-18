@@ -113,14 +113,6 @@ enum WineAPI {
         return ScanResult(data.identifyBeverage.fragments.scanResultFields)
     }
 
-    /// Toggle the favorite (heart) flag without clobbering an existing tasting note.
-    static func setFavorite(id: String, favorite: Bool) async throws {
-        _ = try await GraphQLHelpers.perform(
-            GraphQLClient.shared.apollo,
-            mutation: VinariumGraphQL.MarkFavoriteMutation(beverageId: id, favorite: favorite)
-        )
-    }
-
     /// Save the whole wine sheet in one call. The bottle, its tasting note, its
     /// gift and its recommendation are four records: sending them one mutation at a
     /// time meant four round trips and a half-saved sheet as soon as one failed.

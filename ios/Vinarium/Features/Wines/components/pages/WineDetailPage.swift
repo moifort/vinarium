@@ -190,9 +190,9 @@ struct WineDetailPage: View {
                     Button(action: showComment) {
                         Image(systemName: "text.bubble")
                             .font(.system(size: 17, weight: .medium))
-                            .foregroundStyle(Color.wineInk)
+                            .foregroundStyle(.white)
                             .frame(width: 38, height: 38)
-                            .background(Color(.secondarySystemBackground), in: .circle)
+                            .background(Color(hex: 0x1C1C1E), in: .circle)
                             .frame(width: 44, height: 44)
                             .contentShape(.rect)
                     }
@@ -229,43 +229,69 @@ struct WineDetailPage: View {
             .foregroundStyle(.secondary)
             .padding(.top, 6)
         }
-        if content.hero.isInCellar {
-            rating
-                .padding(.top, 12)
-                // Rating waits for the wine itself.
-                .allowsHitTesting(content.phase == .loaded)
-        } else if let stars = content.hero.rating, stars > 0 {
-            StarRatingView(rating: stars, font: .subheadline)
-                .foregroundStyle(Color.wine)
-                .padding(.top, 12)
+        let showsStars = content.hero.isInCellar || (content.hero.rating ?? 0) > 0
+        if content.hero.isFavorite || showsStars {
+            HStack(spacing: 12) {
+                if content.hero.isFavorite {
+                    HStack(spacing: 5) {
+                        Image(systemName: "heart.fill")
+                        if !showsStars { Text("Favori") }
+                    }
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Color(light: 0xC92245, dark: 0xFF5169))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Favori")
+                    .accessibilityIdentifier("hero-favorite")
+                    if showsStars {
+                        Divider().frame(height: 16)
+                    }
+                }
+                if showsStars {
+                    rating
+                }
+            }
+            .frame(minHeight: 30)
+            .padding(.top, 12)
         }
     }
 
-    /// Five stars under the title: a tap sets the rating in place, without a sheet.
-    private var rating: some View {
+    /// Only bottles in the cellar offer rating controls. Outside, the same
+    /// stars report the existing rating without an adjustable action.
+    @ViewBuilder private var rating: some View {
         let stars = content.hero.rating ?? 0
-        return HStack(spacing: 4) {
+        let row = HStack(spacing: 4) {
             ForEach(1...5, id: \.self) { star in
-                Button { onAction(.rate(star)) } label: {
-                    Image(systemName: star <= stars ? "star.fill" : "star")
-                        .font(.system(size: 15))
-                        .foregroundStyle(star <= stars ? AnyShapeStyle(Color.wine) : AnyShapeStyle(.tertiary))
-                        .frame(width: 26, height: 30)
-                        .contentShape(.rect)
+                let icon = Image(systemName: star <= stars ? "star.fill" : "star")
+                    .font(.system(size: 15))
+                    .foregroundStyle(star <= stars ? AnyShapeStyle(Color.wine) : AnyShapeStyle(.secondary))
+                    .frame(width: 26, height: 30)
+                if content.hero.isInCellar {
+                    Button { onAction(.rate(star)) } label: {
+                        icon.contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Note : \(star) sur \(5)"))
+                } else {
+                    icon
                 }
-                .buttonStyle(.plain)
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Note : \(stars) sur \(5)"))
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: if stars < 5 { onAction(.rate(stars + 1)) }
-            case .decrement: if stars > 1 { onAction(.rate(stars - 1)) }
-            @unknown default: break
-            }
-        }
         .accessibilityIdentifier("hero-rating")
+        if content.hero.isInCellar {
+            row
+                .allowsHitTesting(content.phase == .loaded)
+                .accessibilityAdjustableAction { direction in
+                    switch direction {
+                    case .increment: if stars < 5 { onAction(.rate(stars + 1)) }
+                    case .decrement: if stars > 1 { onAction(.rate(stars - 1)) }
+                    @unknown default: break
+                    }
+                }
+        } else {
+            row
+        }
     }
 
     // MARK: - Details
@@ -428,7 +454,7 @@ struct WineDetailPage: View {
 extension WineDetailPage {
     /// Everything the page draws, already worded: the screen maps the wine to it.
     struct Content {
-        let hero: Hero
+        var hero: Hero
         /// Before the page's own request answers, only what the tapped row knew is
         /// drawn, over a spinner; once it answers, the rest settles in.
         var phase: Phase = .loaded
@@ -493,7 +519,8 @@ extension WineDetailPage {
             /// make sense then.
             let isInCellar: Bool
             /// The stars given, from one to five; nil while the wine has none.
-            let rating: Int?
+            var rating: Int?
+            var isFavorite = false
         }
 
         struct Slot {
@@ -534,7 +561,8 @@ extension WineDetailPage.Content.Hero {
         subtitle: "Château Margaux · 2015",
         origin: "Rouge · Margaux, Bordeaux",
         isInCellar: true,
-        rating: 4
+        rating: 4,
+        isFavorite: true
     )
 }
 

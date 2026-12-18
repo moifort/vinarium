@@ -106,6 +106,10 @@ struct DebugGallery: View {
             WinePageHost(content: Self.makeTastedWine(contacts: []))
         case "wineDetailOut":
             WinePageHost(content: Self.tastedWine)
+        case "wineDetailFavorite":
+            WinePageHost(content: Self.makeTastedWine(contacts: [], favoriteOnly: true))
+        case "wineDetailUnrated":
+            WinePageHost(content: Self.makeWine(missingDetails: false, rating: nil))
         case "wineDetailForeign":
             WinePageHost(content: Self.foreignWine)
         case "scanAnalyzing":
@@ -114,8 +118,6 @@ struct DebugGallery: View {
                 .sheet(isPresented: .constant(true)) { ScanAnalyzingPage() }
         case "consumptionSheet":
             NoteSheetHost(sheet: .consumption)
-        case "favoriteSheet":
-            NoteSheetHost(sheet: .favorite)
         case "recommendationSheet":
             NoteSheetHost(sheet: .recommendation)
         case "profile":
@@ -198,7 +200,7 @@ struct DebugGallery: View {
                 Section("Fiche vin") {
                     NavigationLink("Fiche en cave") { WineDetailPage(content: .preview) }
                     NavigationLink("Feuille de consommation") { NoteSheetHost(sheet: .consumption) }
-                    NavigationLink("Feuille de favori") { NoteSheetHost(sheet: .favorite) }
+                    NavigationLink("Favori") { WinePageHost(content: Self.makeTastedWine(contacts: [], favoriteOnly: true)) }
                     NavigationLink("Feuille de recommandation") { NoteSheetHost(sheet: .recommendation) }
                 }
                 Section("Retours") {
@@ -359,7 +361,7 @@ private struct AdminDashboard: View {
 /// The wine detail's note sheets, open over a plain screen as the detail opens
 /// them: tap the comment field to see how they make room for the keyboard.
 private struct NoteSheetHost: View {
-    enum Sheet { case consumption, favorite, recommendation }
+    enum Sheet { case consumption, recommendation }
 
     let sheet: Sheet
     @State private var shown = true
@@ -369,7 +371,6 @@ private struct NoteSheetHost: View {
             .sheet(isPresented: $shown) {
                 switch sheet {
                 case .consumption: ConsumptionSheet { _, _, _, _ in }
-                case .favorite: FavoriteSheet { _, _, _, _ in }
                 case .recommendation: RecommendationSheet { _, _ in }
                 }
             }
@@ -383,7 +384,7 @@ extension DebugGallery {
     /// live sheet maps it, so neither the slot nor the window shows.
     static var tastedWine: WineDetailPage.Content { makeTastedWine(contacts: ["Jean", "Marie"]) }
 
-    private static func makeTastedWine(contacts: [String]) -> WineDetailPage.Content {
+    private static func makeTastedWine(contacts: [String], favoriteOnly: Bool = false) -> WineDetailPage.Content {
         let day: (Int, Int, Int) -> Date = { y, m, d in
             Calendar(identifier: .gregorian).date(from: DateComponents(year: y, month: m, day: d)) ?? .now
         }
@@ -395,7 +396,9 @@ extension DebugGallery {
             drinkFrom: 2025, drinkUntil: 2040, notes: nil, giftedBy: nil,
             createdAt: day(2026, 9, 12), updatedAt: day(2026, 11, 8),
             cellar: nil,
-            consumption: ConsumptionInfo(
+            consumption: favoriteOnly ? ConsumptionInfo(
+                consumedDate: nil, rating: nil, tastingNotes: nil, contacts: nil, favorite: true
+            ) : ConsumptionInfo(
                 consumedDate: day(2026, 11, 8), rating: 4,
                 tastingNotes: "Très belle tension, tanins fondus, une longue finale sur le cassis.",
                 contacts: contacts, favorite: false
@@ -436,7 +439,7 @@ extension DebugGallery {
     /// page maps it.
     static var completeWine: WineDetailPage.Content { makeWine(missingDetails: false) }
 
-    private static func makeWine(missingDetails: Bool) -> WineDetailPage.Content {
+    private static func makeWine(missingDetails: Bool, rating: Int? = 4) -> WineDetailPage.Content {
         let day: (Int, Int, Int) -> Date = { y, m, d in
             Calendar(identifier: .gregorian).date(from: DateComponents(year: y, month: m, day: d)) ?? .now
         }
@@ -465,7 +468,7 @@ extension DebugGallery {
             giftedBy: missingDetails ? nil : "Julien", createdAt: day(2026, 9, 12), updatedAt: day(2026, 11, 8),
             cellar: CellarInfo(row: "A", col: 1, dateIn: day(2026, 10, 4), dateOut: nil,
                                cellarId: "lower", rowIndex: 0, colIndex: 0),
-            consumption: ConsumptionInfo(consumedDate: nil, rating: 4, tastingNotes: nil, contacts: nil, favorite: true),
+            consumption: ConsumptionInfo(consumedDate: nil, rating: rating, tastingNotes: nil, contacts: nil, favorite: true),
             gift: nil,
             recommendation: missingDetails ? nil : RecommendationInfo(recommenderName: "Marie", comment: "Le second vin de Margaux, à attendre encore cinq ans."),
             latitude: 45.0436, longitude: -0.6731, placeName: "Margaux, France",
@@ -517,7 +520,7 @@ extension DebugGallery {
         WineDetailView.previewContent(WineSheetPreview(
             id: "debug-complete", name: "Pavillon Rouge du Château Margaux", color: .red,
             producer: "Château Margaux", vintage: 2015, appellation: "Margaux", region: "Bordeaux",
-            country: "France", classification: "Premier Grand Cru Classé", isInCellar: true, rating: 4
+            country: "France", classification: "Premier Grand Cru Classé", isInCellar: true, rating: 4, isFavorite: true
         ))
     }
 }
@@ -537,6 +540,8 @@ private struct WinePageHost: View {
     private func perform(_ action: WineDetailPage.Action) {
         var updated = edited ?? content
         switch action {
+        case .rate(let stars):
+            updated.hero.rating = stars
         case .editRecommendation:
             showRecommendation = true
             return
@@ -622,7 +627,11 @@ private struct WinePageHost: View {
                         }
                         .toolbar {
                             ToolbarItemGroup {
-                                ToolbarIconButton(title: "Ajouter aux favoris", systemImage: "heart") {}
+                                WineFavoriteButton(isFavorite: (edited ?? content).hero.isFavorite) {
+                                    var updated = edited ?? content
+                                    updated.hero.isFavorite.toggle()
+                                    edited = updated
+                                }
                                 Menu {
                                     Button("Modifier", systemImage: "pencil") {}
                                 } label: {

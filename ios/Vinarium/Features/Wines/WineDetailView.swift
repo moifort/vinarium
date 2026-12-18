@@ -22,7 +22,7 @@ struct WineDetailView: View {
     @State private var showDeleteConfirmation = false
     @State private var showPlacement = false
     @State private var showMove = false
-    @State private var showFavorite = false
+    @State private var pendingFavorite: Bool?
     @State private var showRecommendation = false
     @State private var companionPhotos: [String: Data] = [:]
     @State private var peoplePhotos = WineContactPhotos()
@@ -73,11 +73,22 @@ struct WineDetailView: View {
         }
     }
 
+    // Show the tap immediately. The cached wine stays authoritative on failure.
+    private var displayedContent: WineDetailPage.Content? {
+        guard var content = mappedContent else { return nil }
+        if let pendingFavorite { content.hero.isFavorite = pendingFavorite }
+        return content
+    }
+
+    private var showsLoadingScrim: Bool {
+        isRefreshing || (actionError.isRunning && pendingFavorite == nil)
+    }
+
     var body: some View {
         Group {
             // One page from the first frame: the hero the row knew, then the whole
             // wine once it answers, so the rest settles in under the same hero.
-            if let content = mappedContent {
+            if let content = displayedContent {
                 WineDetailPage(
                     content: content,
                     onAction: handle,
@@ -109,19 +120,16 @@ struct WineDetailView: View {
         } message: {
             Text("Comment souhaitez-vous sortir ce vin ?")
         }
-        // Menu actions (favorite, deletion, …) close the menu before the mutation
-        // leaves, and a refresh keeps the content on screen: in both cases the
-        // network call is made visible by a scrim and a spinner. A mutation hands
-        // back the sheet it leaves behind, so none is followed by a second read.
+        // The heart gives immediate feedback. Other actions use the loading scrim.
         .overlay {
-            if actionError.isRunning || isRefreshing {
+            if showsLoadingScrim {
                 ZStack {
                     Color.black.opacity(0.1).ignoresSafeArea()
                     ProgressView()
                 }
             }
         }
-        .disabled(actionError.isRunning || isRefreshing)
+        .disabled(showsLoadingScrim)
         .errorAlert(actionError)
         .errorAlert(attachmentError)
         .attachmentPickers(
@@ -259,30 +267,6 @@ struct WineDetailView: View {
                 }
             }
         }
-        .sheet(isPresented: $showFavorite) {
-            if let detail {
-                FavoriteSheet(contacts: mappedContent?.consumption?.contacts ?? []) { date, contacts, notes, rating in
-                    await sheetError.run {
-                        let saved = try await WineAPI.saveNotes(
-                            id: detail.id,
-                            tasting: TastingEntry(
-                                consumedDate: GraphQLHelpers.formatISO8601(date),
-                                rating: rating == 0 ? nil : rating,
-                                contacts: contacts.names,
-                                tastingNotes: notes,
-                                favorite: true
-                            )
-                        )
-                        await savePhotos(contacts)
-                        applyDetail(saved)
-                    } onSuccess: {
-                        showFavorite = false
-                        onUpdated?()
-                    }
-                }
-                .errorAlert(sheetError)
-            }
-        }
         .sheet(item: $peopleTarget) { target in
             if let detail {
                 WinePeopleSheet(target: target, contacts: mappedContent?.people(for: target) ?? []) { contacts in
@@ -409,40 +393,22 @@ struct WineDetailView: View {
 
     @ToolbarContentBuilder
     private var readToolbar: some ToolbarContent {
-        if let detail, detail.isMine, detail.cellar == nil, detail.recommendation != nil {
-            ToolbarItemGroup {
-                ToolbarIconButton(title: "Ajouter à la cave", systemImage: "plus") {
-                    showPlacement = true
-                }
-
-                AsyncToolbarButton(title: "Ajouter aux favoris", systemImage: "heart") {
-                    await actionError.run {
-                        try await WineAPI.setFavorite(id: detail.id, favorite: true)
-                    } onSuccess: {
-                        WineDetailCache.shared.remove(id: detail.id)
-                        dismiss()
-                        onRemoved?()
+        if let detail {
+            let canOfferFromCellar = detail.cellar != nil && detail.cellar?.dateOut == nil
+            if detail.isMine, detail.cellar == nil, detail.recommendation != nil {
+                ToolbarItem {
+                    ToolbarIconButton(title: "Ajouter à la cave", systemImage: "plus") {
+                        showPlacement = true
                     }
+                    .disabled(pendingFavorite != nil)
                 }
             }
-        }
-        if let detail {
-            let isFavorite = detail.consumption?.favorite == true
-            let canOfferFromCellar = detail.cellar != nil && detail.cellar?.dateOut == nil
-            // A friend's advice not yet in the cellar has its own heart, beside "add".
-            let hasAdviceHeart = detail.isMine && detail.cellar == nil && detail.recommendation != nil
 
-            // The favourite and the menu share one glass, as on Shiori's book page.
             ToolbarItemGroup {
-                if !hasAdviceHeart {
-                    ToolbarIconButton(
-                        title: isFavorite ? "Retirer des favoris" : "Ajouter aux favoris",
-                        systemImage: isFavorite ? "heart.fill" : "heart"
-                    ) {
-                        toggleFavorite()
-                    }
-                    .accessibilityIdentifier("toolbar-favorite-button")
-                }
+                WineFavoriteButton(
+                    isFavorite: pendingFavorite ?? (detail.consumption?.favorite == true),
+                    action: toggleFavorite
+                )
 
                 Menu {
                     if detail.isMine {
@@ -480,6 +446,7 @@ struct WineDetailView: View {
                 } label: {
                     Image(systemName: "ellipsis")
                 }
+                .disabled(pendingFavorite != nil)
                 .accessibilityIdentifier("wine-detail-menu")
                 .confirmationDialog(
                     "Supprimer ce vin ?",
@@ -513,6 +480,7 @@ struct WineDetailView: View {
     /// What the page asks for. Taking the bottle out, moving it, editing it and its
     /// place open their sheets; the stars are saved at once.
     private func handle(_ action: WineDetailPage.Action) {
+        guard pendingFavorite == nil else { return }
         switch action {
         case .removeFromCellar: showRemovalChoice = true
         case .rate(let stars): rate(stars)
@@ -530,7 +498,7 @@ struct WineDetailView: View {
     /// Each bubble edits only its own field. Erasure is an explicit null on
     /// the bottle and an empty string on the viewer's tasting.
     private func saveComment(_ target: WineDetailPage.Comment, text: String?) async -> Bool {
-        guard let detail, !actionError.isRunning, !isRefreshing,
+        guard let detail, pendingFavorite == nil, !actionError.isRunning, !isRefreshing,
               detail.isMine || target == .tasting else { return false }
         var succeeded = false
         await actionError.run {
@@ -555,6 +523,7 @@ struct WineDetailView: View {
     private func rate(_ stars: Int) {
         guard let detail, detail.consumption?.rating != stars else { return }
         Task {
+            guard pendingFavorite == nil, !actionError.isRunning, !isRefreshing else { return }
             await actionError.run {
                 let saved = try await WineAPI.saveNotes(id: detail.id, tasting: TastingEntry(rating: stars))
                 applyDetail(saved)
@@ -564,21 +533,19 @@ struct WineDetailView: View {
         }
     }
 
-    /// A favourite is taken off at once; a wine that is not one asks the tasting
-    /// that makes it one.
+    /// Send only the heart, so a favourite never changes the tasting or its date.
     private func toggleFavorite() {
-        guard let detail else { return }
-        if detail.consumption?.favorite == true {
-            Task {
-                await actionError.run {
-                    let saved = try await WineAPI.saveNotes(id: detail.id, tasting: TastingEntry(favorite: false))
-                    applyDetail(saved)
-                } onSuccess: {
-                    onUpdated?()
-                }
+        guard let detail, pendingFavorite == nil, !actionError.isRunning, !isRefreshing else { return }
+        let favorite = detail.consumption?.favorite != true
+        pendingFavorite = favorite
+        Task {
+            defer { pendingFavorite = nil }
+            await actionError.run {
+                let saved = try await WineAPI.saveNotes(id: detail.id, tasting: TastingEntry(favorite: favorite))
+                applyDetail(saved)
+            } onSuccess: {
+                onUpdated?()
             }
-        } else {
-            showFavorite = true
         }
     }
 
@@ -783,7 +750,8 @@ struct WineDetailView: View {
                     labelFamily: detail.labelFamily,
                     labelTraits: detail.labelTraits,
                     isInCellar: inCellar,
-                    rating: detail.consumption?.rating
+                    rating: detail.consumption?.rating,
+                    isFavorite: detail.consumption?.favorite == true
                 )
             ),
             slot: inCellar ? detail.cellar.map { cellar in
@@ -890,7 +858,8 @@ struct WineDetailView: View {
             subtitle: subtitle.isEmpty ? nil : subtitle,
             origin: origin.isEmpty ? nil : origin,
             isInCellar: wine.isInCellar,
-            rating: wine.rating
+            rating: wine.rating,
+            isFavorite: wine.isFavorite
         )
     }
 

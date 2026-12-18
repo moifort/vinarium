@@ -21,6 +21,7 @@ struct WineSheetPreview: Sendable {
     /// Whether the bottle stands in the cellar: its actions show under the hero.
     var isInCellar: Bool = false
     var rating: Int? = nil
+    var isFavorite = false
     /// Whether the row knew where the wine comes from. A row of the activity list
     /// does not: the sheet then waits for the wine before it shows a landscape,
     /// rather than showing the plain vineyard and swapping it.
@@ -45,7 +46,8 @@ extension WineSheetPreview {
             labelFamily: wine.labelFamily,
             labelTraits: wine.labelTraits,
             isInCellar: wine.isInCellar,
-            rating: wine.rating
+            rating: wine.rating,
+            isFavorite: wine.isFavorite
         )
     }
 
@@ -65,7 +67,8 @@ extension WineSheetPreview {
             classification: wine.classification,
             labelFamily: wine.labelFamily,
             labelTraits: wine.labelTraits,
-            isInCellar: true
+            isInCellar: true,
+            isFavorite: wine.isFavorite
         )
     }
 
@@ -86,7 +89,8 @@ extension WineSheetPreview {
             classification: wine.classification,
             labelFamily: wine.labelFamily,
             labelTraits: wine.labelTraits,
-            rating: wine.rating
+            rating: wine.rating,
+            isFavorite: true
         )
     }
     /// A bottle recently added on the home's activity list.
