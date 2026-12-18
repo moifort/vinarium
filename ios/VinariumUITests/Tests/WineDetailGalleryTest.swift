@@ -16,7 +16,7 @@ final class WineDetailGalleryTest: XCTestCase {
         return app
     }
 
-    func testFavoriteWithoutRatingTogglesInPlaceAndDoesNotInventATasting() throws {
+    func testFavoriteWithoutRatingTogglesInPlaceAndTakesStars() throws {
         let app = open("wineDetailFavorite", appearance: "dark")
         let heart = try app.buttons["toolbar-favorite-button"].firstMatch.waitOrFail()
         let status = try app.images["hero-favorite"].firstMatch.waitOrFail()
@@ -27,14 +27,15 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertEqual(status.frame.midY, rating.frame.midY, accuracy: 1)
         XCTAssertTrue(rating.label.contains("0"))
         rating.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap()
-        XCTAssertTrue(rating.label.contains("0"))
+        XCTAssertEqual(rating.label, "Note : 3 sur 5")
+        rating.coordinate(withNormalizedOffset: .init(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertEqual(rating.label, "Note : 5 sur 5")
         try heart.tapOrFail()
         XCTAssertTrue(status.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(rating.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(rating.exists)
         try heart.tapOrFail()
         try status.waitOrFail()
-        try rating.waitOrFail()
-        XCTAssertTrue(rating.label.contains("0"))
+        XCTAssertEqual(rating.label, "Note : 5 sur 5")
         XCTAssertEqual(heart.label, "Retirer des favoris")
         XCTAssertFalse(app.sheets.firstMatch.exists)
         let history = app.buttons["wine-history-fold"]

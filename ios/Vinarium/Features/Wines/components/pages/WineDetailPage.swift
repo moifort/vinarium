@@ -246,42 +246,33 @@ struct WineDetailPage: View {
         }
     }
 
-    /// Only bottles in the cellar offer rating controls. Outside, the same
-    /// stars report the existing rating without an adjustable action.
-    @ViewBuilder private var rating: some View {
+    /// Wherever they show, the stars set or change the rating with a tap. A rating
+    /// alone records no tasting: the wine stays out of the drunk bottles.
+    private var rating: some View {
         let stars = content.hero.rating ?? 0
-        let row = HStack(spacing: 4) {
+        return HStack(spacing: 4) {
             ForEach(1...5, id: \.self) { star in
-                let icon = Image(systemName: star <= stars ? "star.fill" : "star")
-                    .font(.system(size: 15))
-                    .foregroundStyle(star <= stars ? AnyShapeStyle(Color.wine) : AnyShapeStyle(.secondary))
-                    .frame(width: 26, height: 30)
-                if content.hero.isInCellar {
-                    Button { onAction(.rate(star)) } label: {
-                        icon.contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Note : \(star) sur \(5)"))
-                } else {
-                    icon
+                Button { onAction(.rate(star)) } label: {
+                    Image(systemName: star <= stars ? "star.fill" : "star")
+                        .font(.system(size: 15))
+                        .foregroundStyle(star <= stars ? AnyShapeStyle(Color.wine) : AnyShapeStyle(.secondary))
+                        .frame(width: 26, height: 30)
+                        .contentShape(.rect)
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Note : \(star) sur \(5)"))
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Note : \(stars) sur \(5)"))
         .accessibilityIdentifier("hero-rating")
-        if content.hero.isInCellar {
-            row
-                .allowsHitTesting(content.phase == .loaded)
-                .accessibilityAdjustableAction { direction in
-                    switch direction {
-                    case .increment: if stars < 5 { onAction(.rate(stars + 1)) }
-                    case .decrement: if stars > 1 { onAction(.rate(stars - 1)) }
-                    @unknown default: break
-                    }
-                }
-        } else {
-            row
+        .allowsHitTesting(content.phase == .loaded)
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: if stars < 5 { onAction(.rate(stars + 1)) }
+            case .decrement: if stars > 1 { onAction(.rate(stars - 1)) }
+            @unknown default: break
+            }
         }
     }
 
