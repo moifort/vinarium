@@ -166,6 +166,9 @@ inside `HomeCellarSection`. Above 72 slots the dots show a proportion while the 
 
 The debug gallery accepts `-debugScreen dashboard` for two cellars, `dashboardSingle` for one,
 `dashboardCellars` for mixed contents and extreme capacities, and `dashboardEmpty` for a new home.
+Use `dashboardRack` for 38 occupied slots out of 48, `dashboardLarge` for 1,248 bottles and
+`dashboardDeep` for 12,345 bottles with a scrollable vintage chart. The compact ratio and
+two-digit years keep full spoken labels for VoiceOver, including each vintage's bottle count.
 The server must expose the new field before the app starts requesting it.
 
 ### Buy again

@@ -50,13 +50,18 @@ final class DashboardGalleryTest: XCTestCase {
         let original = hero.label
         let capacity = try app.staticTexts["cellar-capacity"].waitOrFail()
         XCTAssertTrue(capacity.label.contains("18 occupées sur 42"))
-        let caption = app.staticTexts["cellar-vintage-caption"]
-        XCTAssertEqual(caption.label, "2020 · 5 bouteilles")
-        try app.buttons["cellar-vintage-2016"].tapOrFail()
-        XCTAssertEqual(caption.label, "2016 · 1 bouteille")
+        let peak = app.buttons["cellar-vintage-2020"]
+        let vintage = app.buttons["cellar-vintage-2016"]
+        XCTAssertFalse(app.staticTexts["cellar-vintage-caption"].exists)
+        XCTAssertTrue(peak.isSelected)
+        XCTAssertEqual(peak.label, "2020 · 5 bouteilles")
+        try vintage.tapOrFail()
+        XCTAssertTrue(vintage.isSelected)
+        XCTAssertEqual(vintage.label, "2016 · 1 bouteille")
 
         try app.buttons["cellar-filter-main"].tapOrFail()
-        XCTAssertEqual(caption.label, "2020 · 4 bouteilles")
+        XCTAssertTrue(peak.isSelected)
+        XCTAssertEqual(peak.label, "2020 · 4 bouteilles")
         XCTAssertTrue(capacity.label.contains("13 occupées sur 30"))
         XCTAssertFalse(app.buttons["cellar-vintage-2016"].exists)
         try app.buttons["cellar-filter-garage"].tapOrFail()
@@ -65,7 +70,29 @@ final class DashboardGalleryTest: XCTestCase {
         XCTAssertEqual(hero.label, original)
         XCTAssertTrue(app.buttons["stat-bottles"].label.contains("18"))
         try app.buttons["cellar-filter-all"].tapOrFail()
-        XCTAssertEqual(caption.label, "2020 · 5 bouteilles")
+        XCTAssertTrue(peak.isSelected)
+        XCTAssertEqual(peak.label, "2020 · 5 bouteilles")
+    }
+
+    func testRackShowsNineVintagesAndAnnouncesFullOccupancy() throws {
+        let app = open("dashboardRack")
+        let capacity = try app.staticTexts["cellar-capacity"].waitOrFail()
+        XCTAssertTrue(capacity.label.contains("38 occupées sur 48"))
+        for year in 2015...2023 {
+            let bar = app.buttons["cellar-vintage-\(year)"]
+            XCTAssertTrue(bar.isHittable)
+            XCTAssertTrue(bar.label.hasPrefix(String(year)))
+        }
+    }
+
+    func testLargeWineCountsKeepTheirFullValue() throws {
+        for (screen, count) in [("dashboardLarge", "1248"), ("dashboardDeep", "12345")] {
+            let app = open(screen)
+            let total = try app.staticTexts["cellar-wine-total"].waitOrFail()
+            XCTAssertEqual(total.label.filter(\.isNumber), count)
+            XCTAssertTrue(total.label.contains("bouteilles"))
+            XCTAssertTrue(app.buttons["cellar-vintage-2019"].isHittable)
+        }
     }
 
     func testSingleCellarHasNoFilterAndEmptyHomeHasNoTiles() throws {
@@ -85,7 +112,7 @@ final class DashboardGalleryTest: XCTestCase {
         let capacity = app.staticTexts["cellar-capacity"]
         XCTAssertTrue(app.scrollTo(capacity))
         XCTAssertLessThan(distribution.frame.maxY, capacity.frame.minY)
-        XCTAssertTrue(app.scrollTo(app.staticTexts["cellar-vintage-caption"]))
+        XCTAssertTrue(app.scrollTo(app.buttons["cellar-vintage-2020"]))
     }
 
     func testEmptyAndNonWineCellars() throws {

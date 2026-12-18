@@ -40,6 +40,30 @@ extension DashboardPage.Content {
 
 #if DEBUG
 extension DashboardPage.Content {
+    private static func cellarStats(_ inventory: DashboardCellar.Inventory) -> Self {
+        .init(
+            figures: .init(bottleCount: inventory.occupied, readyCount: 5, favoriteCount: 4, totalValue: 1850),
+            cellars: [.init(id: "main", name: nil, inventory: inventory)],
+            featured: singleCellar.featured, recent: sample.recent, favorites: sample.favorites
+        )
+    }
+
+    static let cellarRack = cellarStats(.init(
+        capacity: 48, occupied: 38, wines: [.red: 21, .white: 9, .rosé: 5, .sparkling: 3],
+        vintages: [2015: 2, 2016: 5, 2017: 3, 2018: 4, 2019: 8, 2020: 7, 2021: 5, 2022: 3, 2023: 1]
+    ))
+
+    static let largeCellar = cellarStats(.init(
+        capacity: 1440, occupied: 1248, wines: [.red: 706, .white: 322, .rosé: 145, .sparkling: 75],
+        vintages: [2015: 41, 2016: 75, 2017: 92, 2018: 125, 2019: 216, 2020: 280, 2021: 185, 2022: 158, 2023: 76]
+    ))
+
+    static let deepCellar = cellarStats(.init(
+        capacity: 12400, occupied: 12345, wines: [.red: 7130, .white: 3100, .rosé: 1410, .sparkling: 705],
+        vintages: [2008: 140, 2009: 180, 2015: 730, 2016: 1050, 2017: 1820, 2018: 2100,
+                   2019: 2500, 2020: 1960, 2021: 1120, 2022: 745]
+    ))
+
     static let rebuySample = DashboardPage.Content(
         figures: sample.figures, cellars: sample.cellars, featured: sample.featured,
         recent: sample.recent, favorites: sample.favorites,

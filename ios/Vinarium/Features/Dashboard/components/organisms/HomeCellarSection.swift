@@ -107,15 +107,15 @@ private extension DashboardCellar.WineGroup {
 
 private struct DistributionTile: View {
     let inventory: DashboardCellar.Inventory
-    @ScaledMetric(relativeTo: .body) private var diameter: CGFloat = 100
+    @ScaledMetric(relativeTo: .body) private var diameter: CGFloat = 114
 
     @ScaledMetric(relativeTo: .subheadline) private var legendSize: CGFloat = 14
 
     var body: some View {
         let total = inventory.wineCount
+        let size = min(230, max(114, diameter))
         VStack(alignment: .leading, spacing: 0) {
             Text("Répartition").font(.callout.weight(.semibold))
-            Spacer(minLength: 7)
             ZStack {
                 ring(total: total)
                 VStack(spacing: 0) {
@@ -128,10 +128,11 @@ private struct DistributionTile: View {
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.55)
-                .padding(.horizontal, min(43, diameter * 0.14))
+                .frame(width: size * 0.64)
             }
-            .frame(width: min(230, diameter), height: min(230, diameter))
+            .frame(width: size, height: size)
             .frame(maxWidth: .infinity)
+            .padding(.top, 10)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("cellar-wine-total")
             Spacer(minLength: 7)
@@ -160,7 +161,7 @@ private struct DistributionTile: View {
     private func ring(total: Int) -> some View {
         Canvas { context, size in
             let center = CGPoint(x: size.width / 2, y: size.height / 2)
-            let width = size.width * 0.11
+            let width = size.width * 0.1
             if total == 0 {
                 let rect = CGRect(origin: .zero, size: size).insetBy(dx: width / 2, dy: width / 2)
                 context.stroke(Path(ellipseIn: rect), with: .color(.secondary.opacity(0.2)), lineWidth: width)
@@ -173,7 +174,7 @@ private struct DistributionTile: View {
                 let span = 360 * Double(count) / Double(total)
                 let gap = count == total ? 0 : min(1.8, span / 4)
                 var arc = Path()
-                arc.addArc(center: center, radius: size.width * 0.44,
+                arc.addArc(center: center, radius: (size.width - width) / 2,
                            startAngle: .degrees(angle + gap), endAngle: .degrees(angle + span - gap),
                            clockwise: false)
                 context.stroke(arc, with: .color(group.color), lineWidth: width)
@@ -201,20 +202,16 @@ private struct CapacityTile: View {
             Spacer(minLength: 4)
             rack
             Spacer(minLength: 5)
-            Group {
-                if inventory.occupied == 1 {
-                    Text("1 occupée sur \(inventory.capacity)")
-                } else {
-                    Text("\(inventory.occupied) occupées sur \(inventory.capacity)")
-                }
-            }
-            .font(.footnote).opacity(0.87)
-            .fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: "\(inventory.occupied.formatted())/\(inventory.capacity.formatted())")
+                .font(.footnote).opacity(0.87)
+                .lineLimit(1).minimumScaleFactor(0.65)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .accessibilityLabel(occupancyLabel)
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, minHeight: 117, maxHeight: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 133, maxHeight: .infinity, alignment: .leading)
         .background {
             RoundedRectangle(cornerRadius: 19)
                 .fill(Color(light: 0x8B2442, dark: 0x641C35))
@@ -229,6 +226,12 @@ private struct CapacityTile: View {
         .accessibilityIdentifier("cellar-capacity")
     }
 
+    private var occupancyLabel: Text {
+        inventory.occupied == 1
+            ? Text("1 occupée sur \(inventory.capacity)")
+            : Text("\(inventory.occupied) occupées sur \(inventory.capacity)")
+    }
+
     /// One dot per slot while legible. Larger cellars use a bounded, proportional
     /// sample, keeping the final free slot and the first occupied slot visible.
     private var rack: some View {
@@ -241,16 +244,17 @@ private struct CapacityTile: View {
             let fraction = Double(inventory.occupied) / Double(capacity)
             let filled = inventory.free == 0 ? dots : inventory.occupied == 0 ? 0
                 : min(dots - 1, max(1, Int((fraction * Double(dots)).rounded())))
-            let step = min(16, size.width / CGFloat(columns), (size.height + 4) / CGFloat(rows))
-            let diameter = step * 0.68
-            let top = (size.height - CGFloat(rows - 1) * step - diameter) / 2
+            let cellWidth = size.width / CGFloat(columns)
+            let cellHeight = size.height / CGFloat(rows)
+            let diameter = min(7, min(cellWidth, cellHeight) * 0.7)
             for index in 0..<dots {
-                let rect = CGRect(x: CGFloat(index % columns) * step, y: top + CGFloat(index / columns) * step,
+                let rect = CGRect(x: (CGFloat(index % columns) + 0.5) * cellWidth - diameter / 2,
+                                  y: (CGFloat(index / columns) + 0.5) * cellHeight - diameter / 2,
                                   width: diameter, height: diameter)
                 context.fill(Path(ellipseIn: rect), with: .color(.white.opacity(index < filled ? 1 : 0.22)))
             }
         }
-        .frame(height: 32)
+        .frame(height: 42)
         .accessibilityHidden(true)
     }
 }
@@ -266,15 +270,8 @@ private struct VintageTile: View {
             if let peak = vintages.values.max(), peak > 0,
                let firstPeak = vintages.filter({ $0.value == peak }).keys.min() {
                 let selected = picked.flatMap { vintages[$0] == nil ? nil : $0 } ?? firstPeak
-                Spacer(minLength: 2)
+                Spacer(minLength: 6)
                 chart(peak: peak, selected: selected)
-                Spacer(minLength: 2)
-                caption(selected, count: vintages[selected, default: 0])
-                    .font(.footnote)
-                    .monospacedDigit()
-                    .fixedSize(horizontal: false, vertical: true)
-                    .foregroundStyle(Color.cellarSecondary)
-                    .accessibilityIdentifier("cellar-vintage-caption")
             } else {
                 Spacer(minLength: 8)
                 Text("Aucun millésime")
@@ -284,7 +281,7 @@ private struct VintageTile: View {
             }
         }
         .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 122, maxHeight: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 119, maxHeight: .infinity, alignment: .leading)
         .background(Color.cellarTile, in: RoundedRectangle(cornerRadius: 19))
     }
 
@@ -310,12 +307,9 @@ private struct VintageTile: View {
                 ScrollView(.horizontal) {
                     HStack(alignment: .bottom, spacing: 0) {
                         ForEach(years, id: \.self) { year in
-                            VStack(spacing: 2) {
-                                bar(year, peak: peak, selected: selected)
-                                axisLabel(year)
-                            }
-                            .frame(minWidth: 40)
-                            .id(year)
+                            bar(year, peak: peak, selected: selected)
+                                .containerRelativeFrame(.horizontal, count: 9, spacing: 0)
+                                .id(year)
                         }
                     }
                 }
@@ -328,26 +322,7 @@ private struct VintageTile: View {
                     bar(year, peak: peak, selected: selected)
                 }
             }
-            HStack(spacing: 0) {
-                if let first = years.first { axisLabel(first) }
-                if years.count >= 5 {
-                    Spacer()
-                    axisLabel(years[years.count / 2])
-                }
-                if years.count > 1, let last = years.last {
-                    Spacer()
-                    axisLabel(last)
-                }
-            }
-            .frame(maxWidth: .infinity)
         }
-    }
-
-    private func axisLabel(_ year: Int) -> some View {
-        Text(verbatim: String(year))
-            .font(.system(size: 11)).monospacedDigit()
-            .foregroundStyle(Color.cellarSecondary)
-            .accessibilityHidden(true)
     }
 
     private func bar(_ year: Int, peak: Int, selected: Int) -> some View {
@@ -356,13 +331,18 @@ private struct VintageTile: View {
         return Button {
             picked = year
         } label: {
-            RoundedRectangle(cornerRadius: 2.8)
-                .fill(active ? Color.vintageAccent : Color(light: 0xD9BDC7, dark: 0x714355))
-                .frame(maxWidth: 22)
-                .frame(height: max(2, 35 * CGFloat(count) / CGFloat(peak)))
-                .padding(.horizontal, 2.5)
-                .frame(maxWidth: .infinity, minHeight: 36, alignment: .bottom)
-                .contentShape(.rect)
+            VStack(spacing: 4) {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(active ? Color.vintageAccent : Color(light: 0xD9BDC7, dark: 0x714355))
+                    .frame(width: 8, height: max(2, 46 * CGFloat(count) / CGFloat(peak)))
+                Text(verbatim: String(format: "%02d", year % 100))
+                    .font(.system(size: 10.5, weight: active ? .semibold : .regular))
+                    .monospacedDigit()
+                    .foregroundStyle(active ? Color.vintageAccent : Color.cellarSecondary)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .bottom)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .disabled(count == 0)

@@ -61,6 +61,12 @@ struct DebugGallery: View {
             }
         case "dashboardSingle":
             NavigationStack { DashboardPage(content: .singleCellar) }
+        case "dashboardRack":
+            NavigationStack { DashboardPage(content: .cellarRack) }
+        case "dashboardLarge":
+            NavigationStack { DashboardPage(content: .largeCellar) }
+        case "dashboardDeep":
+            NavigationStack { DashboardPage(content: .deepCellar) }
         case "dashboardCellars":
             NavigationStack { DashboardPage(content: .mixedCellars) }
         case "bottleLabels":
