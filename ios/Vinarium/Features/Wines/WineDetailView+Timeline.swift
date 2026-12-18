@@ -78,6 +78,12 @@ extension WineDetailView {
             if move.kind == .removed, let next, next.kind == .placed,
                calendar.isDate(move.date, inSameDayAs: next.date) {
                 let by = next.byName ?? move.byName
+                let slot: WineTimeline.Step.Slot? = switch (move.position.isEmpty, next.position.isEmpty) {
+                case (false, false): .move(from: move.position, to: next.position)
+                case (true, false): .single(next.position)
+                case (false, true): .single(move.position)
+                case (true, true): nil
+                }
                 steps.append(.init(
                     id: "move-\(index)",
                     symbol: "arrow.left.arrow.right",
@@ -86,7 +92,7 @@ extension WineDetailView {
                     occurredAt: next.date,
                     date: day(next.date),
                     shortDate: shortDay(next.date),
-                    detail: String(localized: "De \(move.position) vers \(next.position)")
+                    slot: slot
                 ))
                 index += 2
                 continue
@@ -100,7 +106,8 @@ extension WineDetailView {
                     occurredAt: move.date,
                     date: day(move.date),
                     shortDate: shortDay(move.date),
-                    detail: joined([move.position, move.byName])
+                    detail: joined([move.byName]),
+                    slot: move.position.isEmpty ? nil : .single(move.position)
                 ))
             } else {
                 steps.append(.init(
@@ -111,7 +118,8 @@ extension WineDetailView {
                     occurredAt: move.date,
                     date: day(move.date),
                     shortDate: shortDay(move.date),
-                    detail: joined([move.position, move.byName])
+                    detail: joined([move.byName]),
+                    slot: move.position.isEmpty ? nil : .single(move.position)
                 ))
             }
             index += 1
@@ -119,7 +127,6 @@ extension WineDetailView {
 
         // A planned group is not a tasting. Keep an undated rating or
         // company on its own row once the bottle is out of the cellar.
-        let leftFrom = exit.map { String(localized: "Sortie de \($0.position)") }
         if let consumption = detail.consumption {
             let tasted = consumption.consumedDate
             if tasted != nil || (!inCellar && (consumption.rating != nil || consumption.contacts?.isEmpty == false)) {
@@ -155,6 +162,7 @@ extension WineDetailView {
                 steps.append(window)
             }
         } else if let gift = detail.gift {
+            let exitSlot = exit.flatMap { $0.position.isEmpty ? nil : WineTimeline.Step.Slot.single($0.position) }
             steps.append(.init(
                 id: "end",
                 symbol: "gift",
@@ -163,7 +171,8 @@ extension WineDetailView {
                 occurredAt: gift.giftedDate,
                 date: day(gift.giftedDate),
                 shortDate: shortDay(gift.giftedDate),
-                detail: leftFrom,
+                detail: exitSlot == nil ? nil : String(localized: "Sortie de la cave"),
+                slot: exitSlot,
                 state: .current
             ))
         } else if let exit {
@@ -175,7 +184,8 @@ extension WineDetailView {
                 occurredAt: exit.date,
                 date: day(exit.date),
                 shortDate: shortDay(exit.date),
-                detail: joined([exit.position, exit.byName]),
+                detail: joined([exit.byName]),
+                slot: exit.position.isEmpty ? nil : .single(exit.position),
                 state: .current
             ))
         }

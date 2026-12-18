@@ -47,10 +47,17 @@ struct WineTimeline: View {
         var date: String?
         /// The day under the disc on the strip: "4 oct.".
         var shortDate: String?
-        /// What the unfolded row says under its title: "De B3 vers A1".
+        /// What the unfolded row says under its title: "Valeur 250 €".
         var detail: String?
+        /// The cellar position badge(s) shown under the title for placements, moves, and exits.
+        var slot: Slot?
         var rating: Int?
         var state: State = .past
+
+        enum Slot: Equatable {
+            case single(String)
+            case move(from: String, to: String)
+        }
 
         enum State: Equatable {
             case past
@@ -435,12 +442,11 @@ struct WineTimeline: View {
                 .id(step.attachments.last?.id ?? step.id)
                 .padding(.top, 7)
             }
-            if let detail = step.detail {
-                Text(verbatim: detail)
-                    .font(.system(size: 13))
-                    .tracking(-0.1)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            if let slot = step.slot {
+                slotRow(slot, detail: step.detail)
+                    .padding(.top, 4)
+            } else if let detail = step.detail {
+                detailLabel(detail)
             }
         }
         .padding(.top, step.isWindow ? 0 : 1)
@@ -452,8 +458,79 @@ struct WineTimeline: View {
                 .padding(.vertical, -5)
                 .opacity(lit == step.id ? 1 : 0)
         }
-        .accessibilityElement(children: step.attachments.isEmpty && step.id != "tasted" ? .combine : .contain)
+        .modifier(StoryAccessibility(
+            isContainer: !step.attachments.isEmpty || step.id == "tasted",
+            label: accessibilitySummary(step)
+        ))
         .accessibilityHidden(!showsStory)
+    }
+
+    private func accessibilitySummary(_ step: Step) -> String {
+        var parts = [step.title]
+        if let date = step.date { parts.append(date) }
+        if let slot = step.slot {
+            switch slot {
+            case let .single(position):
+                parts.append(String(localized: "Position \(position)"))
+            case let .move(from, to):
+                parts.append(String(localized: "De \(from) vers \(to)"))
+            }
+        }
+        if let detail = step.detail { parts.append(detail) }
+        return parts.joined(separator: ", ")
+    }
+
+    private func detailLabel(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(.system(size: 13))
+            .tracking(-0.1)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func positionBadge(_ position: String) -> some View {
+        HomeWinePosition(position: position)
+            .fixedSize()
+            .foregroundStyle(Color(light: 0x8B2442, dark: 0xD2D0D5))
+    }
+
+    @ViewBuilder private func slotBadges(_ slot: Step.Slot) -> some View {
+        switch slot {
+        case let .single(position):
+            positionBadge(position)
+        case let .move(from, to):
+            HStack(spacing: 6) {
+                positionBadge(from)
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                positionBadge(to)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("De \(from) vers \(to)"))
+        }
+    }
+
+    @ViewBuilder private func slotRow(_ slot: Step.Slot, detail: String?) -> some View {
+        if let detail {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    slotBadges(slot)
+                    Text(verbatim: "·")
+                        .font(.system(size: 13))
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                    detailLabel(detail)
+                        .fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    slotBadges(slot)
+                    detailLabel(detail)
+                }
+            }
+        } else {
+            slotBadges(slot)
+        }
     }
 
     private func titleStyle(_ step: Step) -> AnyShapeStyle {
@@ -560,21 +637,40 @@ struct WineTimeline: View {
             }
         }
     }
+
+    /// Plain history rows announce as one static text so VoiceOver reads the title,
+    /// date, position badge(s), and detail together; rows with interactive controls
+    /// keep their children reachable.
+    private struct StoryAccessibility: ViewModifier {
+        let isContainer: Bool
+        let label: String
+
+        func body(content: Content) -> some View {
+            if isContainer {
+                content.accessibilityElement(children: .contain)
+            } else {
+                content
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: label))
+                    .accessibilityAddTraits(.isStaticText)
+            }
+        }
+    }
 }
 
 extension WineTimeline.Step {
     static let previewInCellar: [WineTimeline.Step] = [
         .init(id: "acquired", symbol: "gift", title: "Offerte par Julien", short: "Reçue", date: "12 sept. 2026", shortDate: "12 sept.", detail: "Valeur 250 €"),
-        .init(id: "in-0", symbol: "tray.and.arrow.down", title: "Entrée en cave", short: "Entrée", date: "4 oct. 2026", shortDate: "4 oct.", detail: "B3"),
-        .init(id: "move-1", symbol: "arrow.left.arrow.right", title: "Déplacée par Marie", short: "Déplacée", date: "2 nov. 2026", shortDate: "2 nov.", detail: "De B3 vers A1"),
+        .init(id: "in-0", symbol: "tray.and.arrow.down", title: "Entrée en cave", short: "Entrée", date: "4 oct. 2026", shortDate: "4 oct.", slot: .single("B3")),
+        .init(id: "move-1", symbol: "arrow.left.arrow.right", title: "Déplacée par Marie", short: "Déplacée", date: "2 nov. 2026", shortDate: "2 nov.", slot: .move(from: "B3", to: "A1")),
         .init(id: "today", symbol: "mappin.and.ellipse", title: "Aujourd’hui", date: "15 déc. 2026", shortDate: "15 déc.", detail: "En cave depuis 2 mois", state: .current),
         .init(id: "window", symbol: "wineglass", title: "Dégustation", date: "Encore 8 ans de garde", shortDate: "2021 – 2034", state: .window(progress: 5.0 / 13)),
     ]
 
     static let previewTasted: [WineTimeline.Step] = [
         .init(id: "acquired", symbol: "bag", title: "Achetée", short: "Achat", date: "12 sept. 2026", shortDate: "12 sept.", detail: "Prix d'achat · 250 €"),
-        .init(id: "in-0", symbol: "tray.and.arrow.down", title: "Entrée en cave", short: "Entrée", date: "4 oct. 2026", shortDate: "4 oct.", detail: "A1"),
-        .init(id: "out-1", symbol: "tray.and.arrow.up", title: "Sortie de la cave", short: "Sortie", date: "8 nov. 2026", shortDate: "8 nov.", detail: "A1"),
+        .init(id: "in-0", symbol: "tray.and.arrow.down", title: "Entrée en cave", short: "Entrée", date: "4 oct. 2026", shortDate: "4 oct.", slot: .single("A1")),
+        .init(id: "out-1", symbol: "tray.and.arrow.up", title: "Sortie de la cave", short: "Sortie", date: "8 nov. 2026", shortDate: "8 nov.", slot: .single("A1")),
         .init(id: "tasted", symbol: "wineglass", title: "Dégustée", date: "8 nov. 2026", shortDate: "8 nov.", rating: 4, state: .current),
     ]
 }
