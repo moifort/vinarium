@@ -56,6 +56,13 @@ final class WineDetailGalleryTest: XCTestCase {
     private func unfoldHistory(_ app: XCUIApplication, attachmentCount: Int) throws {
         let fold = app.buttons["wine-history-fold"]
         XCTAssertTrue(app.scrollTo(fold))
+        // On shorter screens XCTest can hit-test the disclosure through the
+        // bottom action bar's fade. Bring it clear before tapping.
+        if fold.frame.midY > app.frame.height * 0.75 {
+            let start = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.75))
+            let end = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.45))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
+        }
         let title = try app.staticTexts["Historique"].waitOrFail()
         let badge = try app.descendants(matching: .any)["Pièces jointes"].firstMatch.waitOrFail()
         XCTAssertEqual(badge.value as? String, String(attachmentCount))
@@ -63,6 +70,9 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertLessThan(badge.frame.maxX, fold.frame.minX)
         XCTAssertEqual(fold.label, "Voir plus")
         try fold.tapOrFail()
+        guard fold.wait(for: \.label, toEqual: "Voir moins", timeout: 5) else {
+            throw UITestFailure(message: "History did not expand after tapping Voir plus")
+        }
         XCTAssertTrue(badge.waitForNonExistence(timeout: 5))
     }
 
