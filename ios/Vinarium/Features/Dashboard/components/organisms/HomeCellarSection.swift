@@ -4,6 +4,7 @@ import SwiftUI
 /// continue to describe the entire household.
 struct HomeCellarSection: View {
     let cellars: [DashboardCellar]
+    var onConfigure: (DashboardCellar.Setup) -> Void = { _ in }
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var selectedID: String?
     @ScaledMetric(relativeTo: .subheadline) private var pillSize: CGFloat = 14
@@ -14,7 +15,8 @@ struct HomeCellarSection: View {
 
     var body: some View {
         let household = DashboardCellar.Inventory.combined(cellars)
-        let inventory = selected?.inventory ?? household
+        let current = cellars.count == 1 ? cellars.first : selected
+        let inventory = current?.inventory ?? household
         VStack(spacing: 7) {
             if cellars.count > 1 {
                 ScrollViewReader { reader in
@@ -40,7 +42,11 @@ struct HomeCellarSection: View {
             layout {
                 DistributionTile(inventory: inventory)
                 VStack(spacing: 10) {
-                    CapacityTile(inventory: inventory)
+                    if let setup = current?.pendingSetup {
+                        ConfigureCellarTile { onConfigure(setup) }
+                    } else {
+                        CapacityTile(inventory: inventory)
+                    }
                     VintageTile(vintages: inventory.vintages, householdYears: household.vintages.keys.sorted())
                         .id(selected?.id)
                 }
@@ -182,6 +188,57 @@ private struct DistributionTile: View {
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+private struct ConfigureCellarTile: View {
+    let onTap: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let surface = Color(light: 0xF5E9EE, dark: 0x38252F)
+        let accent = Color(light: 0x8B2442, dark: 0xF0B4C6)
+        Button(action: onTap) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Image(systemName: "square.grid.3x3.fill")
+                        .font(.system(size: 30))
+                        .overlay(alignment: .bottomTrailing) {
+                            Image(systemName: "plus.circle.fill")
+                                .font(.system(size: 17, weight: .semibold))
+                                .background(surface, in: Circle().inset(by: -1.5))
+                                .offset(x: 6, y: 6)
+                        }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.subheadline.weight(.semibold))
+                        .opacity(0.75)
+                }
+                .foregroundStyle(accent)
+                .accessibilityHidden(true)
+                Spacer(minLength: 0)
+                Text("Configurer une cave")
+                    .font(.callout.weight(.semibold))
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                    .minimumScaleFactor(0.7)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity, minHeight: 133, maxHeight: .infinity, alignment: .leading)
+            .background {
+                RoundedRectangle(cornerRadius: 19).fill(surface)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 19).fill(EllipticalGradient(
+                            colors: [Color(hex: 0x9F6077).opacity(0.21), .clear],
+                            center: UnitPoint(x: 0.02, y: 0.02), endRadiusFraction: 0.9
+                        ))
+                    }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("cellar-configure")
     }
 }
 
@@ -373,6 +430,9 @@ private struct VintageTile: View {
 
 #Preview("Household") { HomeCellarSection(cellars: DashboardCellar.samples) }
 #Preview("One cellar") { HomeCellarSection(cellars: [DashboardCellar.samples[0]]) }
+#if DEBUG
+#Preview("Before setup") { HomeCellarSection(cellars: DashboardPage.Content.unconfiguredCellar.cellars) }
+#endif
 #Preview("Large text") {
     ScrollView { HomeCellarSection(cellars: DashboardCellar.mixed) }
         .environment(\.dynamicTypeSize, .accessibility5)

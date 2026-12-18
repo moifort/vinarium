@@ -4,6 +4,15 @@ struct DashboardCellar: Identifiable, Codable, Equatable, Sendable {
     let id: String
     let name: String?
     let inventory: Inventory
+    /// Only present while the primary grid still uses the server's fallback dimensions.
+    var pendingSetup: Setup?
+
+    struct Setup: Identifiable, Codable, Equatable, Sendable {
+        let id: String
+        let rows: Int
+        let cols: Int
+        let zones: Int
+    }
 
     enum WineGroup: String, CaseIterable, Codable, Sendable {
         case red, white, rosé, sparkling, unclassified

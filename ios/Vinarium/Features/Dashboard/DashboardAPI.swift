@@ -46,6 +46,9 @@ enum DashboardAPI {
                         wines: [.red: stats.red, .white: stats.white, .rosé: stats.rose,
                                 .sparkling: stats.sparkling, .unclassified: stats.unclassified],
                         vintages: Dictionary(stats.vintages.map { ($0.year, $0.count) }, uniquingKeysWith: +)
+                    ),
+                    pendingSetup: cellar.isConfigured ? nil : .init(
+                        id: cellar.id, rows: cellar.rows, cols: cellar.cols, zones: cellar.zones
                     )
                 )
             },

@@ -164,6 +164,11 @@ and gives still wines without a known color their own group. Only known harvest 
 the chart. The app combines the per-cellar counts locally for “Toutes” and keeps both selections
 inside `HomeCellarSection`. Above 72 slots the dots show a proportion while the figures stay exact.
 
+On a nonempty home, an unsaved primary grid shows a setup button in place of its capacity.
+`Cellar.isConfigured` distinguishes the fallback grid from a saved 6 × 8 grid. The button opens
+the existing resize flow for the same cellar, preserving placements and checking grid bounds.
+Use `dashboardUnconfigured` in the debug gallery to exercise the button.
+
 The debug gallery accepts `-debugScreen dashboard` for two cellars, `dashboardSingle` for one,
 `dashboardCellars` for mixed contents and extreme capacities, and `dashboardEmpty` for a new home.
 Use `dashboardRack` for 38 occupied slots out of 48, `dashboardLarge` for 1,248 bottles and

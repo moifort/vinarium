@@ -10,6 +10,7 @@ struct DashboardView: View {
     @State private var openedWine: OpenedWine?
     @State private var rebuyWine: RebuyWine?
     @State private var showSettings = false
+    @State private var cellarSetup: DashboardCellar.Setup?
     @State private var showAdmin = false
     /// The hero's wine whose favourite is being added or taken off, once confirmed.
     @State private var favoriteCandidate: FeaturedWineCarousel.Item?
@@ -42,6 +43,7 @@ struct DashboardView: View {
                         onRecentTapped: { selectedTab = .cellar },
                         onFavoritesTapped: { openFavorites() },
                         onSettingsTapped: { showSettings = true },
+                        onConfigureCellar: { cellarSetup = $0 },
                         // The scan tab opens the add sheet and hands the selection back.
                         onScanTapped: { selectedTab = .scan },
                         onAdminTapped: isAdmin ? { showAdmin = true } : nil,
@@ -105,6 +107,7 @@ struct DashboardView: View {
             .sheet(isPresented: $showSettings) {
                 SettingsHomeView()
             }
+            .sheet(item: $cellarSetup, content: Self.setupSheet)
             .sheet(isPresented: $showAdmin) {
                 NavigationStack {
                     AdminView()
@@ -128,6 +131,11 @@ struct DashboardView: View {
                 }
             }
         }
+    }
+
+    static func setupSheet(_ setup: DashboardCellar.Setup) -> some View {
+        // The successful mutation already posts vinariumDataDidChange to refresh the dashboard.
+        CellarReconfigureView(rows: setup.rows, cols: setup.cols, zones: setup.zones, cellarId: setup.id) { _ in }
     }
 
     /// Adds or takes off the favourite alone: the server merges the flag into the

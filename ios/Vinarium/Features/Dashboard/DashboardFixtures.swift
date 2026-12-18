@@ -40,10 +40,12 @@ extension DashboardPage.Content {
 
 #if DEBUG
 extension DashboardPage.Content {
-    private static func cellarStats(_ inventory: DashboardCellar.Inventory) -> Self {
+    private static func cellarStats(
+        _ inventory: DashboardCellar.Inventory, pendingSetup: DashboardCellar.Setup? = nil
+    ) -> Self {
         .init(
             figures: .init(bottleCount: inventory.occupied, readyCount: 5, favoriteCount: 4, totalValue: 1850),
-            cellars: [.init(id: "main", name: nil, inventory: inventory)],
+            cellars: [.init(id: "main", name: nil, inventory: inventory, pendingSetup: pendingSetup)],
             featured: singleCellar.featured, recent: sample.recent, favorites: sample.favorites
         )
     }
@@ -52,6 +54,11 @@ extension DashboardPage.Content {
         capacity: 48, occupied: 38, wines: [.red: 21, .white: 9, .rosé: 5, .sparkling: 3],
         vintages: [1985: 2, 2016: 5, 2017: 3, 2018: 4, 2019: 8, 2020: 7, 2021: 5, 2022: 3, 2023: 1]
     ))
+
+    static let unconfiguredCellar = cellarStats(.init(
+        capacity: 48, occupied: 38, wines: [.red: 17, .white: 15, .rosé: 1, .sparkling: 5],
+        vintages: [2011: 2, 2012: 1, 2013: 2, 2015: 6, 2016: 10, 2017: 5, 2018: 3, 2019: 6, 2020: 3]
+    ), pendingSetup: .init(id: "main", rows: 6, cols: 8, zones: 1))
 
     static let largeCellar = cellarStats(.init(
         capacity: 1440, occupied: 1248, wines: [.red: 706, .white: 322, .rosé: 145, .sparkling: 75],

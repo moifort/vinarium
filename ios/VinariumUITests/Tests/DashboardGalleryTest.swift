@@ -117,9 +117,21 @@ final class DashboardGalleryTest: XCTestCase {
         XCTAssertEqual(peak.label, "2020 · 5 bouteilles")
     }
 
+    func testUnconfiguredCellarOpensSetupInsteadOfShowingDefaultSpace() throws {
+        let app = open("dashboardUnconfigured")
+        let configure = try app.buttons["cellar-configure"].waitOrFail()
+        XCTAssertEqual(configure.label, "Configurer une cave")
+        XCTAssertFalse(app.staticTexts["cellar-capacity"].exists)
+        XCTAssertTrue(app.staticTexts["cellar-wine-total"].label.contains("38"))
+        XCTAssertTrue(app.buttons["cellar-vintage-2016"].isSelected)
+        try configure.tapOrFail()
+        try app.buttons["onboarding-preset-custom"].waitOrFail()
+    }
+
     func testRackShowsNineVintagesAndAnnouncesFullOccupancy() throws {
         let app = open("dashboardRack")
         let capacity = try app.staticTexts["cellar-capacity"].waitOrFail()
+        XCTAssertFalse(app.buttons["cellar-configure"].exists)
         XCTAssertTrue(capacity.label.contains("38 occupées sur 48"))
         for year in [1985] + Array(2016...2023) {
             let bar = app.buttons["cellar-vintage-\(year)"]

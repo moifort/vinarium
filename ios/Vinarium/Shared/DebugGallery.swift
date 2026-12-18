@@ -9,6 +9,7 @@ import SwiftUI
 struct DebugGallery: View {
     @State private var paywallTrigger: PremiumTrigger?
     @State private var rebuyWine: RebuyWine?
+    @State private var cellarSetup: DashboardCellar.Setup?
     @State private var feedbackShown = false
 
     /// The appearance asked with `-debugAppearance dark|light`; the system's otherwise.
@@ -63,6 +64,11 @@ struct DebugGallery: View {
             NavigationStack { DashboardPage(content: .singleCellar) }
         case "dashboardRack":
             NavigationStack { DashboardPage(content: .cellarRack) }
+        case "dashboardUnconfigured":
+            NavigationStack {
+                DashboardPage(content: .unconfiguredCellar, onConfigureCellar: { cellarSetup = $0 })
+            }
+            .sheet(item: $cellarSetup, content: DashboardView.setupSheet)
         case "dashboardLarge":
             NavigationStack { DashboardPage(content: .largeCellar) }
         case "dashboardDeep":

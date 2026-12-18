@@ -13,6 +13,7 @@ struct DashboardPage: View {
     var onRecentTapped: () -> Void = {}
     var onFavoritesTapped: () -> Void = {}
     var onSettingsTapped: () -> Void = {}
+    var onConfigureCellar: (DashboardCellar.Setup) -> Void = { _ in }
     /// Opens the add flow, as the Scanner tab does: the empty cellar's one button.
     var onScanTapped: () -> Void = {}
     /// Admin only: opens the metrics sheet. Nil hides the button for every other account.
@@ -138,7 +139,7 @@ struct DashboardPage: View {
         }
 
         if !content.cellars.isEmpty {
-            HomeCellarSection(cellars: content.cellars)
+            HomeCellarSection(cellars: content.cellars, onConfigure: onConfigureCellar)
         }
 
         HomeWineList(

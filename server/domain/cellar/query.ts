@@ -55,6 +55,7 @@ const toCellar = (id: string, stored: StoredCellar | null, isPrimary: boolean): 
   zones: stored?.zones ?? CellarZones(DEFAULT_CELLAR_SIZE.zones),
   ...(stored?.name ? { name: stored.name } : {}),
   isPrimary,
+  isConfigured: stored !== null,
 })
 
 export namespace CellarQuery {

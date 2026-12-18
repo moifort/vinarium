@@ -42,6 +42,14 @@ const bottle = (beverageId: string, row: number, col: number) => ({
 })
 
 describe('reconfigureCellar mutation', () => {
+  test('saving the default dimensions marks the primary cellar as configured', async () => {
+    const query = '{ cellars { isConfigured capacity } }'
+    expect((await execute(query)).data?.cellars).toEqual([{ isConfigured: false, capacity: 48 }])
+
+    expect((await execute(reconfigure(6, 8, 1))).errors).toBeUndefined()
+    expect((await execute(query)).data?.cellars).toEqual([{ isConfigured: true, capacity: 48 }])
+  })
+
   test('resizes the grid and returns the updated CellarInfo', async () => {
     fake.seed('cellar-configs', 'usr_user-1', { rows: 6, cols: 8, zones: 1 })
 

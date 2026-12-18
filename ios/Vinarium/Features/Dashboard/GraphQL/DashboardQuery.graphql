@@ -2,8 +2,10 @@ query Dashboard {
   cellars {
     id
     name
+    isConfigured
     rows
     cols
+    zones
   }
   dashboard {
     cellarStatistics {

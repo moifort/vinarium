@@ -76,6 +76,7 @@ export type Cellar = CellarConfig & {
   id: CellarId
   name?: CellarName
   isPrimary: boolean
+  isConfigured: boolean
 }
 
 // Premium buys more cellars, not unlimited ones: every cellar costs a read on

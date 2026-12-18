@@ -222,6 +222,10 @@ export const CellarType = builder.objectRef<Cellar>('Cellar').implement({
         'Whether this is the primary cellar: it cannot be deleted, and receives every bottle ' +
         'that names no cellar of the household.',
     }),
+    isConfigured: t.exposeBoolean('isConfigured', {
+      description:
+        'Whether the grid has been saved. An unsaved primary cellar uses default dimensions.',
+    }),
     rows: t.exposeInt('rows', { description: 'Number of grid rows.' }),
     cols: t.exposeInt('cols', { description: 'Number of slots per row.' }),
     zones: t.exposeInt('zones', { description: 'Number of temperature zones (1..3).' }),

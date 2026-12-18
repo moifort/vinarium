@@ -711,6 +711,11 @@ type Cellar {
   id: CellarId!
 
   """
+  Whether the grid has been saved. An unsaved primary cellar uses default dimensions.
+  """
+  isConfigured: Boolean!
+
+  """
   Whether this is the primary cellar: it cannot be deleted, and receives every bottle that names no cellar of the household.
   """
   isPrimary: Boolean!
