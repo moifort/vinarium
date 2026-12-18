@@ -229,26 +229,17 @@ struct WineDetailPage: View {
             .foregroundStyle(.secondary)
             .padding(.top, 6)
         }
-        let showsStars = content.hero.isInCellar || (content.hero.rating ?? 0) > 0
-        if content.hero.isFavorite || showsStars {
+        if content.hero.isFavorite || content.hero.isInCellar || (content.hero.rating ?? 0) > 0 {
             HStack(spacing: 12) {
                 if content.hero.isFavorite {
-                    HStack(spacing: 5) {
-                        Image(systemName: "heart.fill")
-                        if !showsStars { Text("Favori") }
-                    }
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Color(light: 0xC92245, dark: 0xFF5169))
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Favori")
-                    .accessibilityIdentifier("hero-favorite")
-                    if showsStars {
-                        Divider().frame(height: 16)
-                    }
+                    Image(systemName: "heart.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Color(light: 0xC92245, dark: 0xFF5169))
+                        .accessibilityLabel("Favori")
+                        .accessibilityIdentifier("hero-favorite")
+                    Divider().frame(height: 16)
                 }
-                if showsStars {
-                    rating
-                }
+                rating
             }
             .frame(minHeight: 30)
             .padding(.top, 12)
