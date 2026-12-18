@@ -30,16 +30,21 @@ struct CellarStockRow: View {
                             .foregroundStyle(Color.wine)
                             .accessibilityHidden(true)
                     }
-                    HomeWinePosition(position: position)
-                        .foregroundStyle(Color(light: 0x8B2442, dark: 0xB4B2B7))
-                        .accessibilityIdentifier("wine-detail-position")
                     TileChevron()
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 Spacer(minLength: 8)
-                Text(cellarName ?? String(localized: "Cave"))
-                    .font(.body.weight(.semibold))
-                    .tracking(-0.5)
+                HStack(spacing: 6) {
+                    Text(cellarName ?? String(localized: "Cave"))
+                        .font(.body.weight(.semibold))
+                        .tracking(-0.5)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HomeWinePosition(position: position)
+                        .fixedSize()
+                        .foregroundStyle(Color(light: 0x8B2442, dark: 0xB4B2B7))
+                        .accessibilityIdentifier("wine-detail-position")
+                }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 13)
@@ -61,8 +66,8 @@ private struct SlotDots: View {
 
     private static let maxCols = 6
     private static let maxRows = 5
-    private static let dot: CGFloat = 6
-    private static let gap: CGFloat = 3
+    private static let dot: CGFloat = 10
+    private static let gap: CGFloat = 4
 
     var body: some View {
         let cols = min(grid.cols, Self.maxCols)
