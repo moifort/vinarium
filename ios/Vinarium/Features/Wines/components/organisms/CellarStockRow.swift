@@ -42,7 +42,7 @@ struct CellarStockRow: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     HomeWinePosition(position: position)
                         .fixedSize()
-                        .foregroundStyle(Color(light: 0x8B2442, dark: 0xB4B2B7))
+                        .foregroundStyle(Color(light: 0x8B2442, dark: 0xD2D0D5))
                         .accessibilityIdentifier("wine-detail-position")
                 }
             }

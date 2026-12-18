@@ -59,7 +59,7 @@ private struct HomeWineRow: View {
                 .padding(.bottom, 9)
                 if let position = item.position, !position.isEmpty {
                     HomeWinePosition(position: position)
-                        .foregroundStyle(Color(light: 0x5D5A5F, dark: 0xB4B2B7))
+                        .foregroundStyle(Color(light: 0x5D5A5F, dark: 0xD2D0D5))
                         .padding(.leading, 8)
                         .padding(.top, 10)
                         .frame(maxHeight: .infinity, alignment: .top)
