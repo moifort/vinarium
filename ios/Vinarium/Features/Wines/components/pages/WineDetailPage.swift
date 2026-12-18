@@ -237,7 +237,10 @@ struct WineDetailPage: View {
                         .foregroundStyle(Color(light: 0xC92245, dark: 0xFF5169))
                         .accessibilityLabel("Favori")
                         .accessibilityIdentifier("hero-favorite")
-                    Divider().frame(height: 16)
+                    Rectangle()
+                        .fill(Color(.systemGray3))
+                        .frame(width: 1, height: 16)
+                        .accessibilityHidden(true)
                 }
                 rating
             }
