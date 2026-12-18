@@ -13,9 +13,13 @@ import { meterFirestoreReads } from '~/system/read-meter'
 // to 121 ms). Queries, `getAll`, `count()` and transactions are all served over
 // REST; only listeners need gRPC, and the server uses none. `settings` may be
 // called once, before the first use: hence inside the guard.
+// Not against the emulator: over REST the client still fetches a Google access
+// token before every call, which fails with no credentials (CI) or expired ones
+// (a laptop), so every read errors out. Over gRPC it talks to the emulator
+// without credentials.
 if (getApps().length === 0) {
   initializeApp()
-  getFirestore().settings({ preferRest: true })
+  if (!process.env.FIRESTORE_EMULATOR_HOST) getFirestore().settings({ preferRest: true })
 }
 
 export const db = () => getFirestore()
