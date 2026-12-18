@@ -45,22 +45,34 @@ struct DashboardPage {
             .waitOrFail(timeout: 15, "no entry card in the recent moves")
     }
 
+    /// A favorite's tile on the "My favorites" shelf. The featured carousel's
+    /// pagination dots carry the wine's name too, so the name alone would match
+    /// a dot that only turns the slide.
+    private func favoriteTile(_ wineName: String) -> XCUIElement {
+        app.buttons.matching(identifier: "favorite-wine-shelf")
+            .matching(NSPredicate(format: "label CONTAINS %@", wineName)).firstMatch
+    }
+
+    /// "My favorites" sits below the fold: scroll until its tile can be tapped.
+    private func scrollToFavorite(_ wineName: String) -> XCUIElement {
+        let tile = favoriteTile(wineName)
+        if tile.waitForExistence(timeout: 15), tile.isHittable { return tile }
+        for _ in 0..<4 where !(tile.exists && tile.isHittable) {
+            app.swipeUp()
+            _ = tile.waitForExistence(timeout: 3)
+        }
+        return tile
+    }
+
     func verifyFavoritesContains(_ wineName: String) throws {
-        // A shelf tile is a button whose label is the wine's name: the name itself
-        // is drawn on the bottle, never written as text.
-        let tile = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", wineName)).firstMatch
-        if tile.waitForExistence(timeout: 15) { return }
-        // "My favorites" is the home's last shelf, below the fold: bring it on
-        // screen before giving up.
-        app.swipeUp()
-        if tile.waitForExistence(timeout: 5) { return }
+        let tile = scrollToFavorite(wineName)
+        if tile.exists { return }
         print("Home accessibility tree:\n\(app.debugDescription)")
         try tile.waitOrFail(timeout: 1, "'\(wineName)' not found in favorites")
     }
 
     func tapWine(named name: String) throws -> WineDetailPage {
-        let predicate = NSPredicate(format: "label CONTAINS %@", name)
-        try app.buttons.matching(predicate).firstMatch.tapOrFail()
+        try scrollToFavorite(name).tapOrFail()
         return WineDetailPage(app: app)
     }
 }
