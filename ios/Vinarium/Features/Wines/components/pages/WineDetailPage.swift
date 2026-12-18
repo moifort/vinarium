@@ -476,7 +476,6 @@ extension WineDetailPage {
         var canEdit = false
         var addedAttachmentID: String?
         var hasGiver = false
-        var hasTastingCompany = false
         var canAttach = false
         var isUploadingAttachment = false
 
@@ -529,6 +528,7 @@ extension WineDetailPage {
         struct Consumption {
             var tastingNotes: String?
             var date: Date?
+            var contacts: [String] = []
         }
 
         struct Recommendation {

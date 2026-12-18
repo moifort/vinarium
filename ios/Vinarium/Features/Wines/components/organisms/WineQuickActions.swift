@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// The shortcuts disappear once their details are recorded. Files remain addable
-/// up to the server's limit, even when the history already contains thumbnails.
+/// Missing details and available file slots share the top row. The viewer can
+/// edit their tasting companions even before opening the bottle.
 struct WineQuickActions: View {
     let content: WineDetailPage.Content
     var onAction: (WineDetailPage.Action) -> Void
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .footnote) private var namesSize: CGFloat = 14
 
     private enum Tile: String, Identifiable {
         case giver, recommendation, company, attachment
@@ -16,7 +17,7 @@ struct WineQuickActions: View {
             switch self {
             case .giver: "Offert par"
             case .recommendation: "Conseillé par"
-            case .company: "Dégusté avec"
+            case .company: WinePeopleSheet.Target.company.title
             case .attachment: "Pièce jointe"
             }
         }
@@ -65,7 +66,6 @@ struct WineQuickActions: View {
         var result: [Tile] = []
         if content.canEdit && !content.hasGiver { result.append(.giver) }
         if content.canEdit && content.recommendation == nil { result.append(.recommendation) }
-        if content.consumption?.date != nil && !content.hasTastingCompany { result.append(.company) }
         if content.canAttach && (content.attachments.count < 5 || content.isUploadingAttachment) {
             result.append(.attachment)
         }
@@ -74,18 +74,21 @@ struct WineQuickActions: View {
 
     var body: some View {
         let tiles = tiles
-        if !tiles.isEmpty {
-            let count = dynamicTypeSize.isAccessibilitySize ? 1 : (tiles.count == 4 ? 2 : tiles.count)
-            VStack(spacing: 19) {
-                divider
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: count), spacing: 8) {
-                    ForEach(tiles) { tile in
-                        button(tile)
+        VStack(spacing: 19) {
+            divider
+            VStack(spacing: 8) {
+                if !tiles.isEmpty {
+                    let count = dynamicTypeSize.isAccessibilitySize ? 1 : tiles.count
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: count), spacing: 8) {
+                        ForEach(tiles) { tile in
+                            button(tile)
+                        }
                     }
                 }
+                button(.company)
             }
-            .padding(.top, 21)
         }
+        .padding(.top, 21)
     }
 
     private func button(_ tile: Tile) -> some View {
@@ -93,32 +96,14 @@ struct WineQuickActions: View {
         let uploading = tile == .attachment && content.isUploadingAttachment
         let shape = RoundedRectangle(cornerRadius: 17, style: .continuous)
         return Button { onAction(tile.action) } label: {
-            VStack(alignment: .leading, spacing: 15) {
-                HStack(alignment: .top) {
-                    Image(systemName: tile.symbol)
-                        .font(.system(size: 21, weight: .medium))
-                        .frame(width: 25, height: 25)
-                        .foregroundStyle(colors.icon)
-                    Spacer(minLength: 0)
-                    if uploading {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Image(systemName: "plus")
-                            .font(.system(size: 11, weight: .medium))
-                            .frame(width: 19, height: 19)
-                            .background(colors.ink.opacity(0.09), in: .circle)
-                    }
+            Group {
+                if tile == .company {
+                    companyLabel
+                } else {
+                    shortcutLabel(tile, uploading: uploading)
                 }
-                .accessibilityHidden(true)
-                Text(tile.label)
-                    .font(.subheadline.weight(.semibold))
-                    .tracking(-0.4)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.74)
             }
             .foregroundStyle(colors.ink)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 12)
             .background(EllipticalGradient(colors: [colors.start, colors.end], center: .topLeading, endRadiusFraction: 0.9), in: shape)
             .overlay {
                 if colorScheme == .dark {
@@ -130,6 +115,66 @@ struct WineQuickActions: View {
         .buttonStyle(.plain)
         .disabled(uploading)
         .accessibilityIdentifier(tile == .attachment ? "add-attachment-button" : "wine-add-\(tile.rawValue)")
+    }
+
+    private var companyLabel: some View {
+        let tile = Tile.company
+        let colors = tile.colors
+        return HStack(spacing: 12) {
+            Image(systemName: tile.symbol)
+                .font(.system(size: 23, weight: .medium))
+                .foregroundStyle(colors.icon)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(tile.label)
+                    .font(.subheadline.weight(.semibold))
+                    .tracking(-0.4)
+                if let contacts = content.consumption?.contacts, !contacts.isEmpty {
+                    Text(verbatim: contacts.formatted(.list(type: .and)))
+                        .font(.system(size: namesSize))
+                        .foregroundStyle(colors.ink.opacity(0.82))
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            plus
+        }
+        .padding(.horizontal, 13)
+        .padding(.vertical, 10)
+        .frame(minHeight: 65)
+    }
+
+    private func shortcutLabel(_ tile: Tile, uploading: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 15) {
+            HStack(alignment: .top) {
+                Image(systemName: tile.symbol)
+                    .font(.system(size: 21, weight: .medium))
+                    .frame(width: 25, height: 25)
+                    .foregroundStyle(tile.colors.icon)
+                Spacer(minLength: 0)
+                if uploading {
+                    ProgressView().controlSize(.small)
+                } else {
+                    plus
+                }
+            }
+            .accessibilityHidden(true)
+            Text(tile.label)
+                .font(.subheadline.weight(.semibold))
+                .tracking(-0.4)
+                .lineLimit(1)
+                .minimumScaleFactor(0.74)
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 12)
+    }
+
+    private var plus: some View {
+        Image(systemName: "plus")
+            .font(.system(size: 11, weight: .medium))
+            .frame(width: 19, height: 19)
+            .background(ForegroundStyle().opacity(0.09), in: .circle)
+            .accessibilityHidden(true)
     }
 
     private var divider: some View {

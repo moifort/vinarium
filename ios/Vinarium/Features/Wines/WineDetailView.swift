@@ -170,14 +170,14 @@ struct WineDetailView: View {
         }
         .sheet(isPresented: $showConsumption) {
             if let detail {
-                ConsumptionSheet { date, rating, notes, contacts in
+                ConsumptionSheet(contacts: detail.consumption?.contacts ?? []) { date, rating, notes, contacts in
                     await sheetError.run {
                         _ = try await CellarAPI.remove(
                             wineId: detail.id,
                             consumedDate: GraphQLHelpers.formatISO8601(date),
                             rating: rating,
                             tastingNotes: notes,
-                            contacts: contacts.isEmpty ? nil : contacts
+                            contacts: contacts
                         )
                     } onSuccess: {
                         WineDetailCache.shared.remove(id: detail.id)
@@ -251,14 +251,14 @@ struct WineDetailView: View {
         }
         .sheet(isPresented: $showFavorite) {
             if let detail {
-                FavoriteSheet { date, contacts, notes, rating in
+                FavoriteSheet(contacts: detail.consumption?.contacts ?? []) { date, contacts, notes, rating in
                     await sheetError.run {
                         let saved = try await WineAPI.saveNotes(
                             id: detail.id,
                             tasting: TastingEntry(
                                 consumedDate: GraphQLHelpers.formatISO8601(date),
                                 rating: rating == 0 ? nil : rating,
-                                contacts: contacts.isEmpty ? nil : contacts,
+                                contacts: contacts,
                                 tastingNotes: notes,
                                 favorite: true
                             )
@@ -274,7 +274,7 @@ struct WineDetailView: View {
         }
         .sheet(item: $peopleTarget) { target in
             if let detail {
-                WinePeopleSheet(target: target) { names in
+                WinePeopleSheet(target: target, contacts: detail.consumption?.contacts ?? []) { names in
                     await sheetError.run {
                         let saved: UserWineDetail
                         switch target {
@@ -755,7 +755,8 @@ struct WineDetailView: View {
             consumption: detail.consumption.map { consumption in
                 .init(
                     tastingNotes: consumption.tastingNotes.flatMap { $0.isEmpty ? nil : $0 },
-                    date: consumption.consumedDate
+                    date: consumption.consumedDate,
+                    contacts: consumption.contacts ?? []
                 )
             },
             timeline: timeline(detail, now: now),
@@ -773,7 +774,6 @@ struct WineDetailView: View {
             attachments: detail.attachments,
             canEdit: detail.isMine,
             hasGiver: acquisition?.giver != nil,
-            hasTastingCompany: detail.consumption?.contacts?.isEmpty == false,
             canAttach: detail.isMine,
             isUploadingAttachment: isUploadingAttachment
         )

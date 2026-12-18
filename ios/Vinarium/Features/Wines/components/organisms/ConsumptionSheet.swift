@@ -7,11 +7,16 @@ struct ConsumptionSheet: View {
     @State private var consumedDate = Date()
     @State private var rating: Int = 0
     @State private var tastingNotes = ""
-    @State private var contacts: [String] = []
+    @State private var contacts: [String]
     @State private var showContactPicker = false
     @FocusState private var focusedField: Field?
 
     private enum Field { case notes }
+
+    init(contacts: [String] = [], onConfirm: @escaping (Date, Int?, String?, [String]) async -> Void) {
+        _contacts = State(initialValue: contacts)
+        self.onConfirm = onConfirm
+    }
 
     var body: some View {
         NavigationStack {

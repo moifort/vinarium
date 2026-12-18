@@ -8025,42 +8025,42 @@
         }
       }
     },
-    "Dégusté avec": {
+    "Déguster avec": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verkostet mit"
+            "value": "Verkosten mit"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tasted with"
+            "value": "Taste with"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Catado con"
+            "value": "Degustar con"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Degustato con"
+            "value": "Degustare con"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "一緒に飲んだ人"
+            "value": "一緒に飲む人"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Degustado com"
+            "value": "Degustar com"
           }
         }
       }

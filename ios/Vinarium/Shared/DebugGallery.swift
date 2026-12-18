@@ -524,10 +524,18 @@ private struct WinePageHost: View {
     @State private var opened: WineIdWrapper?
     @State private var hasAnswered = false
     @State private var edited: WineDetailPage.Content?
+    @State private var peopleTarget: WinePeopleSheet.Target?
+    @State private var showConsumption = false
 
-    private func editAttachments(_ action: WineDetailPage.Action) {
+    private func perform(_ action: WineDetailPage.Action) {
         var updated = edited ?? content
         switch action {
+        case .addPeople(let target):
+            peopleTarget = target
+            return
+        case .removeFromCellar:
+            showConsumption = true
+            return
         case .addAttachment:
             updated.attachments.append(BeverageAttachment(
                 id: UUID().uuidString, kind: .document,
@@ -551,7 +559,7 @@ private struct WinePageHost: View {
                 // Pushed once the stack is up, as a tapped row pushes it in the app.
                 .task { opened = WineIdWrapper(id: "1") }
                 .pushesDetail(item: $opened) { _ in
-                    WineDetailPage(content: edited ?? (hasAnswered ? content : opening ?? content), onAction: editAttachments, onSaveComment: { target, text in
+                    WineDetailPage(content: edited ?? (hasAnswered ? content : opening ?? content), onAction: perform, onSaveComment: { target, text in
                         var updated = edited ?? content
                         switch target {
                         case .bottle: updated.notes = text
@@ -570,6 +578,24 @@ private struct WinePageHost: View {
                             withAnimation(.smooth(duration: 0.4)) { hasAnswered = true }
                         }
                         .navigationBarTitleDisplayMode(.inline)
+                        .sheet(item: $peopleTarget) { target in
+                            WinePeopleSheet(target: target, contacts: (edited ?? content).consumption?.contacts ?? []) { names in
+                                var updated = edited ?? content
+                                if target == .company {
+                                    if updated.consumption == nil { updated.consumption = .init() }
+                                    updated.consumption?.contacts = names
+                                } else {
+                                    updated.hasGiver = true
+                                }
+                                edited = updated
+                                peopleTarget = nil
+                            }
+                        }
+                        .sheet(isPresented: $showConsumption) {
+                            ConsumptionSheet(contacts: (edited ?? content).consumption?.contacts ?? []) { _, _, _, _ in
+                                showConsumption = false
+                            }
+                        }
                         .toolbar {
                             ToolbarItemGroup {
                                 ToolbarIconButton(title: "Ajouter aux favoris", systemImage: "heart") {}

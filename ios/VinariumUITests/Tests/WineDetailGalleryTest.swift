@@ -51,6 +51,10 @@ final class WineDetailGalleryTest: XCTestCase {
         let add = app.buttons["add-attachment-button"]
         XCTAssertTrue(app.scrollTo(add, maxSwipes: 12))
         XCTAssertEqual(add.label, "Pièce jointe")
+        let company = app.buttons["wine-add-company"]
+        XCTAssertTrue(app.scrollTo(company))
+        XCTAssertGreaterThan(company.frame.minY, add.frame.maxY)
+        XCTAssertEqual(company.frame.width, add.frame.width, accuracy: 1)
     }
 
     private func unfoldHistory(_ app: XCUIApplication, attachmentCount: Int) throws {
@@ -107,7 +111,11 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertLessThan(app.buttons["wine-notes"].frame.maxY, giver.frame.minY)
         XCTAssertLessThan(giver.frame.maxX, advice.frame.minX)
         XCTAssertLessThan(advice.frame.maxX, add.frame.minX)
-        XCTAssertFalse(app.buttons["wine-add-company"].exists)
+        let company = try app.buttons["wine-add-company"].waitOrFail()
+        XCTAssertEqual(company.label, "Déguster avec")
+        XCTAssertEqual(company.frame.minY - giver.frame.maxY, 8, accuracy: 1)
+        XCTAssertEqual(company.frame.minX, giver.frame.minX, accuracy: 1)
+        XCTAssertEqual(company.frame.maxX, add.frame.maxX, accuracy: 1)
         XCTAssertFalse(app.staticTexts["À compléter"].exists)
         // The folded history count still names the files for VoiceOver.
         // No separate gallery header should remain below the wine facts.
@@ -115,6 +123,57 @@ final class WineDetailGalleryTest: XCTestCase {
         for label in app.staticTexts.matching(identifier: "Pièces jointes").allElementsBoundByIndex {
             XCTAssertLessThan(label.frame.maxY, edit.frame.minY)
         }
+    }
+
+    func testCompanionsRemainEditableBeforeConsumption() throws {
+        let app = open("wineDetailActions", appearance: "light")
+        let company = app.buttons["wine-add-company"]
+        XCTAssertTrue(app.scrollTo(company))
+        app.swipeUp()
+        try company.tapOrFail()
+        let field = try app.textFields["wine-person-name"].waitOrFail(timeout: 5)
+        let confirm = app.buttons["wine-people-confirm"]
+        XCTAssertFalse(confirm.isEnabled)
+        field.tap()
+        field.typeText("Camille")
+        try app.buttons["wine-person-add"].tapOrFail()
+        field.typeText("Julien")
+        try confirm.tapOrFail()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(company.label.contains("Camille et Julien"))
+
+        try company.tapOrFail()
+        try app.staticTexts["Camille"].waitOrFail(timeout: 5)
+        XCTAssertTrue(app.staticTexts["Julien"].exists)
+        XCTAssertFalse(confirm.isEnabled)
+        let remove = app.buttons.matching(identifier: "wine-person-remove").firstMatch
+        try remove.tapOrFail()
+        try app.buttons["Annuler"].tapOrFail()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(company.label.contains("Camille et Julien"))
+
+        try app.buttons["remove-from-cellar-button"].tapOrFail()
+        try app.buttons["confirm-consumption-button"].waitOrFail(timeout: 5)
+        XCTAssertTrue(app.staticTexts["Camille"].exists)
+        XCTAssertTrue(app.staticTexts["Julien"].exists)
+    }
+
+    func testTastedWineCanClearTheLastCompanion() throws {
+        let app = open("wineDetailOut", appearance: "dark")
+        let company = app.buttons["wine-add-company"]
+        XCTAssertTrue(app.scrollTo(company))
+        XCTAssertTrue(company.label.contains("Jean et Marie"))
+        try company.tapOrFail()
+        let remove = app.buttons.matching(identifier: "wine-person-remove").firstMatch
+        try remove.tapOrFail(timeout: 5)
+        try remove.tapOrFail(timeout: 5)
+        let confirm = app.buttons["wine-people-confirm"]
+        try confirm.tapOrFail()
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(company.label, "Déguster avec")
+        try company.tapOrFail()
+        try app.textFields["wine-person-name"].waitOrFail(timeout: 5)
+        XCTAssertFalse(remove.exists)
     }
 
     func testAddingAFileUnfoldsTheHistoryAndCreatesADatedGroup() throws {
@@ -138,6 +197,7 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertFalse(app.buttons["add-attachment-button"].exists)
         XCTAssertFalse(app.buttons["wine-add-giver"].exists)
         XCTAssertFalse(app.buttons["wine-add-recommendation"].exists)
+        XCTAssertEqual(app.buttons["wine-add-company"].label, "Déguster avec")
         invoice.press(forDuration: 1)
         XCTAssertFalse(app.buttons["Supprimer"].exists)
     }

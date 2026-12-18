@@ -6,13 +6,18 @@ struct FavoriteSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var consumedDate = Date()
-    @State private var contacts: [String] = []
+    @State private var contacts: [String]
     @State private var tastingNotes = ""
     @State private var rating = 0
     @State private var showContactPicker = false
     @FocusState private var focusedField: Field?
 
     private enum Field { case notes }
+
+    init(contacts: [String] = [], onConfirm: @escaping (Date, [String], String?, Int) async -> Void) {
+        _contacts = State(initialValue: contacts)
+        self.onConfirm = onConfirm
+    }
 
     var body: some View {
         NavigationStack {
