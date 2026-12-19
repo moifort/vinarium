@@ -16,7 +16,8 @@ struct WineLocationMap: View {
     }
 
     var body: some View {
-        if canEdit {
+        // A placed pin opens the map for everyone; an empty tile only for its owner.
+        if canEdit || coordinate != nil {
             Button(action: onTap) { tile }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier(coordinate == nil ? "wine-detail-add-location" : "wine-detail-location")
@@ -34,7 +35,7 @@ struct WineLocationMap: View {
                         .foregroundStyle(Color.wineInk)
                 }
                 Spacer(minLength: 0)
-                if canEdit {
+                if canEdit || coordinate != nil {
                     TileChevron()
                 }
             }
@@ -67,11 +68,23 @@ struct WineLocationMap: View {
                 Rectangle()
                     .fill(.regularMaterial)
                     .mask {
-                        LinearGradient(
-                            colors: [.black, .black, .clear],
-                            startPoint: fullWidth ? .leading : .bottom,
-                            endPoint: fullWidth ? .center : UnitPoint(x: 0.5, y: 0.45)
-                        )
+                        if fullWidth {
+                            // Only the corner under the name melts into blur, so the
+                            // rest of the map and its pin stay sharp.
+                            EllipticalGradient(
+                                colors: [.black, .black, .clear],
+                                center: .bottomLeading,
+                                startRadiusFraction: 0,
+                                endRadiusFraction: 0.75
+                            )
+                            .scaleEffect(x: 1, y: 0.55, anchor: .bottomLeading)
+                        } else {
+                            LinearGradient(
+                                colors: [.black, .black, .clear],
+                                startPoint: .bottom,
+                                endPoint: UnitPoint(x: 0.5, y: 0.45)
+                            )
+                        }
                     }
             }
     }

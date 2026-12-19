@@ -118,7 +118,7 @@ struct WineQuickActions: View {
                                     latitude: content.latitude, longitude: content.longitude,
                                     fullWidth: stacked || (content.slot == nil && !paired),
                                     canEdit: content.canEdit,
-                                    onTap: { onAction(.editLocation) }
+                                    onTap: { onAction(content.latitude != nil && content.longitude != nil ? .showLocation : .editLocation) }
                                 )
                             }
                             if paired, let person = people.first {

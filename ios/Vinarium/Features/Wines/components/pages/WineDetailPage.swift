@@ -35,6 +35,7 @@ struct WineDetailPage: View {
         case rate(Int)
         case move
         case edit
+        case showLocation
         case editLocation
         case editRecommendation
         case addPeople(WinePeopleSheet.Target)

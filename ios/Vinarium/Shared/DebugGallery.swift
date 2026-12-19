@@ -536,6 +536,7 @@ private struct WinePageHost: View {
     @State private var peopleTarget: WinePeopleSheet.Target?
     @State private var showRecommendation = false
     @State private var showConsumption = false
+    @State private var showLocationMap = false
 
     private func perform(_ action: WineDetailPage.Action) {
         var updated = edited ?? content
@@ -550,6 +551,9 @@ private struct WinePageHost: View {
             return
         case .removeFromCellar:
             showConsumption = true
+            return
+        case .showLocation:
+            showLocationMap = true
             return
         case .addAttachment:
             updated.attachments.append(BeverageAttachment(
@@ -593,6 +597,12 @@ private struct WinePageHost: View {
                             withAnimation(.smooth(duration: 0.4)) { hasAnswered = true }
                         }
                         .navigationBarTitleDisplayMode(.inline)
+                        .sheet(isPresented: $showLocationMap) {
+                            let wine = edited ?? content
+                            if let latitude = wine.latitude, let longitude = wine.longitude {
+                                LocationMapSheet(latitude: latitude, longitude: longitude, placeName: wine.placeName, onAdjust: {})
+                            }
+                        }
                         .sheet(item: $peopleTarget) { target in
                             WinePeopleSheet(target: target, contacts: (edited ?? content).people(for: target)) { names in
                                 var updated = edited ?? content

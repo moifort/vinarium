@@ -31,6 +31,8 @@ struct WineDetailView: View {
     @State private var peopleTarget: WinePeopleSheet.Target?
     @State private var isEditing = false
     @State private var showLocationEditor = false
+    @State private var showLocationMap = false
+    @State private var adjustFromMap = false
     /// The household's cellars, to name the bottle's one once there are several.
     @State private var cellars: [CellarSummary]
     /// Cached mapped page content so opening sheets or menus does not re-run
@@ -342,24 +344,24 @@ struct WineDetailView: View {
         }
         .sheet(isPresented: $showLocationEditor) {
             if let detail {
-                LocationEditorSheet(initial: Self.locationDraft(from: detail)) { draft in
-                    // "Aucun lieu" has to say so out loud: an absent coordinate
-                    // reads as "unchanged" and would leave the old pin in place.
-                    let request = UpdateWineRequest(
-                        latitude: draft?.latitude,
-                        longitude: draft?.longitude,
-                        placeName: draft?.placeName,
-                        cleared: draft == nil ? [.latitude, .longitude, .placeName] : []
-                    )
-                    await sheetError.run {
-                        let saved = try await WineAPI.saveSheet(id: detail.id, wine: request)
-                        applyDetail(saved)
-                    } onSuccess: {
-                        showLocationEditor = false
-                        onUpdated?()
+                locationEditor(for: detail) { showLocationEditor = false }
+            }
+        }
+        .sheet(isPresented: $showLocationMap) {
+            if let detail, let latitude = detail.latitude, let longitude = detail.longitude {
+                LocationMapSheet(
+                    latitude: latitude,
+                    longitude: longitude,
+                    placeName: detail.placeName,
+                    canAdjust: detail.isMine,
+                    onAdjust: { adjustFromMap = true }
+                )
+                // The editor opens over the map, which then shows the new place.
+                .sheet(isPresented: $adjustFromMap) {
+                    if let detail = self.detail {
+                        locationEditor(for: detail) { adjustFromMap = false }
                     }
                 }
-                .errorAlert(sheetError)
             }
         }
     }
@@ -493,6 +495,27 @@ struct WineDetailView: View {
         }
     }
 
+    private func locationEditor(for detail: UserWineDetail, onSaved: @escaping () -> Void) -> some View {
+        LocationEditorSheet(initial: Self.locationDraft(from: detail)) { draft in
+            // "Aucun lieu" has to say so out loud: an absent coordinate
+            // reads as "unchanged" and would leave the old pin in place.
+            let request = UpdateWineRequest(
+                latitude: draft?.latitude,
+                longitude: draft?.longitude,
+                placeName: draft?.placeName,
+                cleared: draft == nil ? [.latitude, .longitude, .placeName] : []
+            )
+            await sheetError.run {
+                let saved = try await WineAPI.saveSheet(id: detail.id, wine: request)
+                applyDetail(saved)
+            } onSuccess: {
+                onSaved()
+                onUpdated?()
+            }
+        }
+        .errorAlert(sheetError)
+    }
+
     // MARK: - Actions
 
     /// What the page asks for. Taking the bottle out, moving it, editing it and its
@@ -504,6 +527,7 @@ struct WineDetailView: View {
         case .rate(let stars): rate(stars)
         case .move: showMove = true
         case .edit: isEditing = true
+        case .showLocation: showLocationMap = detail != nil
         case .editLocation: showLocationEditor = detail?.isMine == true
         case .editRecommendation: showRecommendation = detail?.isMine == true
         case .addPeople(let target): peopleTarget = target
