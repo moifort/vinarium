@@ -4,8 +4,8 @@ This module provisions the entire Firebase stack for Vinarium from a
 greenfield GCP project: project itself, Firebase enablement, Firestore
 (Native), security rules + indexes, Identity Platform with Apple OAuth,
 the iOS Firebase app (and downloads `GoogleService-Info.plist`), the
-secrets in Secret Manager, and the Cloud Function Gen 2 that runs the
-Nitro/GraphQL backend.
+secrets in Secret Manager, and the Cloud Run service that runs the
+Nitro/GraphQL backend on Bun (the image the Deploy workflow builds).
 
 ## Prerequisites
 
@@ -34,7 +34,7 @@ The `bootstrap.sh` driver:
 2. runs `bun install + bun run generate:graphql + bun run build`,
 3. runs `terraform init && terraform apply -auto-approve`,
 4. POSTs `/admin/migrate` with the generated admin token,
-5. prints the Cloud Function URL and the iOS plist path.
+5. prints the Cloud Run URL and the iOS plist path.
 
 End state after a fresh bootstrap: backend operational, Firestore ready,
 Apple Sign-In configured, `ios/Vinarium/GoogleService-Info.plist` written.
@@ -92,6 +92,6 @@ is minimal.
 make destroy
 ```
 
-Removes the Cloud Function, Firestore data, project, and everything else
+Removes the Cloud Run service, Firestore data, project, and everything else
 created by this module. The project will retain billing for ~30 days
 after deletion (GCP soft-delete).

@@ -19,7 +19,7 @@ resource "google_cloud_scheduler_job" "refresh_admin_metrics" {
 
   http_target {
     http_method = "POST"
-    uri         = "${google_cloudfunctions2_function.server.service_config[0].uri}/admin/refresh-metrics"
+    uri         = "${google_cloud_run_v2_service.server.uri}/admin/refresh-metrics"
     headers = {
       Authorization = "Bearer ${local.admin_token_value}"
     }

@@ -22,6 +22,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write # Workload Identity Federation, for the CI cache account alone
 
 concurrency:
   group: release-ios
@@ -113,10 +114,14 @@ jobs:
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      # Secrets cannot appear in a step's `if`: the job says whether one is set.
+      HAS_GCP_WIF: ${{ secrets.GCP_WIF_PROVIDER != '' }}
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # git rev-list --count HEAD must see the full history
+          # The build number is the commit count, and sentry-cli set-commits --local
+          # reads the history: no shallow and no partial clone.
+          fetch-depth: 0
 
       - name: Select the latest final Xcode
         uses: maxim-lobanov/setup-xcode@v1
@@ -194,18 +199,66 @@ jobs:
           echo "MARKETING=$MARKETING" >> "$GITHUB_ENV"
           echo "Releasing Vinarium $MARKETING ($BUILD)"
 
-      - name: Generate Apollo GraphQL code (gitignored, regenerated per build)
+      - name: Compute cache keys
         run: |
           set -euo pipefail
-          # Resolve SPM so the apollo-ios checkout (and its bundled CLI) exists.
-          xcodebuild -resolvePackageDependencies \
-            -project ios/Vinarium.xcodeproj -scheme Vinarium
-          # Apollo 2.x ships the CLI as a tarball inside the checkout — extract it.
-          CLI_DIR=$(find "$HOME/Library/Developer/Xcode/DerivedData" -type d \
-            -path "*/SourcePackages/checkouts/apollo-ios/CLI" | head -1)
-          tar -xzf "$CLI_DIR/apollo-ios-cli.tar.gz" -C "$CLI_DIR"
-          chmod +x "$CLI_DIR/apollo-ios-cli"
+          resolved=ios/Vinarium.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          spm_hash=$(shasum -a 256 "$resolved" | cut -c1-16)
+          xcode=$(basename "$MD_APPLE_SDK_ROOT" .app)
+          echo "SPM_KEY=spm-device-v2-${spm_hash}" >> "$GITHUB_ENV"
+          echo "CAS_KEY=cas-ios-arc-v1-${xcode}-${spm_hash}" >> "$GITHUB_ENV"
+          echo "CI_CACHE_BUCKET=${{ vars.GCP_PROJECT_ID }}-ci-cache" >> "$GITHUB_ENV"
+
+      - name: Authenticate to the CI cache
+        id: gcs-auth
+        if: ${{ vars.GCP_PROJECT_ID != '' && env.HAS_GCP_WIF == 'true' }}
+        continue-on-error: true
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: vinarium-ci-cache@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 3600s
+
+      # The archive links every slice and validates every signature: this cache keeps
+      # the xcframeworks whole and drops only the bare git repositories.
+      - name: Restore the Swift packages & generate the Apollo code
+        env:
+          GCS_ACCESS_TOKEN: ${{ steps.gcs-auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          CLI_DIR="$RUNNER_TEMP/SourcePackages/checkouts/apollo-ios/CLI"
+          if scripts/ci-cache.sh restore "$CI_CACHE_BUCKET" "$SPM_KEY" "" "$RUNNER_TEMP/SourcePackages" \
+            && [ -f "$RUNNER_TEMP/SourcePackages/workspace-state.json" ] && [ -d "$CLI_DIR" ]; then
+            echo "Swift packages restored ($SPM_KEY)"
+          else
+            xcodebuild -resolvePackageDependencies \
+              -project ios/Vinarium.xcodeproj -scheme Vinarium \
+              -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+              -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+              -onlyUsePackageVersionsFromResolvedFile
+            rm -rf "$RUNNER_TEMP/SourcePackages/repositories"
+            scripts/ci-cache.sh save "$CI_CACHE_BUCKET" "$SPM_KEY" "$RUNNER_TEMP/SourcePackages" 3000
+          fi
+          # Apollo 2.x ships the CLI as a tarball inside the checkout: extract it.
+          if [ ! -x "$CLI_DIR/apollo-ios-cli" ]; then
+            tar -xzf "$CLI_DIR/apollo-ios-cli.tar.gz" -C "$CLI_DIR"
+            chmod +x "$CLI_DIR/apollo-ios-cli"
+          fi
           (cd ios && "$CLI_DIR/apollo-ios-cli" generate)
+
+      - name: Restore the compilation cache
+        id: cas-restore
+        if: steps.gcs-auth.outputs.access_token != ''
+        env:
+          GCS_ACCESS_TOKEN: ${{ steps.gcs-auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          if scripts/ci-cache.sh restore "$CI_CACHE_BUCKET" "$CAS_KEY" "" "$RUNNER_TEMP/CompilationCache"; then
+            echo "before_kb=$(du -sk "$RUNNER_TEMP/CompilationCache" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+          else
+            echo "before_kb=0" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Install the App Store provisioning profile
         env:
@@ -223,12 +276,43 @@ jobs:
           # The Release configuration signs manually with the imported distribution
           # certificate and the installed App Store profile, so the archive never talks
           # to App Store Connect (its provisioning endpoint intermittently answers 401).
+          # The compilation cache replays what an earlier archive compiled. No prefix
+          # mapping here: the runner's paths are the same from one run to the next, and
+          # the dSYMs keep the real source paths sentry-cli --include-sources reads.
+          mkdir -p "$RUNNER_TEMP/CompilationCache"
           xcodebuild -project ios/Vinarium.xcodeproj -scheme Vinarium \
             -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+            -disableAutomaticPackageResolution \
+            -onlyUsePackageVersionsFromResolvedFile \
             -archivePath build/Vinarium.xcarchive \
             MARKETING_VERSION="$MARKETING" \
             CURRENT_PROJECT_VERSION="$BUILD" \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
+            "COMPILATION_CACHE_CAS_PATH=$RUNNER_TEMP/CompilationCache" \
             archive
+
+      - name: Save the compilation cache
+        if: steps.gcs-auth.outputs.access_token != ''
+        env:
+          GCS_ACCESS_TOKEN: ${{ steps.gcs-auth.outputs.access_token }}
+          BEFORE_KB: ${{ steps.cas-restore.outputs.before_kb || '0' }}
+        run: |
+          set -euo pipefail
+          after_kb=$(du -sk "$RUNNER_TEMP/CompilationCache" | awk '{print $1}')
+          delta_kb=$((after_kb - BEFORE_KB))
+          echo "Compilation cache: $((after_kb / 1024)) MB (+$((delta_kb / 1024)) MB)"
+          if [ "$BEFORE_KB" -eq 0 ] || [ "$delta_kb" -gt 5120 ]; then
+            scripts/ci-cache.sh save "$CI_CACHE_BUCKET" "$CAS_KEY" "$RUNNER_TEMP/CompilationCache" 2500
+          fi
+
+      - name: Cache sentry-cli
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/share/sentry-cli
+          key: sentry-cli-3.8.2-${{ runner.os }}-${{ runner.arch }}
 
       - name: Upload the debug symbols to Sentry
         env:
@@ -244,21 +328,25 @@ jobs:
             echo "::warning::SENTRY_AUTH_TOKEN is unset — shipping a build Sentry cannot symbolicate"
             exit 0
           fi
-          # Pinned: since 2026-12-04 the installer defaults to v4, which ships `sentry`
-          # and no longer `sentry-cli`.
-          curl -sL https://sentry.io/get-cli/ | SENTRY_CLI_VERSION=3.8.2 bash
+          SENTRY_BIN="$HOME/.local/share/sentry-cli/sentry-cli"
+          if [ ! -x "$SENTRY_BIN" ]; then
+            mkdir -p "$(dirname "$SENTRY_BIN")"
+            # Pinned: since 2026-12-04 the installer defaults to v4, which ships `sentry`
+            # and no longer `sentry-cli`.
+            curl -sL https://sentry.io/get-cli/ | SENTRY_CLI_VERSION=3.8.2 INSTALL_DIR="$(dirname "$SENTRY_BIN")" bash
+          fi
           # --include-sources bundles the Swift sources alongside the symbols, so
           # an issue shows the code around the crashing line instead of just its
           # number.
-          sentry-cli debug-files upload --include-sources build/Vinarium.xcarchive/dSYMs
+          "$SENTRY_BIN" debug-files upload --include-sources build/Vinarium.xcarchive/dSYMs
           # The Cocoa SDK stamps this exact release on every event it sends, so
           # declaring it here with its commits is what lets an issue name the
           # change that introduced it. --local reads the git history directly:
           # no Sentry-GitHub integration to configure.
           RELEASE="com.polyforms.vinarium.app@$MARKETING+$BUILD"
-          sentry-cli releases new "$RELEASE"
-          sentry-cli releases set-commits "$RELEASE" --local --ignore-missing
-          sentry-cli releases finalize "$RELEASE"
+          "$SENTRY_BIN" releases new "$RELEASE"
+          "$SENTRY_BIN" releases set-commits "$RELEASE" --local --ignore-missing
+          "$SENTRY_BIN" releases finalize "$RELEASE"
 
       - name: Export a signed .ipa (manual signing)
         run: |

@@ -2,38 +2,22 @@ import { generateDomainInstrumentation } from './server/system/sentry/generate-d
 
 /** The packages a production build keeps as files rather than bundling in. */
 const BUNDLED_AS_FILES =
-  /firebase-functions|firebase-admin|@google-cloud\/|google-auth-library|google-gax|gaxios|gcp-metadata|gtoken|@grpc\/|protobufjs|proto3-json-serializer|@sentry\//
+  /firebase-admin|@google-cloud\/|google-auth-library|google-gax|gaxios|gcp-metadata|gtoken|@grpc\/|protobufjs|proto3-json-serializer|@sentry\//
 
 export default defineNitroConfig({
   compatibilityDate: '2026-02-06',
   experimental: { asyncContext: true },
   srcDir: 'server',
   ignore: ['**/*.test.ts'],
-  preset: 'firebase',
-  firebase: {
-    gen: 2,
-    nodeVersion: '22',
-    // Only `firebase deploy` reads this block, and the deploy goes through
-    // Terraform: what runs is `service_config` in infra/function.tf. The values
-    // below mirror it so that neither misleads; change both together.
-    httpsOptions: {
-      region: 'europe-west3',
-      memory: '1GiB',
-      cpu: 1,
-      timeoutSeconds: 60,
-      // Bounded by the memory: see `max_instance_request_concurrency`.
-      concurrency: 16,
-    },
-  },
+  // Cloud Run runs the bundle in an oven/bun container (Dockerfile): Bun.serve
+  // answers the requests. The service's limits live in infra/function.tf alone.
+  preset: 'bun',
   // Rollup minifies the whole backend into one file, so an unmapped stack trace
   // points at a column of index.mjs. The maps are uploaded to Sentry at deploy
   // time and stay out of the deployed bundle.
   sourceMap: true,
-  // Cold starts took about 9 s (2026-11-08), most of it loading dependencies
-  // before the first line of our bundle: the firebase preset leaves them as
-  // thousands of files in node_modules, and Cloud Run pays every one of them.
-  // Bundling them in, as Nitro 3 does by default, cut that load by 41 % on
-  // Shiori, which runs the same stack. The Firebase and gRPC stack stays on
+  // Every file left in node_modules is paid for on each cold start, so the
+  // dependencies are bundled in. The Firebase and gRPC stack stays on
   // disk: google-gax reads its .proto files through `__dirname`, which has no
   // meaning inside an ES module, and firebase-admin requires
   // @google-cloud/firestore by deep path. Sentry stays whole: its injection

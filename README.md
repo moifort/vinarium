@@ -41,7 +41,7 @@ A purely functional approach to wine cellar management.
 | Layer         | Stack                                                                                                                                                                 |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | iOS           | SwiftUI, Swift 6, iOS 26, Apollo iOS, StoreKit 2, Firebase Auth (Sign in with Apple), Firebase Analytics                                                              |
-| Backend       | Nitro on Firebase Cloud Functions Gen 2, Apollo Server 5, Pothos                                                                                                      |
+| Backend       | Nitro on Bun in a Cloud Run container, Apollo Server 5, Pothos                                                                                                        |
 | Storage       | Firestore (multi-user, isolated by `userId`, shared cellars via households), Cloud Storage for attachments (private bucket, V4 signed URLs)                           |
 | AI            | Gemini 2.5 Flash (vision + Google Search grounding)                                                                                                                   |
 | Metrics       | App Store Connect Sales Reports API + BigQuery billing export + GA4 Data API (admin dashboard)                                                                        |
@@ -52,7 +52,7 @@ A purely functional approach to wine cellar management.
 ## One-shot bootstrap
 
 The entire stack — GCP project, Firebase, Firestore (rules + indexes),
-Identity Platform with Apple Sign-In, Cloud Function Gen 2, secrets,
+Identity Platform with Apple Sign-In, a Cloud Run service, secrets,
 iOS app registration with `GoogleService-Info.plist` generated locally —
 is provisioned by `bun run bootstrap`.
 
@@ -87,7 +87,7 @@ That single command :
    ~15 APIs, provisions Firebase + Firestore (Native, eur3), configures
    Identity Platform + Apple OAuth, registers the iOS app and writes the
    `GoogleService-Info.plist`, stores secrets in Secret Manager, deploys
-   the Cloud Function (Gen 2, nodejs22, europe-west3),
+   the Cloud Run service (europe-west3),
 4. migrates Terraform state to a versioned GCS bucket,
 5. POSTs `/admin/migrate` to apply Firestore migrations,
 6. prints the function URL, the iOS plist path, and the GitHub
@@ -99,9 +99,11 @@ the script) so the GitHub Actions deploy workflow can read the same state.
 ### Subsequent deploys
 
 Push to `main`. The [`deploy.yml`](.github/workflows/deploy.yml) workflow
-authenticates via Workload Identity Federation, builds the Nitro bundle,
-runs `terraform apply` (which only diffs the Cloud Function source
-archive), then triggers the migration endpoint.
+authenticates via Workload Identity Federation, builds the Nitro bundle into
+an `oven/bun` image, rolls it out with `gcloud run services update` (or runs
+`terraform apply` with it when `infra/`, the Firestore rules or the workflow
+changed), then triggers the migration endpoint. A push that touches only
+`ios/` or `site/` deploys nothing.
 
 ### Teardown
 

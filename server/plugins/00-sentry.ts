@@ -1,9 +1,22 @@
 // boot-marks stays first, so that it evaluates first in the bundle and splits the externals
 // from our own modules: bunfig.toml turns import sorting off for this file.
 import { markBootStep } from '~/system/boot-marks'
-import * as Sentry from '@sentry/node'
+import * as Sentry from '@sentry/bun'
 import { instrumentDomains } from '#domain-instrumentation'
 import { config } from '~/system/config/index'
+
+const SERVER_INTEGRATIONS = new Set([
+  'BunServer',
+  'BunHttpServer',
+  'Nitro',
+  'Express',
+  'Fastify',
+  'Hapi',
+  'Hono',
+  'Koa',
+  'McpServer',
+  'ORPC',
+])
 
 export default defineNitroPlugin((nitroApp) => {
   // Mirrors the iOS `#if DEBUG` gate in VinariumApp.startSentry: only the deployed
@@ -24,14 +37,20 @@ export default defineNitroPlugin((nitroApp) => {
     // each one carries its trace id, so an app error and the resolver that threw
     // still line up in the same trace at a tenth of the transaction volume.
     tracesSampleRate: 0.1,
-    // The SDK otherwise registers a module loader hook (`module.register`, on
-    // its own thread) to instrument third-party packages: Express, GraphQL,
-    // Firebase and forty others. On Shiori, same stack, that was 0.4 s of every
-    // cold start, and no span we read comes from it: ours come from
-    // instrumentDomains and the http.server span below, and the outgoing
-    // http.client spans come from Node's own diagnostics channels, which this
-    // does not touch.
+    // The SDK otherwise instruments third-party packages as they load (Express,
+    // GraphQL, Firebase and forty others) so they emit diagnostics channels. That
+    // cost 0.4 s of every cold start, and no span we read comes from it: ours come
+    // from instrumentDomains and the http.server span below, and the outgoing
+    // http.client spans from the Fetch integration, which wraps Bun's global fetch.
     enableRuntimeChannelInjection: false,
+    // The performance integrations listen on those channels, so they are left out
+    // with them. The server integrations (Bun.serve, Nitro and the frameworks we
+    // do not run) would open a second http.server span around the one below,
+    // which continues the app's trace and is named after the route.
+    defaultIntegrations: false,
+    integrations: Sentry.getDefaultIntegrationsWithoutPerformance().filter(
+      ({ name }) => !SERVER_INTEGRATIONS.has(name),
+    ),
   })
   markBootStep('sentryMs')
 
@@ -76,7 +95,7 @@ export default defineNitroPlugin((nitroApp) => {
         method: event?.method,
       },
     })
-    // Cloud Functions gen2 throttles the CPU once the response is sent —
+    // Cloud Run throttles the CPU once the response is sent —
     // flush now or the event may never leave the instance.
     await Sentry.flush(2000)
   })

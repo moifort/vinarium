@@ -27,7 +27,7 @@ variable "billing_account_id" {
 }
 
 variable "region" {
-  description = "Region for the Cloud Function (Gen 2)"
+  description = "Region for the Cloud Run service"
   type        = string
   default     = "europe-west3"
 }
@@ -135,4 +135,10 @@ variable "github_repo" {
   description = "GitHub repository (owner/name) allowed to deploy via Workload Identity Federation"
   type        = string
   default     = "moifort/vinarium"
+}
+
+variable "server_image" {
+  description = "Container image the Cloud Run service runs; the Deploy workflow passes the one it built"
+  type        = string
+  default     = "us-docker.pkg.dev/cloudrun/container/hello"
 }

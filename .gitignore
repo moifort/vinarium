@@ -17,6 +17,15 @@ output
 # iOS / Xcode
 .DS_Store
 *.xcworkspace
+# Package.resolved stays versioned: CI keys its Swift package cache on it and
+# skips the resolution when it matches.
+!ios/*.xcodeproj/project.xcworkspace/
+ios/*.xcodeproj/project.xcworkspace/*
+!ios/*.xcodeproj/project.xcworkspace/xcshareddata/
+ios/*.xcodeproj/project.xcworkspace/xcshareddata/*
+!ios/*.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
+ios/*.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/*
+!ios/*.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 xcuserdata/
 build/
 *.xcarchive

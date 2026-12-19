@@ -13,7 +13,7 @@ The final report is written in **French**.
 | --------------- | --------------------------------------------------------------------------- |
 | Repository      | `/Users/thibaut/Code/vinarium`                                              |
 | GCP project     | `vinarium-prod`, region `europe-west3`                                      |
-| Backend         | Cloud Function gen2 `vinarium-server`, 512 MiB, 60 s timeout, scale-to-zero |
+| Backend         | Cloud Run `vinarium-server` (Bun), 1 GiB, 60 s timeout, scale-to-zero       |
 | Request logs    | `resource.type="cloud_run_revision"`                                        |
 | Production host | https://vinarium-server-okw6e376wq-ey.a.run.app                             |
 | Billing export  | `vinarium-prod.billing_export.gcp_billing_export_v1_01B9B2_D51D23_1EF14D`   |

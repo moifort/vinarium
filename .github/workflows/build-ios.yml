@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write # Workload Identity Federation, for the CI cache account alone
 
 jobs:
   # Whether the app still compiles, with the Apollo code regenerated from the
@@ -20,6 +21,9 @@ jobs:
     name: 📱 iOS
     runs-on: xcode-27
     timeout-minutes: 30
+    env:
+      # Secrets cannot appear in a step's `if`: the job says whether one is set.
+      HAS_GCP_WIF: ${{ secrets.GCP_WIF_PROVIDER != '' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -39,25 +43,117 @@ jobs:
         # Which photograph each origin gives, through the app's own matcher.
         run: ./scripts/check-landscapes.sh
 
-      - name: Generate Apollo GraphQL code (gitignored, regenerated per build)
+      - name: Compute cache keys
         run: |
           set -euo pipefail
-          # Resolve SPM so the apollo-ios checkout (and its bundled CLI) exists.
-          xcodebuild -resolvePackageDependencies \
-            -project ios/Vinarium.xcodeproj -scheme Vinarium
-          # Apollo 2.x ships the CLI as a tarball inside the checkout — extract it.
-          CLI_DIR=$(find "$HOME/Library/Developer/Xcode/DerivedData" -type d \
-            -path "*/SourcePackages/checkouts/apollo-ios/CLI" | head -1)
-          tar -xzf "$CLI_DIR/apollo-ios-cli.tar.gz" -C "$CLI_DIR"
-          chmod +x "$CLI_DIR/apollo-ios-cli"
+          resolved=ios/Vinarium.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          spm_hash=$(shasum -a 256 "$resolved" | cut -c1-16)
+          xcode=$(basename "$MD_APPLE_SDK_ROOT" .app)
+          echo "SPM_KEY=spm-sim-v2-${spm_hash}" >> "$GITHUB_ENV"
+          echo "CAS_KEY=cas-ios-sim-v1-${xcode}-${spm_hash}" >> "$GITHUB_ENV"
+          echo "CI_CACHE_BUCKET=${{ vars.GCP_PROJECT_ID }}-ci-cache" >> "$GITHUB_ENV"
+
+      - name: Authenticate to the CI cache
+        id: gcs-auth
+        if: ${{ vars.GCP_PROJECT_ID != '' && env.HAS_GCP_WIF == 'true' }}
+        continue-on-error: true
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: vinarium-ci-cache@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 3600s
+
+      - name: Restore the Swift packages & generate the Apollo code
+        env:
+          GCS_ACCESS_TOKEN: ${{ steps.gcs-auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          CLI_DIR="$RUNNER_TEMP/SourcePackages/checkouts/apollo-ios/CLI"
+          if scripts/ci-cache.sh restore "$CI_CACHE_BUCKET" "$SPM_KEY" "" "$RUNNER_TEMP/SourcePackages" \
+            && [ -f "$RUNNER_TEMP/SourcePackages/workspace-state.json" ] && [ -d "$CLI_DIR" ]; then
+            echo "Swift packages restored ($SPM_KEY)"
+          else
+            xcodebuild -resolvePackageDependencies \
+              -project ios/Vinarium.xcodeproj -scheme Vinarium \
+              -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+              -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+              -onlyUsePackageVersionsFromResolvedFile
+            # Only the simulator slice of each binary xcframework is linked here.
+            find "$RUNNER_TEMP/SourcePackages/artifacts" -type d -name '*.xcframework' -prune \
+              | while read -r framework; do
+                for entry in "$framework"/*/ "$framework"/_CodeSignature; do
+                  [ -e "$entry" ] || continue
+                  case "$(basename "$entry")" in
+                    ios-*simulator*) ;;
+                    *) rm -rf "$entry" ;;
+                  esac
+                done
+              done
+            rm -rf "$RUNNER_TEMP/SourcePackages/repositories"
+            scripts/ci-cache.sh save "$CI_CACHE_BUCKET" "$SPM_KEY" "$RUNNER_TEMP/SourcePackages" 1200
+          fi
+          # Apollo 2.x ships the CLI as a tarball inside the checkout: extract it.
+          if [ ! -x "$CLI_DIR/apollo-ios-cli" ]; then
+            tar -xzf "$CLI_DIR/apollo-ios-cli.tar.gz" -C "$CLI_DIR"
+            chmod +x "$CLI_DIR/apollo-ios-cli"
+          fi
           (cd ios && "$CLI_DIR/apollo-ios-cli" generate)
+
+      - name: Restore the compilation cache
+        id: cas-restore
+        if: steps.gcs-auth.outputs.access_token != ''
+        env:
+          GCS_ACCESS_TOKEN: ${{ steps.gcs-auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          if scripts/ci-cache.sh restore "$CI_CACHE_BUCKET" "$CAS_KEY" "" "$RUNNER_TEMP/CompilationCache"; then
+            echo "before_kb=$(du -sk "$RUNNER_TEMP/CompilationCache" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+          else
+            echo "before_kb=0" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Build the app
         run: |
           set -euo pipefail
           # A generic simulator destination: the check is that the app compiles, so it
           # needs no booted device and no signing identity (the release job owns those).
+          # The packages come from the cache, and Xcode's compilation cache replays
+          # every compile unit whose inputs did not change. The prefix mappings strip
+          # the runner's paths from those inputs, so a cache made by one run serves
+          # the next. arm64 only: the check is that the app compiles.
+          mkdir -p "$RUNNER_TEMP/CompilationCache"
           xcodebuild -project ios/Vinarium.xcodeproj -scheme Vinarium \
             -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+            -disableAutomaticPackageResolution \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -showBuildTimingSummary \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=YES \
             CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
+            "COMPILATION_CACHE_CAS_PATH=$RUNNER_TEMP/CompilationCache" \
+            SWIFT_ENABLE_PREFIX_MAPPING=YES \
+            SWIFT_ENABLE_PROJECT_PREFIX_MAPPING=YES \
+            CLANG_ENABLE_PREFIX_MAPPING=YES \
+            CLANG_ENABLE_PROJECT_PREFIX_MAPPING=YES \
+            "SWIFT_OTHER_PREFIX_MAPPINGS=$RUNNER_TEMP/DerivedData=/^dd $GITHUB_WORKSPACE=/^wt $RUNNER_TEMP/SourcePackages=/^sp" \
+            "CLANG_OTHER_PREFIX_MAPPINGS=$RUNNER_TEMP/DerivedData=/^dd $GITHUB_WORKSPACE=/^wt $RUNNER_TEMP/SourcePackages=/^sp" \
             build
+
+      - name: Save the compilation cache
+        if: steps.gcs-auth.outputs.access_token != ''
+        env:
+          GCS_ACCESS_TOKEN: ${{ steps.gcs-auth.outputs.access_token }}
+          BEFORE_KB: ${{ steps.cas-restore.outputs.before_kb || '0' }}
+        run: |
+          set -euo pipefail
+          after_kb=$(du -sk "$RUNNER_TEMP/CompilationCache" | awk '{print $1}')
+          delta_kb=$((after_kb - BEFORE_KB))
+          echo "Compilation cache: $((after_kb / 1024)) MB (+$((delta_kb / 1024)) MB)"
+          if [ "$BEFORE_KB" -eq 0 ] || [ "$delta_kb" -gt 5120 ]; then
+            scripts/ci-cache.sh save "$CI_CACHE_BUCKET" "$CAS_KEY" "$RUNNER_TEMP/CompilationCache" 2500
+          fi

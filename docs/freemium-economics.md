@@ -23,7 +23,7 @@ household cost a rounding error to serve, and gating them would cost acquisition
 | -------------------------------- | ----------------------------------------------------------- | ------------------------------------------------- |
 | Apple Developer Program          | $99 / year                                                  | **~€7.70**                                        |
 | Secret Manager                   | 3 secrets (`google-api-key`, `admin-token`, `sentry-dsn`)   | ~€0.20                                            |
-| Cloud Functions gen2 / Cloud Run | `europe-west3`, 512 MiB, min 0, max 100                     | ~€0, scale-to-zero under the 2M-request free tier |
+| Cloud Run (Bun)                  | `europe-west3`, 1 GiB, min 0, max 100                       | ~€0, scale-to-zero under the 2M-request free tier |
 | Firestore                        | `eur3` multi-region, free tier 50K reads + 20K writes / day | ~€0 below ~1,000 users                            |
 | Firebase Auth                    | Sign in with Apple only, no SMS                             | €0                                                |
 | Sentry                           | free tier                                                   | €0                                                |

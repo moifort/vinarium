@@ -5,6 +5,10 @@ on:
   workflow_call:
   pull_request:
     branches: [main]
+    # The server tests: a change to the app or the site alone cannot break them.
+    paths-ignore:
+      - "ios/**"
+      - "site/**"
 
 # A newer push to the same branch, or to the same pull request, makes this run
 # pointless: it is cancelled rather than left to use a runner for nothing. Named by

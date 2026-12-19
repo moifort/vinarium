@@ -4,8 +4,8 @@ output "project_id" {
 }
 
 output "function_url" {
-  value       = google_cloudfunctions2_function.server.service_config[0].uri
-  description = "HTTPS URL of the Cloud Function (Gen 2)"
+  value       = google_cloud_run_v2_service.server.uri
+  description = "HTTPS URL of the Cloud Run service"
 }
 
 output "admin_token" {
@@ -43,4 +43,9 @@ output "wif_provider" {
 output "attachments_bucket" {
   value       = google_storage_bucket.attachments.name
   description = "Private bucket holding the files attached to wine sheets."
+}
+
+output "ci_cache_bucket" {
+  value       = google_storage_bucket.ci_cache.name
+  description = "Private bucket holding the CI build caches"
 }

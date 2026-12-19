@@ -1,4 +1,4 @@
-import * as Sentry from '@sentry/node'
+import * as Sentry from '@sentry/bun'
 
 const traced =
   <TArgs extends unknown[], TReturn>(name: string, op: string, fn: (...args: TArgs) => TReturn) =>

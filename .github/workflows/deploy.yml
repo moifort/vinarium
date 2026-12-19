@@ -1,11 +1,16 @@
 name: Deploy
 
-# A push that touches only the landing page skips this: the site never reaches
-# the backend, and the Website workflow publishes it on its own.
+# A push that touches only the app or the landing page skips this: neither reaches
+# the backend, and the Website workflow publishes the site on its own.
+#
+# The server is a container (Dockerfile) on Cloud Run. A push that leaves infra/,
+# the Firestore rules and this workflow alone only rolls the new image out; the
+# others and a manual run also apply Terraform.
 on:
   push:
     branches: [main]
     paths-ignore:
+      - "ios/**"
       - "site/**"
   workflow_dispatch:
 
@@ -38,14 +43,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # sentry-cli reads the commit history to attach it to the release
+          # sentry-cli set-commits --local and the infra diff read the history. No partial
+          # clone: libgit2 in sentry-cli cannot fetch a missing blob and fails the deploy.
+          fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: .bun-version
-      - uses: hashicorp/setup-terraform@v4
-        with:
-          terraform_version: v1.17.3
-
       - name: Authenticate to Google Cloud (workload identity)
         uses: google-github-actions/auth@v3
         with:
@@ -55,7 +58,7 @@ jobs:
       # No changelog date-stamping: entries are versioned by hand at each iOS release
       # with a "## <version> (YYYY.MM.DD)" heading in CHANGELOG.md / CHANGELOG.fr.md.
 
-      - name: Build the Nitro bundle (firebase preset)
+      - name: Build the Nitro bundle (bun preset)
         env:
           # Baked into the bundle, so every error Sentry receives says which
           # deploy produced it and which source maps decode it.
@@ -66,6 +69,12 @@ jobs:
           bunx nitro prepare
           bun run generate:graphql
           bun run build
+
+      - name: Cache sentry-cli
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/share/sentry-cli
+          key: sentry-cli-3.8.2-${{ runner.os }}-${{ runner.arch }}
 
       - name: Upload the source maps to Sentry
         env:
@@ -79,24 +88,97 @@ jobs:
           # stack trace reads "index.mjs:1:84210". Runs before the deploy because
           # `sourcemaps inject` stamps debug ids into the very files being shipped.
           if [ -n "$SENTRY_AUTH_TOKEN" ]; then
-            # Pinned: since 2026-12-04 the installer defaults to v4, which ships `sentry`
-            # and no longer `sentry-cli`.
-            curl -sL https://sentry.io/get-cli/ | SENTRY_CLI_VERSION=3.8.2 bash
-            sentry-cli releases new "$SENTRY_RELEASE"
-            sentry-cli sourcemaps inject .output/server
-            sentry-cli sourcemaps upload --release "$SENTRY_RELEASE" .output/server
+            SENTRY_BIN="$HOME/.local/share/sentry-cli/sentry-cli"
+            if [ ! -x "$SENTRY_BIN" ]; then
+              mkdir -p "$(dirname "$SENTRY_BIN")"
+              # Pinned: since 2026-12-04 the installer defaults to v4, which ships `sentry`
+              # and no longer `sentry-cli`.
+              curl -sL https://sentry.io/get-cli/ | SENTRY_CLI_VERSION=3.8.2 INSTALL_DIR="$(dirname "$SENTRY_BIN")" bash
+            fi
+            "$SENTRY_BIN" releases new "$SENTRY_RELEASE"
+            "$SENTRY_BIN" sourcemaps inject .output/server
+            "$SENTRY_BIN" sourcemaps upload --release "$SENTRY_RELEASE" .output/server
             # Attaches the commits this deploy carries, which is what turns an
             # issue into "introduced by <commit>". --local reads the git history
             # rather than requiring the Sentry-GitHub integration.
-            sentry-cli releases set-commits "$SENTRY_RELEASE" --local --ignore-missing
-            sentry-cli releases finalize "$SENTRY_RELEASE"
+            "$SENTRY_BIN" releases set-commits "$SENTRY_RELEASE" --local --ignore-missing
+            "$SENTRY_BIN" releases finalize "$SENTRY_RELEASE"
           else
             echo "::warning::SENTRY_AUTH_TOKEN is unset — deploying without source maps"
           fi
-          # The maps themselves never ship: Terraform zips this directory as-is.
+          # The maps themselves never ship: .dockerignore leaves them out too.
           find .output/server -name '*.map' -delete
 
+      - name: Log Docker in to Artifact Registry
+        run: |
+          gcloud auth print-access-token \
+            | docker login -u oauth2accesstoken --password-stdin https://europe-west3-docker.pkg.dev
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Read the Bun version
+        id: bun-version
+        run: echo "version=$(tr -d '[:space:]' < .bun-version)" >> "$GITHUB_OUTPUT"
+
+      # Production runs the Bun the tests ran on. node_modules sits in its own layer,
+      # cached in the registry, so a routine deploy pushes only the bundle.
+      - name: Build and push the server image
+        id: docker
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          build-args: BUN_VERSION=${{ steps.bun-version.outputs.version }}
+          push: true
+          tags: europe-west3-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/gcf-artifacts/vinarium-server:${{ github.sha }}
+          cache-from: type=registry,ref=europe-west3-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/gcf-artifacts/vinarium-server-cache:latest
+          cache-to: type=registry,ref=europe-west3-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/gcf-artifacts/vinarium-server-cache:latest,mode=max
+
+      # Once: the function that wrapped the service is detached, which leaves the
+      # service serving, and the Terraform below adopts it (infra/function.tf).
+      - name: Detach the Cloud Functions wrapper (once)
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          if gcloud functions describe vinarium-server --gen2 --region=europe-west3 \
+            --project="$GCP_PROJECT_ID" >/dev/null 2>&1; then
+            gcloud functions detach vinarium-server --region=europe-west3 \
+              --project="$GCP_PROJECT_ID" --quiet
+          fi
+
+      - name: Decide whether Terraform applies
+        id: plan-mode
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          need_tf=false
+          if [ "$GITHUB_EVENT_NAME" != "push" ] || [ -z "${BEFORE//0/}" ]; then
+            need_tf=true
+          elif ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            need_tf=true
+          elif git diff --name-only "$BEFORE" "$GITHUB_SHA" \
+            | grep -qE '^(infra/|firestore\.(rules|indexes\.json)$|\.github/workflows/deploy\.yml$)'; then
+            need_tf=true
+          fi
+          echo "need_tf=$need_tf" >> "$GITHUB_OUTPUT"
+          echo "Terraform applies: $need_tf"
+
+      - uses: hashicorp/setup-terraform@v4
+        if: steps.plan-mode.outputs.need_tf == 'true'
+        with:
+          terraform_version: v1.17.3
+
+      - name: Cache the Terraform providers
+        if: steps.plan-mode.outputs.need_tf == 'true'
+        uses: actions/cache@v6
+        with:
+          path: ~/.terraform.d/plugin-cache
+          key: tf-plugins-${{ runner.os }}-${{ hashFiles('infra/versions.tf') }}
+
       - name: Materialize terraform.tfvars from GitHub secrets
+        if: steps.plan-mode.outputs.need_tf == 'true'
         run: |
           set -euo pipefail
           mkdir -p infra
@@ -134,10 +216,25 @@ jobs:
           EOF
 
       - name: Terraform init + apply
+        if: steps.plan-mode.outputs.need_tf == 'true'
         working-directory: infra
+        env:
+          TF_PLUGIN_CACHE_DIR: /home/runner/.terraform.d/plugin-cache
+          SERVER_IMAGE: europe-west3-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/gcf-artifacts/vinarium-server@${{ steps.docker.outputs.digest }}
         run: |
+          set -euo pipefail
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
           terraform init -input=false
-          terraform apply -auto-approve -input=false
+          terraform apply -auto-approve -input=false -var="server_image=${SERVER_IMAGE}"
+
+      - name: Roll the new image out
+        if: steps.plan-mode.outputs.need_tf != 'true'
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          SERVER_IMAGE: europe-west3-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/gcf-artifacts/vinarium-server@${{ steps.docker.outputs.digest }}
+        run: |
+          gcloud run services update vinarium-server --project="$GCP_PROJECT_ID" \
+            --region=europe-west3 --image="$SERVER_IMAGE" --quiet
 
       # Ships public/ (the invitation universal-link AASA + the /rejoindre landing
       # page). Uses the WIF-provided ADC above (the deploy SA is project owner, so
@@ -148,10 +245,14 @@ jobs:
         continue-on-error: true
         run: bunx firebase-tools deploy --only hosting --project "${{ vars.GCP_PROJECT_ID }}" --non-interactive
 
+      # The URL comes from gcloud, not Terraform, which a routine deploy does not run.
       - name: Run Firestore migrations
-        working-directory: infra
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
         run: |
-          URL=$(terraform output -raw function_url)
+          set -euo pipefail
+          URL=$(gcloud run services describe vinarium-server --project="$GCP_PROJECT_ID" \
+            --region=europe-west3 --format='value(status.url)')
           curl -fsS -X POST \
             -H "Authorization: Bearer ${{ secrets.ADMIN_TOKEN }}" \
             "${URL}/admin/migrate"

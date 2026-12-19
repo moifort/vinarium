@@ -5,7 +5,7 @@ const logger = createLogger('boot')
 const uptimeMs = () => Math.round(process.uptime() * 1000)
 
 // Evaluated with the first line of our bundle, so this first figure is what ran
-// before it: Node, the Functions Framework and every external package imported.
+// before it: the runtime starting and every external package imported.
 const steps: Record<string, number> = { externalsMs: uptimeMs() }
 let previous = steps.externalsMs ?? 0
 
