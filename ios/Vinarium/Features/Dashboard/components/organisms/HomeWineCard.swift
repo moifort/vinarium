@@ -2,8 +2,8 @@ import SwiftUI
 
 /// One wine as a card on a home shelf: the bottle framed close on its label, tilted, the label
 /// halfway up the card on the left, the neck cut by the top edge and the glass melting away
-/// above the name. A tag sits in the top trailing corner (a red price, the slot, or the way
-/// out), the name and a line under it at the bottom. Square on the "À racheter" shelf; narrower
+/// above the name. A tag sits in the top trailing corner (a red price, or an arrow in or out
+/// of the cellar), the name and a line under it at the bottom. Square on the "À racheter" shelf; narrower
 /// on the home's shelves, with the same height.
 struct HomeWineCard: View {
     let item: HomeWineList.Item
@@ -63,8 +63,8 @@ struct HomeWineCard: View {
 
             if let tag {
                 corner(tag)
-                    .padding(.top, 12)
-                    .padding(.trailing, 7)
+                    .padding(.top, 11)
+                    .padding(.trailing, 5)
                     .frame(width: size.width * (aspectRatio < 1 ? 0.7 : 0.62), alignment: .trailing)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
@@ -99,28 +99,29 @@ struct HomeWineCard: View {
         switch tag {
         case let .price(price): priceTag(price)
         case let .label(label): priceTag(nil, label: label)
-        case let .slot(position): HomeWinePosition(position: position).opacity(0.9)
-        case .exit: HomeWineExit().opacity(0.9)
+        case .entry: HomeWineMovement(direction: .entry).opacity(0.9)
+        case .exit: HomeWineMovement(direction: .exit).opacity(0.9)
         }
     }
 
     private func priceTag(_ price: String?, label: LocalizedStringKey? = nil) -> some View {
         HStack(spacing: 5) {
             if let price {
-                Circle().frame(width: 4.5, height: 4.5).accessibilityHidden(true)
+                Circle().frame(width: 4, height: 4).accessibilityHidden(true)
                 Text(verbatim: price).monospacedDigit()
             } else if let label {
                 Text(label)
             }
         }
-        .font(.subheadline.weight(.semibold))
+        .font(.footnote.weight(.semibold))
+        .textCase(.uppercase)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .lineLimit(1)
         .minimumScaleFactor(0.65)
         .foregroundStyle(.white)
-        .padding(.vertical, 4.5)
-        .padding(.leading, price == nil ? 8 : 10)
-        .padding(.trailing, 8)
+        .padding(.vertical, 3.5)
+        .padding(.leading, price == nil ? 7 : 10)
+        .padding(.trailing, 7)
         .background(Color(hex: 0xBD1837))
         .clipShape(PriceTag(pointed: price != nil))
     }
@@ -132,9 +133,9 @@ extension HomeWineCard {
         case price(String)
         /// A red tag with a word, when there is no price ("Chercher").
         case label(LocalizedStringKey)
-        /// The slot the bottle holds, outlined.
-        case slot(String)
-        /// The bottle left the cellar, outlined, with an arrow up.
+        /// The bottle came into the cellar: an outlined arrow pointing in.
+        case entry
+        /// The bottle left the cellar: an outlined arrow pointing out.
         case exit
     }
 }

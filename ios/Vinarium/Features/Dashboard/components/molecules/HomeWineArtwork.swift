@@ -29,24 +29,22 @@ struct HomeWinePosition: View {
     }
 }
 
-/// The corner of a bottle taken out of the cellar, drawn as the slot it no longer holds,
-/// with an arrow pointing up out of the cellar.
-struct HomeWineExit: View {
+/// The corner of a bottle on the recent-activity rail: an outlined square with one arrow,
+/// pointing into the cellar for a bottle that came in, out of it for one that left. No word,
+/// so the corner stays clear of the bottle's neck.
+struct HomeWineMovement: View {
+    enum Direction { case entry, exit }
+    let direction: Direction
+
     var body: some View {
-        HStack(spacing: 3) {
-            Image(systemName: "arrow.up")
-                .font(.system(size: 10, weight: .semibold))
-            Text("Sortie")
-        }
-        .font(.system(size: 13, weight: .medium))
-        .lineLimit(1)
-        .padding(.horizontal, 5)
-        .frame(minHeight: 20)
-        .overlay {
-            RoundedRectangle(cornerRadius: 4).strokeBorder(ForegroundStyle().opacity(0.56), lineWidth: 1)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Sortie"))
+        Image(systemName: direction == .entry ? "arrow.down.to.line" : "arrow.up.to.line")
+            .font(.system(size: 10, weight: .bold))
+            .frame(width: 20, height: 20)
+            .overlay {
+                RoundedRectangle(cornerRadius: 4).strokeBorder(ForegroundStyle().opacity(0.56), lineWidth: 1)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(direction == .entry ? Text("Entrée") : Text("Sortie"))
     }
 }
 
@@ -54,6 +52,7 @@ struct HomeWineExit: View {
     HStack {
         HomeWinePosition(position: "A4")
         HomeWinePosition(position: "B12")
-        HomeWineExit()
+        HomeWineMovement(direction: .entry)
+        HomeWineMovement(direction: .exit)
     }
 }
