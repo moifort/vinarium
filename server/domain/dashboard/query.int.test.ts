@@ -229,6 +229,36 @@ describe('DashboardQuery.view', () => {
     expect(view.history).toHaveLength(2)
   })
 
+  test('a wine scanned without a bottle placed joins the recent activity by date', async () => {
+    seedDashboardData()
+    fake.seed('beverages', 'w3', {
+      id: 'w3',
+      userId,
+      name: 'Bandol Rosé',
+      beverageType: 'wine',
+      wine: { color: 'rose', vintage: 2023 },
+      createdAt: new Date('2026-03-01'),
+    })
+
+    const view = await DashboardQuery.view(userId)
+
+    expect(view.history.map(({ beverageId, type }) => `${type}-${beverageId}`)).toEqual([
+      'scan-w3',
+      'out-w2',
+      'in-w1',
+    ])
+    expect(view.history[0]).toMatchObject({ position: '', wineVintage: 2023 })
+    expect(view.history[0]?.date).toEqual(new Date('2026-03-01'))
+  })
+
+  test('a scanned wine already told by a move or a placed bottle is not a scan', async () => {
+    seedDashboardData()
+    // w1 is placed and moved in, w2 moved out: both are among the latest wines.
+    const view = await DashboardQuery.view(userId)
+
+    expect(view.history.filter(({ type }) => type === 'scan')).toEqual([])
+  })
+
   test('the ready wine and the movements carry what the home screen draws', async () => {
     seedDashboardData()
     fake.seed('tasting', `${userId}_w1`, { userId, beverageId: 'w1', favorite: true })
@@ -401,12 +431,14 @@ describe('DashboardQuery.view', () => {
     // The cellar scan, the household's extra cellars, the journal page, the
     // limit(1) latest exit, the favorite count aggregation and the limit(5)
     // top favorites query plus an empty 4–5 star tasting page, and the comments
-    // of the ready shelf — no scan of the library, journal, or all favorites.
-    expect(fake.queryReads - before.queryReads).toBe(8)
+    // of the ready shelf, and the limit(5) latest wines for the scans — no scan
+    // of the library, journal, or all favorites.
+    expect(fake.queryReads - before.queryReads).toBe(9)
     // Keyed doc reads: the scope membership doc, the cellar-config doc, plus
     // each unique wine once (w1, w2) — overlapping sections share the per-request
-    // beverage cache instead of re-reading the same document.
-    expect(fake.docReads - before.docReads).toBe(4)
+    // beverage cache instead of re-reading the same document. The latest-wines
+    // query may already hold them, which saves those two.
+    expect(fake.docReads - before.docReads).toBeLessThanOrEqual(4)
   })
 
   test('the read budget stays flat as the journal and library grow', async () => {
@@ -436,8 +468,8 @@ describe('DashboardQuery.view', () => {
     expect(view.bottleCount).toBe(1)
     expect(view.lastExit).toMatchObject({ beverageId: 'w2', type: 'out' })
     // Identical to the small-account budget: growth costs nothing.
-    expect(fake.queryReads - before.queryReads).toBe(8)
-    expect(fake.docReads - before.docReads).toBe(4)
+    expect(fake.queryReads - before.queryReads).toBe(9)
+    expect(fake.docReads - before.docReads).toBeLessThanOrEqual(4)
   })
 
   test('bounds favorite reads to the section limit even with dozens of favorites', async () => {
@@ -462,9 +494,9 @@ describe('DashboardQuery.view', () => {
 
     expect(view.favoriteCount).toBe(31)
     expect(view.favorites).toHaveLength(5)
-    // Cellar (1) + extra cellars empty (1) + journal (2) + lastExit (1) + topFavorites (5) = 10,
-    // never 31 favorite documents.
-    expect(fake.queryDocReads - before).toBeLessThanOrEqual(11)
+    // Cellar (1) + extra cellars empty (1) + journal (2) + lastExit (1) + topFavorites (5)
+    // + latest wines (5) = 15, never 31 favorite documents.
+    expect(fake.queryDocReads - before).toBeLessThanOrEqual(16)
   })
 })
 

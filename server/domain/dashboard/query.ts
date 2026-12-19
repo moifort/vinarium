@@ -18,6 +18,7 @@ import { DashboardCommand } from '~/domain/dashboard/command'
 import * as repository from '~/domain/dashboard/infrastructure/repository'
 import { HouseholdQuery } from '~/domain/household/query'
 import { JournalQuery } from '~/domain/journal/query'
+import type { JournalEventView } from '~/domain/journal/types'
 import type { UserId, Year } from '~/domain/shared/types'
 import { TastingQuery } from '~/domain/tasting/query'
 import type { TastingNote } from '~/domain/tasting/types'
@@ -36,10 +37,13 @@ const DASHBOARD_SECTION_LIMIT = 5
 // direction, so a case of six bottles put in at once still leaves room for four
 // other moves among the five rows it shows.
 const DASHBOARD_HISTORY_LIMIT = 20
+// The viewer's latest wines, of which the ones scanned without a bottle placed
+// join the recent activity as a scan.
+const DASHBOARD_SCAN_LIMIT = 5
 // Firestore caps a document at 1 MiB; skip persisting an oversized projection.
 const MAX_PROJECTION_BYTES = 900_000
 // Raised whenever DashboardView gains a field, so cached projections rebuild.
-export const DASHBOARD_PROJECTION_SHAPE = 6
+export const DASHBOARD_PROJECTION_SHAPE = 7
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 
 const pack = (view: DashboardView): string =>
@@ -133,13 +137,15 @@ export namespace DashboardQuery {
       return { favoriteCount, tastings, wines }
     })
 
-    const [allBottles, historyPage, lastExit, favoriteData, cellars] = await Promise.all([
-      CellarQuery.householdBottlesWithWine(userId),
-      JournalQuery.page(userId, { limit: DASHBOARD_HISTORY_LIMIT, offset: 0 }),
-      JournalQuery.latestExit(userId),
-      favoritesWork,
-      CellarQuery.cellars(userId),
-    ])
+    const [allBottles, historyPage, lastExit, favoriteData, cellars, latestWines] =
+      await Promise.all([
+        CellarQuery.householdBottlesWithWine(userId),
+        JournalQuery.page(userId, { limit: DASHBOARD_HISTORY_LIMIT, offset: 0 }),
+        JournalQuery.latestExit(userId),
+        favoritesWork,
+        CellarQuery.cellars(userId),
+        BeverageQuery.latestAdded(userId, DASHBOARD_SCAN_LIMIT),
+      ])
 
     const currentYear = now.getFullYear()
     const { favoriteCount, tastings: favoriteTastings, wines: favoriteWines } = favoriteData
@@ -199,8 +205,26 @@ export namespace DashboardQuery {
       favorites,
       lastBottle,
       lastExit,
-      history: historyPage.items,
+      history: recentActivity(userId, historyPage.items, latestWines, allBottles),
     }
+  }
+
+  // The moves, with the latest wines scanned and never placed slotted in by date.
+  // A wine with a bottle in a cellar or a move on the page is told by its move.
+  const recentActivity = (
+    userId: UserId,
+    moves: JournalEventView[],
+    latestWines: Beverage[],
+    allBottles: PlacedBottleWithWine[],
+  ): JournalEventView[] => {
+    const told = new Set([
+      ...moves.map(({ beverageId }) => beverageId),
+      ...allBottles.map(({ beverageId }) => beverageId),
+    ])
+    const scans = latestWines
+      .filter(({ id }) => !told.has(id))
+      .map((wine) => JournalQuery.scanOf(wine, userId))
+    return sortBy([...moves, ...scans], ({ date }) => -date.getTime())
   }
 
   const ownerNotesOf = async (wines: Beverage[]) => {

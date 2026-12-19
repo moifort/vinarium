@@ -17,6 +17,11 @@ export const JournalEventTypeEnum = builder.enumType('JournalEventType', {
   values: {
     IN: { value: 'in', description: 'A bottle was placed into the cellar grid.' },
     OUT: { value: 'out', description: 'A bottle left the cellar (consumed, gifted, or removed).' },
+    SCAN: {
+      value: 'scan',
+      description:
+        'A wine was scanned without placing a bottle. Only in the dashboard history, never in the journal; its position is empty.',
+    },
   } as const,
 })
 

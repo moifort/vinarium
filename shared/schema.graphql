@@ -1563,6 +1563,11 @@ enum JournalEventType {
 
   """A bottle left the cellar (consumed, gifted, or removed)."""
   OUT
+
+  """
+  A wine was scanned without placing a bottle. Only in the dashboard history, never in the journal; its position is empty.
+  """
+  SCAN
 }
 
 """

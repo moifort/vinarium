@@ -127,6 +127,10 @@ export namespace BeverageQuery {
     return scope.memberIds.includes(beverage.userId) ? beverage : ('not-found' as const)
   }
 
+  // The viewer's latest added wines, newest first: one bounded query.
+  export const latestAdded = (userId: UserId, limit: number) =>
+    repository.findLatestByUser(userId, limit)
+
   // Batch-load a page of shared-cellar wines owned by any household member.
   export const byBeverageIdsForUsers = async (memberIds: UserId[], beverageIds: BeverageId[]) =>
     repository.findManyByBeverageIdsForUsers(memberIds, beverageIds)

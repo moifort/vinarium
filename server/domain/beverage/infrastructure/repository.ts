@@ -188,6 +188,18 @@ export const findPage = async (userId: UserId, args: PageArgs): Promise<Beverage
   return { beverages: hasMore ? docs.slice(0, args.limit) : docs, hasMore, cursor }
 }
 
+// The owner's latest added beverages, newest first: exactly `limit` docs.
+export const findLatestByUser = async (userId: UserId, limit: number): Promise<Beverage[]> => {
+  const snap = await beverages()
+    .where('userId', '==', userId)
+    .orderBy('createdAt', 'desc')
+    .limit(limit)
+    .get()
+  const docs = snap.docs.map((doc) => doc.data())
+  rememberDocs(docs)
+  return docs
+}
+
 // One cursor-paginated page of an owner's beverages matching a single exact
 // `searchIndex` term, ordered by `createdAt` or `updatedAt` — backed by the
 // `(userId, searchIndex CONTAINS, createdAt|updatedAt DESC)` composite indexes.

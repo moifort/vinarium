@@ -43,8 +43,10 @@ export type JournalEventActor = {
   isMine: boolean
 }
 
+// `scan` is never stored: the dashboard's recent activity adds it for a wine the
+// viewer scanned without placing a bottle, so it shows next to the moves.
 export type JournalEventView = {
-  type: 'in' | 'out'
+  type: 'in' | 'out' | 'scan'
   date: Date
   beverageId: BeverageId
   beverageName: BeverageName

@@ -91,6 +91,16 @@ export namespace JournalQuery {
     return sortBy(toViews(entries, beverageMap, viewerId, scope), ({ date }) => -date.getTime())
   }
 
+  // A wine the viewer scanned without placing a bottle, shown as an event dated
+  // by its scan: no slot, and always the viewer's own.
+  export const scanOf = (wine: Beverage, viewerId: UserId): JournalEventView => ({
+    ...wineFields(wine),
+    type: 'scan',
+    date: wine.createdAt,
+    position: '',
+    actor: { userId: viewerId, isMine: true },
+  })
+
   // A wine deleted with its journal left behind has no event to show: skip it
   // rather than fail the whole list.
   const toViews = (
@@ -109,9 +119,15 @@ export namespace JournalQuery {
     viewerId: UserId,
     scope: CellarScope,
   ): JournalEventView => ({
+    ...wineFields(wine),
     type: entry.type,
     date: entry.date,
-    beverageId: entry.beverageId,
+    position: `${CellarRow.toLabel(entry.row)}${CellarCol.toLabel(entry.col)}`,
+    actor: actorOf(entry, viewerId, scope),
+  })
+
+  const wineFields = (wine: Beverage) => ({
+    beverageId: wine.id,
     beverageName: wine.name,
     beverageProducer: wine.producer,
     wineBeverageType: wine.beverageType,
@@ -121,7 +137,5 @@ export namespace JournalQuery {
     wineLabelFamily: labelFamily(wine),
     wineLabelTraits: wine.labelTraits,
     winePrice: wine.purchase?.price,
-    position: `${CellarRow.toLabel(entry.row)}${CellarCol.toLabel(entry.col)}`,
-    actor: actorOf(entry, viewerId, scope),
   })
 }
