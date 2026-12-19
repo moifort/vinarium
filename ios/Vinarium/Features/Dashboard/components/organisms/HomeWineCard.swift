@@ -64,7 +64,7 @@ struct HomeWineCard: View {
             if let tag {
                 corner(tag)
                     .padding(.top, 11)
-                    .padding(.trailing, 5)
+                    .padding(.trailing, tag.wrapsEdge ? 0 : 5)
                     .frame(width: size.width * (aspectRatio < 1 ? 0.7 : 0.62), alignment: .trailing)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
@@ -108,7 +108,8 @@ struct HomeWineCard: View {
         HStack(spacing: 5) {
             if let price {
                 Circle().frame(width: 4, height: 4).accessibilityHidden(true)
-                Text(verbatim: price).monospacedDigit()
+                // The currency sign sits against the figure: the space before it is dropped.
+                Text(verbatim: price.replacing(/\s+(?=\D+$)/, with: "")).monospacedDigit()
             } else if let label {
                 Text(label)
             }
@@ -121,8 +122,14 @@ struct HomeWineCard: View {
         .foregroundStyle(.white)
         .padding(.vertical, 3.5)
         .padding(.leading, price == nil ? 7 : 10)
-        .padding(.trailing, 7)
+        .padding(.trailing, 10)
         .background(Color(hex: 0xBD1837))
+        // The band runs off the card's edge and turns around it: its end darkens as it bends away.
+        .overlay(alignment: .trailing) {
+            LinearGradient(colors: [.clear, .black.opacity(0.3)], startPoint: .leading, endPoint: .trailing)
+                .frame(width: 6)
+                .accessibilityHidden(true)
+        }
         .clipShape(PriceTag(pointed: price != nil))
     }
 }
@@ -137,19 +144,33 @@ extension HomeWineCard {
         case entry
         /// The bottle left the cellar: an outlined arrow pointing out.
         case exit
+
+        /// A red tag runs off the card's right edge, as if wrapped around it.
+        var wrapsEdge: Bool {
+            switch self {
+            case .price, .label: true
+            case .entry, .exit: false
+            }
+        }
     }
 }
 
-/// The red tag, pointed on the left when it carries a price.
+/// The red tag, pointed on the left when it carries a price, rounded there otherwise, and cut
+/// square on the right, where it meets the card's edge and turns around it.
 private struct PriceTag: Shape {
     let pointed: Bool
     func path(in rect: CGRect) -> Path {
-        guard pointed else { return Path(roundedRect: rect, cornerRadius: 5) }
+        guard pointed else {
+            return Path(
+                roundedRect: rect,
+                cornerRadii: .init(topLeading: 5, bottomLeading: 5, bottomTrailing: 0, topTrailing: 0)
+            )
+        }
         var path = Path()
         path.move(to: .init(x: 0, y: rect.midY))
         path.addLine(to: .init(x: 10, y: 0))
-        path.addArc(tangent1End: .init(x: rect.maxX, y: 0), tangent2End: .init(x: rect.maxX, y: rect.midY), radius: 5)
-        path.addArc(tangent1End: .init(x: rect.maxX, y: rect.maxY), tangent2End: .init(x: 10, y: rect.maxY), radius: 5)
+        path.addLine(to: .init(x: rect.maxX, y: 0))
+        path.addLine(to: .init(x: rect.maxX, y: rect.maxY))
         path.addLine(to: .init(x: 10, y: rect.maxY))
         path.closeSubpath()
         return path
