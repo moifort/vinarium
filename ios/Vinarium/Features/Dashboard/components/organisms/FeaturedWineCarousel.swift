@@ -166,8 +166,7 @@ private struct FeaturedWinePage: View {
     /// The white pill that opens the wine.
     private var openButton: some View {
         Button(action: onOpen) {
-            Label("Voir la fiche", systemImage: "doc.text.fill")
-                .labelStyle(PillLabelStyle())
+            Text("Voir la fiche")
                 .font(.system(size: 17, weight: .semibold))
                 .tracking(-0.42)
                 .foregroundStyle(Color(hex: 0x121014))
@@ -207,17 +206,6 @@ private struct FeaturedWinePage: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(item.isFavorite ? "Retirer des favoris" : "Ajouter aux favoris"))
         .accessibilityIdentifier("featured-wine-favorite")
-    }
-}
-
-/// The icon and the words of the pill, close together.
-private struct PillLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 8) {
-            configuration.icon
-                .font(.system(size: 16, weight: .semibold))
-            configuration.title
-        }
     }
 }
 
