@@ -40,6 +40,8 @@ jobs:
         with:
           fetch-depth: 0 # sentry-cli reads the commit history to attach it to the release
       - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
       - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: v1.17.3

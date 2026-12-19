@@ -47,6 +47,8 @@ jobs:
           xcode-version: latest-stable
 
       - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
 
       # The Firestore emulator runs on the JVM.
       - uses: actions/setup-java@v6
