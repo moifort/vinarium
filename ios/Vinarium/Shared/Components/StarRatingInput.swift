@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// Turns a row of equally sized stars into a rating control: a tap picks the star
-/// under the finger, and a slide across the row follows it, from one star at the far
-/// left to all of them at the far right. Tapping the star already chosen clears the
-/// rating when `allowsUnset` is on.
+/// under the finger, and a slide across the row follows it, up to all of them at the
+/// far right. When `allowsUnset` is on, tapping the star already chosen clears the
+/// rating, and so does sliding past the first star to the left.
 ///
 /// While the finger slides, `onPreview` receives the star under it so the row can
 /// fill as it moves; `nil` once the finger lifts. `onCommit` receives the final
@@ -31,12 +31,18 @@ struct StarRatingInput: ViewModifier {
             // stars is not taken for a rating.
             .simultaneousGesture(
                 DragGesture(minimumDistance: 12)
-                    .onChanged { drag in onPreview(star(at: drag.location.x)) }
+                    .onChanged { drag in onPreview(slid(to: drag.location.x)) }
                     .onEnded { drag in
                         onPreview(nil)
-                        onCommit(star(at: drag.location.x))
+                        onCommit(slid(to: drag.location.x))
                     }
             )
+    }
+
+    /// The rating a slide ends on: none once the finger is past the first star to the
+    /// left, when a rating may be cleared; the star under it otherwise.
+    private func slid(to x: CGFloat) -> Int {
+        x < 0 && allowsUnset ? 0 : star(at: x)
     }
 
     /// The star under a horizontal position, clamped to the row: past either end,
