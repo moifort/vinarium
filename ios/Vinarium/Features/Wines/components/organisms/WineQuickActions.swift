@@ -137,8 +137,7 @@ struct WineQuickActions: View {
         case .shortcuts:
             let shortcuts = shortcuts
             if !shortcuts.isEmpty {
-                VStack(spacing: 19) {
-                    divider
+                Group {
                     if shortcuts.count == 4 {
                         VStack(spacing: 8) {
                             row(Array(shortcuts.prefix(2)))
@@ -148,7 +147,7 @@ struct WineQuickActions: View {
                         row(shortcuts)
                     }
                 }
-                .padding(.top, 21)
+                .padding(.top, 28)
             }
         }
     }
@@ -260,34 +259,6 @@ struct WineQuickActions: View {
             .frame(width: 19, height: 19)
             .background(ForegroundStyle().opacity(0.09), in: .circle)
             .accessibilityHidden(true)
-    }
-
-    private var divider: some View {
-        let ink: Color = colorScheme == .dark ? .white : .black
-        let line = LinearGradient(
-            colors: [.clear, ink.opacity(0.6)],
-            startPoint: .leading, endPoint: .trailing
-        )
-        return HStack(spacing: 12) {
-            line.frame(height: 1)
-            Path { path in
-                path.move(to: CGPoint(x: 12, y: 7))
-                path.addQuadCurve(to: CGPoint(x: 6, y: 2), control: CGPoint(x: 11, y: 2))
-                path.move(to: CGPoint(x: 12, y: 6))
-                path.addQuadCurve(to: CGPoint(x: 20, y: 2), control: CGPoint(x: 14, y: 1))
-                path.addQuadCurve(to: CGPoint(x: 12, y: 6), control: CGPoint(x: 19, y: 7))
-                for (x, y) in [(6, 9), (12, 9), (18, 9), (9, 14), (15, 14), (12, 19)] {
-                    path.addEllipse(in: CGRect(x: CGFloat(x) - 2.55, y: CGFloat(y) - 2.55, width: 5.1, height: 5.1))
-                }
-            }
-            .stroke(ink, style: StrokeStyle(lineWidth: 1.45, lineCap: .round))
-            .frame(width: 24, height: 24)
-            .scaleEffect(20.0 / 24)
-            .frame(width: 20, height: 20)
-            line.frame(height: 1).rotationEffect(.degrees(180))
-        }
-        .padding(.horizontal, 2)
-        .accessibilityHidden(true)
     }
 }
 
