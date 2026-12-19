@@ -63,7 +63,8 @@ struct HomeWineCard: View {
 
             if let tag {
                 corner(tag)
-                    .padding([.top, .trailing], 12)
+                    .padding(.top, 12)
+                    .padding(.trailing, 7)
                     .frame(width: size.width * (aspectRatio < 1 ? 0.7 : 0.62), alignment: .trailing)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
