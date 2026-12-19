@@ -101,6 +101,7 @@ struct HomeWineCard: View {
         case let .label(label): priceTag(nil, label: label)
         case let .slot(position): HomeWinePosition(position: position, compact: true).opacity(0.9)
         case .exit: HomeWineExit().opacity(0.9)
+        case .scan: HomeWineScan().opacity(0.9)
         }
     }
 
@@ -144,12 +145,14 @@ extension HomeWineCard {
         case slot(String)
         /// The bottle left the cellar: an outlined arrow pointing out.
         case exit
+        /// The wine was scanned without a bottle placed: the outlined viewfinder.
+        case scan
 
         /// A red tag runs off the card's right edge, as if wrapped around it.
         var wrapsEdge: Bool {
             switch self {
             case .price, .label: true
-            case .slot, .exit: false
+            case .slot, .exit, .scan: false
             }
         }
     }

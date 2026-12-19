@@ -174,4 +174,7 @@ struct DashboardHistoryEvent: Codable, Identifiable, Sendable {
     var id: String { "\(type)-\(wineName)-\(date.timeIntervalSince1970)" }
 
     var isEntry: Bool { type == "in" }
+    /// A wine scanned without a bottle placed: no slot, no move.
+    var isScan: Bool { type == "scan" }
+    var hasLeftCellar: Bool { type == "out" }
 }

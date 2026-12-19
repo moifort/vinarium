@@ -156,10 +156,12 @@ final class DashboardViewModel {
                     vintage: event.wineVintage,
                     domain: ProducerOverline.domain(for: event.producer, name: event.wineName),
                     position: event.position,
-                    hasLeftCellar: !event.isEntry,
+                    hasLeftCellar: event.hasLeftCellar,
+                    isScan: event.isScan,
                     labelFamily: event.labelFamily,
                     labelTraits: event.labelTraits,
-                    identifier: event.isEntry ? "recent-move-entry" : "recent-move-exit"
+                    identifier: event.isScan
+                        ? "recent-scan" : event.isEntry ? "recent-move-entry" : "recent-move-exit"
                 )
             },
             favorites: data.favorites.map { favorite in

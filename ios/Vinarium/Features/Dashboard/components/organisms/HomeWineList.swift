@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A home shelf scrolled sideways: the wines on narrow cards as tall as the square
 /// "À racheter" ones, two to a screen and a third at the edge. The corner says the price
-/// (favorites) or the slot and the way out (recent activity). The page leaves it out when empty.
+/// (favorites) or the slot, the way out or the scan (recent activity). The page leaves it out when empty.
 struct HomeWineList: View {
     let title: LocalizedStringKey
     let items: [Item]
@@ -63,6 +63,7 @@ struct HomeWineList: View {
         case .price:
             return item.priceTag.map { .price($0) }
         case .slot:
+            if item.isScan { return .scan }
             if item.hasLeftCellar { return .exit }
             guard let position = item.position, !position.isEmpty else { return nil }
             return .slot(position)
@@ -73,7 +74,8 @@ struct HomeWineList: View {
     enum Corner {
         /// The bottle's price, in red.
         case price
-        /// The slot the bottle came into, or an arrow out once it left.
+        /// The slot the bottle came into, an arrow out once it left, or the
+        /// viewfinder for a wine only scanned.
         case slot
     }
 }
@@ -98,6 +100,8 @@ extension HomeWineList {
         var position: String? = nil
         /// The row tells of a bottle taken out of the cellar: the corner says so in place of the slot.
         var hasLeftCellar = false
+        /// The wine was scanned without a bottle placed: the corner shows the viewfinder.
+        var isScan = false
         var labelFamily: BottleArtwork.LabelFamily? = nil
         var labelTraits: BottleArtwork.LabelTraits? = nil
         var appellation: String? = nil

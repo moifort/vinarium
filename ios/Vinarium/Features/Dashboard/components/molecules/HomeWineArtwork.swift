@@ -46,11 +46,27 @@ struct HomeWineExit: View {
     }
 }
 
+/// The corner of a wine scanned without a bottle placed, on the recent-activity rail: the
+/// Scanner button's viewfinder in the exit arrow's outlined square.
+struct HomeWineScan: View {
+    var body: some View {
+        Image(systemName: "viewfinder")
+            .font(.system(size: 11, weight: .bold))
+            .frame(width: 20, height: 20)
+            .overlay {
+                RoundedRectangle(cornerRadius: 4).strokeBorder(ForegroundStyle().opacity(0.56), lineWidth: 1)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Scanné"))
+    }
+}
+
 #Preview {
     HStack {
         HomeWinePosition(position: "A4")
         HomeWinePosition(position: "B12")
         HomeWinePosition(position: "C3", compact: true)
         HomeWineExit()
+        HomeWineScan()
     }
 }

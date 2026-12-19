@@ -193,7 +193,12 @@ protocol DashboardJournalEvent {
 
 extension VinariumGraphQL.DashboardQuery.Data.Dashboard.LastExit: DashboardJournalEvent {
     var eventType: String {
-        switch type { case .case(.in): return "in"; case .case(.out): return "out"; case .unknown: return "in" }
+        switch type {
+        case .case(.in): return "in"
+        case .case(.out): return "out"
+        case .case(.scan): return "scan"
+        case .unknown: return "in"
+        }
     }
     var dateString: String { date }
     var wineIdString: String { beverageId }
@@ -212,7 +217,12 @@ extension VinariumGraphQL.DashboardQuery.Data.Dashboard.LastExit: DashboardJourn
 
 extension VinariumGraphQL.DashboardQuery.Data.Dashboard.History: DashboardJournalEvent {
     var eventType: String {
-        switch type { case .case(.in): return "in"; case .case(.out): return "out"; case .unknown: return "in" }
+        switch type {
+        case .case(.in): return "in"
+        case .case(.out): return "out"
+        case .case(.scan): return "scan"
+        case .unknown: return "in"
+        }
     }
     var dateString: String { date }
     var wineIdString: String { beverageId }

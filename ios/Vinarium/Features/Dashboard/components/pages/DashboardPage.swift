@@ -203,6 +203,7 @@ extension DashboardPage.Content {
             .init(id: "w6", color: .white, producer: "Weingut Dr. Loosen", name: "Wehlener Sonnenuhr", vintage: 2021, domain: "Weingut Dr. Loosen", urgent: false, drinkUntil: 2035, position: "F10", cellarName: "Cave du garage", hasMultipleCellars: true, cellarRows: 8, cellarCols: 12, stock: 1, labelFamily: .germany, appellation: "Mosel", region: "Mosel", country: "Deutschland"),
         ],
         recent: [
+            .init(id: "m0", wineId: "w4", color: .rosé, producer: "Domaine Tempier", name: "Bandol Rosé", vintage: 2023, domain: "Domaine Tempier", isScan: true, labelFamily: .provence),
             .init(id: "m1", wineId: "w2", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", position: "C3", labelFamily: .burgundy),
             .init(id: "m2", wineId: "w3", subtype: .sparkling, color: .white, producer: "Pierre Péters", name: "Blanc de Blancs", vintage: 2017, domain: "Pierre Péters", position: "E1", labelFamily: .champagne),
             .init(id: "m3", wineId: "w5", color: .red, producer: "Château Latour", name: "Château Latour", vintage: 2016, caption: "Pauillac", position: "A1", hasLeftCellar: true, labelFamily: .chateau),

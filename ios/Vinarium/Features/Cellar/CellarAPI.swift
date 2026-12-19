@@ -318,6 +318,7 @@ private func mapEventType(_ graphql: GraphQLEnum<VinariumGraphQL.JournalEventTyp
     switch graphql {
     case .case(.in): return .entry
     case .case(.out): return .exit
-    case .unknown: return .entry
+    // Only the dashboard tells a scan; the journal never sends one.
+    case .case(.scan), .unknown: return .entry
     }
 }
