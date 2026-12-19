@@ -105,6 +105,8 @@ extension HomeWineList {
         var labelTraits: BottleArtwork.LabelTraits? = nil
         var appellation: String? = nil
         var classification: String? = nil
+        /// What one bottle is worth, in euros, for the favourites' tag.
+        var price: Double? = nil
         /// For the interface tests: what kind of row it is.
         var identifier: String? = nil
 
@@ -117,6 +119,18 @@ extension HomeWineList {
         var subtitle: String? {
             let parts = [caption ?? domain, vintage.map { String($0) }].compactMap(\.self)
             return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        }
+
+        /// The favourites' line: the vintage first, then the domain or the caption.
+        var vintageFirstSubtitle: String? {
+            let parts = [vintage.map { String($0) }, caption ?? domain].compactMap(\.self)
+            return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        }
+
+        /// The price on the tag, nil when the wine has none.
+        var priceTag: String? {
+            guard let price, price.isFinite, price > 0 else { return nil }
+            return Money.formattedFromEur(price)
         }
     }
 }

@@ -208,7 +208,8 @@ final class DashboardViewModel {
                     labelFamily: favorite.labelFamily,
                     labelTraits: favorite.labelTraits,
                     appellation: favorite.appellation,
-                    classification: favorite.classification
+                    classification: favorite.classification,
+                    price: favorite.estimatedPrice
                 )
             },
             rebuy: data.rebuy

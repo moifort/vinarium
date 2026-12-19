@@ -1,10 +1,15 @@
 import SwiftUI
 
-/// Favorites scroll horizontally, two cards at a time. The page leaves it out when empty.
+/// Favorites scroll horizontally on the cards of the "À racheter" shelf, narrower and as
+/// tall, so a third one shows at the edge. The page leaves it out when empty.
 struct FavoriteWineRail: View {
     let items: [HomeWineList.Item]
     var onSeeAll: (() -> Void)?
     var onOpen: (String) -> Void
+
+    /// Width over height: the "À racheter" square, narrowed.
+    private static let aspectRatio: CGFloat = 0.8
+    private static let spacing: CGFloat = 13
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -12,20 +17,19 @@ struct FavoriteWineRail: View {
         VStack(alignment: .leading, spacing: 8) {
             HomeSectionHeader(title: "Mes favoris", onTapped: onSeeAll)
             if typeSize.isAccessibilitySize {
-                // In a horizontal lazy stack, the first card fixes the rail height.
-                // Give each large caption its own height in the page's scroll view.
-                LazyVStack(spacing: 13) {
-                    ForEach(items) { item in
-                        FavoriteShelf(item: item) { onOpen(item.wineId) }
-                    }
+                VStack(spacing: Self.spacing) {
+                    ForEach(items) { item in card(item) }
                 }
                 .padding(.horizontal, 20)
             } else {
                 ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: 13) {
+                    HStack(spacing: Self.spacing) {
                         ForEach(items) { item in
-                            FavoriteShelf(item: item) { onOpen(item.wineId) }
-                                .containerRelativeFrame(.horizontal, count: 2, spacing: 13)
+                            // As tall as a square "À racheter" card, two to a screen.
+                            card(item)
+                                .containerRelativeFrame(.horizontal) { length, _ in
+                                    (length - Self.spacing) / 2 * Self.aspectRatio
+                                }
                         }
                     }
                     .scrollTargetLayout()
@@ -36,61 +40,17 @@ struct FavoriteWineRail: View {
             }
         }
     }
-}
 
-/// One favorite on the shelf.
-private struct FavoriteShelf: View {
-    let item: HomeWineList.Item
-    let onTap: () -> Void
-
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        Button(action: onTap) {
-            VStack(spacing: 0) {
-                HomeWineArtwork(item: item, favorite: true)
-                    .frame(maxHeight: typeSize.isAccessibilitySize ? 260 : nil)
-                    .frame(maxWidth: .infinity)
-                    .overlay(alignment: .topLeading) {
-                        if let position = item.position, !position.isEmpty {
-                            HomeWinePosition(position: position)
-                                .opacity(0.9)
-                                .padding(13)
-                        }
-                    }
-                    .overlay(alignment: .bottomLeading) {
-                        if !typeSize.isAccessibilitySize { caption }
-                    }
-                if typeSize.isAccessibilitySize { caption.fixedSize(horizontal: false, vertical: true) }
-            }
-            .background { HomeWineBackdrop(tint: item.tint) }
-            .clipShape(.rect(cornerRadius: 16, style: .continuous))
-            .contentShape(.rect)
+    private func card(_ item: HomeWineList.Item) -> some View {
+        Button { onOpen(item.wineId) } label: {
+            HomeWineCard(
+                item: item, title: item.name, subtitle: item.vintageFirstSubtitle, price: item.priceTag,
+                titleLines: 1, aspectRatio: Self.aspectRatio
+            )
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("favorite-wine-shelf")
-    }
-
-    private var caption: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(item.name)
-                .font(.callout.weight(.semibold))
-                .tracking(-0.4)
-                .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-                .allowsTightening(true)
-            if let subtitle = item.subtitle {
-                Text(subtitle)
-                    .font(.footnote)
-                    .tracking(-0.2)
-                    .opacity(0.78)
-                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                    .allowsTightening(true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 13)
-        .padding(.bottom, 13)
     }
 }
 

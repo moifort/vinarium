@@ -5,6 +5,7 @@ struct HomeRebuySection: View {
     let offers: [String: RebuyOffer]
     let onOpen: (RebuyWine) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.locale) private var locale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -35,7 +36,10 @@ struct HomeRebuySection: View {
         Button {
             onOpen(wine)
         } label: {
-            RebuyCard(wine: wine, offer: offers[wine.id])
+            HomeWineCard(
+                item: wine.item, title: wine.title, subtitle: wine.item.subtitle,
+                price: offers[wine.id]?.price(locale: locale) ?? wine.savedPrice, fallbackTag: "Chercher"
+            )
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -50,109 +54,6 @@ private extension RebuyWine {
             producer: producer, name: name, vintage: vintage, domain: producer,
             labelFamily: labelFamily, labelTraits: labelTraits, appellation: appellation
         )
-    }
-}
-
-private struct RebuyCard: View {
-    let wine: RebuyWine
-    let offer: RebuyOffer?
-    @Environment(\.locale) private var locale
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if typeSize.isAccessibilitySize {
-                illustration.frame(height: 180)
-                caption.fixedSize(horizontal: false, vertical: true)
-            } else {
-                Color.clear.aspectRatio(1, contentMode: .fit)
-                    .overlay {
-                        VStack(spacing: 6) {
-                            illustration
-                            caption
-                        }
-                    }
-            }
-        }
-        .background { HomeWineBackdrop(tint: wine.item.tint, square: true) }
-        .clipShape(.rect(cornerRadius: 16, style: .continuous))
-        .contentShape(.rect)
-    }
-
-    private var illustration: some View {
-        GeometryReader { geometry in
-            let size = geometry.size
-            BottleArtwork(
-                style: wine.item.style, producer: wine.producer, name: wine.name, vintage: wine.vintage,
-                appellation: wine.appellation, height: min(size.height * 0.93, size.width * 0.62)
-            )
-            .rotationEffect(.degrees(12))
-            .position(x: size.width * 0.22, y: size.height / 2 + 4)
-
-            tag
-                .padding([.top, .trailing], 12)
-                .frame(width: size.width * 0.62, alignment: .trailing)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-        }
-    }
-
-    private var caption: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(verbatim: wine.title)
-                .font(.callout.weight(.semibold))
-                .tracking(-0.4)
-                .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-            if let subtitle = wine.item.subtitle {
-                Text(verbatim: subtitle)
-                    .font(.footnote)
-                    .tracking(-0.2)
-                    .opacity(0.8)
-                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                    .minimumScaleFactor(0.8)
-            }
-        }
-        .allowsTightening(true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, 13)
-        .padding(.trailing, 8)
-        .padding(.bottom, 12)
-    }
-
-    private var tag: some View {
-        let price = offer?.price(locale: locale) ?? wine.savedPrice
-        return HStack(spacing: 5) {
-            if let price {
-                Circle().frame(width: 4.5, height: 4.5).accessibilityHidden(true)
-                Text(verbatim: price).monospacedDigit()
-            } else {
-                Text("Chercher")
-            }
-        }
-        .font(.subheadline.weight(.semibold))
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .lineLimit(1)
-        .minimumScaleFactor(0.65)
-        .foregroundStyle(.white)
-        .padding(.vertical, 4.5)
-        .padding(.leading, price == nil ? 8 : 10)
-        .padding(.trailing, 8)
-        .background(Color(hex: 0xBD1837))
-        .clipShape(PriceTag(pointed: price != nil))
-    }
-}
-
-private struct PriceTag: Shape {
-    let pointed: Bool
-    func path(in rect: CGRect) -> Path {
-        guard pointed else { return Path(roundedRect: rect, cornerRadius: 5) }
-        var path = Path()
-        path.move(to: .init(x: 0, y: rect.midY))
-        path.addLine(to: .init(x: 10, y: 0))
-        path.addArc(tangent1End: .init(x: rect.maxX, y: 0), tangent2End: .init(x: rect.maxX, y: rect.midY), radius: 5)
-        path.addArc(tangent1End: .init(x: rect.maxX, y: rect.maxY), tangent2End: .init(x: 10, y: rect.maxY), radius: 5)
-        path.addLine(to: .init(x: 10, y: rect.maxY))
-        path.closeSubpath()
-        return path
     }
 }
 
