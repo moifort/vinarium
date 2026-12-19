@@ -2,8 +2,8 @@ import SwiftUI
 
 /// One wine as a card on a home shelf: the bottle framed close on its label, tilted, the label
 /// halfway up the card on the left, the neck cut by the top edge and the glass melting away
-/// above the name. A tag sits in the top trailing corner (a red price, or an arrow in or out
-/// of the cellar), the name and a line under it at the bottom. Square on the "À racheter" shelf; narrower
+/// above the name. A tag sits in the top trailing corner (a red price, the slot a bottle came
+/// into, or an arrow out of the cellar), the name and a line under it at the bottom. Square on the "À racheter" shelf; narrower
 /// on the home's shelves, with the same height.
 struct HomeWineCard: View {
     let item: HomeWineList.Item
@@ -99,8 +99,8 @@ struct HomeWineCard: View {
         switch tag {
         case let .price(price): priceTag(price)
         case let .label(label): priceTag(nil, label: label)
-        case .entry: HomeWineMovement(direction: .entry)
-        case .exit: HomeWineMovement(direction: .exit)
+        case let .slot(position): HomeWinePosition(position: position, filled: true)
+        case .exit: HomeWineExit()
         }
     }
 
@@ -140,8 +140,8 @@ extension HomeWineCard {
         case price(String)
         /// A red tag with a word, when there is no price ("Chercher").
         case label(LocalizedStringKey)
-        /// The bottle came into the cellar: a white arrow pointing in, on a dark square.
-        case entry
+        /// The slot the bottle came into, white on a dark plate.
+        case slot(String)
         /// The bottle left the cellar: a white arrow pointing out, on a dark square.
         case exit
 
@@ -149,7 +149,7 @@ extension HomeWineCard {
         var wrapsEdge: Bool {
             switch self {
             case .price, .label: true
-            case .entry, .exit: false
+            case .slot, .exit: false
             }
         }
     }

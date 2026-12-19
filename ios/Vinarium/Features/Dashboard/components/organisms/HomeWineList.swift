@@ -64,7 +64,8 @@ struct HomeWineList: View {
             return item.priceTag.map { .price($0) }
         case .slot:
             if item.hasLeftCellar { return .exit }
-            return item.position?.isEmpty == false ? .entry : nil
+            guard let position = item.position, !position.isEmpty else { return nil }
+            return .slot(position)
         }
     }
 
@@ -72,7 +73,7 @@ struct HomeWineList: View {
     enum Corner {
         /// The bottle's price, in red.
         case price
-        /// An arrow into the cellar, or out of it once the bottle left.
+        /// The slot the bottle came into, or an arrow out once it left.
         case slot
     }
 }
