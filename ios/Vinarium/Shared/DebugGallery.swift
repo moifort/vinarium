@@ -480,7 +480,7 @@ extension DebugGallery {
                 CellarMove(kind: .removed, date: day(2026, 11, 2), position: "B3", byName: "Marie"),
                 CellarMove(kind: .placed, date: day(2026, 10, 4), position: "B3"),
             ],
-            comments: WineComment.previewThread
+            opinions: WineOpinion.previewThread
         )
         return WineDetailView.mapContent(wine, cellars: cellars, isUploadingAttachment: false)
     }
@@ -579,27 +579,13 @@ private struct WinePageHost: View {
                 // Pushed once the stack is up, as a tapped row pushes it in the app.
                 .task { opened = WineIdWrapper(id: "1") }
                 .pushesDetail(item: $opened) { _ in
-                    WineDetailPage(content: edited ?? (hasAnswered ? content : opening ?? content), onAction: perform, onSaveComment: { draft, text in
+                    WineDetailPage(content: edited ?? (hasAnswered ? content : opening ?? content), onAction: perform, onSaveComment: { text in
                         var updated = edited ?? content
-                        switch draft {
-                        case .new:
-                            if let text {
-                                updated.comments.append(WineComment(
-                                    id: UUID().uuidString, text: text, createdAt: .now, updatedAt: .now,
-                                    isMine: true, authorName: nil
-                                ))
-                            }
-                        case .edit(let id):
-                            if let text, let old = updated.comments.first(where: { $0.id == id }) {
-                                updated.comments = updated.comments.map {
-                                    $0.id == id ? WineComment(
-                                        id: id, text: text, createdAt: old.createdAt, updatedAt: .now,
-                                        isMine: true, authorName: nil
-                                    ) : $0
-                                }
-                            } else {
-                                updated.comments.removeAll { $0.id == id }
-                            }
+                        updated.opinions.removeAll(where: \.isMine)
+                        if let text {
+                            updated.opinions.append(WineOpinion(
+                                isMine: true, authorName: nil, comment: text, rating: nil, favorite: false, saidAt: .now
+                            ))
                         }
                         edited = updated
                         return true

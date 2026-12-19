@@ -537,41 +537,20 @@ struct WineDetailView: View {
         }
     }
 
-    /// A new message lands at the end of the thread; a rewritten one keeps its
-    /// place; an emptied one is deleted. Only the viewer's own can be rewritten.
-    private func saveComment(_ draft: WineDetailPage.CommentDraft, text: String?) async -> Bool {
+    /// The viewer's one comment on the bottle, whoever owns it: a text replaces
+    /// it, nil erases it.
+    private func saveComment(_ text: String?) async -> Bool {
         guard let beverageId = detail?.id, !isSavingInPlace, !actionError.isRunning, !isRefreshing else {
             return false
         }
         var succeeded = false
         await actionError.run {
-            switch draft {
-            case .new:
-                guard let text else { return }
-                let saved = try await WineAPI.addComment(beverageId: beverageId, text: text)
-                patchComments { $0.append(saved) }
-            case .edit(let id):
-                if let text {
-                    let saved = try await WineAPI.editComment(id: id, text: text)
-                    patchComments { comments in
-                        comments = comments.map { $0.id == id ? saved : $0 }
-                    }
-                } else {
-                    try await WineAPI.deleteComment(id: id)
-                    patchComments { $0.removeAll { $0.id == id } }
-                }
-            }
+            applyDetail(try await WineAPI.setComment(beverageId: beverageId, text: text))
         } onSuccess: {
             succeeded = true
             onUpdated?()
         }
         return succeeded
-    }
-
-    private func patchComments(_ change: (inout [WineComment]) -> Void) {
-        guard var updated = detail else { return }
-        change(&updated.comments)
-        applyDetail(updated)
     }
 
     /// The stars tapped on the hero, saved at once on the wine's note: the server
@@ -848,7 +827,7 @@ struct WineDetailView: View {
             placeName: detail.placeName,
             latitude: detail.latitude,
             longitude: detail.longitude,
-            comments: detail.comments,
+            opinions: detail.opinions,
             ownerName: detail.ownerName,
             attachments: detail.attachments,
             canEdit: detail.isMine,

@@ -25,18 +25,9 @@ mutation SaveWineSheet($id: BeverageId!, $input: BeverageSheetInput!) {
   }
 }
 
-mutation AddWineComment($beverageId: BeverageId!, $text: CommentText!) {
-  addComment(beverageId: $beverageId, text: $text) {
-    ...WineCommentFields
+# One comment per person and bottle: without text, the viewer's is erased.
+mutation SetWineComment($beverageId: BeverageId!, $text: CommentText) {
+  setComment(beverageId: $beverageId, text: $text) {
+    ...WineDetailFields
   }
-}
-
-mutation EditWineComment($id: CommentId!, $text: CommentText!) {
-  editComment(id: $id, text: $text) {
-    ...WineCommentFields
-  }
-}
-
-mutation DeleteWineComment($id: CommentId!) {
-  deleteComment(id: $id)
 }

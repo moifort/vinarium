@@ -161,29 +161,17 @@ enum WineAPI {
         )
     }
 
-    /// Write a new message at the end of a bottle's thread.
-    static func addComment(beverageId: String, text: String) async throws -> WineComment {
+    /// Write the viewer's comment on a bottle, replacing theirs; nil erases it.
+    /// Returns the sheet as saved.
+    static func setComment(beverageId: String, text: String?) async throws -> UserWineDetail {
         let data = try await GraphQLHelpers.perform(
             GraphQLClient.shared.apollo,
-            mutation: VinariumGraphQL.AddWineCommentMutation(beverageId: beverageId, text: text)
+            mutation: VinariumGraphQL.SetWineCommentMutation(
+                beverageId: beverageId,
+                text: GraphQLHelpers.graphQLNullable(text)
+            )
         )
-        return WineComment(fields: data.addComment.fragments.wineCommentFields)
-    }
-
-    /// Rewrite one of the viewer's own messages; it keeps its place in the thread.
-    static func editComment(id: String, text: String) async throws -> WineComment {
-        let data = try await GraphQLHelpers.perform(
-            GraphQLClient.shared.apollo,
-            mutation: VinariumGraphQL.EditWineCommentMutation(id: id, text: text)
-        )
-        return WineComment(fields: data.editComment.fragments.wineCommentFields)
-    }
-
-    static func deleteComment(id: String) async throws {
-        _ = try await GraphQLHelpers.perform(
-            GraphQLClient.shared.apollo,
-            mutation: VinariumGraphQL.DeleteWineCommentMutation(id: id)
-        )
+        return mapDetail(data.setComment.fragments.wineDetailFields)
     }
 
     /// Save the viewer's own notes on a wine — a heart, a tasting, a
@@ -366,20 +354,19 @@ private func mapDetail(_ w: VinariumGraphQL.WineDetailFields) -> UserWineDetail 
                 byName: event.actor.isMine ? nil : event.actor.displayName
             )
         },
-        comments: w.comments.map { WineComment(fields: $0.fragments.wineCommentFields) }
+        opinions: w.opinions.map { WineOpinion(fields: $0.fragments.wineOpinionFields) }
     )
 }
 
-extension WineComment {
-    init(fields c: VinariumGraphQL.WineCommentFields) {
-        let created = GraphQLHelpers.parseISO8601(c.createdAt) ?? Date()
+extension WineOpinion {
+    init(fields o: VinariumGraphQL.WineOpinionFields) {
         self.init(
-            id: c.id,
-            text: c.text,
-            createdAt: created,
-            updatedAt: GraphQLHelpers.parseISO8601(c.updatedAt) ?? created,
-            isMine: c.isMine,
-            authorName: c.authorName
+            isMine: o.isMine,
+            authorName: o.authorName,
+            comment: o.comment,
+            rating: o.rating,
+            favorite: o.favorite,
+            saidAt: o.saidAt.flatMap { GraphQLHelpers.parseISO8601($0) }
         )
     }
 }

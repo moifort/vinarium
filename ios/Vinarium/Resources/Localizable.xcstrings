@@ -22013,82 +22013,282 @@
         }
       }
     },
-    "Modifié": {
+    "J'ai adoré ❤️": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bearbeitet"
+            "value": "Hat mir sehr gefallen ❤️"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Edited"
+            "value": "Loved it ❤️"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Editado"
+            "value": "Me encantó ❤️"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modificato"
+            "value": "L'ho adorato ❤️"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "編集済み"
+            "value": "大好き ❤️"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Editado"
+            "value": "Adorei ❤️"
           }
         }
       }
     },
-    "Hier": {
+    "J'ai adoré, %@/5": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gestern"
+            "value": "Hat mir sehr gefallen, %@/5"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yesterday"
+            "value": "Loved it, %@/5"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ayer"
+            "value": "Me encantó, %@/5"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ieri"
+            "value": "L'ho adorato, %@/5"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "昨日"
+            "value": "大好き、%@/5"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ontem"
+            "value": "Adorei, %@/5"
+          }
+        }
+      }
+    },
+    "J'ai beaucoup aimé, %@/5": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hat mir gut gefallen, %@/5"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Really liked it, %@/5"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Me gustó mucho, %@/5"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi è piaciuto molto, %@/5"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "とても良かった、%@/5"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gostei muito, %@/5"
+          }
+        }
+      }
+    },
+    "Pas mal, %@/5": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht schlecht, %@/5"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It was okay, %@/5"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No está mal, %@/5"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non male, %@/5"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まあまあ、%@/5"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada mau, %@/5"
+          }
+        }
+      }
+    },
+    "Bof, %@/5": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na ja, %@/5"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meh, %@/5"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regular, %@/5"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Così così, %@/5"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いまいち、%@/5"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mais ou menos, %@/5"
+          }
+        }
+      }
+    },
+    "Je n'ai pas aimé, %@/5": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hat mir nicht gefallen, %@/5"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Didn't like it, %@/5"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No me gustó, %@/5"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non mi è piaciuto, %@/5"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好みではない、%@/5"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não gostei, %@/5"
+          }
+        }
+      }
+    },
+    "Membre du foyer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haushaltsmitglied"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Household member"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Miembro del hogar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Membro della famiglia"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "世帯メンバー"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Membro do agregado"
           }
         }
       }

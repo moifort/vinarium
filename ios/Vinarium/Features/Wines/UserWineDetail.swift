@@ -47,9 +47,9 @@ struct UserWineDetail: Codable, Identifiable, Sendable {
     /// The bottle's moves in the cellar, as the journal recorded them, most recent
     /// first: what the sheet's timeline is drawn from.
     var moves: [CellarMove] = []
-    /// The thread under the sheet, oldest first: the owner's words and every
-    /// housemate's who sees the bottle.
-    var comments: [WineComment] = []
+    /// What each person thinks of the bottle, oldest first: the owner's comment
+    /// and every housemate's who sees it, with their stars and heart.
+    var opinions: [WineOpinion] = []
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -88,7 +88,7 @@ struct UserWineDetail: Codable, Identifiable, Sendable {
         labelFamily = try container.decodeIfPresent(BottleArtwork.LabelFamily.self, forKey: .labelFamily)
         labelTraits = try container.decodeIfPresent(BottleArtwork.LabelTraits.self, forKey: .labelTraits)
         moves = try container.decodeIfPresent([CellarMove].self, forKey: .moves) ?? []
-        comments = try container.decodeIfPresent([WineComment].self, forKey: .comments) ?? []
+        opinions = try container.decodeIfPresent([WineOpinion].self, forKey: .opinions) ?? []
     }
 
     init(
@@ -107,7 +107,7 @@ struct UserWineDetail: Codable, Identifiable, Sendable {
         labelFamily: BottleArtwork.LabelFamily? = nil,
         labelTraits: BottleArtwork.LabelTraits? = nil,
         moves: [CellarMove] = [],
-        comments: [WineComment] = []
+        opinions: [WineOpinion] = []
     ) {
         self.id = id
         self.name = name
@@ -143,7 +143,7 @@ struct UserWineDetail: Codable, Identifiable, Sendable {
         self.attachments = attachments
         self.labelFamily = labelFamily
         self.labelTraits = labelTraits
-        self.comments = comments
+        self.opinions = opinions
         self.moves = moves
     }
 }
@@ -217,17 +217,17 @@ struct ConsumptionInfo: Codable, Sendable {
     let favorite: Bool?
 }
 
-/// One message of a bottle's thread. Only its author edits or deletes it.
-struct WineComment: Codable, Identifiable, Hashable, Sendable {
-    let id: String
-    let text: String
-    let createdAt: Date
-    let updatedAt: Date
+/// What one person thinks of a bottle: their comment, their stars, their
+/// heart. One per person; only the viewer's own is rewritten from the sheet.
+struct WineOpinion: Codable, Hashable, Sendable {
     let isMine: Bool
-    /// Who wrote it, when it is not the viewer.
+    /// Who said it, when it is not the viewer.
     let authorName: String?
-
-    var isEdited: Bool { updatedAt.timeIntervalSince(createdAt) > 1 }
+    let comment: String?
+    let rating: Int?
+    let favorite: Bool
+    /// When they said it; nil when unknown.
+    let saidAt: Date?
 }
 
 struct RecommendationInfo: Codable, Sendable {
