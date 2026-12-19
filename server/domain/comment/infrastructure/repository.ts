@@ -5,9 +5,7 @@ import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
 import { deleteInBatches, genericDataConverter } from '~/utils/firestore'
 
-// One document per comment, keyed by its own id: a bottle carries several, from
-// several people, so the `${userId}_${beverageId}` layout of the other
-// satellites does not apply.
+// One document per person and per bottle, keyed `${userId}_${beverageId}`.
 const comments = () => db().collection('comments').withConverter(genericDataConverter<Comment>())
 
 // Firestore caps an `in` filter at 30 values; a page of wines exceeds that.
@@ -19,7 +17,7 @@ export const findBy = async (id: CommentId): Promise<Comment | null> => {
 }
 
 // Keyed on the bottle alone, never on the viewer: a housemate's bottle in the
-// shared cellar shows everyone's comments, and whether the viewer may see that
+// shared cellar shows everyone's comment, and whether the viewer may see that
 // bottle at all was settled upstream.
 export const findManyByBeverageIds = async (beverageIds: BeverageId[]): Promise<Comment[]> => {
   if (beverageIds.length === 0) return []

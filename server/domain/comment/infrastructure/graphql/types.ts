@@ -1,53 +1,68 @@
 import { BeverageType } from '~/domain/beverage/infrastructure/graphql/types'
-import type { Comment } from '~/domain/comment/types'
+import { opinionsOf } from '~/domain/comment/business-rules'
+import type { Opinion } from '~/domain/comment/types'
 import { HouseholdQuery } from '~/domain/household/query'
 import { builder } from '~/domain/shared/graphql/builder'
 
-export const CommentType = builder.objectRef<Comment>('Comment').implement({
+export const OpinionType = builder.objectRef<Opinion>('Opinion').implement({
   description:
-    'One message in the thread of a bottle.\n\n' +
-    'A bottle holds as many as people write: its owner, and the household members who see it in the shared cellar. Only the author edits or deletes a comment; anyone who can see the bottle reads it. Exposed as `Beverage.comments`.',
+    'What one person thinks of a bottle: their comment, their stars and their heart.\n\n' +
+    'One per person who said something: the owner, and each household member who sees the bottle in the shared cellar. ' +
+    'A comment is a note kept on the bottle, one per person, rewritten in place with `setComment`; not a conversation. ' +
+    'Exposed as `Beverage.opinions`.',
   fields: (t) => ({
-    id: t.expose('id', {
-      type: 'CommentId',
-      description: 'Unique identifier of the comment.',
-    }),
-    text: t.expose('text', {
-      type: 'CommentText',
-      description: 'What was written.',
-    }),
-    createdAt: t.expose('createdAt', {
-      type: 'DateTime',
-      description: 'When it was first written: its place in the thread.',
-    }),
-    updatedAt: t.expose('updatedAt', {
-      type: 'DateTime',
-      description: 'When it was last rewritten; equal to `createdAt` when never edited.',
-    }),
     isMine: t.boolean({
-      description: 'Whether the viewer wrote it, and so may edit or delete it.',
-      resolve: (comment, _args, { userId }) => comment.userId === userId,
+      description: 'Whether it is the viewer’s own, the one `setComment` rewrites.',
+      resolve: (opinion, _args, { userId }) => opinion.userId === userId,
     }),
     authorName: t.field({
       type: 'PersonName',
       nullable: true,
       description:
-        "Display name of the household member who wrote it; null when it is the viewer's own.",
-      resolve: async (comment, _args, { userId }) => {
-        if (comment.userId === userId) return null
+        "Display name of the household member who said it; null when it is the viewer's own.",
+      resolve: async (opinion, _args, { userId }) => {
+        if (opinion.userId === userId) return null
         const scope = await HouseholdQuery.cellarScope(userId)
-        return scope.displayNames.get(comment.userId) ?? null
+        return scope.displayNames.get(opinion.userId) ?? null
       },
+    }),
+    comment: t.field({
+      type: 'CommentText',
+      nullable: true,
+      description: 'What they wrote of the bottle; null when they only rated it.',
+      resolve: (opinion) => opinion.comment?.text ?? null,
+    }),
+    rating: t.field({
+      type: 'Rating',
+      nullable: true,
+      description: 'Their stars, from one to five; null when they gave none.',
+      resolve: (opinion) => opinion.rating ?? null,
+    }),
+    favorite: t.exposeBoolean('favorite', {
+      description: 'Whether they keep it among their favourites.',
+    }),
+    saidAt: t.field({
+      type: 'DateTime',
+      nullable: true,
+      description:
+        'When they said it: when the comment was first written, else when they tasted it; null when unknown.',
+      resolve: (opinion) => opinion.saidAt ?? null,
     }),
   }),
 })
 
-builder.objectField(BeverageType, 'comments', (t) =>
+builder.objectField(BeverageType, 'opinions', (t) =>
   t.field({
-    type: [CommentType],
+    type: [OpinionType],
     description:
-      'The thread of the bottle, oldest first.\n\n' +
-      'Empty when nobody wrote anything. Resolved through a per-request loader (no N+1): a page of beverages costs one query per thirty rows.',
-    resolve: async (beverage, _, { loaders }) => (await loaders.comments.load(beverage.id)) ?? [],
+      'What each person thinks of the bottle, oldest first; undated ones last.\n\n' +
+      'Empty when nobody said anything. Resolved through per-request loaders (no N+1): a page of beverages costs one query on comments and one on tastings per thirty rows.',
+    resolve: async (beverage, _, { loaders }) => {
+      const [comments, tastings] = await Promise.all([
+        loaders.comments.load(beverage.id),
+        loaders.tastings.load(beverage.id),
+      ])
+      return opinionsOf(comments ?? [], tastings ?? [])
+    },
   }),
 )

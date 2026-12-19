@@ -7,7 +7,7 @@ import { CellarCommand } from '~/domain/cellar/command'
 import { bottleView, CellarQuery } from '~/domain/cellar/query'
 import type { CellarBottle } from '~/domain/cellar/types'
 import * as CommentCommand from '~/domain/comment/command'
-import { legacyCommentId, optionalCommentText } from '~/domain/comment/primitives'
+import { commentIdOf, optionalCommentText } from '~/domain/comment/primitives'
 import * as CommentQuery from '~/domain/comment/query'
 import type { Comment } from '~/domain/comment/types'
 import { GiftCommand } from '~/domain/gift/command'
@@ -130,16 +130,15 @@ export namespace PortabilityUseCase {
   }
 }
 
-// A tasting note's comment is keyed by its author: restored under another
-// account, it takes that account's key, or the old one would orphan it.
+// A comment is keyed by its author: restored under another account, it takes
+// that account's key, or the old one would orphan it.
 // The dates travel as JSON strings and are stored back as dates, the thread's
 // order rests on them.
 const restampedComments = (userId: UserId, comments: Comment[]): Comment[] =>
   comments.map((comment) => ({
     ...comment,
-    id: comment.id.startsWith('tasting_')
-      ? legacyCommentId({ kind: 'tasting', beverageId: comment.beverageId, userId })
-      : comment.id,
+    userId,
+    id: commentIdOf(userId, comment.beverageId),
     createdAt: dateOf(comment.createdAt),
     updatedAt: dateOf(comment.updatedAt ?? comment.createdAt),
   }))
@@ -149,8 +148,9 @@ const dateOf = (value: unknown) => {
   return Number.isNaN(date.getTime()) ? new Date() : date
 }
 
-// An export taken before the thread still carries the notes on the wines and the
+// An export taken before comments still carries the notes on the wines and the
 // tastings: they come back as the comments they became, and leave those records.
+// Both of a bottle's map onto the one comment of its owner: the tasting note wins.
 const legacyNotesOf = (
   userId: UserId,
   wines: Record<string, unknown>[],
@@ -161,24 +161,24 @@ const legacyNotesOf = (
     const value = row[field]
     delete row[field]
     const text = typeof value === 'string' ? optionalCommentText(value) : undefined
-    if (text) comments.push({ ...comment, text })
+    if (text && !comments.some(({ id }) => id === comment.id)) comments.push({ ...comment, text })
   }
-  for (const wine of wines) {
-    const beverageId = wine.id as Comment['beverageId']
-    const createdAt = dateOf(wine.createdAt)
-    take(wine, 'notes', {
-      id: legacyCommentId({ kind: 'bottle', beverageId, ownerId: userId }),
+  for (const note of tasting) {
+    const beverageId = note.beverageId as Comment['beverageId']
+    const createdAt = dateOf(note.consumedDate)
+    take(note, 'tastingNotes', {
+      id: commentIdOf(userId, beverageId),
       beverageId,
       userId,
       createdAt,
       updatedAt: createdAt,
     })
   }
-  for (const note of tasting) {
-    const beverageId = note.beverageId as Comment['beverageId']
-    const createdAt = dateOf(note.consumedDate)
-    take(note, 'tastingNotes', {
-      id: legacyCommentId({ kind: 'tasting', beverageId, userId }),
+  for (const wine of wines) {
+    const beverageId = wine.id as Comment['beverageId']
+    const createdAt = dateOf(wine.createdAt)
+    take(wine, 'notes', {
+      id: commentIdOf(userId, beverageId),
       beverageId,
       userId,
       createdAt,

@@ -45,80 +45,137 @@ const execute = (source: string, userId: UserId = owner) =>
     contextValue: { userId, event: undefined as never, loaders: beverageSatelliteLoaders(userId) },
   })
 
-const comment = (id: string, userId: UserId, text: string, day: string) => ({
-  id,
+const comment = (userId: UserId, text: string, day: string) => ({
+  id: `${userId}_${wineId}`,
   beverageId: wineId,
   userId,
   text,
   createdAt: new Date(day),
   updatedAt: new Date(day),
 })
+const seedComment = (userId: UserId, text: string, day: string) =>
+  fake.seed('comments', `${userId}_${wineId}`, comment(userId, text, day))
 
-const thread = async (userId: UserId = owner) => {
-  const result = await execute(
-    `{ beverage(id: "${wineId}") { comments { id text isMine authorName } } }`,
-    userId,
-  )
+const OPINIONS = 'opinions { comment rating favorite isMine authorName saidAt }'
+
+const opinions = async (userId: UserId = owner) => {
+  const result = await execute(`{ beverage(id: "${wineId}") { ${OPINIONS} } }`, userId)
   expect(result.errors).toBeUndefined()
-  return (result.data?.beverage as { comments: Record<string, unknown>[] }).comments
+  return (result.data?.beverage as { opinions: Record<string, unknown>[] }).opinions
 }
 
-describe('Beverage.comments', () => {
-  test('reads the thread oldest first, with who wrote each comment', async () => {
-    fake.seed('comments', 'c2', comment('c2', guest, 'Encore mieux le lendemain', '2026-03-02'))
-    fake.seed('comments', 'c1', comment('c1', owner, 'Cassis et cèdre', '2026-03-01'))
+describe('Beverage.opinions', () => {
+  test("joins each person's comment with their stars and heart, oldest first", async () => {
+    seedComment(guest, 'Encore mieux le lendemain', '2026-03-02')
+    seedComment(owner, 'Cassis et cèdre', '2026-03-01')
+    fake.seed('tasting', `guest_${wineId}`, {
+      userId: guest,
+      beverageId: wineId,
+      rating: 4,
+      favorite: true,
+    })
 
-    expect(await thread()).toEqual([
-      { id: 'c1', text: 'Cassis et cèdre', isMine: true, authorName: null },
-      { id: 'c2', text: 'Encore mieux le lendemain', isMine: false, authorName: 'guest name' },
+    expect(await opinions()).toEqual([
+      {
+        comment: 'Cassis et cèdre',
+        rating: null,
+        favorite: false,
+        isMine: true,
+        authorName: null,
+        saidAt: '2026-03-01T00:00:00.000Z',
+      },
+      {
+        comment: 'Encore mieux le lendemain',
+        rating: 4,
+        favorite: true,
+        isMine: false,
+        authorName: 'guest name',
+        saidAt: '2026-03-02T00:00:00.000Z',
+      },
     ])
   })
 
-  test('is empty when nobody wrote anything', async () => {
-    expect(await thread()).toEqual([])
+  test('tells a housemate who only rated the bottle', async () => {
+    fake.seed('tasting', `guest_${wineId}`, {
+      userId: guest,
+      beverageId: wineId,
+      rating: 3,
+      consumedDate: new Date('2026-02-01'),
+    })
+
+    expect(await opinions()).toMatchObject([{ comment: null, rating: 3, isMine: false }])
   })
 
-  test('costs one query for every thirty bottles of a page', async () => {
-    fake.seed('comments', 'c1', comment('c1', owner, 'Cassis', '2026-03-01'))
+  test('is empty when nobody said anything', async () => {
+    expect(await opinions()).toEqual([])
+  })
+
+  test('costs one query per thirty bottles of a page, for comments and for tastings', async () => {
+    seedComment(owner, 'Cassis', '2026-03-01')
     const loaders = beverageSatelliteLoaders(owner)
     const ids = Array.from({ length: 40 }, (_, i) => (i === 0 ? wineId : `w${i}`))
     const before = { docReads: fake.docReads, queryReads: fake.queryReads }
 
-    const threads = await Promise.all(ids.map((id) => loaders.comments.load(id as never)))
+    const [comments] = await Promise.all([
+      Promise.all(ids.map((id) => loaders.comments.load(id as never))),
+      Promise.all(ids.map((id) => loaders.tastings.load(id as never))),
+    ])
 
-    expect(threads[0]?.map(({ id }) => String(id))).toEqual(['c1'])
-    expect(threads[1]).toEqual([])
-    expect(fake.queryReads - before.queryReads).toBe(2)
+    expect(comments[0]?.map(({ text }) => String(text))).toEqual(['Cassis'])
+    expect(comments[1]).toEqual([])
+    expect(fake.queryReads - before.queryReads).toBe(4)
     expect(fake.docReads - before.docReads).toBe(0)
   })
 })
 
-describe('addComment', () => {
-  test('writes a comment at the foot of the thread', async () => {
-    fake.seed('comments', 'c1', comment('c1', owner, 'Cassis', '2026-03-01'))
-
+describe('setComment', () => {
+  test('writes the caller comment and returns the bottle', async () => {
     const result = await execute(
-      `mutation { addComment(beverageId: "${wineId}", text: "  Tanins fondus  ") { text isMine } }`,
+      `mutation { setComment(beverageId: "${wineId}", text: "  Tanins fondus  ") { id ${OPINIONS} } }`,
     )
 
     expect(result.errors).toBeUndefined()
-    expect(result.data?.addComment).toEqual({ text: 'Tanins fondus', isMine: true })
-    expect((await thread()).map(({ text }) => text)).toEqual(['Cassis', 'Tanins fondus'])
+    expect(result.data?.setComment).toMatchObject({
+      id: wineId,
+      opinions: [{ comment: 'Tanins fondus', isMine: true }],
+    })
   })
 
-  test('lets a housemate write on a bottle of the shared cellar', async () => {
-    const result = await execute(
-      `mutation { addComment(beverageId: "${wineId}", text: "Pour Noël") { text } }`,
+  test('rewrites it in place, keeping its first date', async () => {
+    seedComment(owner, 'Fermé', '2026-03-01')
+
+    await execute(`mutation { setComment(beverageId: "${wineId}", text: "Ouvert") { id } }`)
+
+    const saved = fake.snapshot('comments').get(`owner_${wineId}`)
+    expect(saved?.text).toBe('Ouvert')
+    expect(saved?.createdAt).toEqual(new Date('2026-03-01'))
+    expect(fake.snapshot('comments').size).toBe(1)
+  })
+
+  test('erases it without text', async () => {
+    seedComment(guest, 'Pour Noël', '2026-03-01')
+
+    const result = await execute(`mutation { setComment(beverageId: "${wineId}") { id } }`, guest)
+
+    expect(result.errors).toBeUndefined()
+    expect(fake.snapshot('comments').size).toBe(0)
+  })
+
+  test("lets a housemate write their own, never touching the owner's", async () => {
+    seedComment(owner, 'Cassis', '2026-03-01')
+
+    await execute(
+      `mutation { setComment(beverageId: "${wineId}", text: "Pour Noël") { id } }`,
       guest,
     )
 
-    expect(result.errors).toBeUndefined()
-    expect(await thread()).toMatchObject([{ text: 'Pour Noël', isMine: false }])
+    expect(fake.snapshot('comments').get(`owner_${wineId}`)?.text).toBe('Cassis')
+    expect(fake.snapshot('comments').get(`guest_${wineId}`)?.text).toBe('Pour Noël')
   })
 
   test('refuses a bottle the caller cannot see', async () => {
     const result = await execute(
-      `mutation { addComment(beverageId: "${wineId}", text: "Intrus") { text } }`,
+      `mutation { setComment(beverageId: "${wineId}", text: "Intrus") { id } }`,
       stranger,
     )
 
@@ -128,7 +185,7 @@ describe('addComment', () => {
 
   test('refuses a blank text', async () => {
     const result = await execute(
-      `mutation { addComment(beverageId: "${wineId}", text: "   ") { text } }`,
+      `mutation { setComment(beverageId: "${wineId}", text: "   ") { id } }`,
     )
 
     expect(result.errors).toBeDefined()
@@ -136,65 +193,10 @@ describe('addComment', () => {
   })
 })
 
-describe('editComment', () => {
-  test('rewrites its own comment and keeps its place', async () => {
-    fake.seed('comments', 'c1', comment('c1', owner, 'Fermé', '2026-03-01'))
-
-    const result = await execute(`mutation { editComment(id: "c1", text: "Ouvert") { text } }`)
-
-    expect(result.errors).toBeUndefined()
-    const saved = fake.snapshot('comments').get('c1')
-    expect(saved?.text).toBe('Ouvert')
-    expect(saved?.createdAt).toEqual(new Date('2026-03-01'))
-  })
-
-  test("answers not-found on someone else's comment and leaves it", async () => {
-    fake.seed('comments', 'c1', comment('c1', owner, 'Fermé', '2026-03-01'))
-
-    const result = await execute(
-      `mutation { editComment(id: "c1", text: "Pirate") { text } }`,
-      guest,
-    )
-
-    expect(result.errors?.[0]?.extensions?.code).toBe('NOT_FOUND')
-    expect(fake.snapshot('comments').get('c1')?.text).toBe('Fermé')
-  })
-})
-
-describe('deleteComment', () => {
-  test('deletes its own comment', async () => {
-    fake.seed('comments', 'c1', comment('c1', guest, 'Pour Noël', '2026-03-01'))
-
-    const result = await execute(`mutation { deleteComment(id: "c1") }`, guest)
-
-    expect(result.errors).toBeUndefined()
-    expect(fake.snapshot('comments').get('c1')).toBeUndefined()
-  })
-
-  test("answers not-found on someone else's comment and leaves it", async () => {
-    fake.seed('comments', 'c1', comment('c1', guest, 'Pour Noël', '2026-03-01'))
-
-    const result = await execute(`mutation { deleteComment(id: "c1") }`)
-
-    expect(result.errors?.[0]?.extensions?.code).toBe('NOT_FOUND')
-    expect(fake.snapshot('comments').get('c1')).toBeDefined()
-  })
-})
-
-// Builds released before the thread still read and write the two old fields.
-describe('the notes of builds released before the thread', () => {
-  test('read the comments they became', async () => {
-    fake.seed(
-      'comments',
-      `bottle_${wineId}`,
-      comment(`bottle_${wineId}`, owner, 'À carafer', '2026-01-01'),
-    )
-    fake.seed(
-      'comments',
-      `tasting_owner_${wineId}`,
-      comment(`tasting_owner_${wineId}`, owner, 'Superbe', '2026-02-01'),
-    )
-    fake.seed('comments', 'c1', comment('c1', owner, 'Un autre mot', '2026-03-01'))
+// Builds released before comments still read and write the two old fields.
+describe('the notes of builds released before comments', () => {
+  test("read their author's comment", async () => {
+    seedComment(owner, 'Superbe', '2026-02-01')
     fake.seed('tasting', `owner_${wineId}`, { userId: owner, beverageId: wineId, rating: 5 })
 
     const result = await execute(
@@ -203,22 +205,14 @@ describe('the notes of builds released before the thread', () => {
 
     expect(result.errors).toBeUndefined()
     expect(result.data?.beverage).toEqual({
-      notes: 'À carafer',
+      notes: 'Superbe',
       consumption: { tastingNotes: 'Superbe' },
     })
   })
 
   test('a housemate reads their own tasting note, not the owner one', async () => {
-    fake.seed(
-      'comments',
-      `tasting_owner_${wineId}`,
-      comment(`tasting_owner_${wineId}`, owner, 'Superbe', '2026-02-01'),
-    )
-    fake.seed(
-      'comments',
-      `tasting_guest_${wineId}`,
-      comment(`tasting_guest_${wineId}`, guest, 'Trop jeune', '2026-02-02'),
-    )
+    seedComment(owner, 'Superbe', '2026-02-01')
+    seedComment(guest, 'Trop jeune', '2026-02-02')
     fake.seed('tasting', `guest_${wineId}`, { userId: guest, beverageId: wineId, rating: 2 })
 
     const result = await execute(
@@ -229,17 +223,16 @@ describe('the notes of builds released before the thread', () => {
     expect(result.data?.beverage).toEqual({ consumption: { tastingNotes: 'Trop jeune' } })
   })
 
-  test('write the bottle note into the thread, and a new comment leaves it alone', async () => {
+  test("write the bottle note as the owner's comment", async () => {
     await execute(
       `mutation { updateBeverage(id: "${wineId}", input: { notes: "À garder" }) { id } }`,
     )
-    await execute(`mutation { addComment(beverageId: "${wineId}", text: "Bu à Noël") { id } }`)
 
-    const result = await execute(`{ beverage(id: "${wineId}") { notes comments { text } } }`)
+    const result = await execute(`{ beverage(id: "${wineId}") { notes opinions { comment } } }`)
 
     expect(result.data?.beverage).toEqual({
       notes: 'À garder',
-      comments: [{ text: 'À garder' }, { text: 'Bu à Noël' }],
+      opinions: [{ comment: 'À garder' }],
     })
   })
 })

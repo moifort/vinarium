@@ -87,6 +87,8 @@ export type BeverageSatelliteLoaders = {
   history: BeverageLoader<JournalEntry[]>
   attachments: BeverageLoader<Attachment[]>
   comments: BeverageLoader<Comment[]>
+  /** Everyone's tasting of the bottle: the stars and hearts its sheet shows. */
+  tastings: BeverageLoader<TastingNote[]>
 }
 
 export const beverageSatelliteLoaders = (userId: UserId): BeverageSatelliteLoaders => ({
@@ -123,6 +125,14 @@ export const beverageSatelliteLoaders = (userId: UserId): BeverageSatelliteLoade
       beverageIds.map((beverageId) => [beverageId, []]),
     )
     for (const comment of comments) grouped.get(comment.beverageId)?.push(comment)
+    return grouped
+  }),
+  tastings: batchedByKey(identity, async (beverageIds) => {
+    const notes = await TastingQuery.ofEveryoneByBeverageIds(beverageIds)
+    const grouped = new Map<BeverageId, TastingNote[]>(
+      beverageIds.map((beverageId) => [beverageId, []]),
+    )
+    for (const note of notes) grouped.get(note.beverageId)?.push(note)
     return grouped
   }),
   history: batchedByKey(identity, async (beverageIds) => {

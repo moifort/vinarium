@@ -27,8 +27,6 @@ const DASHBOARD_NEUTRAL_MUTATIONS = new Set([
   'prepareAttachmentUpload',
   'registerAttachment',
   'deleteAttachment',
-  // A new comment never lands on the owner's note the home screen shows.
-  'addComment',
   'createHouseholdInvitation',
   'revokeHouseholdInvitation',
 ])

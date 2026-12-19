@@ -17,4 +17,8 @@ export namespace TastingQuery {
 
   export const byBeverageIds = async (userId: UserId, beverageIds: BeverageId[]) =>
     repository.findManyByBeverageIds(userId, beverageIds)
+
+  /** Everyone's tasting of these bottles: what each household member thought. */
+  export const ofEveryoneByBeverageIds = async (beverageIds: BeverageId[]) =>
+    repository.findManyByBeverageIdsForAnyone(beverageIds)
 }

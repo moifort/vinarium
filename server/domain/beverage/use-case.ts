@@ -20,8 +20,8 @@ import { atomically } from '~/utils/firestore'
 type BeverageData = Parameters<typeof BeverageCommand.add>[3]
 type Tasting = Omit<TastingNote, 'userId' | 'beverageId'> & { tastingNotes?: string }
 
-// The bottle note builds released before the comment thread still send: a text
-// replaces the owner's comment it maps onto, null erases it, absent leaves it.
+// The bottle note builds released before comments still send: a text replaces
+// the owner's comment, null erases it, absent leaves it.
 export type LegacyBottleNote = string | null | undefined
 
 const writeBottleNote = async (

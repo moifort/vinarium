@@ -10,7 +10,7 @@ const { beverageSatelliteLoaders } = await import('~/domain/shared/graphql/loade
 
 const userId = 'user-1' as UserId
 const wineId = '00000000-0000-4000-8000-000000000001'
-const bottleNoteId = `bottle_${wineId}`
+const bottleNoteId = `${userId}_${wineId}`
 const bottleNote = () => fake.snapshot('comments').get(bottleNoteId)
 
 let fake = resetFakeFirestore()
@@ -140,9 +140,9 @@ describe('saveBeverageSheet', () => {
 
     expect(result.errors).toBeUndefined()
     expect(stored()?.region).toBe('Médoc')
-    expect(bottleNote()).toBeUndefined()
     expect(tastingDoc()?.rating).toBe(5)
-    expect(fake.snapshot('comments').get(`tasting_${userId}_${wineId}`)?.text).toBe('Superbe')
+    // Both notes are the owner's one comment: the tasting note, written last, wins.
+    expect(bottleNote()?.text).toBe('Superbe')
     // The merge still protects what the sheet did not carry.
     expect(tastingDoc()?.favorite).toBe(true)
     expect(fake.snapshot('recommendation').get(`${userId}_${wineId}`)?.recommenderName).toBe(

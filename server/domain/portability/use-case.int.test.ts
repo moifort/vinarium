@@ -106,13 +106,13 @@ describe('PortabilityUseCase.importAll', () => {
       recommendation: 0,
       gift: 0,
       journal: 0,
-      comments: 2,
+      comments: 1,
     })
-    // An export taken before the thread: its notes come back as comments.
+    // An export taken before comments: its notes come back as the owner's comment,
+    // the tasting note winning over the bottle note.
     expect(fake.snapshot('beverages').get(wid(1))).not.toHaveProperty('notes')
     expect(fake.snapshot('tasting').get(`${userId}_${wid(1)}`)).not.toHaveProperty('tastingNotes')
-    expect(fake.snapshot('comments').get(`bottle_${wid(1)}`)?.text).toBe('À carafer')
-    const tastingComment = fake.snapshot('comments').get(`tasting_${userId}_${wid(1)}`)
+    const tastingComment = fake.snapshot('comments').get(`${userId}_${wid(1)}`)
     expect(tastingComment?.text).toBe('Superbe')
     expect(tastingComment?.createdAt).toEqual(new Date('2026-01-20'))
     const wines = fake.snapshot('beverages')

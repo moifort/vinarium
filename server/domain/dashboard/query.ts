@@ -164,8 +164,8 @@ export namespace DashboardQuery {
         }
       }
     }
-    // The owner's note rides along so a build released before the comment
-    // thread opens the sheet with it: one query for the whole shelf.
+    // The owner's note rides along so a build released before comments opens
+    // the sheet with it: one query for the whole shelf.
     const ownerNotes = await ownerNotesOf(topReadyBottles.map((b) => b.wine))
     const readyToDrink = topReadyBottles.map((b) =>
       toReadyToDrinkWine(b, currentYear, favoriteIds, bottlesByWine, ownerNotes),

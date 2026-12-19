@@ -22,9 +22,9 @@ beforeEach(() => {
 })
 
 const seedDashboardData = () => {
-  // The owner's note, as the comment it became in the bottle's thread.
-  fake.seed('comments', 'bottle_w1', {
-    id: 'bottle_w1',
+  // The owner's note, as the comment it became.
+  fake.seed('comments', `${userId}_w1`, {
+    id: `${userId}_w1`,
     beverageId: 'w1',
     userId,
     text: 'À carafer une heure.',

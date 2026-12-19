@@ -3,10 +3,10 @@ import { MigrationName, MigrationVersion } from '~/system/migration/primitives'
 import type { Migration } from '~/system/migration/types'
 
 // A bottle carried one note from its owner (`beverages.notes`) and one tasting
-// note per person (`tasting.tastingNotes`). Both become comments of the bottle's
-// thread, at the fixed ids the legacy fields keep mapping onto for builds
-// released before the thread (`bottle_<beverage>`, `tasting_<user>_<beverage>`),
-// and leave the documents they lived on.
+// note per person (`tasting.tastingNotes`). Each becomes its author's comment,
+// one per person and per bottle (`<user>_<beverage>`), and leaves the document
+// it lived on. When the owner wrote both, the tasting note is kept: it says what
+// the wine was like, the bottle note only why it was bought.
 //
 // Idempotent: a comment already at that id (written since the deploy) is newer
 // than the field and wins; the field is dropped either way, so a second run finds
@@ -48,27 +48,28 @@ export const migration0010: Migration = {
       })
     }
 
-    for (const doc of beverageSnap.docs) {
-      const data = doc.data()
-      if (!('notes' in data)) continue
-      const { notes, ...rest } = data
-      move(doc.ref, rest, notes, {
-        id: `bottle_${doc.ref.id}`,
-        beverageId: doc.ref.id,
-        userId: data.userId,
-        createdAt: data.createdAt,
-      })
-    }
-
+    // Tasting notes first: they win over the owner's bottle note.
     for (const doc of tastingSnap.docs) {
       const data = doc.data()
       if (!('tastingNotes' in data)) continue
       const { tastingNotes, ...rest } = data
       move(doc.ref, rest, tastingNotes, {
-        id: `tasting_${data.userId}_${data.beverageId}`,
+        id: `${data.userId}_${data.beverageId}`,
         beverageId: data.beverageId,
         userId: data.userId,
         createdAt: data.consumedDate,
+      })
+    }
+
+    for (const doc of beverageSnap.docs) {
+      const data = doc.data()
+      if (!('notes' in data)) continue
+      const { notes, ...rest } = data
+      move(doc.ref, rest, notes, {
+        id: `${data.userId}_${doc.ref.id}`,
+        beverageId: doc.ref.id,
+        userId: data.userId,
+        createdAt: data.createdAt,
       })
     }
 

@@ -21,7 +21,7 @@ export const ConsumptionType = builder.objectRef<TastingNote>('Consumption').imp
     tastingNotes: t.string({
       nullable: true,
       description:
-        'Free-form tasting comment; null if none. Read from the comment it became in `Beverage.comments`.',
+        'Free-form tasting comment; null if none. Read from the viewer’s comment, as `Beverage.opinions` shows it.',
       resolve: async (note, _args, { loaders }) => {
         const comments = (await loaders.comments.load(note.beverageId)) ?? []
         return (

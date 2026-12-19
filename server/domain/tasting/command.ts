@@ -16,9 +16,9 @@ export namespace TastingCommand {
   // the merge preserves everything they leave untouched. A field named in
   // `erase` is the one exception: the caller wants it gone from the note.
   //
-  // `tastingNotes` is what builds released before the comment thread still send:
-  // it lands in the thread as the comment the tasting note maps onto, an empty
-  // string erasing it, and never on the tasting document.
+  // `tastingNotes` is what builds released before comments still send: it lands
+  // as the taster's comment, an empty string erasing it, and never on the
+  // tasting document.
   export const create = async (
     { tastingNotes, ...note }: TastingNote & { tastingNotes?: string },
     batch?: WriteBatch,
@@ -32,8 +32,8 @@ export namespace TastingCommand {
       )
     const existing = await repository.findBy(note.userId, note.beverageId)
     const merged: TastingNote = existing ? { ...existing, ...note } : note
-    // A note stored before the thread may still carry its text: it lives in
-    // the thread now.
+    // A note stored before comments may still carry its text: it lives in the
+    // taster's comment now.
     delete (merged as { tastingNotes?: string }).tastingNotes
     for (const field of erase) delete merged[field]
     return repository.save(merged, batch)

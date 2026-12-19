@@ -1,13 +1,14 @@
 import { make } from 'ts-brand'
 import { z } from 'zod'
+import type { BeverageId } from '~/domain/beverage/types'
 import type {
   CommentId as CommentIdType,
   CommentText as CommentTextType,
   LegacyNote,
 } from '~/domain/comment/types'
+import type { UserId } from '~/domain/shared/types'
 
-// A UUID for a comment written in the thread, or the fixed id a legacy note maps
-// onto (`bottle_<beverage>`, `tasting_<user>_<beverage>`).
+// `<author>_<beverage>`: one comment per person and per bottle.
 export const CommentId = (value: unknown) => {
   const v = z
     .string()
@@ -18,17 +19,19 @@ export const CommentId = (value: unknown) => {
   return make<CommentIdType>()(v)
 }
 
-export const randomCommentId = () => CommentId(crypto.randomUUID())
+export const commentIdOf = (userId: UserId, beverageId: BeverageId) =>
+  CommentId(`${userId}_${beverageId}`)
 
 export const CommentText = (value: unknown) => {
   const v = z.string().trim().min(1).max(5000).parse(value)
   return make<CommentTextType>()(v)
 }
 
-export const legacyCommentId = (note: LegacyNote) =>
-  note.kind === 'bottle'
-    ? CommentId(`bottle_${note.beverageId}`)
-    : CommentId(`tasting_${note.userId}_${note.beverageId}`)
+/** Who wrote a legacy note: the owner wrote the bottle's, each taster their own. */
+export const authorOf = (note: LegacyNote) => (note.kind === 'bottle' ? note.ownerId : note.userId)
+
+/** The comment a legacy note maps onto: its author's. */
+export const legacyCommentId = (note: LegacyNote) => commentIdOf(authorOf(note), note.beverageId)
 
 // A legacy note field as a comment's text: blank means none. The old field had
 // no ceiling, so a longer note is cut rather than refused.

@@ -42,7 +42,7 @@ describe('CellarUseCase.removeBottle', () => {
     const tasting = fake.snapshot('tasting').get(`${userId}_w1`)
     expect(tasting?.favorite).toBe(true)
     expect(tasting?.rating).toBe(4)
-    expect(fake.snapshot('comments').get(`tasting_${userId}_w1`)?.text).toBe('Dernier verre')
+    expect(fake.snapshot('comments').get(`${userId}_w1`)?.text).toBe('Dernier verre')
     // the bottle left the cellar
     expect(fake.snapshot('cellar').get(`${userId}_w1`)).toBeUndefined()
   })

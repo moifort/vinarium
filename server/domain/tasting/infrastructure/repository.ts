@@ -1,3 +1,4 @@
+import type { BeverageId } from '~/domain/beverage/types'
 import type { UserId } from '~/domain/shared/types'
 import type { TastingNote } from '~/domain/tasting/types'
 import { db } from '~/system/firebase'
@@ -59,6 +60,26 @@ export async function* dashboardPages(
 export const findConsumedByUser = async (userId: UserId): Promise<TastingNote[]> => {
   const snap = await tastings().where('userId', '==', userId).orderBy('consumedDate', 'desc').get()
   const notes = snap.docs.map((doc) => doc.data())
+  base.remember(notes)
+  return notes
+}
+
+// Firestore caps an `in` filter at 30 values; a page of wines exceeds that.
+const IN_CHUNK = 30
+
+// Everyone's tasting of these bottles, whoever tasted them: the opinions a sheet
+// shows. Whether the viewer may see those bottles was settled upstream.
+export const findManyByBeverageIdsForAnyone = async (
+  beverageIds: BeverageId[],
+): Promise<TastingNote[]> => {
+  if (beverageIds.length === 0) return []
+  const chunks: BeverageId[][] = []
+  for (let i = 0; i < beverageIds.length; i += IN_CHUNK)
+    chunks.push(beverageIds.slice(i, i + IN_CHUNK))
+  const snaps = await Promise.all(
+    chunks.map((chunk) => tastings().where('beverageId', 'in', chunk).get()),
+  )
+  const notes = snaps.flatMap((snap) => snap.docs.map((doc) => doc.data()))
   base.remember(notes)
   return notes
 }

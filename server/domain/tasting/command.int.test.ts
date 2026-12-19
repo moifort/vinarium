@@ -11,7 +11,7 @@ const { TastingCommand } = await import('~/domain/tasting/command')
 const userId = 'user-1' as UserId
 const beverageId = 'w1' as BeverageId
 const rating = (value: number) => value as Rating
-const tastingCommentId = `tasting_${userId}_w1`
+const tastingCommentId = `${userId}_w1`
 
 let fake = resetFakeFirestore()
 

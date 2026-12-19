@@ -214,7 +214,7 @@ export const BeverageType = builder.objectRef<Beverage>('Beverage').implement({
     notes: t.field({
       type: 'Notes',
       nullable: true,
-      description: "The owner's note about the beverage, as the comment it became in `comments`",
+      description: "The owner's note about the beverage: their comment, as `opinions` shows it",
       resolve: async (beverage, _args, { loaders }) => {
         const comments = (await loaders.comments.load(beverage.id)) ?? []
         const text = CommentQuery.legacyNoteIn(comments, {

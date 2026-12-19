@@ -332,13 +332,6 @@ type Beverage {
   cellar: CellarBottle
 
   """
-  The thread of the bottle, oldest first.
-  
-  Empty when nobody wrote anything. Resolved through a per-request loader (no N+1): a page of beverages costs one query per thirty rows.
-  """
-  comments: [Comment!]!
-
-  """
   The wine's tasting note and consumption record.
   
   Exposed as `Beverage.consumption`; null when nothing has ever been recorded for the wine. Resolved through a per-request loader (no N+1).
@@ -386,9 +379,16 @@ type Beverage {
   name: BeverageName!
 
   """
-  The owner's note about the beverage, as the comment it became in `comments`
+  The owner's note about the beverage: their comment, as `opinions` shows it
   """
   notes: Notes
+
+  """
+  What each person thinks of the bottle, oldest first; undated ones last.
+  
+  Empty when nobody said anything. Resolved through per-request loaders (no N+1): a page of beverages costs one query on comments and one on tastings per thirty rows.
+  """
+  opinions: [Opinion!]!
 
   """
   Display name of the household member who owns this beverage; null when it is the viewer own
@@ -976,40 +976,6 @@ Example: "Premier Grand Cru Classe".
 scalar Classification
 
 """
-One message in the thread of a bottle.
-
-A bottle holds as many as people write: its owner, and the household members who see it in the shared cellar. Only the author edits or deletes a comment; anyone who can see the bottle reads it. Exposed as `Beverage.comments`.
-"""
-type Comment {
-  """
-  Display name of the household member who wrote it; null when it is the viewer's own.
-  """
-  authorName: PersonName
-
-  """When it was first written: its place in the thread."""
-  createdAt: DateTime!
-
-  """Unique identifier of the comment."""
-  id: CommentId!
-
-  """Whether the viewer wrote it, and so may edit or delete it."""
-  isMine: Boolean!
-
-  """What was written."""
-  text: CommentText!
-
-  """When it was last rewritten; equal to `createdAt` when never edited."""
-  updatedAt: DateTime!
-}
-
-"""
-The unique identifier of a `Comment`.
-
-A UUID for a comment written in the thread; a note written before the thread existed keeps a fixed id of letters, digits, dashes and underscores. Example: "b2f1c0de-7a44-4e1b-9c3f-6d0a1f7e2b55".
-"""
-scalar CommentId
-
-"""
 What someone wrote about a bottle, 1 to 5000 characters once trimmed.
 
 Leading and trailing whitespace is dropped; a blank text is refused. Example: "Cassis and cedar, the tannins have softened."
@@ -1054,7 +1020,7 @@ type Consumption {
   rating: Rating
 
   """
-  Free-form tasting comment; null if none. Read from the comment it became in `Beverage.comments`.
+  Free-form tasting comment; null if none. Read from the viewer’s comment, as `Beverage.opinions` shows it.
   """
   tastingNotes: String
 }
@@ -1932,19 +1898,6 @@ type Mutation {
   ): Beverage!
 
   """
-  Write a new comment at the foot of a bottle thread, and return it.
-  
-  Open to anyone who sees the bottle: its owner, and a household member looking at it in the shared cellar. Fails with not-found when the bottle does not exist or is not visible to the caller.
-  """
-  addComment(
-    """The bottle the comment is about."""
-    beverageId: BeverageId!
-
-    """What to write."""
-    text: CommentText!
-  ): Comment!
-
-  """
   Attach a recommendation to a wine, recording who suggested it and an optional comment.
   
   Surfaces afterwards as the `Beverage.recommendation` satellite field. Returns true on success.
@@ -2041,29 +1994,6 @@ type Mutation {
     """Cellar to delete"""
     id: CellarId!
   ): Boolean!
-
-  """
-  Delete one of your own comments, then return true.
-  
-  Fails with not-found when the comment does not exist or was written by someone else.
-  """
-  deleteComment(
-    """The comment to delete."""
-    id: CommentId!
-  ): Boolean!
-
-  """
-  Rewrite one of your own comments, and return it. It keeps its place in the thread.
-  
-  Fails with not-found when the comment does not exist or was written by someone else.
-  """
-  editComment(
-    """The comment to rewrite."""
-    id: CommentId!
-
-    """The new text."""
-    text: CommentText!
-  ): Comment!
 
   """Remove a bottle from the cellar and record it as a gift"""
   giftBottle(
@@ -2287,6 +2217,19 @@ type Mutation {
   ): ScanResult!
 
   """
+  Write your comment on a bottle, replacing the one you wrote before, and return the beverage.
+  
+  One comment per person and per bottle. Without `text`, or with null, your comment is erased. Open to anyone who sees the bottle: its owner, and a household member looking at it in the shared cellar. Fails with not-found when the bottle does not exist or is not visible to the caller.
+  """
+  setComment(
+    """The bottle the comment is about."""
+    beverageId: BeverageId!
+
+    """What to write; absent or null erases your comment."""
+    text: CommentText
+  ): Beverage!
+
+  """
   Hand over a transaction the App Store signed: after a purchase, after a restore, and on every launch while a subscription is running.
   
   The signature is verified against Apple’s root certificates and the purchase must carry this account’s `appAccountToken`, so this is what grants Premium: nothing else does.
@@ -2342,6 +2285,35 @@ Free-form notes attached to a beverage, a non-empty string.
 Personal remarks about the bottle. Example: "Bought on our trip to Bordeaux".
 """
 scalar Notes
+
+"""
+What one person thinks of a bottle: their comment, their stars and their heart.
+
+One per person who said something: the owner, and each household member who sees the bottle in the shared cellar. A comment is a note kept on the bottle, one per person, rewritten in place with `setComment`; not a conversation. Exposed as `Beverage.opinions`.
+"""
+type Opinion {
+  """
+  Display name of the household member who said it; null when it is the viewer's own.
+  """
+  authorName: PersonName
+
+  """What they wrote of the bottle; null when they only rated it."""
+  comment: CommentText
+
+  """Whether they keep it among their favourites."""
+  favorite: Boolean!
+
+  """Whether it is the viewer’s own, the one `setComment` rewrites."""
+  isMine: Boolean!
+
+  """Their stars, from one to five; null when they gave none."""
+  rating: Rating
+
+  """
+  When they said it: when the comment was first written, else when they tasted it; null when unknown.
+  """
+  saidAt: DateTime
+}
 
 """
 An upload slot: where to send one file, and until when.
