@@ -29,7 +29,7 @@ struct HomeWinePosition: View {
     }
 }
 
-/// The corner of a bottle on the recent-activity rail: an outlined square with one arrow,
+/// The corner of a bottle on the recent-activity rail: a filled dark square with one white arrow,
 /// pointing into the cellar for a bottle that came in, out of it for one that left. No word,
 /// so the corner stays clear of the bottle's neck.
 struct HomeWineMovement: View {
@@ -39,10 +39,10 @@ struct HomeWineMovement: View {
     var body: some View {
         Image(systemName: direction == .entry ? "arrow.down.to.line" : "arrow.up.to.line")
             .font(.system(size: 10, weight: .bold))
+            .foregroundStyle(.white)
             .frame(width: 20, height: 20)
-            .overlay {
-                RoundedRectangle(cornerRadius: 4).strokeBorder(ForegroundStyle().opacity(0.56), lineWidth: 1)
-            }
+            // Filled near black whatever the appearance, so the white arrow reads on every card tint.
+            .background(Color(white: 0.12).opacity(0.78), in: .rect(cornerRadius: 4))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(direction == .entry ? Text("Entrée") : Text("Sortie"))
     }
