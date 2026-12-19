@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// The home tab, plain and calm: the figures in a line over the sky of the wines
-/// ready to open, each a painted vineyard across the whole width, the latest moves in and out as a short list, then
-/// the favorites on a shelf scrolled sideways. A section with nothing to show is left out. An empty cellar shows none of it at zero: a bottle turning on a purple
-/// ground, and the scan.
+/// The home tab, plain and calm: the figures in a line over the sky of the wines ready to
+/// open, each a painted vineyard across the whole width, then the latest moves in and out and
+/// the favorites, each on a shelf of cards scrolled sideways. A section with nothing to show is
+/// left out. An empty cellar shows none of it at zero: a bottle turning on a purple ground, and
+/// the scan.
 struct DashboardPage: View {
     let content: Content
     var onFigureTapped: (HomeFigures.Figure) -> Void = { _ in }
@@ -144,6 +145,7 @@ struct DashboardPage: View {
             HomeWineList(
                 title: "Activités récentes",
                 items: content.recent,
+                corner: .slot,
                 onSeeAll: onRecentTapped,
                 onOpen: onWineTapped
             )
@@ -151,10 +153,13 @@ struct DashboardPage: View {
         }
 
         if !content.favorites.isEmpty {
-            FavoriteWineRail(
+            HomeWineList(
+                title: "Mes favoris",
                 items: content.favorites,
+                corner: .price,
                 onSeeAll: onFavoritesTapped,
-                onOpen: onWineTapped
+                onOpen: onWineTapped,
+                cardIdentifier: "favorite-wine-shelf"
             )
             .padding(.top, 24)
             .padding(.bottom, 8)
@@ -199,8 +204,10 @@ extension DashboardPage.Content {
         ],
         recent: [
             .init(id: "m1", wineId: "w2", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", position: "C3", labelFamily: .burgundy),
+            .init(id: "m2", wineId: "w3", subtype: .sparkling, color: .white, producer: "Pierre Péters", name: "Blanc de Blancs", vintage: 2017, domain: "Pierre Péters", position: "E1", labelFamily: .champagne),
             .init(id: "m3", wineId: "w5", color: .red, producer: "Château Latour", name: "Château Latour", vintage: 2016, caption: "Pauillac", position: "A1", hasLeftCellar: true, labelFamily: .chateau),
             .init(id: "m4", wineId: "w4", color: .rosé, producer: "Domaine Tempier", name: "Bandol Rosé", vintage: 2023, domain: "Domaine Tempier", position: "B1", labelFamily: .provence),
+            .init(id: "m5", wineId: "w1", color: .red, producer: "Château Margaux", name: "Pavillon Rouge", vintage: 2015, domain: "Château Margaux", position: "B4", labelFamily: .chateau),
         ],
         favorites: [
             .init(id: "f1", wineId: "w2", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", position: "C3", labelFamily: .burgundy, price: 89),

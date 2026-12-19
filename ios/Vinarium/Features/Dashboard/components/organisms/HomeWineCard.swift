@@ -1,15 +1,15 @@
 import SwiftUI
 
 /// One wine as a card on a home shelf: the bottle tilted on the left over the wine's colours,
-/// a red price tag in the top trailing corner, the name and a line under it at the bottom.
-/// Square on the "À racheter" shelf; narrower on the favourites, with the same height and bottle.
+/// a tag in the top trailing corner (a red price, the slot, or the way out), the name and a line
+/// under it at the bottom. Square on the "À racheter" shelf; narrower on the home's shelves, with
+/// the same height and bottle.
 struct HomeWineCard: View {
     let item: HomeWineList.Item
     let title: String
     let subtitle: String?
-    /// The price on the tag; nil shows `fallbackTag`, or no tag at all.
-    let price: String?
-    var fallbackTag: LocalizedStringKey?
+    /// What the top trailing corner says; nil leaves it empty.
+    let tag: Tag?
     /// The name's line count: two on the "À racheter" shelf, one on the favourites.
     var titleLines = 2
     /// Width over height: 1 for a square card.
@@ -49,8 +49,8 @@ struct HomeWineCard: View {
             .rotationEffect(.degrees(12))
             .position(x: min(size.width * 0.22, 38), y: size.height / 2 + 4)
 
-            if price != nil || fallbackTag != nil {
-                tag
+            if let tag {
+                corner(tag)
                     .padding([.top, .trailing], 12)
                     .frame(width: size.width * (aspectRatio < 1 ? 0.7 : 0.62), alignment: .trailing)
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -80,13 +80,23 @@ struct HomeWineCard: View {
         .padding(.bottom, 12)
     }
 
-    private var tag: some View {
+    @ViewBuilder
+    private func corner(_ tag: Tag) -> some View {
+        switch tag {
+        case let .price(price): priceTag(price)
+        case let .label(label): priceTag(nil, label: label)
+        case let .slot(position): HomeWinePosition(position: position).opacity(0.9)
+        case .exit: HomeWineExit().opacity(0.9)
+        }
+    }
+
+    private func priceTag(_ price: String?, label: LocalizedStringKey? = nil) -> some View {
         HStack(spacing: 5) {
             if let price {
                 Circle().frame(width: 4.5, height: 4.5).accessibilityHidden(true)
                 Text(verbatim: price).monospacedDigit()
-            } else if let fallbackTag {
-                Text(fallbackTag)
+            } else if let label {
+                Text(label)
             }
         }
         .font(.subheadline.weight(.semibold))
@@ -99,6 +109,19 @@ struct HomeWineCard: View {
         .padding(.trailing, 8)
         .background(Color(hex: 0xBD1837))
         .clipShape(PriceTag(pointed: price != nil))
+    }
+}
+
+extension HomeWineCard {
+    enum Tag {
+        /// A red tag, pointed, with the price.
+        case price(String)
+        /// A red tag with a word, when there is no price ("Chercher").
+        case label(LocalizedStringKey)
+        /// The slot the bottle holds, outlined.
+        case slot(String)
+        /// The bottle left the cellar, outlined, with an arrow up.
+        case exit
     }
 }
 
@@ -121,9 +144,13 @@ private struct PriceTag: Shape {
 #Preview {
     let item = DashboardPage.Content.sample.favorites[0]
     HStack(alignment: .top, spacing: 13) {
-        HomeWineCard(item: item, title: item.name, subtitle: item.subtitle, price: "26 €", fallbackTag: "Chercher")
+        HomeWineCard(item: item, title: item.name, subtitle: item.subtitle, tag: .label("Chercher"))
         HomeWineCard(
-            item: item, title: item.name, subtitle: item.vintageFirstSubtitle, price: "26 €",
+            item: item, title: item.name, subtitle: item.vintageFirstSubtitle, tag: .price("26 €"),
+            titleLines: 1, aspectRatio: 0.8
+        )
+        HomeWineCard(
+            item: item, title: item.name, subtitle: item.vintageFirstSubtitle, tag: .exit,
             titleLines: 1, aspectRatio: 0.8
         )
     }

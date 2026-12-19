@@ -1,83 +1,80 @@
 import SwiftUI
 
-/// The latest moves in and out of the cellar, with the slot of a bottle put in, or the word
-/// "Sortie" for one taken out, in the top trailing corner. The page leaves it out when empty.
+/// A home shelf scrolled sideways: the wines on narrow cards as tall as the square
+/// "À racheter" ones, two to a screen and a third at the edge. The corner says the price
+/// (favorites) or the slot and the way out (recent activity). The page leaves it out when empty.
 struct HomeWineList: View {
     let title: LocalizedStringKey
     let items: [Item]
+    let corner: Corner
     var onSeeAll: (() -> Void)?
     var onOpen: (String) -> Void
+    /// For the interface tests, on each card whose item names none.
+    var cardIdentifier = "home-wine-card"
+
+    /// Width over height: the "À racheter" square, narrowed.
+    private static let aspectRatio: CGFloat = 0.8
+    private static let spacing: CGFloat = 13
+
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HomeSectionHeader(title: title, onTapped: onSeeAll)
-            VStack(spacing: 9) {
-                ForEach(items) { item in
-                    HomeWineRow(item: item) { onOpen(item.wineId) }
+            if typeSize.isAccessibilitySize {
+                VStack(spacing: Self.spacing) {
+                    ForEach(items) { item in card(item) }
                 }
+                .padding(.horizontal, 20)
+            } else {
+                ScrollView(.horizontal) {
+                    HStack(spacing: Self.spacing) {
+                        ForEach(items) { item in
+                            // As tall as a square "À racheter" card, two to a screen.
+                            card(item)
+                                .containerRelativeFrame(.horizontal) { length, _ in
+                                    (length - Self.spacing) / 2 * Self.aspectRatio
+                                }
+                        }
+                    }
+                    .scrollTargetLayout()
+                }
+                .contentMargins(.horizontal, 20, for: .scrollContent)
+                .scrollTargetBehavior(.viewAligned)
+                .scrollIndicators(.hidden)
             }
-            .padding(.horizontal, 20)
         }
     }
-}
 
-/// One wine of the list.
-private struct HomeWineRow: View {
-    let item: HomeWineList.Item
-    let onTap: () -> Void
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        Button(action: onTap) {
-            HStack(spacing: 0) {
-                HomeWineArtwork(item: item)
-                    .frame(width: 72, height: 84)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(item.name)
-                        .font(.body.weight(.semibold))
-                        .tracking(-0.45)
-                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-                    if let subtitle = item.subtitle {
-                        Text(subtitle)
-                            .font(.subheadline)
-                            .tracking(-0.25)
-                            .foregroundStyle(Color(light: 0x68656C, dark: 0xB4B2B7))
-                            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(.top, 10)
-                .padding(.bottom, 9)
-                if item.hasLeftCellar {
-                    HomeWineExit()
-                        .foregroundStyle(Color(light: 0x5D5A5F, dark: 0xD2D0D5))
-                        .padding(.leading, 8)
-                        .padding(.top, 10)
-                        .frame(maxHeight: .infinity, alignment: .top)
-                } else if let position = item.position, !position.isEmpty {
-                    HomeWinePosition(position: position)
-                        .foregroundStyle(Color(light: 0x5D5A5F, dark: 0xD2D0D5))
-                        .padding(.leading, 8)
-                        .padding(.top, 10)
-                        .frame(maxHeight: .infinity, alignment: .top)
-                }
-            }
-            .padding(.trailing, 10)
-            .background {
-                let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
-                shape.fill(Color(light: 0xF6F5F6, dark: 0x19191B))
-                shape.fill(RadialGradient(
-                    colors: [item.tint.tile.opacity(colorScheme == .dark ? 0.27 : 0.67), .clear],
-                    center: UnitPoint(x: 0.08, y: 0.52), startRadius: 0, endRadius: 100
-                ))
-                shape.strokeBorder(.primary.opacity(0.04), lineWidth: 1)
-            }
-            .contentShape(.rect)
+    private func card(_ item: Item) -> some View {
+        Button { onOpen(item.wineId) } label: {
+            HomeWineCard(
+                item: item, title: item.name, subtitle: item.vintageFirstSubtitle, tag: tag(item),
+                titleLines: 1, aspectRatio: Self.aspectRatio
+            )
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(item.identifier ?? "home-wine-row")
+        .accessibilityIdentifier(item.identifier ?? cardIdentifier)
+    }
+
+    private func tag(_ item: Item) -> HomeWineCard.Tag? {
+        switch corner {
+        case .price:
+            return item.priceTag.map { .price($0) }
+        case .slot:
+            if item.hasLeftCellar { return .exit }
+            guard let position = item.position, !position.isEmpty else { return nil }
+            return .slot(position)
+        }
+    }
+
+    /// What the cards' corner says.
+    enum Corner {
+        /// The bottle's price, in red.
+        case price
+        /// The slot the bottle holds, or the way out once it left.
+        case slot
     }
 }
 
@@ -137,16 +134,14 @@ extension HomeWineList {
 
 #Preview {
     ScrollView {
-        VStack(spacing: 24) {
+        VStack(alignment: .leading, spacing: 24) {
             HomeWineList(
-                title: "Activités récentes",
-                items: [
-                    .init(id: "1", wineId: "1", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", position: "C3", labelFamily: .burgundy),
-                    .init(id: "2", wineId: "2", color: .white, producer: "Pierre Péters", name: "Blanc de Blancs", vintage: 2017, domain: "Pierre Péters", position: "E1", labelFamily: .champagne),
-                    .init(id: "3", wineId: "3", color: .rosé, producer: "Domaine Tempier", name: "Bandol Rosé", vintage: 2023, domain: "Domaine Tempier", position: "B1", hasLeftCellar: true, labelFamily: .provence),
-                ],
-                onSeeAll: {},
-                onOpen: { _ in }
+                title: "Activités récentes", items: DashboardPage.Content.sample.recent, corner: .slot,
+                onSeeAll: {}, onOpen: { _ in }
+            )
+            HomeWineList(
+                title: "Mes favoris", items: DashboardPage.Content.sample.favorites, corner: .price,
+                onSeeAll: {}, onOpen: { _ in }
             )
         }
     }

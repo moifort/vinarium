@@ -38,7 +38,7 @@ struct HomeRebuySection: View {
         } label: {
             HomeWineCard(
                 item: wine.item, title: wine.title, subtitle: wine.item.subtitle,
-                price: offers[wine.id]?.price(locale: locale) ?? wine.savedPrice, fallbackTag: "Chercher"
+                tag: (offers[wine.id]?.price(locale: locale) ?? wine.savedPrice).map { .price($0) } ?? .label("Chercher")
             )
         }
         .buttonStyle(.plain)

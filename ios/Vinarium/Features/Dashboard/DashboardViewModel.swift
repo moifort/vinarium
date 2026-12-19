@@ -30,7 +30,7 @@ final class DashboardViewModel {
     /// filled in once; above it, it is being used.
     private static let stockedThreshold = 10
     /// How many rows the home's short lists show; the title opens the rest.
-    private static let listLength = 3
+    private static let listLength = 5
     /// How many cards the carousel holds, the dots staying readable.
     private static let cardCount = 6
 
