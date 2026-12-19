@@ -52,21 +52,24 @@ describe('invitationExpiry', () => {
 
 describe('invitationStatus', () => {
   const now = new Date('2026-01-05')
-  test('usable when fresh', () => expect(invitationStatus(invitation(), now)).toBe('usable'))
-  test('revoked takes precedence', () =>
-    expect(invitationStatus(invitation({ revokedAt: new Date('2026-01-03') }), now)).toBe(
-      'revoked',
-    ))
-  test('used when consumed', () =>
-    expect(invitationStatus(invitation({ usedBy: user('x') }), now)).toBe('used'))
-  test('expired when past its expiry', () =>
-    expect(invitationStatus(invitation({ expiresAt: new Date('2026-01-04') }), now)).toBe(
-      'expired',
-    ))
+  test('usable when fresh', () => {
+    expect(invitationStatus(invitation(), now)).toBe('usable')
+  })
+  test('revoked takes precedence', () => {
+    expect(invitationStatus(invitation({ revokedAt: new Date('2026-01-03') }), now)).toBe('revoked')
+  })
+  test('used when consumed', () => {
+    expect(invitationStatus(invitation({ usedBy: user('x') }), now)).toBe('used')
+  })
+  test('expired when past its expiry', () => {
+    expect(invitationStatus(invitation({ expiresAt: new Date('2026-01-04') }), now)).toBe('expired')
+  })
 })
 
 describe('nextOwner', () => {
-  test('undefined when no members remain', () => expect(nextOwner([])).toBeUndefined())
+  test('undefined when no members remain', () => {
+    expect(nextOwner([])).toBeUndefined()
+  })
   test('picks the earliest-joined member', () => {
     const heir = nextOwner([
       member('c', '2026-01-03'),
