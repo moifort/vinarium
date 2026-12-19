@@ -130,7 +130,7 @@ extension HomeWineList {
         /// The price on the tag, nil when the wine has none.
         var priceTag: String? {
             guard let price, price.isFinite, price > 0 else { return nil }
-            return Money.formattedFromEur(price)
+            return Money.formattedFromEur(price, fractionLength: 0)
         }
     }
 }

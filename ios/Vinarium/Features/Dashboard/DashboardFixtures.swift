@@ -71,18 +71,15 @@ extension DashboardPage.Content {
                    2019: 2500, 2020: 1960, 2021: 1120, 2022: 745]
     ))
 
-    static let rebuySample = DashboardPage.Content(
-        figures: sample.figures, cellars: sample.cellars, featured: sample.featured,
-        recent: sample.recent, favorites: sample.favorites,
-        rebuy: [
+    /// The "À racheter" shelf's wines, for its gallery screen: the home no longer shows it.
+    static let rebuySample: [RebuyWine] = [
             .init(id: "rose", name: "Bandol Rosé", producer: "Domaine Tempier",
                   vintage: 2025, color: .rosé, isFavorite: true, estimatedPrice: 26, rating: 5, labelFamily: .provence),
             .init(id: "lulu", name: "Lulu et Lucien", producer: "Domaine Tempier",
                   vintage: 2023, color: .red, isFavorite: false, estimatedPrice: 43.99, rating: 4, labelFamily: .south),
             .init(id: "charmes", name: "Les Charmes", producer: "Domaine Roulot",
                   vintage: 2019, color: .white, isFavorite: false, estimatedPrice: 0, rating: 5, labelFamily: .burgundy),
-        ]
-    )
+    ]
 
     static var sampleOffers: [String: RebuyOffer] {
         let retailer = "La Compagnie des Bonnes Bouteilles"

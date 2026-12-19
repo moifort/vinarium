@@ -184,7 +184,7 @@ private extension View {
 #if DEBUG
 #Preview("Buy again") {
     HomeRebuySection(
-        wines: DashboardPage.Content.rebuySample.rebuy,
+        wines: DashboardPage.Content.rebuySample,
         offers: DashboardPage.Content.sampleOffers,
         onOpen: { _ in }
     )

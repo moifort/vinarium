@@ -8,7 +8,6 @@ struct DashboardView: View {
     @State private var viewModel = DashboardViewModel()
     /// The wine page pushed, and what it opens straight onto.
     @State private var openedWine: OpenedWine?
-    @State private var rebuyWine: RebuyWine?
     @State private var showSettings = false
     @State private var cellarSetup: DashboardCellar.Setup?
     @State private var showAdmin = false
@@ -23,7 +22,6 @@ struct DashboardView: View {
     /// Set when a mutation landed while away from the home tab: returning to the
     /// home tab only refetches when something actually changed.
     @State private var needsReload = false
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.isAdmin) private var isAdmin
 
     var body: some View {
@@ -49,9 +47,7 @@ struct DashboardView: View {
                         onConfigureCellar: { cellarSetup = $0 },
                         // The scan tab opens the add sheet and hands the selection back.
                         onScanTapped: { selectedTab = .scan },
-                        onAdminTapped: isAdmin ? { showAdmin = true } : nil,
-                        offers: viewModel.offers,
-                        onRebuyTapped: { rebuyWine = $0 }
+                        onAdminTapped: isAdmin ? { showAdmin = true } : nil
                     )
                 } else if viewModel.error != nil {
                     // Nothing from last time and the load failed: nothing shows, and a
@@ -60,10 +56,6 @@ struct DashboardView: View {
                 } else {
                     LoadingStateView()
                 }
-            }
-            .task(id: scenePhase == .active ? viewModel.offerRevision : nil) {
-                guard scenePhase == .active else { return }
-                await viewModel.refreshOffers()
             }
             .refreshable {
                 needsReload = false
@@ -94,12 +86,6 @@ struct DashboardView: View {
                     onRemoved: { reloadHome() },
                     onUpdated: { reloadHome() }
                 )
-            }
-            .sheet(item: $rebuyWine) { wine in
-                RebuySheet(wine: wine, offer: viewModel.offers[wine.id])
-            }
-            .onChange(of: viewModel.data?.rebuy) { _, wines in
-                if let rebuyWine, wines?.contains(rebuyWine) != true { self.rebuyWine = nil }
             }
             .sheet(item: $favoriteCandidate) { wine in
                 FavoriteConfirmationSheet(item: wine) {

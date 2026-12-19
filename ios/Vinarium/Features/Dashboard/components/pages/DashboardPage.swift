@@ -18,8 +18,6 @@ struct DashboardPage: View {
     var onScanTapped: () -> Void = {}
     /// Admin only: opens the metrics sheet. Nil hides the button for every other account.
     var onAdminTapped: (() -> Void)?
-    var offers: [String: RebuyOffer] = [:]
-    var onRebuyTapped: (RebuyWine) -> Void = { _ in }
 
     /// Shiori's bar: the page's name on the left and round buttons on the right, over the
     /// page with no ground of its own. Out of sight as the page opens, sent away while
@@ -162,12 +160,6 @@ struct DashboardPage: View {
             .padding(.bottom, 8)
             .accessibilityIdentifier("dashboard-favorites-section")
         }
-
-        if !content.rebuy.isEmpty {
-            HomeRebuySection(wines: content.rebuy, offers: offers, onOpen: onRebuyTapped)
-                .padding(.top, 16)
-                .padding(.bottom, 8)
-        }
     }
 }
 
@@ -186,14 +178,13 @@ extension DashboardPage {
         /// The latest moves in and out of the cellar, mixed.
         let recent: [HomeWineList.Item]
         let favorites: [HomeWineList.Item]
-        var rebuy: [RebuyWine] = []
     }
 }
 
 extension DashboardPage.Content {
     /// Nothing in the cellar and nothing to show yet: no bottle, no move, no favorite.
     var isEmptyCellar: Bool {
-        figures.bottleCount == 0 && featured.isEmpty && recent.isEmpty && favorites.isEmpty && rebuy.isEmpty
+        figures.bottleCount == 0 && featured.isEmpty && recent.isEmpty && favorites.isEmpty
     }
 
     /// The board's home screen, for the previews and the debug gallery.

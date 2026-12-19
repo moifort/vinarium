@@ -54,8 +54,8 @@ struct DebugGallery: View {
             NavigationStack { producerDashboard }
         case "dashboardRebuy":
             let offers = DashboardPage.Content.sampleOffers
-            NavigationStack {
-                DashboardPage(content: .rebuySample, offers: offers, onRebuyTapped: { rebuyWine = $0 })
+            ScrollView {
+                HomeRebuySection(wines: DashboardPage.Content.rebuySample, offers: offers, onOpen: { rebuyWine = $0 })
             }
             .sheet(item: $rebuyWine) { wine in
                 RebuySheet(wine: wine, offer: offers[wine.id])
