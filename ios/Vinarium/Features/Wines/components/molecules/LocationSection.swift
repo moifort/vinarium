@@ -48,7 +48,7 @@ private struct LocationCard: View {
                 Annotation("", coordinate: coordinate, anchor: .bottom) {
                     Image("place.fill")
                         .font(.system(size: 26, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.red)
                         .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
                 }
             }

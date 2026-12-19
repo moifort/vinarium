@@ -162,8 +162,8 @@ private final class MapSnapshotCache: @unchecked Sendable {
     static func key(latitude: Double, longitude: Double, fullWidth: Bool, dark: Bool) -> String {
         let lat = String(format: "%.4f", latitude)
         let lon = String(format: "%.4f", longitude)
-        // v2: the white place.fill marker; red-pinned tiles on disk are ignored.
-        return "v2_\(lat)_\(lon)_\(fullWidth ? "w" : "h")_\(dark ? "d" : "l")"
+        // v3: the red place.fill marker; tiles drawn with an older marker are ignored.
+        return "v3_\(lat)_\(lon)_\(fullWidth ? "w" : "h")_\(dark ? "d" : "l")"
     }
 
     func cachedInMemory(forKey key: String) -> UIImage? {
@@ -230,11 +230,11 @@ private final class MapSnapshotCache: @unchecked Sendable {
         memory.setObject(image, forKey: key as NSString, cost: cost)
     }
 
-    /// The place.fill symbol in white, its tip on the place, lifted by a soft shadow.
+    /// The place.fill symbol in red, its tip on the place, lifted by a soft shadow.
     private static func drawMarker(at point: CGPoint) {
         let configuration = UIImage.SymbolConfiguration(pointSize: 26, weight: .semibold)
         guard let glyph = UIImage(named: "place.fill", in: .main, with: configuration)?
-            .withTintColor(.white, renderingMode: .alwaysOriginal),
+            .withTintColor(.systemRed, renderingMode: .alwaysOriginal),
             let context = UIGraphicsGetCurrentContext()
         else { return }
         context.saveGState()
