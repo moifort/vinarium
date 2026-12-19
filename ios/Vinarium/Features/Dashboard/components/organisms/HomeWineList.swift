@@ -1,30 +1,22 @@
 import SwiftUI
 
-/// The latest additions, with the slot in the top trailing corner.
+/// The latest moves in and out of the cellar, with the slot of a bottle put in, or the word
+/// "Sortie" for one taken out, in the top trailing corner. The page leaves it out when empty.
 struct HomeWineList: View {
     let title: LocalizedStringKey
     let items: [Item]
-    /// Shown in place of the rows when there are none.
-    var emptyMessage: LocalizedStringKey
     var onSeeAll: (() -> Void)?
     var onOpen: (String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HomeSectionHeader(title: title, onTapped: items.isEmpty ? nil : onSeeAll)
-            if items.isEmpty {
-                Text(emptyMessage)
-                    .font(.system(size: 15))
-                    .foregroundStyle(Color(light: 0x68656C, dark: 0xB4B2B7))
-                    .padding(.horizontal, 22)
-            } else {
-                VStack(spacing: 9) {
-                    ForEach(items) { item in
-                        HomeWineRow(item: item) { onOpen(item.wineId) }
-                    }
+            HomeSectionHeader(title: title, onTapped: onSeeAll)
+            VStack(spacing: 9) {
+                ForEach(items) { item in
+                    HomeWineRow(item: item) { onOpen(item.wineId) }
                 }
-                .padding(.horizontal, 20)
             }
+            .padding(.horizontal, 20)
         }
     }
 }
@@ -57,7 +49,13 @@ private struct HomeWineRow: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .padding(.top, 10)
                 .padding(.bottom, 9)
-                if let position = item.position, !position.isEmpty {
+                if item.hasLeftCellar {
+                    HomeWineExit()
+                        .foregroundStyle(Color(light: 0x5D5A5F, dark: 0xD2D0D5))
+                        .padding(.leading, 8)
+                        .padding(.top, 10)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                } else if let position = item.position, !position.isEmpty {
                     HomeWinePosition(position: position)
                         .foregroundStyle(Color(light: 0x5D5A5F, dark: 0xD2D0D5))
                         .padding(.leading, 8)
@@ -101,6 +99,8 @@ extension HomeWineList {
         var caption: String? = nil
         /// The slot, nil when the wine is out of the cellar.
         var position: String? = nil
+        /// The row tells of a bottle taken out of the cellar: the corner says so in place of the slot.
+        var hasLeftCellar = false
         var labelFamily: BottleArtwork.LabelFamily? = nil
         var labelTraits: BottleArtwork.LabelTraits? = nil
         var appellation: String? = nil
@@ -125,17 +125,15 @@ extension HomeWineList {
     ScrollView {
         VStack(spacing: 24) {
             HomeWineList(
-                title: "Ajouts récents",
+                title: "Activités récentes",
                 items: [
                     .init(id: "1", wineId: "1", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", position: "C3", labelFamily: .burgundy),
                     .init(id: "2", wineId: "2", color: .white, producer: "Pierre Péters", name: "Blanc de Blancs", vintage: 2017, domain: "Pierre Péters", position: "E1", labelFamily: .champagne),
-                    .init(id: "3", wineId: "3", color: .rosé, producer: "Domaine Tempier", name: "Bandol Rosé", vintage: 2023, domain: "Domaine Tempier", position: "B1", labelFamily: .provence),
+                    .init(id: "3", wineId: "3", color: .rosé, producer: "Domaine Tempier", name: "Bandol Rosé", vintage: 2023, domain: "Domaine Tempier", position: "B1", hasLeftCellar: true, labelFamily: .provence),
                 ],
-                emptyMessage: "Aucun vin",
                 onSeeAll: {},
                 onOpen: { _ in }
             )
-            HomeWineList(title: "Mes favoris", items: [], emptyMessage: "Aucun favori", onOpen: { _ in })
         }
     }
 }

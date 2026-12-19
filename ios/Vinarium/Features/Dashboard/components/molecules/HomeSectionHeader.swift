@@ -80,7 +80,7 @@ struct HomeAmbience: View {
 
 #Preview("Header") {
     VStack(spacing: 24) {
-        HomeSectionHeader(title: "Ajouts récents", onTapped: {})
+        HomeSectionHeader(title: "Activités récentes", onTapped: {})
         HomeSectionHeader(title: "Mes favoris")
     }
 }

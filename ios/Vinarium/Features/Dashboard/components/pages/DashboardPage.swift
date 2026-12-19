@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The home tab, plain and calm: the figures in a line over the sky of the wines
-/// ready to open, each a painted vineyard across the whole width, the latest additions as a short list, then the
-/// favorites on a shelf scrolled sideways. An empty cellar shows none of it at zero: a bottle turning on a purple
+/// ready to open, each a painted vineyard across the whole width, the latest moves in and out as a short list, then
+/// the favorites on a shelf scrolled sideways. A section with nothing to show is left out. An empty cellar shows none of it at zero: a bottle turning on a purple
 /// ground, and the scan.
 struct DashboardPage: View {
     let content: Content
@@ -124,7 +124,7 @@ struct DashboardPage: View {
     }
 
     /// The page of a cellar with wines in it: the figures, the wines ready to open,
-    /// the latest additions, then the favorites.
+    /// the latest moves in and out, then the favorites, each only when it has something to show.
     @ViewBuilder
     private var filled: some View {
         // The figures head the page over the first wine's sky, drawn above the
@@ -142,23 +142,26 @@ struct DashboardPage: View {
             HomeCellarSection(cellars: content.cellars, onConfigure: onConfigureCellar)
         }
 
-        HomeWineList(
-            title: "Ajouts récents",
-            items: content.recent,
-            emptyMessage: "Aucun événement récent",
-            onSeeAll: onRecentTapped,
-            onOpen: onWineTapped
-        )
-        .padding(.top, content.cellars.isEmpty ? 12 : 18)
+        if !content.recent.isEmpty {
+            HomeWineList(
+                title: "Activités récentes",
+                items: content.recent,
+                onSeeAll: onRecentTapped,
+                onOpen: onWineTapped
+            )
+            .padding(.top, content.cellars.isEmpty ? 12 : 18)
+        }
 
-        FavoriteWineRail(
-            items: content.favorites,
-            onSeeAll: onFavoritesTapped,
-            onOpen: onWineTapped
-        )
-        .padding(.top, 24)
-        .padding(.bottom, 8)
-        .accessibilityIdentifier("dashboard-favorites-section")
+        if !content.favorites.isEmpty {
+            FavoriteWineRail(
+                items: content.favorites,
+                onSeeAll: onFavoritesTapped,
+                onOpen: onWineTapped
+            )
+            .padding(.top, 24)
+            .padding(.bottom, 8)
+            .accessibilityIdentifier("dashboard-favorites-section")
+        }
 
         if !content.rebuy.isEmpty {
             HomeRebuySection(wines: content.rebuy, offers: offers, onOpen: onRebuyTapped)
@@ -180,7 +183,7 @@ extension DashboardPage {
         let cellars: [DashboardCellar]
         /// The wines ready to open, as cards.
         let featured: [FeaturedWineCarousel.Item]
-        /// The latest bottles put in the cellar.
+        /// The latest moves in and out of the cellar, mixed.
         let recent: [HomeWineList.Item]
         let favorites: [HomeWineList.Item]
         var rebuy: [RebuyWine] = []
@@ -205,8 +208,8 @@ extension DashboardPage.Content {
         ],
         recent: [
             .init(id: "m1", wineId: "w2", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", position: "C3", labelFamily: .burgundy),
-            .init(id: "m2", wineId: "w3", subtype: .sparkling, color: .white, producer: "Pierre Péters", name: "Blanc de Blancs", vintage: 2017, domain: "Pierre Péters", position: "E1", labelFamily: .champagne),
-            .init(id: "m3", wineId: "w4", color: .rosé, producer: "Domaine Tempier", name: "Bandol Rosé", vintage: 2023, domain: "Domaine Tempier", position: "B1", labelFamily: .provence),
+            .init(id: "m3", wineId: "w5", color: .red, producer: "Château Latour", name: "Château Latour", vintage: 2016, caption: "Pauillac", position: "A1", hasLeftCellar: true, labelFamily: .chateau),
+            .init(id: "m4", wineId: "w4", color: .rosé, producer: "Domaine Tempier", name: "Bandol Rosé", vintage: 2023, domain: "Domaine Tempier", position: "B1", labelFamily: .provence),
         ],
         favorites: [
             .init(id: "f1", wineId: "w2", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", position: "C3", labelFamily: .burgundy),

@@ -29,6 +29,26 @@ struct HomeWinePosition: View {
     }
 }
 
+/// The corner of a bottle taken out of the cellar, drawn as the slot it no longer holds.
+struct HomeWineExit: View {
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "arrow.up.right")
+                .font(.system(size: 10, weight: .semibold))
+            Text("Sortie")
+        }
+        .font(.system(size: 13, weight: .medium))
+        .lineLimit(1)
+        .padding(.horizontal, 5)
+        .frame(minHeight: 20)
+        .overlay {
+            RoundedRectangle(cornerRadius: 4).strokeBorder(ForegroundStyle().opacity(0.56), lineWidth: 1)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Sortie"))
+    }
+}
+
 /// Render the shadow and the favorite's progressive fade only when the artwork
 /// changes. The backing image stays transparent over both appearances.
 struct HomeWineArtwork: View {

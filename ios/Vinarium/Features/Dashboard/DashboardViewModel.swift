@@ -136,9 +136,9 @@ final class DashboardViewModel {
     private static func map(_ data: DashboardData) -> DashboardPage.Content {
         // The wines due soonest come first among the ready ones.
         let ready = data.readyToDrink.filter(\.urgent) + data.readyToDrink.filter { !$0.urgent }
-        // The latest bottles put in, one row per wine.
+        // The latest moves in and out of the cellar, mixed, one row per wine and direction.
         var seen = Set<String>()
-        let entries = data.history.filter { $0.isEntry && seen.insert($0.wineId).inserted }
+        let moves = data.history.filter { seen.insert("\($0.type)-\($0.wineId)").inserted }
         return .init(
             figures: .init(
                 bottleCount: data.bottleCount,
@@ -174,7 +174,7 @@ final class DashboardViewModel {
                     classification: wine.classification
                 )
             },
-            recent: entries.prefix(listLength).map { event in
+            recent: moves.prefix(listLength).map { event in
                 .init(
                     id: event.id,
                     wineId: event.wineId,
@@ -186,9 +186,10 @@ final class DashboardViewModel {
                     vintage: event.wineVintage,
                     domain: ProducerOverline.domain(for: event.producer, name: event.wineName),
                     position: event.position,
+                    hasLeftCellar: !event.isEntry,
                     labelFamily: event.labelFamily,
                     labelTraits: event.labelTraits,
-                    identifier: "recent-move-entry"
+                    identifier: event.isEntry ? "recent-move-entry" : "recent-move-exit"
                 )
             },
             favorites: data.favorites.map { favorite in

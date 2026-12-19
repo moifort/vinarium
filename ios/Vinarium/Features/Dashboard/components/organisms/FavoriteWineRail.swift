@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Favorites scroll horizontally, two cards at a time.
+/// Favorites scroll horizontally, two cards at a time. The page leaves it out when empty.
 struct FavoriteWineRail: View {
     let items: [HomeWineList.Item]
     var onSeeAll: (() -> Void)?
@@ -10,13 +10,8 @@ struct FavoriteWineRail: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HomeSectionHeader(title: "Mes favoris", onTapped: items.isEmpty ? nil : onSeeAll)
-            if items.isEmpty {
-                Text("Aucun favori")
-                    .font(.system(size: 15))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 22)
-            } else if typeSize.isAccessibilitySize {
+            HomeSectionHeader(title: "Mes favoris", onTapped: onSeeAll)
+            if typeSize.isAccessibilitySize {
                 // In a horizontal lazy stack, the first card fixes the rail height.
                 // Give each large caption its own height in the page's scroll view.
                 LazyVStack(spacing: 13) {
@@ -166,7 +161,6 @@ struct HomeWineBackdrop: View {
 #Preview {
     VStack(spacing: 30) {
         FavoriteWineRail(items: DashboardPage.Content.sample.favorites, onSeeAll: {}, onOpen: { _ in })
-        FavoriteWineRail(items: [], onOpen: { _ in })
         FavoriteWineRail(
             items: [
                 .init(id: "l1", wineId: "l1", color: .red, producer: "Château Pichon Longueville Comtesse de Lalande", name: "Réserve de la Comtesse de Lalande", vintage: 2016, domain: "Château Pichon Longueville Comtesse de Lalande", position: "A2", labelFamily: .chateau),

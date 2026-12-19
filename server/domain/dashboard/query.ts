@@ -32,10 +32,14 @@ import type {
 
 // Dashboard sections are a glanceable preview, not a full list — cap each one.
 const DASHBOARD_SECTION_LIMIT = 5
+// The journal page behind "Recent activity": the app keeps one row per wine and
+// direction, so a case of six bottles put in at once still leaves room for four
+// other moves among the five rows it shows.
+const DASHBOARD_HISTORY_LIMIT = 20
 // Firestore caps a document at 1 MiB; skip persisting an oversized projection.
 const MAX_PROJECTION_BYTES = 900_000
 // Raised whenever DashboardView gains a field, so cached projections rebuild.
-export const DASHBOARD_PROJECTION_SHAPE = 5
+export const DASHBOARD_PROJECTION_SHAPE = 6
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 
 const pack = (view: DashboardView): string =>
@@ -131,7 +135,7 @@ export namespace DashboardQuery {
 
     const [allBottles, historyPage, lastExit, favoriteData, cellars] = await Promise.all([
       CellarQuery.householdBottlesWithWine(userId),
-      JournalQuery.page(userId, { limit: DASHBOARD_SECTION_LIMIT, offset: 0 }),
+      JournalQuery.page(userId, { limit: DASHBOARD_HISTORY_LIMIT, offset: 0 }),
       JournalQuery.latestExit(userId),
       favoritesWork,
       CellarQuery.cellars(userId),
