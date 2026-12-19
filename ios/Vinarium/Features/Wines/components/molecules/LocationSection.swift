@@ -45,7 +45,12 @@ private struct LocationCard: View {
     var body: some View {
         VStack(spacing: 0) {
             Map(initialPosition: .region(region)) {
-                Marker("", coordinate: coordinate)
+                Annotation("", coordinate: coordinate, anchor: .bottom) {
+                    Image("place.fill")
+                        .font(.system(size: 26, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
+                }
             }
             .frame(height: 200)
             .allowsHitTesting(false)

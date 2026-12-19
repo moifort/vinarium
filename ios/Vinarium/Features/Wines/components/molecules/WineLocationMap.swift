@@ -162,7 +162,8 @@ private final class MapSnapshotCache: @unchecked Sendable {
     static func key(latitude: Double, longitude: Double, fullWidth: Bool, dark: Bool) -> String {
         let lat = String(format: "%.4f", latitude)
         let lon = String(format: "%.4f", longitude)
-        return "\(lat)_\(lon)_\(fullWidth ? "w" : "h")_\(dark ? "d" : "l")"
+        // v2: the white place.fill marker; red-pinned tiles on disk are ignored.
+        return "v2_\(lat)_\(lon)_\(fullWidth ? "w" : "h")_\(dark ? "d" : "l")"
     }
 
     func cachedInMemory(forKey key: String) -> UIImage? {
@@ -229,32 +230,17 @@ private final class MapSnapshotCache: @unchecked Sendable {
         memory.setObject(image, forKey: key as NSString, cost: cost)
     }
 
+    /// The place.fill symbol in white, its tip on the place, lifted by a soft shadow.
     private static func drawMarker(at point: CGPoint) {
-        let radius: CGFloat = 11
-        let tipY = point.y
-        let centerY = tipY - radius - 4
-        let pin = UIBezierPath()
-        pin.addArc(
-            withCenter: CGPoint(x: point.x, y: centerY),
-            radius: radius,
-            startAngle: .pi * 0.2,
-            endAngle: .pi * 0.8,
-            clockwise: false
-        )
-        pin.addLine(to: CGPoint(x: point.x, y: tipY))
-        pin.close()
-
-        UIColor.systemRed.setFill()
-        pin.fill()
-        UIColor.white.setStroke()
-        pin.lineWidth = 1.5
-        pin.stroke()
-
-        let dot = UIBezierPath(
-            ovalIn: CGRect(x: point.x - 4, y: centerY - 4, width: 8, height: 8)
-        )
-        UIColor.white.setFill()
-        dot.fill()
+        let configuration = UIImage.SymbolConfiguration(pointSize: 26, weight: .semibold)
+        guard let glyph = UIImage(named: "place.fill", in: .main, with: configuration)?
+            .withTintColor(.white, renderingMode: .alwaysOriginal),
+            let context = UIGraphicsGetCurrentContext()
+        else { return }
+        context.saveGState()
+        context.setShadow(offset: CGSize(width: 0, height: 1), blur: 4, color: UIColor.black.withAlphaComponent(0.45).cgColor)
+        glyph.draw(at: CGPoint(x: point.x - glyph.size.width / 2, y: point.y - glyph.size.height))
+        context.restoreGState()
     }
 }
 
