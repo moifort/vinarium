@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// One wine as a card on a home shelf: the bottle tilted on the left over the wine's colours,
-/// a tag in the top trailing corner (a red price, the slot, or the way out), the name and a line
-/// under it at the bottom. Square on the "À racheter" shelf; narrower on the home's shelves, with
-/// the same height and bottle.
+/// One wine as a card on a home shelf: the bottle framed close on its label, tilted, the label
+/// halfway up the card on the left, the neck cut by the top edge and the glass melting away
+/// above the name. A tag sits in the top trailing corner (a red price, the slot, or the way
+/// out), the name and a line under it at the bottom. Square on the "À racheter" shelf; narrower
+/// on the home's shelves, with the same height.
 struct HomeWineCard: View {
     let item: HomeWineList.Item
     let title: String
@@ -24,12 +25,8 @@ struct HomeWineCard: View {
                 caption.fixedSize(horizontal: false, vertical: true)
             } else {
                 Color.clear.aspectRatio(aspectRatio, contentMode: .fit)
-                    .overlay {
-                        VStack(spacing: 6) {
-                            illustration
-                            caption
-                        }
-                    }
+                    .overlay { illustration }
+                    .overlay(alignment: .bottomLeading) { caption }
             }
         }
         .background { HomeWineBackdrop(tint: item.tint, square: true) }
@@ -41,13 +38,28 @@ struct HomeWineCard: View {
         GeometryReader { geometry in
             let size = geometry.size
             // Sized on the card's longer side, so a narrow card keeps the square card's bottle.
+            let height = max(size.width, size.height / aspectRatio) * 1.13
+            let scale = height / 300
+            let style = item.style
+            let label = style.labelCenter
             BottleArtwork(
-                style: item.style, producer: item.producer, name: item.name, vintage: item.vintage,
-                appellation: item.appellation,
-                height: min(size.height * 0.93, max(size.width, size.height / aspectRatio) * 0.62)
+                style: style, producer: item.producer, name: item.name, vintage: item.vintage,
+                appellation: item.appellation, height: height, legible: true
             )
-            .rotationEffect(.degrees(12))
-            .position(x: min(size.width * 0.22, 38), y: size.height / 2 + 4)
+            // Turned around its label, which then lands on the card's left, halfway up.
+            .rotationEffect(
+                .degrees(12), anchor: UnitPoint(x: label.x / style.canvasWidth, y: label.y / 300)
+            )
+            .position(
+                x: size.width * 0.22 + style.canvasWidth * scale / 2 - label.x * scale,
+                y: size.height / 2 + height / 2 - label.y * scale
+            )
+            .mask {
+                LinearGradient(
+                    stops: [.init(color: .black, location: 0.5), .init(color: .clear, location: 0.74)],
+                    startPoint: .top, endPoint: .bottom
+                )
+            }
 
             if let tag {
                 corner(tag)
@@ -56,6 +68,7 @@ struct HomeWineCard: View {
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
+        .clipped()
     }
 
     private var caption: some View {

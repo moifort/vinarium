@@ -210,6 +210,13 @@ extension BottleArtwork {
 
         var canvasWidth: CGFloat { template == nil ? 100 : 160 }
 
+        /// The middle of the label, in the drawing space: a home card frames the bottle on
+        /// it, and each shape carries its paper at its own height (low on a Provence flute).
+        var labelCenter: CGPoint {
+            guard let template else { return CGPoint(x: shape.label.midX, y: shape.label.midY) }
+            return CGPoint(x: canvasWidth / 2, y: template.baseY * 0.62)
+        }
+
         /// Width of the actual glass and position of its foot, excluding transparent
         /// margins. Used by the portrait tiles to keep the facts clear of the glass.
         var outline: CGRect {
