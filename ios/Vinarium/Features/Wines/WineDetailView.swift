@@ -538,9 +538,10 @@ struct WineDetailView: View {
 
     /// The stars tapped on the hero, saved at once on the wine's note: the server
     /// merges them in, so the favourite and the tasting notes stay as they were.
+    /// Zero stars erases the score.
     /// The stars fill at once; a failed save puts the previous rating back.
     private func rate(_ stars: Int) {
-        guard let detail, detail.consumption?.rating != stars,
+        guard let detail, (detail.consumption?.rating ?? 0) != stars,
               !isSavingInPlace, !actionError.isRunning, !isRefreshing else { return }
         pendingRating = stars
         Task {

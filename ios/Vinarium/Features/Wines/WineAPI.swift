@@ -149,7 +149,8 @@ enum WineAPI {
                     .some(
                         TastingEntry(
                             consumedDate: draft.consumedDate.map { GraphQLHelpers.formatISO8601($0) },
-                            rating: draft.rating == 0 ? nil : draft.rating,
+                            // Zero stars travels as an explicit null: that is how a score is erased.
+                            rating: draft.rating,
                             contacts: draft.contacts.names,
                             // An emptied comment travels as such: that is how it is erased.
                             tastingNotes: draft.tastingNotes
@@ -192,7 +193,8 @@ enum WineAPI {
 /// A tasting note as sent to the server. The server overlays the fields it
 /// receives onto the existing note, so an absent field leaves the previous value in
 /// place. An empty comment is sent verbatim rather than dropped: that is how the
-/// user erases what they wrote.
+/// user erases what they wrote. A rating of zero is sent as an explicit null, which
+/// erases the score (a score runs from 1 to 5, so zero only ever means "none").
 struct TastingEntry {
     var consumedDate: String?
     var rating: Int?
@@ -205,7 +207,7 @@ struct TastingEntry {
             consumedDate: GraphQLHelpers.graphQLNullable(consumedDate),
             contacts: GraphQLHelpers.graphQLNullable(contacts),
             favorite: GraphQLHelpers.graphQLNullable(favorite),
-            rating: GraphQLHelpers.graphQLNullable(rating),
+            rating: rating.map { $0 == 0 ? .null : .some($0) } ?? .none,
             tastingNotes: tastingNotes.map { .some($0) } ?? .none
         )
     }

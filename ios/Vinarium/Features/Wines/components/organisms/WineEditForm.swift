@@ -307,12 +307,7 @@ struct WineEditForm: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Label("Note", systemImage: "star")
                         .foregroundStyle(.secondary)
-                    // A score already recorded can be raised or lowered, never erased:
-                    // the API merges the fields it receives and has no "no score" value.
-                    InteractiveStarRating(
-                        rating: $tasting.rating,
-                        allowsUnset: initial.tasting.rating == 0
-                    )
+                    InteractiveStarRating(rating: $tasting.rating)
                 }
                 .padding(.vertical, 4)
 
