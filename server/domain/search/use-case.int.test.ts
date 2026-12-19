@@ -89,6 +89,8 @@ describe('SearchIndexUseCase.refresh', () => {
   })
 
   test('a deleted wine is ignored rather than an error', async () => {
-    expect(SearchIndexUseCase.refresh(userId, 'missing' as BeverageId)).resolves.toBeUndefined()
+    await expect(
+      SearchIndexUseCase.refresh(userId, 'missing' as BeverageId),
+    ).resolves.toBeUndefined()
   })
 })
