@@ -176,7 +176,7 @@ private final class MapSnapshotCache: @unchecked Sendable {
         let lat = String(format: "%.4f", latitude)
         let lon = String(format: "%.4f", longitude)
         // v3: the red place.fill marker; tiles drawn with an older marker are ignored.
-        return "v3_\(lat)_\(lon)_\(fullWidth ? "w" : "h")_\(dark ? "d" : "l")"
+        return "v4_\(lat)_\(lon)_\(fullWidth ? "w" : "h")_\(dark ? "d" : "l")"
     }
 
     func cachedInMemory(forKey key: String) -> UIImage? {
@@ -243,17 +243,36 @@ private final class MapSnapshotCache: @unchecked Sendable {
         memory.setObject(image, forKey: key as NSString, cost: cost)
     }
 
-    /// The place.fill symbol in red, its tip on the place, lifted by a soft shadow.
+    /// The balloon MapKit's `Marker` draws on the full map, so the tile and the
+    /// sheet carry the same pin: a red disc ringed in white, a short tail on the
+    /// place, the white place.fill glyph inside.
     private static func drawMarker(at point: CGPoint) {
-        let configuration = UIImage.SymbolConfiguration(pointSize: 26, weight: .semibold)
-        guard let glyph = UIImage(named: "place.fill", in: .main, with: configuration)?
-            .withTintColor(.systemRed, renderingMode: .alwaysOriginal),
-            let context = UIGraphicsGetCurrentContext()
-        else { return }
+        let radius: CGFloat = 14
+        let ring: CGFloat = 2
+        let center = CGPoint(x: point.x, y: point.y - radius - ring - 5)
+        guard let context = UIGraphicsGetCurrentContext() else { return }
+
+        let balloon = UIBezierPath(
+            arcCenter: center, radius: radius + ring,
+            startAngle: .pi * 0.62, endAngle: .pi * 0.38, clockwise: true
+        )
+        balloon.addLine(to: point)
+        balloon.close()
+
         context.saveGState()
-        context.setShadow(offset: CGSize(width: 0, height: 1), blur: 4, color: UIColor.black.withAlphaComponent(0.45).cgColor)
-        glyph.draw(at: CGPoint(x: point.x - glyph.size.width / 2, y: point.y - glyph.size.height))
+        context.setShadow(offset: CGSize(width: 0, height: 1.5), blur: 4, color: UIColor.black.withAlphaComponent(0.3).cgColor)
+        UIColor.white.setFill()
+        balloon.fill()
         context.restoreGState()
+
+        UIColor.systemRed.setFill()
+        UIBezierPath(arcCenter: center, radius: radius, startAngle: 0, endAngle: .pi * 2, clockwise: true).fill()
+
+        let configuration = UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold)
+        if let glyph = UIImage(named: "place.fill", in: .main, with: configuration)?
+            .withTintColor(.white, renderingMode: .alwaysOriginal) {
+            glyph.draw(at: CGPoint(x: center.x - glyph.size.width / 2, y: center.y - glyph.size.height / 2))
+        }
     }
 }
 

@@ -32,7 +32,7 @@ struct LocationMapSheet: View {
     var body: some View {
         NavigationStack {
             Map(position: $position) {
-                Marker(title, coordinate: coordinate)
+                Marker(title, image: "place.fill", coordinate: coordinate)
                     .tint(.red)
             }
             .mapControls {
