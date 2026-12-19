@@ -311,10 +311,11 @@ struct WineDetailPage: View {
     /// What was said of the bottle, as Messages draws a group: the recommender's
     /// words first, then each housemate's comment and verdict in words, and the
     /// viewer's own comment in its place, oldest first, the month written over
-    /// each month's first line. A tap on the viewer's own rewrites it.
+    /// each month's first line. A tap on the viewer's own rewrites it. With nothing
+    /// said, the section is not drawn: the comment button starts the thread.
     @ViewBuilder private var comments: some View {
         let lines = WineCommentThread.lines(content.opinions, ownerName: content.ownerName)
-        if content.phase == .loaded || content.recommendation != nil || !lines.isEmpty {
+        if content.recommendation != nil || !lines.isEmpty {
             block("Commentaires") {
                 VStack(spacing: 10) {
                     if let recommendation = content.recommendation {
@@ -327,9 +328,6 @@ struct WineDetailPage: View {
                     }
                     ForEach(lines) { line in
                         commentLine(line)
-                    }
-                    if content.recommendation == nil, lines.isEmpty {
-                        emptyThread
                     }
                 }
                 .padding(.top, 2)
@@ -356,20 +354,6 @@ struct WineDetailPage: View {
                 .animation(.smooth, value: isComposing)
                 .accessibilityIdentifier("wine-my-comment")
         }
-    }
-
-    private var emptyThread: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "text.bubble")
-                .font(.system(size: 28))
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
-            Text("Aucun commentaire")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 18)
     }
 
     private func block(

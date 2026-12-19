@@ -233,11 +233,9 @@ final class WineDetailGalleryTest: XCTestCase {
         let group = try app.buttons["wine-history-company"].waitOrFail(timeout: 5)
         XCTAssertTrue(app.scrollTo(group))
         let title = try app.staticTexts["Dégustée"].waitOrFail(timeout: 5)
-        let stars = try app.descendants(matching: .any)["wine-history-rating"].firstMatch.waitOrFail(timeout: 5)
-        XCTAssertGreaterThan(stars.frame.minX, title.frame.maxX)
-        XCTAssertEqual(stars.frame.midY, title.frame.midY, accuracy: 2)
+        XCTAssertFalse(app.descendants(matching: .any)["wine-history-rating"].exists)
         XCTAssertGreaterThan(group.frame.minY, title.frame.maxY)
-        XCTAssertEqual(group.label, "Jean, Marie")
+        XCTAssertEqual(group.label, "Avec Jean, Marie")
         let exit = try app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Sortie de la cave")).firstMatch.waitOrFail()
         XCTAssertLessThan(exit.frame.maxY, title.frame.minY)
         XCTAssertTrue(exit.label.contains("A1"))
@@ -245,7 +243,7 @@ final class WineDetailGalleryTest: XCTestCase {
         try app.staticTexts["Jean"].waitOrFail(timeout: 5)
         try app.buttons.matching(identifier: "wine-person-remove").firstMatch.tapOrFail()
         try app.buttons["wine-people-confirm"].tapOrFail()
-        XCTAssertTrue(group.wait(for: \.label, toEqual: "Marie", timeout: 5))
+        XCTAssertTrue(group.wait(for: \.label, toEqual: "Avec Marie", timeout: 5))
         let company = app.buttons["wine-add-company"]
         for _ in 0..<4 where !company.isHittable { app.swipeDown() }
         XCTAssertTrue(company.label.contains("Marie"))

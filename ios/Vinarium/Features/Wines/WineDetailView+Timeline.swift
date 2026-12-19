@@ -138,7 +138,6 @@ extension WineDetailView {
                     occurredAt: tasted,
                     date: tasted.map(day),
                     shortDate: tasted.map(shortDay),
-                    rating: consumption.rating,
                     state: endsHistory ? .current : .past
                 ))
                 if endsHistory { return steps }

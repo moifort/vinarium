@@ -51,7 +51,6 @@ struct WineTimeline: View {
         var detail: String?
         /// The cellar position badge(s) shown under the title for placements, moves, and exits.
         var slot: Slot?
-        var rating: Int?
         var state: State = .past
 
         enum Slot: Equatable {
@@ -381,14 +380,8 @@ struct WineTimeline: View {
     }
 
     private func tastingTitle(_ step: Step) -> some View {
-        HStack(spacing: 8) {
-            titleLabel(step)
-            if let rating = step.rating, rating > 0 {
-                StarRatingView(rating: rating, font: .system(size: 12))
-                    .accessibilityIdentifier("wine-history-rating")
-            }
-        }
-        .fixedSize()
+        titleLabel(step)
+            .fixedSize()
     }
 
     private func story(_ step: Step) -> some View {
@@ -407,14 +400,14 @@ struct WineTimeline: View {
                 }
                 if !companions.isEmpty {
                     Button(action: onEditCompany) {
-                        Text(verbatim: companions.firstNames)
+                        Text("Avec \(companions.firstNames)")
                             .font(.system(size: 13))
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(Text(verbatim: companions.firstNames))
+                    .accessibilityLabel(Text("Avec \(companions.firstNames)"))
                     .accessibilityIdentifier("wine-history-company")
                 }
             } else {
@@ -672,7 +665,7 @@ extension WineTimeline.Step {
         .init(id: "acquired", symbol: "bag", title: "Achetée", short: "Achat", date: "12 sept. 2026", shortDate: "12 sept.", detail: "Prix d'achat · 250 €"),
         .init(id: "in-0", symbol: "tray.and.arrow.down", title: "Entrée en cave", short: "Entrée", date: "4 oct. 2026", shortDate: "4 oct.", slot: .single("A1")),
         .init(id: "out-1", symbol: "tray.and.arrow.up", title: "Sortie de la cave", short: "Sortie", date: "8 nov. 2026", shortDate: "8 nov.", slot: .single("A1")),
-        .init(id: "tasted", symbol: "wineglass", title: "Dégustée", date: "8 nov. 2026", shortDate: "8 nov.", rating: 4, state: .current),
+        .init(id: "tasted", symbol: "wineglass", title: "Dégustée", date: "8 nov. 2026", shortDate: "8 nov.", state: .current),
     ]
 }
 
