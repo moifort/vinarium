@@ -12,8 +12,9 @@ import SwiftUI
 /// section grows smoothly and the story fades in, the discs never travelling; folding
 /// runs the same way back. A tap on a disc of the strip unfolds it too and lights that
 /// step's row a moment. A history of one or two steps (the window counted) has nothing
-/// to fold: it stays unfolded, under a plain title, with no "Voir plus". Pure: the
-/// screen words the steps.
+/// to fold: it stays unfolded, under a plain title, with no "Voir plus". A bottle that
+/// ends tasted clinks two glasses on its present disc (`ToastingGlass`) as it comes on
+/// screen and on a tap. Pure: the screen words the steps.
 struct WineTimeline: View {
     let steps: [Step]
     var companions: [TastingCompanion] = []
@@ -27,6 +28,8 @@ struct WineTimeline: View {
     @State private var isExpanded = false
     /// The step whose row lights up after a tap on its disc.
     @State private var lit: String?
+    /// Bumped per step by a tap that selects its disc, to play its symbol's effect again.
+    @State private var replays: [String: Int] = [:]
     /// The two layouts' heights, so the section grows from one to the other while both
     /// stay laid out and only their opacities cross.
     @State private var stripHeight: CGFloat = 0
@@ -159,6 +162,10 @@ struct WineTimeline: View {
             try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 400))
             guard isExpanded else { return }
             withAnimation(.easeOut(duration: 0.25)) { lit = step }
+            // The present already played as the story came in.
+            if steps.first(where: { $0.id == step })?.state != .current {
+                replays[step, default: 0] &+= 1
+            }
             try? await Task.sleep(for: .milliseconds(700))
             guard lit == step else { return }
             withAnimation(.easeOut(duration: 0.4)) { lit = nil }
@@ -269,7 +276,7 @@ struct WineTimeline: View {
     private func milestone(_ step: Step) -> some View {
         Button { toggle(lighting: step.id) } label: {
             VStack(spacing: 3) {
-                jewel(step)
+                jewel(step, inStory: false)
                     .padding(.bottom, 5)
                 Text(verbatim: step.short ?? step.title)
                     .font(.system(size: 12.5, weight: step.state == .current ? .semibold : .medium))
@@ -340,13 +347,13 @@ struct WineTimeline: View {
         if step.isWindow {
             // The window's one line, centred on its disc.
             return AnyView(HStack(alignment: .center, spacing: 15) {
-                jewel(step)
+                storyJewel(step)
                 story(step)
             })
         }
         return AnyView(HStack(alignment: .top, spacing: 15) {
             VStack(spacing: 0) {
-                jewel(step)
+                storyJewel(step)
                 if let next {
                     connector(from: index, toWindow: next.isWindow, steps: steps)
                 }
@@ -564,9 +571,27 @@ struct WineTimeline: View {
     private static let attachmentInk = Color(light: 0x673C92, dark: 0xD1ADFF)
     private static let attachmentGround = Color(light: 0xF1E9FF, dark: 0x2E2140)
 
-    @ViewBuilder private func jewel(_ step: Step) -> some View {
+    /// The present of a bottle that was drunk: its glass clinks.
+    private func isToasting(_ step: Step) -> Bool {
+        step.id == "tasted" && step.state == .current
+    }
+
+    /// A disc of the story: a tap selects it and plays its symbol again.
+    private func storyJewel(_ step: Step) -> some View {
+        Button { replays[step.id, default: 0] &+= 1 } label: { jewel(step, inStory: true) }
+            .buttonStyle(.plain)
+            .accessibilityHidden(true)
+    }
+
+    /// `inStory` says which layout draws it: the unfolded story or the strip.
+    @ViewBuilder private func jewel(_ step: Step, inStory: Bool) -> some View {
         // A custom symbol of the catalogue (place.fill) is not a system symbol.
-        let icon = (UIImage(systemName: step.symbol) == nil ? Image(step.symbol) : Image(systemName: step.symbol))
+        let icon = MilestoneSymbol(
+            image: UIImage(systemName: step.symbol) == nil ? Image(step.symbol) : Image(systemName: step.symbol),
+            symbol: step.symbol,
+            playsOnAppear: step.state == .current && inStory == showsStory,
+            replay: inStory ? replays[step.id, default: 0] : 0
+        )
             .font(.system(size: 15, weight: step.state == .current ? .semibold : .medium))
             .accessibilityHidden(true)
         let ground = Color(.systemBackground)
@@ -590,7 +615,13 @@ struct WineTimeline: View {
                     .overlay { Circle().strokeBorder(Color.wine.opacity(isDark ? 0 : 0.13), lineWidth: 0.7) }
                     .background(Circle().fill(ground).padding(-3))
             case .current:
-                icon
+                Group {
+                    if isToasting(step) {
+                        ToastingGlass(isActive: inStory == showsStory, replay: inStory ? replays[step.id, default: 0] : 0)
+                    } else {
+                        icon
+                    }
+                }
                     .foregroundStyle(.white)
                     .frame(width: Self.disc, height: Self.disc)
                     .background {
