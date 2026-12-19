@@ -29,7 +29,7 @@ struct WineLocationMap: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
                 if coordinate == nil {
-                    Image(systemName: "mappin.and.ellipse")
+                    Image(systemName: "location")
                         .font(.title3)
                         .foregroundStyle(Color.wineInk)
                 }
@@ -162,7 +162,8 @@ private final class MapSnapshotCache: @unchecked Sendable {
     static func key(latitude: Double, longitude: Double, fullWidth: Bool, dark: Bool) -> String {
         let lat = String(format: "%.4f", latitude)
         let lon = String(format: "%.4f", longitude)
-        return "\(lat)_\(lon)_\(fullWidth ? "w" : "h")_\(dark ? "d" : "l")"
+        // v2: the marker is the locate arrow; older pinned tiles on disk are ignored.
+        return "v2_\(lat)_\(lon)_\(fullWidth ? "w" : "h")_\(dark ? "d" : "l")"
     }
 
     func cachedInMemory(forKey key: String) -> UIImage? {
@@ -229,32 +230,27 @@ private final class MapSnapshotCache: @unchecked Sendable {
         memory.setObject(image, forKey: key as NSString, cost: cost)
     }
 
+    /// The "locate" arrow of Maps in a red disc, centred on the place, instead of a pin.
     private static func drawMarker(at point: CGPoint) {
-        let radius: CGFloat = 11
-        let tipY = point.y
-        let centerY = tipY - radius - 4
-        let pin = UIBezierPath()
-        pin.addArc(
-            withCenter: CGPoint(x: point.x, y: centerY),
-            radius: radius,
-            startAngle: .pi * 0.2,
-            endAngle: .pi * 0.8,
-            clockwise: false
+        let radius: CGFloat = 14
+        let disc = UIBezierPath(
+            ovalIn: CGRect(x: point.x - radius, y: point.y - radius, width: radius * 2, height: radius * 2)
         )
-        pin.addLine(to: CGPoint(x: point.x, y: tipY))
-        pin.close()
-
         UIColor.systemRed.setFill()
-        pin.fill()
+        disc.fill()
         UIColor.white.setStroke()
-        pin.lineWidth = 1.5
-        pin.stroke()
+        disc.lineWidth = 2
+        disc.stroke()
 
-        let dot = UIBezierPath(
-            ovalIn: CGRect(x: point.x - 4, y: centerY - 4, width: 8, height: 8)
-        )
-        UIColor.white.setFill()
-        dot.fill()
+        let configuration = UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
+        guard let arrow = UIImage(systemName: "location.fill", withConfiguration: configuration)?
+            .withTintColor(.white, renderingMode: .alwaysOriginal)
+        else { return }
+        // The arrow's visual centre sits slightly left and below its bounds' centre.
+        arrow.draw(at: CGPoint(
+            x: point.x - arrow.size.width / 2 - 0.5,
+            y: point.y - arrow.size.height / 2 + 0.5
+        ))
     }
 }
 
