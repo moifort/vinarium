@@ -99,8 +99,8 @@ struct HomeWineCard: View {
         switch tag {
         case let .price(price): priceTag(price)
         case let .label(label): priceTag(nil, label: label)
-        case let .slot(position): HomeWinePosition(position: position, filled: true)
-        case .exit: HomeWineExit()
+        case let .slot(position): HomeWinePosition(position: position, compact: true).opacity(0.9)
+        case .exit: HomeWineExit().opacity(0.9)
         }
     }
 
@@ -140,9 +140,9 @@ extension HomeWineCard {
         case price(String)
         /// A red tag with a word, when there is no price ("Chercher").
         case label(LocalizedStringKey)
-        /// The slot the bottle came into, white on a dark plate.
+        /// The slot the bottle came into, outlined.
         case slot(String)
-        /// The bottle left the cellar: a white arrow pointing out, on a dark square.
+        /// The bottle left the cellar: an outlined arrow pointing out.
         case exit
 
         /// A red tag runs off the card's right edge, as if wrapped around it.
