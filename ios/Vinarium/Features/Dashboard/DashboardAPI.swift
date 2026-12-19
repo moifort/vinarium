@@ -27,6 +27,19 @@ enum DashboardAPI {
             query: VinariumGraphQL.DashboardQuery()
         )
         let d = data.dashboard
+        // Share the household's cellars with the wine detail cache so sheets
+        // opened from the home know every cellar's name and grid size on frame zero.
+        WineDetailCache.shared.updateCellars(
+            data.cellars.enumerated().map { index, cellar in
+                CellarSummary(
+                    id: cellar.id,
+                    name: cellar.name,
+                    isPrimary: index == 0,
+                    rows: cellar.rows,
+                    cols: cellar.cols
+                )
+            }
+        )
         // The journal only prefixes positions with a name in multi-cellar households.
         let cellars = data.cellars.map { (id: $0.id, name: $0.name) }
         // A bottle without a cellar ID can only be placed when there is one choice.

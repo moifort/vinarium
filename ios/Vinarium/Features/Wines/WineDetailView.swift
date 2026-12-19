@@ -67,10 +67,11 @@ struct WineDetailView: View {
                 initialValue: Self.mapContent(cached.detail, cellars: cached.cellars, isUploadingAttachment: false)
             )
         } else {
+            let cachedCellars = WineDetailCache.shared.latestCellars
             _detail = State(initialValue: nil)
-            _cellars = State(initialValue: WineDetailCache.shared.latestCellars)
+            _cellars = State(initialValue: cachedCellars)
             _isLoading = State(initialValue: true)
-            _mappedContent = State(initialValue: preview.map(Self.previewContent))
+            _mappedContent = State(initialValue: preview.map { Self.previewContent($0, cellars: cachedCellars) })
         }
     }
 
@@ -165,10 +166,20 @@ struct WineDetailView: View {
             }
         }
         .task {
-            companionPhotos = await photoCache.read(for: wineId)
-            peoplePhotos = await photoCache.readPeople(for: wineId)
-            if !companionPhotos.isEmpty || peoplePhotos != WineContactPhotos() { rebuildContent() }
-            await loadData(showScrim: false)
+            // Read local companion portraits and fetch the fresh wine detail in parallel
+            // so the network request never waits behind local disk I/O.
+            async let photosTask = photoCache.read(for: wineId)
+            async let peopleTask = photoCache.readPeople(for: wineId)
+            async let dataTask: Void = loadData(showScrim: false)
+
+            let loadedPhotos = await photosTask
+            let loadedPeople = await peopleTask
+            if loadedPhotos != companionPhotos || loadedPeople != peoplePhotos {
+                companionPhotos = loadedPhotos
+                peoplePhotos = loadedPeople
+                rebuildContent()
+            }
+            await dataTask
         }
         // Editing is a task, so a sheet over the page, as Shiori edits a book.
         .sheet(isPresented: $isEditing) {
@@ -379,8 +390,10 @@ struct WineDetailView: View {
             )
             mappedContent?.addedAttachmentID = addedAttachmentID
         } else if let preview {
-            var content = Self.previewContent(preview)
-            content.phase = isLoading ? .loading : .failed
+            var content = Self.previewContent(preview, cellars: cellars)
+            if !isLoading, !preview.showsPreliminaryDetails {
+                content.phase = .failed
+            }
             mappedContent = content
         } else {
             mappedContent = nil
@@ -567,13 +580,11 @@ struct WineDetailView: View {
         let hadDetail = detail != nil
         let revision = detailRevision
         do {
-            // One request: the wine and the cellars that name its slot. Two sent
-            // together could wake a second server instance, and the sheet waited
-            // for the slower one.
-            let loaded = try await WineAPI.getDetail(id: wineId)
+            // Joins any in-flight prefetch kicked off when the user tapped the row,
+            // overlapping the network call with the NavigationStack push animation.
+            let loaded = try await WineDetailCache.shared.fetch(id: wineId, forceRefresh: showScrim)
             // A background read started on a cached sheet must not undo a saved edit.
             guard revision == detailRevision else { return }
-            WineDetailCache.shared.store(loaded.detail, cellars: loaded.cellars)
             let updatedContent = Self.mapContent(
                 loaded.detail,
                 cellars: loaded.cellars,
@@ -581,7 +592,8 @@ struct WineDetailView: View {
                 photos: companionPhotos,
                 peoplePhotos: peoplePhotos
             )
-            withAnimation(hadDetail ? nil : .smooth(duration: 0.4)) {
+            let alreadyShowingDetails = hadDetail || preview?.showsPreliminaryDetails == true
+            withAnimation(alreadyShowingDetails ? nil : .easeOut(duration: 0.18)) {
                 cellars = loaded.cellars
                 detail = loaded.detail
                 mappedContent = updatedContent
@@ -590,11 +602,12 @@ struct WineDetailView: View {
             }
         } catch {
             // Over content already on screen, keep showing it (stack rule 10-ios).
-            if hadDetail {
+            if hadDetail || preview?.showsPreliminaryDetails == true {
                 _ = reportError(error)
+                isLoading = false
             } else {
                 self.error = reportError(error)
-                withAnimation(.smooth(duration: 0.4)) {
+                withAnimation(.easeOut(duration: 0.18)) {
                     isLoading = false
                     rebuildContent()
                 }
@@ -807,12 +820,103 @@ struct WineDetailView: View {
         )
     }
 
-    /// The sheet before the wine has answered: the hero alone, drawn from what the
-    /// tapped row knew. Internal so the debug gallery can draw it.
-    static func previewContent(_ preview: WineSheetPreview) -> WineDetailPage.Content {
-        var content = WineDetailPage.Content(hero: hero(of: preview), facts: [])
-        content.phase = .loading
-        return content
+    /// The sheet before the wine has answered: drawn immediately from what the
+    /// tapped row already knew (facts, slot, location, notes) so the user never
+    /// stares at a spinner while the prefetched detail lands. Bare previews keep
+    /// the hero-and-spinner opening phase. Internal so the debug gallery can draw it.
+    static func previewContent(
+        _ preview: WineSheetPreview,
+        cellars: [CellarSummary] = [],
+        now: Date = .now
+    ) -> WineDetailPage.Content {
+        guard preview.showsPreliminaryDetails else {
+            var content = WineDetailPage.Content(hero: hero(of: preview), facts: [])
+            content.phase = .loading
+            return content
+        }
+        let day: (Date) -> String = { $0.formatted(date: .abbreviated, time: .omitted) }
+        var facts: [WineFactList.Fact] = []
+        func fact(_ title: String, _ value: String?, wide: Bool = false, _ id: String) {
+            guard let value, !value.isEmpty else { return }
+            facts.append(.init(title: title, value: value, isWide: wide, id: id))
+        }
+        fact(preview.beverageType.producerLabel, preview.producer, "producer")
+        fact(String(localized: "Millésime"), preview.vintage.map(String.init), "vintage")
+        fact(String(localized: "Alcool"), preview.alcoholContent.map {
+            "\($0.formatted(.number.precision(.fractionLength(0...1)))) % vol"
+        }, "alcohol")
+        fact(String(localized: "Appellation"), preview.appellation, "appellation")
+        fact(String(localized: "Région"), preview.region, "region")
+        fact(String(localized: "Pays"), preview.country, "country")
+        fact(String(localized: "Classification"), preview.classification, "classification")
+        fact(String(localized: "Entrée le"), preview.slotDateIn.map(day), "dateIn")
+        fact(String(localized: "Prix d'achat"), preview.purchasePrice.map { Money.formattedFromEur($0, fractionLength: 0) }, "price")
+        if preview.giftedBy == nil, let rawDate = preview.purchaseDate,
+           let parsed = GraphQLHelpers.parseISO8601(rawDate) ?? GraphQLHelpers.parseISODate(rawDate) {
+            fact(String(localized: "Date d'achat"), day(parsed), "purchaseDate")
+        }
+        fact(String(localized: "Propriétaire"), preview.ownerName, "owner")
+        fact(String(localized: "Cépages"), preview.grapeVarieties.isEmpty ? nil : preview.grapeVarieties.joined(separator: ", "), wide: true, "grapes")
+
+        var slot: WineDetailPage.Content.Slot?
+        if preview.isInCellar, let position = preview.slotPosition {
+            let household = cellars.map { ($0.id, $0.name) }
+            let summary = cellars.first { $0.id == preview.slotCellarId } ?? (cellars.count == 1 ? cellars.first : nil)
+            let rows = preview.slotCellarRows ?? summary?.rows ?? 0
+            let cols = preview.slotCellarCols ?? summary?.cols ?? 0
+            var grid: CellarStockRow.Grid?
+            if rows > 0, cols > 0, let r = preview.slotRowIndex, let c = preview.slotColIndex, r < rows, c < cols {
+                grid = .init(rows: rows, cols: cols, row: r, col: c)
+            }
+            let cellarName = preview.slotCellarName
+                ?? CellarPositionLabel.cellarName(cellarId: preview.slotCellarId, cellars: household)
+            slot = .init(
+                position: position,
+                status: preview.slotDateIn.map { Self.timeInCellar(since: $0, now: now) },
+                cellarName: cellarName,
+                grid: grid
+            )
+        }
+
+        let consumption: WineDetailPage.Content.Consumption? = if preview.consumedDate != nil || !preview.contacts.isEmpty {
+            .init(
+                tastingNotes: nil,
+                date: preview.consumedDate,
+                contacts: preview.contacts.map { .init(name: $0, thumbnail: nil) }
+            )
+        } else {
+            nil
+        }
+
+        let recommendation: WineDetailPage.Content.Recommendation? = if preview.recommendedBy != nil || preview.recommendationComment != nil {
+            .init(
+                recommenderName: preview.recommendedBy.flatMap { $0.isEmpty ? nil : $0 },
+                thumbnail: nil,
+                comment: preview.recommendationComment.flatMap { $0.isEmpty ? nil : $0 }
+            )
+        } else {
+            nil
+        }
+
+        return WineDetailPage.Content(
+            hero: hero(of: preview),
+            phase: .hydrating,
+            slot: slot,
+            facts: facts,
+            consumption: consumption,
+            timeline: [],
+            recommendation: recommendation,
+            placeName: preview.placeName,
+            latitude: preview.latitude,
+            longitude: preview.longitude,
+            notes: preview.notes.flatMap { $0.isEmpty ? nil : $0 },
+            ownerName: preview.ownerName,
+            attachments: [],
+            canEdit: preview.isMine,
+            giver: preview.giftedBy.flatMap { $0.isEmpty ? nil : .init(name: $0, thumbnail: nil) },
+            canAttach: preview.isMine,
+            isUploadingAttachment: false
+        )
     }
 
     /// The hero, from the loaded wine or from the row it was tapped on: one path, so

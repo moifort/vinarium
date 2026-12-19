@@ -36,6 +36,11 @@ extension Wine {
             longitude: w.place?.longitude,
             placeName: w.place?.name,
             isInCellar: w.cellar != nil,
+            cellarRowLabel: w.cellar?.rowLabel,
+            cellarColLabel: w.cellar?.colLabel,
+            cellarRow: w.cellar?.row,
+            cellarCol: w.cellar?.col,
+            recommendationComment: w.recommendation?.comment,
             consumedDate: w.consumption?.consumedDate.flatMap { GraphQLHelpers.parseISO8601($0) },
             // The gifted view means gifts received, carried by the gift's received
             // facet (the given facet stands for a wine handed to someone else).

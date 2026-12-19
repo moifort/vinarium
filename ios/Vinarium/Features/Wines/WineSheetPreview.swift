@@ -1,9 +1,8 @@
 import Foundation
 
 /// What the screen a wine was tapped on already knows of it: enough to draw the
-/// sheet's hero (its bottle, its name, where it comes from, its colours) the
-/// moment the sheet is pushed, while its own request is on its way. The rest of
-/// the sheet follows when that request lands.
+/// sheet's hero and all already-loaded facts, slot, location and notes the moment
+/// the sheet is pushed, while its own request settles in the background.
 struct WineSheetPreview: Sendable {
     let id: String
     let name: String
@@ -26,11 +25,54 @@ struct WineSheetPreview: Sendable {
     /// does not: the sheet then waits for the wine before it shows a landscape,
     /// rather than showing the plain vineyard and swapping it.
     var knowsOrigin: Bool = true
+    var alcoholContent: Double? = nil
+    var purchasePrice: Double? = nil
+    var purchaseDate: String? = nil
+    var grapeVarieties: [String] = []
+    var ownerName: String? = nil
+    var notes: String? = nil
+    var latitude: Double? = nil
+    var longitude: Double? = nil
+    var placeName: String? = nil
+    var giftedBy: String? = nil
+    var recommendedBy: String? = nil
+    var recommendationComment: String? = nil
+    var contacts: [String] = []
+    var drinkFrom: Int? = nil
+    var drinkUntil: Int? = nil
+    var consumedDate: Date? = nil
+    var slotPosition: String? = nil
+    var slotDateIn: Date? = nil
+    var slotCellarId: String? = nil
+    var slotRowIndex: Int? = nil
+    var slotColIndex: Int? = nil
+    var slotCellarName: String? = nil
+    var slotCellarRows: Int? = nil
+    var slotCellarCols: Int? = nil
+    var isMine: Bool = true
+    /// True when the originating screen supplied rich detail fields so the sheet
+    /// can render facts, slot and notes on frame zero instead of a blank spinner.
+    var showsPreliminaryDetails: Bool = false
 }
 
 extension WineSheetPreview {
-    /// A row of the wine list, of the search or of the cellar.
+    /// Parses a grid position like "B4" into 0-based (row, col) indices.
+    private static func slotIndices(from position: String) -> (row: Int, col: Int)? {
+        let letters = position.prefix { $0.isLetter }
+        guard letters.count == 1, let letter = letters.first?.asciiValue,
+              letter >= 65, letter <= 90,
+              let col = Int(position.dropFirst()), col >= 1
+        else { return nil }
+        return (Int(letter) - 65, col - 1)
+    }
+
+    /// A row of the wine list or of the search.
     init(wine: Wine) {
+        let position: String? = if let row = wine.cellarRowLabel, let col = wine.cellarColLabel {
+            "\(row)\(col)"
+        } else {
+            nil
+        }
         self.init(
             id: wine.id,
             name: wine.name,
@@ -47,12 +89,69 @@ extension WineSheetPreview {
             labelTraits: wine.labelTraits,
             isInCellar: wine.isInCellar,
             rating: wine.rating,
-            isFavorite: wine.isFavorite
+            isFavorite: wine.isFavorite,
+            alcoholContent: wine.alcoholContent,
+            purchasePrice: wine.purchasePrice,
+            purchaseDate: wine.purchaseDate,
+            grapeVarieties: wine.grapeVarieties ?? [],
+            ownerName: wine.ownerName,
+            notes: wine.notes,
+            latitude: wine.latitude,
+            longitude: wine.longitude,
+            placeName: wine.placeName,
+            giftedBy: wine.giftedBy,
+            recommendedBy: wine.recommendedBy,
+            recommendationComment: wine.recommendationComment,
+            contacts: wine.contacts ?? [],
+            drinkFrom: wine.drinkFrom,
+            drinkUntil: wine.drinkUntil,
+            consumedDate: wine.consumedDate,
+            slotPosition: position,
+            slotRowIndex: wine.cellarRow,
+            slotColIndex: wine.cellarCol,
+            isMine: wine.ownerName == nil,
+            showsPreliminaryDetails: true
+        )
+    }
+
+    /// A bottle of the cellar grid, carrying its slot, cellar and entry date.
+    init(bottle: CellarBottle) {
+        let wine = bottle.wine
+        let indices = Self.slotIndices(from: bottle.position)
+        self.init(
+            id: wine.id,
+            name: wine.name,
+            beverageType: wine.beverageType,
+            subtype: wine.subtype,
+            color: wine.color,
+            producer: wine.domain,
+            vintage: wine.vintage,
+            appellation: wine.appellation,
+            region: wine.region,
+            country: wine.country,
+            classification: wine.classification,
+            labelFamily: wine.labelFamily,
+            labelTraits: wine.labelTraits,
+            isInCellar: true,
+            rating: wine.rating,
+            isFavorite: wine.isFavorite,
+            purchasePrice: wine.purchasePrice,
+            ownerName: bottle.ownerName,
+            drinkFrom: wine.drinkFrom,
+            drinkUntil: wine.drinkUntil,
+            slotPosition: bottle.position,
+            slotDateIn: bottle.createdAt,
+            slotCellarId: bottle.cellarId,
+            slotRowIndex: indices?.row,
+            slotColIndex: indices?.col,
+            isMine: bottle.ownerName == nil,
+            showsPreliminaryDetails: true
         )
     }
 
     /// A bottle the home shows as ready to open.
     init(ready wine: DashboardWine) {
+        let indices = Self.slotIndices(from: wine.position)
         self.init(
             id: wine.id,
             name: wine.name,
@@ -68,13 +167,27 @@ extension WineSheetPreview {
             labelFamily: wine.labelFamily,
             labelTraits: wine.labelTraits,
             isInCellar: true,
-            isFavorite: wine.isFavorite
+            isFavorite: wine.isFavorite,
+            purchasePrice: wine.estimatedPrice,
+            notes: wine.notes,
+            drinkFrom: wine.drinkFrom,
+            drinkUntil: wine.drinkUntil,
+            slotPosition: wine.position,
+            slotRowIndex: indices?.row,
+            slotColIndex: indices?.col,
+            slotCellarName: wine.cellarName,
+            slotCellarRows: wine.cellarRows,
+            slotCellarCols: wine.cellarCols,
+            showsPreliminaryDetails: true
         )
     }
 
     /// A favourite on the home. Whether a bottle of it still stands in the cellar
-    /// is the sheet's to say: its actions show once it has answered.
+    /// is reflected when its stock is positive; the server confirms once it answers.
     init(favorite wine: DashboardFavorite) {
+        let inCellar = (wine.stock ?? 0) > 0
+        let position = inCellar ? wine.position : nil
+        let indices = position.flatMap(Self.slotIndices(from:))
         self.init(
             id: wine.id,
             name: wine.name,
@@ -89,8 +202,16 @@ extension WineSheetPreview {
             classification: wine.classification,
             labelFamily: wine.labelFamily,
             labelTraits: wine.labelTraits,
+            isInCellar: inCellar,
             rating: wine.rating,
-            isFavorite: true
+            isFavorite: true,
+            purchasePrice: wine.estimatedPrice,
+            drinkUntil: wine.drinkUntil,
+            consumedDate: wine.tastingDate,
+            slotPosition: position,
+            slotRowIndex: indices?.row,
+            slotColIndex: indices?.col,
+            showsPreliminaryDetails: true
         )
     }
     /// A bottle recently added on the home's activity list.

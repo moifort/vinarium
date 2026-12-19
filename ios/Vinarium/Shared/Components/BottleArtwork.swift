@@ -98,15 +98,25 @@ struct BottleArtwork: View {
         style: Style, text: LabelText, height: CGFloat, legible: Bool, displayScale: CGFloat
     ) -> UIImage? {
         guard height > 0 else { return nil }
-        let key = CacheKey(style: style, text: text, height: height, legible: legible, displayScale: displayScale)
+        // Bucket standard display sizes so Home (240pt) and WineDetailPage (292pt)
+        // share one rasterized 300pt bitmap instead of re-running ImageRenderer
+        // synchronously on the main thread during the push transition.
+        let renderHeight: CGFloat = if height <= 120 {
+            120
+        } else if height <= 300 {
+            300
+        } else {
+            height
+        }
+        let key = CacheKey(style: style, text: text, height: renderHeight, legible: legible, displayScale: displayScale)
         if let hit = imageCache.object(forKey: key) { return hit }
-        let scale = height / 300
+        let scale = renderHeight / 300
         let renderer = ImageRenderer(
             content: Canvas { context, _ in
                 context.scaleBy(x: scale, y: scale)
                 draw(style: style, text: text, legible: legible, in: &context)
             }
-            .frame(width: style.canvasWidth * scale, height: height)
+            .frame(width: style.canvasWidth * scale, height: renderHeight)
         )
         renderer.scale = displayScale
         guard let image = renderer.uiImage else { return nil }

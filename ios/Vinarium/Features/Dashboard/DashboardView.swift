@@ -38,7 +38,10 @@ struct DashboardView: View {
                             case .favorites: openFavorites()
                             }
                         },
-                        onWineTapped: { openedWine = OpenedWine(id: $0) },
+                        onWineTapped: {
+                            WineDetailCache.shared.prefetch(id: $0)
+                            openedWine = OpenedWine(id: $0)
+                        },
                         onFavoriteTapped: { favoriteCandidate = $0 },
                         onRecentTapped: { selectedTab = .cellar },
                         onFavoritesTapped: { openFavorites() },

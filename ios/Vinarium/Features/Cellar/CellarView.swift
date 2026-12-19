@@ -38,13 +38,19 @@ struct CellarView: View {
                         bottlesLoadMoreFailed: viewModel.bottlesLoadMoreFailed,
                         historyHasMore: viewModel.historyHasMore,
                         historyLoadMoreFailed: viewModel.historyLoadMoreFailed,
-                        onBottleTapped: { selectedWineId = $0 },
+                        onBottleTapped: {
+                            WineDetailCache.shared.prefetch(id: $0)
+                            selectedWineId = $0
+                        },
                         onRemoveRequested: { wineId in
                             wineForRemovalChoice = viewModel.groupedRows
                                 .flatMap(\.items)
                                 .first { $0.id == wineId }
                         },
-                        onEventTapped: { selectedWineId = $0 },
+                        onEventTapped: {
+                            WineDetailCache.shared.prefetch(id: $0)
+                            selectedWineId = $0
+                        },
                         onRefresh: { await viewModel.load() },
                         onBottlesPrefetch: { viewModel.prefetchBottlesIfNeeded(for: $0) },
                         onBottlesLoadMore: { await viewModel.loadMoreBottles() },
@@ -107,7 +113,7 @@ struct CellarView: View {
                 WineDetailView(
                     wineId: wrapper.id,
                     // A bottle of the grid; a journal event names a wine it may not hold.
-                    preview: viewModel.bottles.first { $0.wineId == wrapper.id }.map { WineSheetPreview(wine: $0.wine) },
+                    preview: viewModel.bottles.first { $0.wineId == wrapper.id }.map(WineSheetPreview.init(bottle:)),
                     onRemoved: { Task { await viewModel.load() } },
                     onUpdated: { Task { await viewModel.load() } }
                 )

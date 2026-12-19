@@ -60,33 +60,201 @@ struct WineLocationMap: View {
     }
 
     private func map(_ coordinate: CLLocationCoordinate2D) -> some View {
-        Map(position: .constant(.region(MKCoordinateRegion(
-            center: coordinate,
-            span: MKCoordinateSpan(latitudeDelta: 0.015, longitudeDelta: 0.015)
-        ))), interactionModes: []) {
-            Marker("", coordinate: coordinate)
-        }
-        .mapStyle(.standard(pointsOfInterest: .excludingAll))
-        .mapControlVisibility(.hidden)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-        .overlay {
-            Rectangle()
-                .fill(.regularMaterial)
-                .mask {
-                    LinearGradient(
-                        colors: [.black, .black, .clear],
-                        startPoint: fullWidth ? .leading : .bottom,
-                        endPoint: fullWidth ? .center : UnitPoint(x: 0.5, y: 0.45)
-                    )
-                }
-        }
+        MapSnapshotBackdrop(coordinate: coordinate, fullWidth: fullWidth)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .overlay {
+                Rectangle()
+                    .fill(.regularMaterial)
+                    .mask {
+                        LinearGradient(
+                            colors: [.black, .black, .clear],
+                            startPoint: fullWidth ? .leading : .bottom,
+                            endPoint: fullWidth ? .center : UnitPoint(x: 0.5, y: 0.45)
+                        )
+                    }
+            }
     }
 
     private var name: String {
         if let placeName, !placeName.isEmpty { return placeName }
         guard let coordinate else { return String(localized: "Ajouter un lieu") }
         return String(format: "%.4f, %.4f", coordinate.latitude, coordinate.longitude)
+    }
+}
+
+/// Renders a static Apple Maps tile off the main thread via `MKMapSnapshotter`
+/// and caches it in memory + disk, eliminating the 150–400 ms main-thread stall
+/// of instantiating a live Metal `MKMapView` on every wine sheet open.
+private struct MapSnapshotBackdrop: View {
+    let coordinate: CLLocationCoordinate2D
+    let fullWidth: Bool
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.displayScale) private var displayScale
+    @State private var snapshot: (key: String, image: UIImage)?
+
+    private var requestKey: String {
+        MapSnapshotCache.key(
+            latitude: coordinate.latitude,
+            longitude: coordinate.longitude,
+            fullWidth: fullWidth,
+            dark: colorScheme == .dark
+        )
+    }
+
+    private var displayed: UIImage? {
+        if let snapshot, snapshot.key == requestKey { return snapshot.image }
+        return MapSnapshotCache.shared.cachedInMemory(forKey: requestKey)
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            ZStack {
+                if let displayed {
+                    Image(uiImage: displayed)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: size.width, height: size.height)
+                        .clipped()
+                } else {
+                    Color(.secondarySystemBackground)
+                }
+            }
+            .task(id: "\(requestKey)-\(Int(size.width.rounded()))x\(Int(size.height.rounded()))") {
+                guard size.width > 1, size.height > 1 else { return }
+                let key = requestKey
+                if let hit = MapSnapshotCache.shared.cachedInMemory(forKey: key) {
+                    snapshot = (key, hit)
+                    return
+                }
+                let image = await MapSnapshotCache.shared.snapshot(
+                    forKey: key,
+                    coordinate: coordinate,
+                    size: size,
+                    dark: colorScheme == .dark,
+                    scale: displayScale
+                )
+                guard !Task.isCancelled, let image else { return }
+                snapshot = (key, image)
+            }
+        }
+    }
+}
+
+private final class MapSnapshotCache: @unchecked Sendable {
+    static let shared = MapSnapshotCache()
+
+    private let memory: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 40
+        cache.totalCostLimit = 16 * 1024 * 1024
+        return cache
+    }()
+
+    private static var folder: URL {
+        SnapshotCaches.folder.appending(path: "map-snapshots", directoryHint: .isDirectory)
+    }
+
+    private init() {}
+
+    static func key(latitude: Double, longitude: Double, fullWidth: Bool, dark: Bool) -> String {
+        let lat = String(format: "%.4f", latitude)
+        let lon = String(format: "%.4f", longitude)
+        return "\(lat)_\(lon)_\(fullWidth ? "w" : "h")_\(dark ? "d" : "l")"
+    }
+
+    func cachedInMemory(forKey key: String) -> UIImage? {
+        memory.object(forKey: key as NSString)
+    }
+
+    func snapshot(
+        forKey key: String,
+        coordinate: CLLocationCoordinate2D,
+        size: CGSize,
+        dark: Bool,
+        scale: CGFloat
+    ) async -> UIImage? {
+        if let hit = cachedInMemory(forKey: key) { return hit }
+
+        let diskURL = Self.folder.appending(path: "\(key).png")
+        if let diskImage = await Task.detached(priority: .userInitiated, operation: { () -> UIImage? in
+            guard let data = try? Data(contentsOf: diskURL),
+                  let raw = UIImage(data: data, scale: scale)
+            else { return nil }
+            return await raw.byPreparingForDisplay() ?? raw
+        }).value {
+            storeInMemory(diskImage, forKey: key)
+            return diskImage
+        }
+
+        let options = MKMapSnapshotter.Options()
+        options.region = MKCoordinateRegion(
+            center: coordinate,
+            span: MKCoordinateSpan(latitudeDelta: 0.015, longitudeDelta: 0.015)
+        )
+        options.size = size
+        options.scale = scale
+        options.pointOfInterestFilter = .excludingAll
+        options.traitCollection = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
+
+        let snapshotter = MKMapSnapshotter(options: options)
+        guard let result = try? await snapshotter.start() else { return nil }
+
+        let rendered = await Task.detached(priority: .userInitiated) { () -> UIImage in
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = scale
+            let renderer = UIGraphicsImageRenderer(size: size, format: format)
+            let image = renderer.image { _ in
+                result.image.draw(at: .zero)
+                let point = result.point(for: coordinate)
+                Self.drawMarker(at: point)
+            }
+            return await image.byPreparingForDisplay() ?? image
+        }.value
+
+        storeInMemory(rendered, forKey: key)
+        Task.detached(priority: .utility) {
+            if let data = rendered.pngData() {
+                try? FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
+                try? data.write(to: diskURL, options: .atomic)
+            }
+        }
+        return rendered
+    }
+
+    private func storeInMemory(_ image: UIImage, forKey key: String) {
+        let cost = Int(image.size.width * image.scale * image.size.height * image.scale * 4)
+        memory.setObject(image, forKey: key as NSString, cost: cost)
+    }
+
+    private static func drawMarker(at point: CGPoint) {
+        let radius: CGFloat = 11
+        let tipY = point.y
+        let centerY = tipY - radius - 4
+        let pin = UIBezierPath()
+        pin.addArc(
+            withCenter: CGPoint(x: point.x, y: centerY),
+            radius: radius,
+            startAngle: .pi * 0.2,
+            endAngle: .pi * 0.8,
+            clockwise: false
+        )
+        pin.addLine(to: CGPoint(x: point.x, y: tipY))
+        pin.close()
+
+        UIColor.systemRed.setFill()
+        pin.fill()
+        UIColor.white.setStroke()
+        pin.lineWidth = 1.5
+        pin.stroke()
+
+        let dot = UIBezierPath(
+            ovalIn: CGRect(x: point.x - 4, y: centerY - 4, width: 8, height: 8)
+        )
+        UIColor.white.setFill()
+        dot.fill()
     }
 }
 

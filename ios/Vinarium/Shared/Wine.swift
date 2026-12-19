@@ -70,6 +70,13 @@ struct Wine: Codable, Identifiable, Sendable {
     // list filters. Explicit booleans because recipient/recommender names are
     // optional: a gift without a name is still a gift.
     var isInCellar: Bool = false
+    /// Slot coordinates already returned in `WineListFields`, kept so tapping a
+    /// list row shows the cellar tile on frame zero before `WineDetail` answers.
+    var cellarRowLabel: String? = nil
+    var cellarColLabel: Int? = nil
+    var cellarRow: Int? = nil
+    var cellarCol: Int? = nil
+    var recommendationComment: String? = nil
     var consumedDate: Date? = nil
     var isGifted: Bool = false
     var isRecommended: Bool = false

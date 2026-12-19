@@ -40,9 +40,9 @@ final class VineyardPhotoLibrary: @unchecked Sendable {
 
     private let cache: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()
-        cache.countLimit = 4
-        // Four 1206 px squares at four bytes a pixel.
-        cache.totalCostLimit = 4 * 1206 * 1206 * 4
+        cache.countLimit = 8
+        // Eight 1206 px squares at four bytes a pixel; iOS evicts automatically on pressure.
+        cache.totalCostLimit = 8 * 1206 * 1206 * 4
         return cache
     }()
 

@@ -186,11 +186,13 @@ struct VineyardAtlas: Sendable {
     ]
 
     private static func countryNames(for codes: Set<String>) -> [String: String] {
+        // Build the 36 Locale instances once rather than re-allocating them per country.
+        let locales = languages.map(Locale.init(identifier:))
         var names: [String: String] = [:]
         for code in codes {
             names[folded(code)] = code
-            for language in languages {
-                if let name = Locale(identifier: language).localizedString(forRegionCode: code) {
+            for locale in locales {
+                if let name = locale.localizedString(forRegionCode: code) {
                     let key = folded(name)
                     if !key.isEmpty, names[key] == nil { names[key] = code }
                 }

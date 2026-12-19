@@ -30,7 +30,10 @@ struct WineListView: View {
                 isLoading: viewModel.isLoading,
                 loadMoreFailed: viewModel.loadMoreFailed,
                 loadFailed: viewModel.error != nil,
-                onWineTapped: { selectedWineId = $0 },
+                onWineTapped: {
+                    WineDetailCache.shared.prefetch(id: $0)
+                    selectedWineId = $0
+                },
                 onRefresh: { await viewModel.refresh() },
                 onPrefetch: { viewModel.prefetchIfNeeded(for: $0) },
                 onLoadMore: { await viewModel.loadMore() }

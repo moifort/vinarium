@@ -21,7 +21,10 @@ struct SearchView: View {
                 errorMessage: viewModel.error,
                 displayedCount: viewModel.displayedCount,
                 totalCount: viewModel.totalCount,
-                onWineTapped: { selectedWineId = $0 }
+                onWineTapped: {
+                    WineDetailCache.shared.prefetch(id: $0)
+                    selectedWineId = $0
+                }
             )
             .navigationTitle("Recherche")
             .navigationBarTitleDisplayMode(.inline)

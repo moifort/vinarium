@@ -139,7 +139,7 @@ final class WineListViewModel {
 
     /// The first page of the view on screen, on disk. Bump the version whenever `Wine`
     /// changes shape.
-    private var cache: SnapshotCache<[Wine]> { SnapshotCache(filters.cacheKey, version: 2) }
+    private var cache: SnapshotCache<[Wine]> { SnapshotCache(filters.cacheKey, version: 3) }
 
     var error: String?
     // Any view/sort/filter change is remembered and reloads page 0 from the server.

@@ -177,6 +177,8 @@ struct CellarInfo: Codable, Sendable {
         case dateIn
         case dateOut
         case cellarId
+        case rowIndex
+        case colIndex
     }
 }
 

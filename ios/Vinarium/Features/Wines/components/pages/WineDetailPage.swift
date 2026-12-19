@@ -92,9 +92,12 @@ struct WineDetailPage: View {
                     case .failed:
                         // The title stays; a pull tries again.
                         EmptyView()
+                    case .hydrating:
+                        details
+                            .allowsHitTesting(false)
                     case .loaded:
                         details
-                            .transition(.opacity.combined(with: .offset(y: 16)))
+                            .transition(.opacity.combined(with: .offset(y: 12)))
                     }
                 }
                 .padding(.horizontal, 24)
@@ -481,7 +484,7 @@ extension WineDetailPage {
         var hasLocation: Bool { (latitude != nil && longitude != nil) || placeName?.isEmpty == false }
 
         enum Phase {
-            case loading, failed, loaded
+            case loading, hydrating, failed, loaded
         }
 
         /// The landscape, the bottle and the words under it.
