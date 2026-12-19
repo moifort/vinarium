@@ -6,12 +6,13 @@ Many of these rules implement DDD principles from Evans (_Domain-Driven Design_)
 
 ## Formatter
 
-Biome with:
+Bun's built-in `bun fmt` and `bun lint`, configured in `bunfig.toml`:
 
-- Spaces (2), single quotes, no semicolons
+- Spaces (2), single quotes, no semicolons, imports sorted
 - Line width: 100
+- ESLint and typescript-eslint recommended rules, `no-console` under `server/` (tests excepted)
 
-Run: `bunx biome check` (add `--write` to auto-fix). Runtime is always `bun`/`bunx`, never `npm`/`npx`.
+Run: `bun run lint` (`bun run lint:fix` to fix and format). Runtime is always `bun`/`bunx`, never `npm`/`npx`.
 
 ## TypeScript Rules
 

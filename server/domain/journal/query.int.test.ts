@@ -261,8 +261,8 @@ describe('JournalQuery.historyOf', () => {
     const wine = { id: 'm1', userId: 'marie', name: 'M1', beverageType: 'wine' }
     const entries = await JournalQuery.entriesByBeverageIds(userId, ['m1'] as never)
 
-    // biome-ignore lint/suspicious/noExplicitAny: the wine shape is a test fixture
-    const history = await JournalQuery.historyOf(userId, wine as any, entries)
+    // A test fixture, not the full wine shape.
+    const history = await JournalQuery.historyOf(userId, wine as never, entries)
 
     expect(history).toHaveLength(1)
     expect(history[0]?.actor).toMatchObject({

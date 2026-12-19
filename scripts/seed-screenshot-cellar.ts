@@ -414,14 +414,26 @@ const graphql = async <T>(query: string, variables: Record<string, unknown> = {}
 
 const onboard = () =>
   graphql(
-    `mutation ($input: CompleteOnboardingInput!) { completeOnboarding(input: $input) { firstName } }`,
+    `
+      mutation ($input: CompleteOnboardingInput!) {
+        completeOnboarding(input: $input) {
+          firstName
+        }
+      }
+    `,
     { input: CELLAR },
   )
 
 const addBottle = async (bottle: Bottle): Promise<string> => {
   const { at, favorite, tasting, drunk, discoveredAt, ...input } = bottle
   const data = await graphql<{ addBeverage: { id: string } }>(
-    `mutation ($input: AddBeverageInput!) { addBeverage(input: $input) { id } }`,
+    `
+      mutation ($input: AddBeverageInput!) {
+        addBeverage(input: $input) {
+          id
+        }
+      }
+    `,
     { input: { beverageType: 'WINE', ...input, ...discoveredAt } },
   )
   return data.addBeverage.id
@@ -429,9 +441,14 @@ const addBottle = async (bottle: Bottle): Promise<string> => {
 
 const place = (beverageId: string, row: number, col: number) =>
   graphql(
-    `mutation ($id: BeverageId!, $row: Int!, $col: Int!) {
-      placeBottle(beverageId: $id, row: $row, col: $col) { rowLabel colLabel }
-    }`,
+    `
+      mutation ($id: BeverageId!, $row: Int!, $col: Int!) {
+        placeBottle(beverageId: $id, row: $row, col: $col) {
+          rowLabel
+          colLabel
+        }
+      }
+    `,
     {
       id: beverageId,
       row,
@@ -440,13 +457,24 @@ const place = (beverageId: string, row: number, col: number) =>
   )
 
 const favorite = (beverageId: string) =>
-  graphql(`mutation ($id: BeverageId!) { markFavorite(beverageId: $id, favorite: true) }`, {
-    id: beverageId,
-  })
+  graphql(
+    `
+      mutation ($id: BeverageId!) {
+        markFavorite(beverageId: $id, favorite: true)
+      }
+    `,
+    {
+      id: beverageId,
+    },
+  )
 
 const taste = (beverageId: string, input: Record<string, unknown>) =>
   graphql(
-    `mutation ($id: BeverageId!, $input: TastingInput!) { recordTasting(beverageId: $id, input: $input) }`,
+    `
+      mutation ($id: BeverageId!, $input: TastingInput!) {
+        recordTasting(beverageId: $id, input: $input)
+      }
+    `,
     {
       id: beverageId,
       input,
@@ -455,7 +483,11 @@ const taste = (beverageId: string, input: Record<string, unknown>) =>
 
 const drink = (beverageId: string, input: Record<string, unknown>) =>
   graphql(
-    `mutation ($id: BeverageId!, $input: ConsumptionInput!) { consumeBottle(beverageId: $id, input: $input) }`,
+    `
+      mutation ($id: BeverageId!, $input: ConsumptionInput!) {
+        consumeBottle(beverageId: $id, input: $input)
+      }
+    `,
     {
       id: beverageId,
       input,

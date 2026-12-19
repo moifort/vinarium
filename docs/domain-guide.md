@@ -262,6 +262,6 @@ Feature-level scenarios can use the BDD DSL from `server/test/bdd.ts` (`feature`
 - [ ] Tests: `.int.test.ts` for command/query, `.feat.test.ts` for GraphQL operations, `.unit.test.ts` for primitives/business rules
 - [ ] Read budgets asserted (`fake.docReads` / `fake.queryReads`)
 - [ ] Schema regenerated (`bun run generate:graphql`) and Apollo iOS codegen re-run
-- [ ] `bunx nitro prepare && bun tsc --noEmit` passes
+- [ ] `bun run typecheck` passes
 - [ ] (optional) `use-case.ts` if multi-domain orchestration is needed
 - [ ] (optional) `business-rules.ts` with 100% coverage if logic is complex

@@ -6,7 +6,7 @@
  *   bun scripts/check-rules.ts               # every check
  *   bun scripts/check-rules.ts warm-instance # the ones named
  *
- * `console.*` under server/ is refused by Biome (`noConsole`), not here.
+ * `console.*` under server/ is refused by `bun lint` (`no-console`, in bunfig.toml), not here.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'

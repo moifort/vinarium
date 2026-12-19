@@ -36,7 +36,9 @@ export const evictFromRequestCache = (key: string) => {
     const event = useEvent()
     if (event.context._queryCache)
       delete (event.context._queryCache as Record<string, unknown>)[key]
-  } catch {}
+  } catch {
+    // Outside a request there is no cache to evict.
+  }
 }
 
 // Drop every memoized read whose key starts with the prefix — for a write that
@@ -48,5 +50,7 @@ export const evictPrefixFromRequestCache = (prefix: string) => {
     const cache = event.context._queryCache as Record<string, unknown> | undefined
     if (!cache) return
     for (const key of Object.keys(cache)) if (key.startsWith(prefix)) delete cache[key]
-  } catch {}
+  } catch {
+    // Outside a request there is no cache to evict.
+  }
 }

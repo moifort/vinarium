@@ -5,9 +5,9 @@ import {
   readyToDrink,
   requiresColor,
   retainedSubtype,
-  SUBTYPES_BY_BEVERAGE,
   sameWineKey,
   subtypeAllowed,
+  SUBTYPES_BY_BEVERAGE,
   urgentToDrink,
   wineDetails,
 } from '~/domain/beverage/business-rules'

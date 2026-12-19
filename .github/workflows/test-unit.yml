@@ -26,8 +26,9 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bunx nitro prepare
-      - run: bun tsc --noEmit
-      - run: bunx biome check
+      - run: bun check --no-script
+      - run: bun lint --no-script
+      - run: bun fmt --check -u --no-script
       - run: bun run rules:check
       - run: bunx stack check
       - run: bun test .unit.test

@@ -1,4 +1,5 @@
-// biome-ignore-all assist/source/organizeImports: boot-marks stays first, so that it evaluates first in the bundle and splits the externals from our own modules.
+// boot-marks stays first, so that it evaluates first in the bundle and splits the externals
+// from our own modules: bunfig.toml turns import sorting off for this file.
 import { markBootStep } from '~/system/boot-marks'
 import * as Sentry from '@sentry/node'
 import { instrumentDomains } from '#domain-instrumentation'

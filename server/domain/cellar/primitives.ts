@@ -1,14 +1,14 @@
 import { make } from 'ts-brand'
 import { z } from 'zod'
 import type {
+  CellarCol as CellarColType,
   CellarColLabel as CellarColLabelType,
   CellarCols as CellarColsType,
-  CellarCol as CellarColType,
   CellarId as CellarIdType,
   CellarName as CellarNameType,
+  CellarRow as CellarRowType,
   CellarRowLabel as CellarRowLabelType,
   CellarRows as CellarRowsType,
-  CellarRow as CellarRowType,
   CellarZones as CellarZonesType,
 } from '~/domain/cellar/types'
 

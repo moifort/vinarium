@@ -5,3 +5,56 @@ exact = true
 # Other branches' code: the git worktrees other sessions keep under build/ and
 # .claude/worktrees/, whose tests are not this checkout's.
 pathIgnorePatterns = ["build/**", ".claude/**"]
+
+# `bun lint`: ESLint and typescript-eslint recommended rules, plus the stack's own.
+[lint]
+ignorePatterns = [
+  "shared/",
+  "site/",
+  "design/",
+  "stack/",
+  "build/",
+  ".claude/",
+  "**/.context-*",
+  "server/system/changelog-content.ts",
+]
+
+[lint.rules]
+"@typescript-eslint/no-unused-vars" = "error"
+# The domains still export TypeScript namespaces; the stack's
+# namespace-to-module-imports migration removes them, then this line goes.
+"@typescript-eslint/no-namespace" = "off"
+
+# Never `console.*` in the server: one logger per component (stack rule 09-backend).
+[[lint.overrides]]
+files = ["server/**"]
+excludeFiles = ["server/test/**", "**/*.test.ts"]
+rules = { "no-console" = "error" }
+
+# `bun fmt`: Prettier options. Markdown and YAML stay as written.
+[fmt]
+printWidth = 100
+semi = false
+singleQuote = true
+sortImports = { newlinesBetween = false }
+ignorePatterns = [
+  "**/*.md",
+  "**/*.yml",
+  "**/*.yaml",
+  "shared/",
+  "site/",
+  "design/",
+  "stack/",
+  "stack.config.json",
+  "build/",
+  ".claude/",
+  "**/.context-*",
+  "server/system/changelog-content.ts",
+  "ios/Vinarium/Assets.xcassets/",
+  "ios/Vinarium/Resources/Localizable.xcstrings",
+]
+
+# boot-marks is imported first so that it evaluates first in the bundle.
+[[fmt.overrides]]
+files = ["server/plugins/00-sentry.ts"]
+options = { sortImports = false }

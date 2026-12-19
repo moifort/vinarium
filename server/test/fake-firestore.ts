@@ -434,7 +434,9 @@ export const createFakeFirestore = () => {
             globalThis as unknown as { useEvent?: () => { context?: Record<string, unknown> } }
           ).useEvent?.()
           if (event?.context) delete event.context._queryCache
-        } catch {}
+        } catch {
+          // Outside a request there is no cache to drop.
+        }
       }
     },
     snapshot: (collection: string) => new Map(docsOf(collection)),
