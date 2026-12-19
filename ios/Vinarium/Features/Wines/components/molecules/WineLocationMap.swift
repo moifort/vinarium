@@ -176,7 +176,7 @@ private final class MapSnapshotCache: @unchecked Sendable {
         let lat = String(format: "%.4f", latitude)
         let lon = String(format: "%.4f", longitude)
         // v3: the red place.fill marker; tiles drawn with an older marker are ignored.
-        return "v4_\(lat)_\(lon)_\(fullWidth ? "w" : "h")_\(dark ? "d" : "l")"
+        return "v5_\(lat)_\(lon)_\(fullWidth ? "w" : "h")_\(dark ? "d" : "l")"
     }
 
     func cachedInMemory(forKey key: String) -> UIImage? {
@@ -245,7 +245,7 @@ private final class MapSnapshotCache: @unchecked Sendable {
 
     /// The balloon MapKit's `Marker` draws on the full map, so the tile and the
     /// sheet carry the same pin: a red disc ringed in white, a short tail on the
-    /// place, the white place.fill glyph inside.
+    /// place, the white mappin glyph inside.
     private static func drawMarker(at point: CGPoint) {
         let radius: CGFloat = 14
         let ring: CGFloat = 2
@@ -268,8 +268,8 @@ private final class MapSnapshotCache: @unchecked Sendable {
         UIColor.systemRed.setFill()
         UIBezierPath(arcCenter: center, radius: radius, startAngle: 0, endAngle: .pi * 2, clockwise: true).fill()
 
-        let configuration = UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold)
-        if let glyph = UIImage(named: "place.fill", in: .main, with: configuration)?
+        let configuration = UIImage.SymbolConfiguration(pointSize: 15, weight: .bold)
+        if let glyph = UIImage(systemName: "mappin", withConfiguration: configuration)?
             .withTintColor(.white, renderingMode: .alwaysOriginal) {
             glyph.draw(at: CGPoint(x: center.x - glyph.size.width / 2, y: center.y - glyph.size.height / 2))
         }
