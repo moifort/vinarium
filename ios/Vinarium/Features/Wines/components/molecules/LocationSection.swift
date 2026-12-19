@@ -25,7 +25,7 @@ struct LocationSection: View {
                 .listRowSeparator(.hidden)
             } else {
                 Button(action: onTap) {
-                    Label("Ajouter un lieu", systemImage: "location")
+                    Label("Ajouter un lieu", systemImage: "mappin.and.ellipse")
                         .foregroundStyle(.tint)
                         // The whole row is the target, not just its label.
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -45,7 +45,7 @@ private struct LocationCard: View {
     var body: some View {
         VStack(spacing: 0) {
             Map(initialPosition: .region(region)) {
-                Marker("", systemImage: "location.fill", coordinate: coordinate)
+                Marker("", coordinate: coordinate)
             }
             .frame(height: 200)
             .allowsHitTesting(false)
