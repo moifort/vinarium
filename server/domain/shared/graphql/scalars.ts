@@ -20,6 +20,7 @@ import {
   Producer,
 } from '~/domain/beverage/primitives'
 import { CellarId, CellarName } from '~/domain/cellar/primitives'
+import { CommentId, CommentText } from '~/domain/comment/primitives'
 import { HouseholdId } from '~/domain/household/primitives'
 import { JournalEntryId } from '~/domain/journal/primitives'
 import { BottleDescription } from '~/domain/scan/primitives'
@@ -320,4 +321,23 @@ builder.scalarType('CellarName', {
     'The name of a cellar, a string of 1 to 40 characters, trimmed.\n\n' + 'Example: "Garage".',
   serialize: (value) => value as string,
   parseValue: validatedParse('CellarName', CellarName),
+})
+
+builder.scalarType('CommentId', {
+  description:
+    'The unique identifier of a `Comment`.\n\n' +
+    'A UUID for a comment written in the thread; a note written before the thread ' +
+    'existed keeps a fixed id of letters, digits, dashes and underscores. ' +
+    'Example: "b2f1c0de-7a44-4e1b-9c3f-6d0a1f7e2b55".',
+  serialize: (value) => value as string,
+  parseValue: validatedParse('CommentId', CommentId),
+})
+
+builder.scalarType('CommentText', {
+  description:
+    'What someone wrote about a bottle, 1 to 5000 characters once trimmed.\n\n' +
+    'Leading and trailing whitespace is dropped; a blank text is refused. ' +
+    'Example: "Cassis and cedar, the tannins have softened."',
+  serialize: (value) => value as string,
+  parseValue: validatedParse('CommentText', CommentText),
 })

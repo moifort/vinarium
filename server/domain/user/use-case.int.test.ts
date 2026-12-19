@@ -173,6 +173,7 @@ describe('UserUseCase.deleteAccount', () => {
     fake.seed('user-profiles', id, { userId: user(id), firstName: id })
     fake.seed('cellar-configs', `usr_${id}`, { rows: 8, cols: 6, zones: 1 })
     fake.seed('attachments', `${id}_a`, { id: `${id}_a`, userId: user(id), beverageId: `${id}_b` })
+    fake.seed('comments', `${id}_c`, { id: `${id}_c`, userId: user(id), beverageId: `${id}_b` })
     fake.seed('dashboard-projections', `usr_${id}_${id}`, {
       userId: user(id),
       scopeKey: `usr_${id}`,
@@ -200,6 +201,7 @@ describe('UserUseCase.deleteAccount', () => {
     'user-profiles',
     'cellar-configs',
     'dashboard-projections',
+    'comments',
   ]
 
   test('wipes every collection the account owns and deletes the auth user', async () => {

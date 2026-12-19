@@ -9,7 +9,6 @@ export type TastingNote = {
   beverageId: BeverageId
   consumedDate?: Date
   rating?: Rating
-  tastingNotes?: string
   contacts?: string[]
   favorite?: boolean
 }

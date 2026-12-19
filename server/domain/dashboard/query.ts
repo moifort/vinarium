@@ -7,10 +7,13 @@ import {
   urgentToDrink,
   wineDetails,
 } from '~/domain/beverage/business-rules'
+import { Notes } from '~/domain/beverage/primitives'
 import { BeverageQuery } from '~/domain/beverage/query'
-import type { Beverage, BeverageId } from '~/domain/beverage/types'
+import type { Beverage, BeverageId, Notes as NotesType } from '~/domain/beverage/types'
 import { CellarQuery } from '~/domain/cellar/query'
 import type { Cellar, PlacedBottleWithWine } from '~/domain/cellar/types'
+import { legacyCommentId } from '~/domain/comment/primitives'
+import * as CommentQuery from '~/domain/comment/query'
 import { DashboardCommand } from '~/domain/dashboard/command'
 import * as repository from '~/domain/dashboard/infrastructure/repository'
 import { HouseholdQuery } from '~/domain/household/query'
@@ -161,8 +164,11 @@ export namespace DashboardQuery {
         }
       }
     }
+    // The owner's note rides along so a build released before the comment
+    // thread opens the sheet with it: one query for the whole shelf.
+    const ownerNotes = await ownerNotesOf(topReadyBottles.map((b) => b.wine))
     const readyToDrink = topReadyBottles.map((b) =>
-      toReadyToDrinkWine(b, currentYear, favoriteIds, bottlesByWine),
+      toReadyToDrinkWine(b, currentYear, favoriteIds, bottlesByWine, ownerNotes),
     )
 
     const sortedBottles = sortBy(allBottles, (bottle) => -new Date(bottle.createdAt).getTime())
@@ -193,11 +199,27 @@ export namespace DashboardQuery {
     }
   }
 
+  const ownerNotesOf = async (wines: Beverage[]) => {
+    if (wines.length === 0) return new Map<BeverageId, NotesType>()
+    const noteIds = new Set(
+      wines.map((wine) =>
+        legacyCommentId({ kind: 'bottle', beverageId: wine.id, ownerId: wine.userId }),
+      ),
+    )
+    const comments = await CommentQuery.byBeverageIds(wines.map((wine) => wine.id))
+    return new Map(
+      comments
+        .filter((comment) => noteIds.has(comment.id))
+        .map((comment) => [comment.beverageId, Notes(comment.text)]),
+    )
+  }
+
   const toReadyToDrinkWine = (
     bottle: PlacedBottleWithWine,
     currentYear: number,
     favoriteIds: Set<BeverageId>,
     bottlesByWine: Record<string, PlacedBottleWithWine[]>,
+    ownerNotes: Map<BeverageId, NotesType>,
   ): ReadyToDrinkWine => {
     const details = wineDetails(bottle.wine)
     return {
@@ -214,7 +236,7 @@ export namespace DashboardQuery {
       classification: details?.classification,
       labelFamily: labelFamily(bottle.wine),
       labelTraits: bottle.wine.labelTraits,
-      notes: bottle.wine.notes,
+      notes: ownerNotes.get(bottle.wine.id),
       isFavorite: favoriteIds.has(bottle.wine.id),
       cellarId: bottle.cellarId,
       position: `${bottle.rowLabel}${bottle.colLabel}`,

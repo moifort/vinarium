@@ -22,13 +22,21 @@ beforeEach(() => {
 })
 
 const seedDashboardData = () => {
+  // The owner's note, as the comment it became in the bottle's thread.
+  fake.seed('comments', 'bottle_w1', {
+    id: 'bottle_w1',
+    beverageId: 'w1',
+    userId,
+    text: 'À carafer une heure.',
+    createdAt: new Date('2026-01-10'),
+    updatedAt: new Date('2026-01-10'),
+  })
   fake.seed('beverages', 'w1', {
     id: 'w1',
     userId,
     name: 'Château Cave',
     beverageType: 'wine',
     producer: 'Domaine Cave',
-    notes: 'À carafer une heure.',
     purchase: { price: 30 },
     wine: {
       color: 'red',
@@ -392,9 +400,9 @@ describe('DashboardQuery.view', () => {
 
     // The cellar scan, the household's extra cellars, the journal page, the
     // limit(1) latest exit, the favorite count aggregation and the limit(5)
-    // top favorites query plus an empty 4–5 star tasting page — no scan of the library, journal, or all
-    // favorites.
-    expect(fake.queryReads - before.queryReads).toBe(7)
+    // top favorites query plus an empty 4–5 star tasting page, and the comments
+    // of the ready shelf — no scan of the library, journal, or all favorites.
+    expect(fake.queryReads - before.queryReads).toBe(8)
     // Keyed doc reads: the scope membership doc, the cellar-config doc, plus
     // each unique wine once (w1, w2) — overlapping sections share the per-request
     // beverage cache instead of re-reading the same document.
@@ -428,7 +436,7 @@ describe('DashboardQuery.view', () => {
     expect(view.bottleCount).toBe(1)
     expect(view.lastExit).toMatchObject({ beverageId: 'w2', type: 'out' })
     // Identical to the small-account budget: growth costs nothing.
-    expect(fake.queryReads - before.queryReads).toBe(7)
+    expect(fake.queryReads - before.queryReads).toBe(8)
     expect(fake.docReads - before.docReads).toBe(4)
   })
 

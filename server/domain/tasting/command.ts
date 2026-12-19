@@ -1,5 +1,7 @@
 import type { WriteBatch } from 'firebase-admin/firestore'
 import type { BeverageId } from '~/domain/beverage/types'
+import * as CommentCommand from '~/domain/comment/command'
+import { optionalCommentText } from '~/domain/comment/primitives'
 import type { UserId } from '~/domain/shared/types'
 import * as repository from '~/domain/tasting/infrastructure/repository'
 import type { ErasableTastingField, TastingNote } from '~/domain/tasting/types'
@@ -13,13 +15,26 @@ export namespace TastingCommand {
   // only the fields they mean to set (nulls stripped at the API boundary), so
   // the merge preserves everything they leave untouched. A field named in
   // `erase` is the one exception: the caller wants it gone from the note.
+  //
+  // `tastingNotes` is what builds released before the comment thread still send:
+  // it lands in the thread as the comment the tasting note maps onto, an empty
+  // string erasing it, and never on the tasting document.
   export const create = async (
-    note: TastingNote,
+    { tastingNotes, ...note }: TastingNote & { tastingNotes?: string },
     batch?: WriteBatch,
     erase: ErasableTastingField[] = [],
   ) => {
+    if (tastingNotes !== undefined)
+      await CommentCommand.writeLegacy(
+        { kind: 'tasting', beverageId: note.beverageId, userId: note.userId },
+        optionalCommentText(tastingNotes),
+        batch,
+      )
     const existing = await repository.findBy(note.userId, note.beverageId)
     const merged: TastingNote = existing ? { ...existing, ...note } : note
+    // A note stored before the thread may still carry its text: it lives in
+    // the thread now.
+    delete (merged as { tastingNotes?: string }).tastingNotes
     for (const field of erase) delete merged[field]
     return repository.save(merged, batch)
   }

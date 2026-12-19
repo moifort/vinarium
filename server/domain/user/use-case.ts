@@ -2,6 +2,7 @@ import { AttachmentCommand } from '~/domain/attachment/command'
 import { BeverageCommand } from '~/domain/beverage/command'
 import { CellarCommand } from '~/domain/cellar/command'
 import type { CellarCols, CellarRows, CellarZones } from '~/domain/cellar/types'
+import * as CommentCommand from '~/domain/comment/command'
 import { DashboardCommand } from '~/domain/dashboard/command'
 import { EntitlementCommand } from '~/domain/entitlement/command'
 import { GiftCommand } from '~/domain/gift/command'
@@ -61,6 +62,7 @@ export namespace UserUseCase {
       EntitlementCommand.deleteForUser(userId),
       QuotaCommand.deleteAllForUser(userId),
       AttachmentCommand.deleteAllForUser(userId),
+      CommentCommand.deleteAllForUser(userId),
       DashboardCommand.deleteForUser(userId),
     ])
     await UserCommand.deleteProfile(userId)

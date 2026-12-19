@@ -9,7 +9,9 @@ import { TastingCommand } from '~/domain/tasting/command'
 import type { TastingNote } from '~/domain/tasting/types'
 
 type GiftReason = { type: 'gift'; given: GiftGiven }
-type TastingReason = { type: 'tasting' } & Omit<TastingNote, 'beverageId' | 'userId'>
+type TastingReason = { type: 'tasting' } & Omit<TastingNote, 'beverageId' | 'userId'> & {
+    tastingNotes?: string
+  }
 export type RemovalReason = GiftReason | TastingReason
 
 export namespace CellarUseCase {

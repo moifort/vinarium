@@ -19,7 +19,6 @@ export type ErasableField =
   | 'producer'
   | 'region'
   | 'country'
-  | 'notes'
   | 'subtype'
   | 'purchasePrice'
   | 'purchaseDate'
@@ -175,7 +174,6 @@ type BeverageBase = {
   region?: Region
   country?: Country
   purchase?: Purchase
-  notes?: Notes
   place?: Place
   labelTraits?: LabelTraits
   /**
@@ -209,7 +207,6 @@ export type BeverageData = {
   region?: Region
   country?: Country
   purchase?: Purchase
-  notes?: Notes
   place?: Place
   labelTraits?: LabelTraits
   subtype?: BeverageSubtype

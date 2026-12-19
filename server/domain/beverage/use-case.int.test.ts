@@ -21,6 +21,10 @@ const seedWineWithRelatedData = (fake: ReturnType<typeof resetFakeFirestore>) =>
   fake.seed('recommendation', `${userId}_w1`, { userId, beverageId: 'w1', source: 'Bob' })
   fake.seed('journal', 'j1', { type: 'in', userId, beverageId: 'w1', row: 0, col: 0 })
   fake.seed('journal', 'j2', { type: 'out', userId, beverageId: 'w1', row: 0, col: 0 })
+  // The thread goes with the bottle, a housemate's comment included.
+  fake.seed('comments', 'c1', { id: 'c1', userId, beverageId: 'w1', text: 'Cassis' })
+  fake.seed('comments', 'c2', { id: 'c2', userId: 'housemate', beverageId: 'w1', text: 'Noël' })
+  fake.seed('comments', 'c3', { id: 'c3', userId, beverageId: 'w2', text: 'Gardé' })
   // Unrelated data that must survive the removal
   fake.seed('beverages', 'w2', { id: 'w2', userId, name: 'Survivor', color: 'white' })
   fake.seed('journal', 'j3', { type: 'in', userId, beverageId: 'w2', row: 1, col: 1 })
@@ -64,12 +68,15 @@ describe('BeverageUseCase.removeCompletely', () => {
         `recommendation/${userId}_w1`,
         'journal/j1',
         'journal/j2',
+        'comments/c1',
+        'comments/c2',
       ].sort(),
     )
 
     // The wine is gone everywhere, unrelated data survives
     expect([...fake.snapshot('beverages').keys()]).toEqual(['w2'])
     expect([...fake.snapshot('journal').keys()]).toEqual(['j3'])
+    expect([...fake.snapshot('comments').keys()]).toEqual(['c3'])
     expect([...fake.snapshot('tasting').keys()]).toEqual([`${userId}_w2`])
     expect(fake.snapshot('cellar').size).toBe(0)
     expect(fake.snapshot('gift').size).toBe(0)

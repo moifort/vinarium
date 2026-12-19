@@ -1,8 +1,11 @@
+import type { WriteBatch } from 'firebase-admin/firestore'
 import { AttachmentCommand } from '~/domain/attachment/command'
 import { BeverageCommand } from '~/domain/beverage/command'
 import { BeverageQuery } from '~/domain/beverage/query'
 import type { BeverageId, BeverageName, BeverageType } from '~/domain/beverage/types'
 import { CellarCommand } from '~/domain/cellar/command'
+import * as CommentCommand from '~/domain/comment/command'
+import { optionalCommentText } from '~/domain/comment/primitives'
 import { GiftCommand } from '~/domain/gift/command'
 import { GiftQuery } from '~/domain/gift/query'
 import { JournalCommand } from '~/domain/journal/command'
@@ -15,6 +18,25 @@ import type { ErasableTastingField, TastingNote } from '~/domain/tasting/types'
 import { atomically } from '~/utils/firestore'
 
 type BeverageData = Parameters<typeof BeverageCommand.add>[3]
+type Tasting = Omit<TastingNote, 'userId' | 'beverageId'> & { tastingNotes?: string }
+
+// The bottle note builds released before the comment thread still send: a text
+// replaces the owner's comment it maps onto, null erases it, absent leaves it.
+export type LegacyBottleNote = string | null | undefined
+
+const writeBottleNote = async (
+  ownerId: UserId,
+  beverageId: BeverageId,
+  notes: LegacyBottleNote,
+  batch?: WriteBatch,
+) => {
+  if (notes === undefined) return
+  await CommentCommand.writeLegacy(
+    { kind: 'bottle', beverageId, ownerId },
+    optionalCommentText(notes ?? undefined),
+    batch,
+  )
+}
 
 export namespace BeverageUseCase {
   // Add a beverage together with what the scan form already knows about it: who
@@ -28,8 +50,9 @@ export namespace BeverageUseCase {
     data: BeverageData,
     extras: {
       receivedFrom?: PersonName
-      tasting?: Omit<TastingNote, 'userId' | 'beverageId'>
+      tasting?: Tasting
       recommendation?: Omit<Recommendation, 'userId' | 'beverageId'>
+      notes?: string
     } = {},
   ) =>
     await atomically(async (batch) => {
@@ -55,6 +78,7 @@ export namespace BeverageUseCase {
           }),
       )
       if (typeof result === 'string') return result
+      await writeBottleNote(userId, result.id, extras.notes, batch)
       if (receivedFrom) await GiftCommand.receiveFrom(userId, result.id, receivedFrom, batch)
       if (tasting) await TastingCommand.create({ userId, beverageId: result.id, ...tasting }, batch)
       if (recommendation)
@@ -71,10 +95,12 @@ export namespace BeverageUseCase {
     data: Parameters<typeof BeverageCommand.update>[2],
     receivedFrom?: PersonName,
     erase: Parameters<typeof BeverageCommand.update>[3] = [],
+    notes?: LegacyBottleNote,
   ) => {
     const result = await BeverageCommand.update(userId, id, data, erase)
-    if (typeof result !== 'string' && receivedFrom)
-      await GiftCommand.receiveFrom(userId, id, receivedFrom)
+    if (typeof result === 'string') return result
+    await writeBottleNote(userId, id, notes)
+    if (receivedFrom) await GiftCommand.receiveFrom(userId, id, receivedFrom)
     return result
   }
 
@@ -94,8 +120,9 @@ export namespace BeverageUseCase {
     sheet: {
       beverage?: Parameters<typeof BeverageCommand.update>[2]
       erase?: Parameters<typeof BeverageCommand.update>[3]
+      notes?: LegacyBottleNote
       receivedFrom?: PersonName
-      tasting?: Omit<TastingNote, 'userId' | 'beverageId'>
+      tasting?: Tasting
       eraseTasting?: ErasableTastingField[]
       gift?: { recipientName?: PersonName; date?: Date }
       recommendation?: Omit<Recommendation, 'userId' | 'beverageId'>
@@ -117,6 +144,7 @@ export namespace BeverageUseCase {
         (await BeverageCommand.update(userId, id, sheet.beverage ?? {}, sheet.erase, batch))
       if (typeof saved === 'string') return saved
 
+      if (sheet.beverage) await writeBottleNote(userId, id, sheet.notes, batch)
       if (sheet.gift || sheet.receivedFrom)
         await GiftCommand.correct(
           userId,
@@ -154,6 +182,7 @@ export namespace BeverageUseCase {
         RecommendationCommand.removeBeverage(userId, id, batch),
         JournalCommand.removeBeverage(userId, id, batch),
         AttachmentCommand.removeBeverage(id, batch),
+        CommentCommand.removeBeverage(id, batch),
       ])
       return undefined
     })

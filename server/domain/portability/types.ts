@@ -1,5 +1,6 @@
 import type { Beverage } from '~/domain/beverage/types'
 import type { CellarBottle } from '~/domain/cellar/types'
+import type { Comment } from '~/domain/comment/types'
 import type { Gift } from '~/domain/gift/types'
 import type { JournalEntry } from '~/domain/journal/types'
 import type { Recommendation } from '~/domain/recommendation/types'
@@ -18,6 +19,9 @@ export type ExportEnvelope = {
   recommendation: Recommendation[]
   gift: Gift[]
   journal: JournalEntry[]
+  /** What the account wrote in bottle threads. Absent from exports taken
+   *  before the thread, whose notes still sit on `wines` and `tasting`. */
+  comments: Comment[]
 }
 
 export type ImportResult = {
@@ -27,4 +31,5 @@ export type ImportResult = {
   recommendation: number
   gift: number
   journal: number
+  comments: number
 }

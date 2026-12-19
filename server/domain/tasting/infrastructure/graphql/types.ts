@@ -1,4 +1,5 @@
 import { BeverageType } from '~/domain/beverage/infrastructure/graphql/types'
+import * as CommentQuery from '~/domain/comment/query'
 import { builder } from '~/domain/shared/graphql/builder'
 import type { TastingNote } from '../../types'
 
@@ -17,9 +18,20 @@ export const ConsumptionType = builder.objectRef<TastingNote>('Consumption').imp
       nullable: true,
       description: 'Drinker score from 1 to 5; null if unrated.',
     }),
-    tastingNotes: t.exposeString('tastingNotes', {
+    tastingNotes: t.string({
       nullable: true,
-      description: 'Free-form tasting comment; null if none.',
+      description:
+        'Free-form tasting comment; null if none. Read from the comment it became in `Beverage.comments`.',
+      resolve: async (note, _args, { loaders }) => {
+        const comments = (await loaders.comments.load(note.beverageId)) ?? []
+        return (
+          CommentQuery.legacyNoteIn(comments, {
+            kind: 'tasting',
+            beverageId: note.beverageId,
+            userId: note.userId,
+          }) ?? null
+        )
+      },
     }),
     contacts: t.exposeStringList('contacts', {
       nullable: true,

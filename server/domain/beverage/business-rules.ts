@@ -28,7 +28,6 @@ const fieldLocation: Record<ErasableField, readonly string[]> = {
   producer: ['producer'],
   region: ['region'],
   country: ['country'],
-  notes: ['notes'],
   subtype: ['subtype'],
   purchasePrice: ['purchase', 'price'],
   purchaseDate: ['purchase', 'date'],

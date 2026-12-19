@@ -11,6 +11,7 @@ const { TastingCommand } = await import('~/domain/tasting/command')
 const userId = 'user-1' as UserId
 const beverageId = 'w1' as BeverageId
 const rating = (value: number) => value as Rating
+const tastingCommentId = `tasting_${userId}_w1`
 
 let fake = resetFakeFirestore()
 
@@ -32,7 +33,9 @@ describe('TastingCommand.create (merge-upsert)', () => {
     const saved = fake.snapshot('tasting').get(`${userId}_w1`)
     expect(saved?.favorite).toBe(true)
     expect(saved?.rating).toBe(4)
-    expect(saved?.tastingNotes).toBe('Belle robe')
+    expect(saved).not.toHaveProperty('tastingNotes')
+    const comment = fake.snapshot('comments').get(tastingCommentId)
+    expect(comment).toMatchObject({ userId, beverageId, text: 'Belle robe' })
   })
 
   test('preserves an existing rating and notes when only the favorite flag is provided', async () => {
@@ -40,7 +43,12 @@ describe('TastingCommand.create (merge-upsert)', () => {
       userId,
       beverageId,
       rating: rating(4),
-      tastingNotes: 'Épicé',
+    })
+    fake.seed('comments', tastingCommentId, {
+      id: tastingCommentId,
+      userId,
+      beverageId,
+      text: 'Épicé',
     })
 
     await TastingCommand.create({ userId, beverageId, favorite: true })
@@ -48,7 +56,7 @@ describe('TastingCommand.create (merge-upsert)', () => {
     const saved = fake.snapshot('tasting').get(`${userId}_w1`)
     expect(saved?.favorite).toBe(true)
     expect(saved?.rating).toBe(4)
-    expect(saved?.tastingNotes).toBe('Épicé')
+    expect(fake.snapshot('comments').get(tastingCommentId)?.text).toBe('Épicé')
   })
 
   test('raises an existing rating without touching the rest of the note', async () => {
@@ -57,7 +65,6 @@ describe('TastingCommand.create (merge-upsert)', () => {
       beverageId,
       favorite: true,
       rating: rating(3),
-      tastingNotes: 'Un peu fermé',
       consumedDate: new Date('2026-02-20'),
     })
 
@@ -66,7 +73,6 @@ describe('TastingCommand.create (merge-upsert)', () => {
     const saved = fake.snapshot('tasting').get(`${userId}_w1`)
     expect(saved?.rating).toBe(5)
     expect(saved?.favorite).toBe(true)
-    expect(saved?.tastingNotes).toBe('Un peu fermé')
     expect(saved?.consumedDate).toEqual(new Date('2026-02-20'))
   })
 
@@ -76,7 +82,6 @@ describe('TastingCommand.create (merge-upsert)', () => {
       beverageId,
       favorite: true,
       rating: rating(1),
-      tastingNotes: 'Bouchonné',
     })
 
     await TastingCommand.create({ userId, beverageId }, undefined, ['rating'])
@@ -84,24 +89,49 @@ describe('TastingCommand.create (merge-upsert)', () => {
     const saved = fake.snapshot('tasting').get(`${userId}_w1`)
     expect(saved).not.toHaveProperty('rating')
     expect(saved?.favorite).toBe(true)
-    expect(saved?.tastingNotes).toBe('Bouchonné')
   })
 
-  // How the app erases a comment: there is no "absent" value to send, so the empty
-  // string is written as is and overwrites what was there.
+  // How a build released before the thread erases its comment: there is no
+  // "absent" value to send, so it sends the empty string.
   test('erases the comment when an empty one is recorded', async () => {
-    fake.seed('tasting', `${userId}_w1`, {
+    fake.seed('tasting', `${userId}_w1`, { userId, beverageId, rating: rating(4) })
+    fake.seed('comments', tastingCommentId, {
+      id: tastingCommentId,
       userId,
       beverageId,
-      rating: rating(4),
-      tastingNotes: 'À revoir',
+      text: 'À revoir',
     })
 
     await TastingCommand.create({ userId, beverageId, tastingNotes: '' })
 
-    const saved = fake.snapshot('tasting').get(`${userId}_w1`)
-    expect(saved?.tastingNotes).toBe('')
-    expect(saved?.rating).toBe(4)
+    expect(fake.snapshot('comments').get(tastingCommentId)).toBeUndefined()
+    expect(fake.snapshot('tasting').get(`${userId}_w1`)?.rating).toBe(4)
+  })
+
+  test('rewrites the comment in place, keeping its first date', async () => {
+    const first = new Date('2026-03-01')
+    fake.seed('comments', tastingCommentId, {
+      id: tastingCommentId,
+      userId,
+      beverageId,
+      text: 'Fermé',
+      createdAt: first,
+      updatedAt: first,
+    })
+
+    await TastingCommand.create({ userId, beverageId, tastingNotes: 'Ouvert' })
+
+    const comment = fake.snapshot('comments').get(tastingCommentId)
+    expect(comment?.text).toBe('Ouvert')
+    expect(comment?.createdAt).toEqual(first)
+  })
+
+  test('drops the text a note stored before the thread still carries', async () => {
+    fake.seed('tasting', `${userId}_w1`, { userId, beverageId, tastingNotes: 'Ancien' })
+
+    await TastingCommand.create({ userId, beverageId, rating: rating(2) })
+
+    expect(fake.snapshot('tasting').get(`${userId}_w1`)).not.toHaveProperty('tastingNotes')
   })
 
   test('saves a fresh note when none exists', async () => {

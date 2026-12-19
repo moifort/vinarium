@@ -10,6 +10,8 @@ const { beverageSatelliteLoaders } = await import('~/domain/shared/graphql/loade
 
 const userId = 'user-1' as UserId
 const wineId = '00000000-0000-4000-8000-000000000001'
+const bottleNoteId = `bottle_${wineId}`
+const bottleNote = () => fake.snapshot('comments').get(bottleNoteId)
 
 let fake = resetFakeFirestore()
 beforeEach(() => {
@@ -21,9 +23,17 @@ beforeEach(() => {
     beverageType: 'wine',
     producer: 'Château Margaux',
     region: 'Bordeaux',
-    notes: 'À boire sur un gibier',
     purchase: { price: 350, date: new Date('2026-01-05') },
     wine: { color: 'red', vintage: 2015, appellation: 'Margaux' },
+    createdAt: new Date('2026-01-01'),
+    updatedAt: new Date('2026-01-01'),
+  })
+  // The owner's note, as the comment it became in the bottle's thread.
+  fake.seed('comments', bottleNoteId, {
+    id: bottleNoteId,
+    beverageId: wineId,
+    userId,
+    text: 'À boire sur un gibier',
     createdAt: new Date('2026-01-01'),
     updatedAt: new Date('2026-01-01'),
   })
@@ -47,7 +57,7 @@ describe('updateBeverage', () => {
     `)
 
     expect(result.errors).toBeUndefined()
-    expect(stored()).not.toHaveProperty('notes')
+    expect(bottleNote()).toBeUndefined()
     expect(stored()?.purchase).toEqual({ date: new Date('2026-01-05') })
   })
 
@@ -62,7 +72,7 @@ describe('updateBeverage', () => {
 
     expect(result.errors).toBeUndefined()
     expect(stored()?.region).toBe('Médoc')
-    expect(stored()?.notes).toBe('À boire sur un gibier')
+    expect(bottleNote()?.text).toBe('À boire sur un gibier')
     expect(stored()?.producer).toBe('Château Margaux')
   })
 
@@ -130,8 +140,9 @@ describe('saveBeverageSheet', () => {
 
     expect(result.errors).toBeUndefined()
     expect(stored()?.region).toBe('Médoc')
-    expect(stored()).not.toHaveProperty('notes')
+    expect(bottleNote()).toBeUndefined()
     expect(tastingDoc()?.rating).toBe(5)
+    expect(fake.snapshot('comments').get(`tasting_${userId}_${wineId}`)?.text).toBe('Superbe')
     // The merge still protects what the sheet did not carry.
     expect(tastingDoc()?.favorite).toBe(true)
     expect(fake.snapshot('recommendation').get(`${userId}_${wineId}`)?.recommenderName).toBe(
@@ -145,7 +156,6 @@ describe('saveBeverageSheet', () => {
       beverageId: wineId,
       rating: 4,
       favorite: true,
-      tastingNotes: 'Fruité',
     })
 
     const result = await execute(`
@@ -157,7 +167,6 @@ describe('saveBeverageSheet', () => {
     expect(result.errors).toBeUndefined()
     expect(tastingDoc()).not.toHaveProperty('rating')
     expect(tastingDoc()?.favorite).toBe(true)
-    expect(tastingDoc()?.tastingNotes).toBe('Fruité')
   })
 
   test('keeps the score when the tasting leaves the rating out', async () => {

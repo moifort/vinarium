@@ -88,6 +88,10 @@ import '~/domain/scan/infrastructure/graphql/mutations'
 import '~/domain/attachment/infrastructure/graphql/types'
 import '~/domain/attachment/infrastructure/graphql/mutations'
 
+// Comment domain (extends BeverageType with .comments field)
+import '~/domain/comment/infrastructure/graphql/types'
+import '~/domain/comment/infrastructure/graphql/mutations'
+
 // Admin (the app's monthly economics, admin accounts only)
 import '~/domain/admin/infrastructure/graphql/types'
 import '~/domain/admin/infrastructure/graphql/queries'

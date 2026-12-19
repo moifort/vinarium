@@ -100,7 +100,6 @@ describe('BeverageCommand.update', () => {
       beverageType: 'wine',
       producer: 'Château Margaux',
       region: 'Bordeaux',
-      notes: 'À boire sur un gibier',
       alcoholContent: 13.5 as Percentage,
       purchase: { price: 350, date: new Date('2026-01-05') },
       place: { latitude: 44.8, longitude: -0.5, name: 'Pauillac' },
@@ -121,10 +120,10 @@ describe('BeverageCommand.update', () => {
     test('empties a plain field the caller asked to clear', async () => {
       const wine = seedWine()
 
-      await BeverageCommand.update(userId, wine.id, {}, ['notes', 'producer'])
+      await BeverageCommand.update(userId, wine.id, {}, ['alcoholContent', 'producer'])
 
       const saved = fake.snapshot('beverages').get(wine.id as string)
-      expect(saved).not.toHaveProperty('notes')
+      expect(saved).not.toHaveProperty('alcoholContent')
       expect(saved).not.toHaveProperty('producer')
       expect(saved?.region).toBe('Bordeaux')
     })
@@ -159,11 +158,11 @@ describe('BeverageCommand.update', () => {
     test('erases what is asked without touching what is written in the same call', async () => {
       const wine = seedWine()
 
-      await BeverageCommand.update(userId, wine.id, { region: 'Médoc' as Region }, ['notes'])
+      await BeverageCommand.update(userId, wine.id, { region: 'Médoc' as Region }, ['producer'])
 
       const saved = fake.snapshot('beverages').get(wine.id as string)
       expect(saved?.region).toBe('Médoc')
-      expect(saved).not.toHaveProperty('notes')
+      expect(saved).not.toHaveProperty('producer')
     })
 
     test('refuses to erase the colour of a wine and writes nothing', async () => {

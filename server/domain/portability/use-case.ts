@@ -6,6 +6,10 @@ import type { Beverage } from '~/domain/beverage/types'
 import { CellarCommand } from '~/domain/cellar/command'
 import { bottleView, CellarQuery } from '~/domain/cellar/query'
 import type { CellarBottle } from '~/domain/cellar/types'
+import * as CommentCommand from '~/domain/comment/command'
+import { legacyCommentId, optionalCommentText } from '~/domain/comment/primitives'
+import * as CommentQuery from '~/domain/comment/query'
+import type { Comment } from '~/domain/comment/types'
 import { GiftCommand } from '~/domain/gift/command'
 import { GiftQuery } from '~/domain/gift/query'
 import type { Gift } from '~/domain/gift/types'
@@ -31,13 +35,14 @@ import type { TastingNote } from '~/domain/tasting/types'
 // never its repository. The domains own their storage; portability only moves it.
 export namespace PortabilityUseCase {
   export const exportAll = async (userId: UserId): Promise<ExportEnvelope> => {
-    const [wines, cellar, tasting, recommendation, gift, journal] = await Promise.all([
+    const [wines, cellar, tasting, recommendation, gift, journal, comments] = await Promise.all([
       BeverageQuery.findAll(userId),
       CellarQuery.allRecords(userId),
       TastingQuery.all(userId),
       RecommendationQuery.all(userId),
       GiftQuery.all(userId),
       JournalQuery.allEntries(userId),
+      CommentQuery.allByAuthor(userId),
     ])
     return {
       schemaVersion: EXPORT_SCHEMA_VERSION,
@@ -49,6 +54,7 @@ export namespace PortabilityUseCase {
       recommendation,
       gift,
       journal,
+      comments,
     }
   }
 
@@ -82,6 +88,14 @@ export namespace PortabilityUseCase {
     const recommendation = stamp(envelope.recommendation) as Recommendation[]
     const gift = stamp(envelope.gift) as Gift[]
     const journal = stamp(envelope.journal) as JournalEntry[]
+    const comments = [
+      ...restampedComments(userId, stamp(envelope.comments ?? []) as Comment[]),
+      ...legacyNotesOf(
+        userId,
+        wines as unknown as Record<string, unknown>[],
+        tasting as unknown as Record<string, unknown>[],
+      ),
+    ]
 
     // The search terms are computed here rather than by reindexing each wine
     // afterwards: everything the index needs is already in hand, so a join in
@@ -97,6 +111,7 @@ export namespace PortabilityUseCase {
       RecommendationCommand.replaceAllForUser(userId, recommendation),
       GiftCommand.replaceAllForUser(userId, gift),
       JournalCommand.replaceAllForUser(userId, journal),
+      CommentCommand.replaceAllForUser(userId, comments),
       // An export carries no bytes, so a restore cannot bring the files back.
       // Leaving them would attach the previous cellar's photos to whatever wine
       // reuses an id, so the restore takes them with the wines they described.
@@ -110,8 +125,67 @@ export namespace PortabilityUseCase {
       recommendation: recommendation.length,
       gift: gift.length,
       journal: journal.length,
+      comments: comments.length,
     }
   }
+}
+
+// A tasting note's comment is keyed by its author: restored under another
+// account, it takes that account's key, or the old one would orphan it.
+// The dates travel as JSON strings and are stored back as dates, the thread's
+// order rests on them.
+const restampedComments = (userId: UserId, comments: Comment[]): Comment[] =>
+  comments.map((comment) => ({
+    ...comment,
+    id: comment.id.startsWith('tasting_')
+      ? legacyCommentId({ kind: 'tasting', beverageId: comment.beverageId, userId })
+      : comment.id,
+    createdAt: dateOf(comment.createdAt),
+    updatedAt: dateOf(comment.updatedAt ?? comment.createdAt),
+  }))
+
+const dateOf = (value: unknown) => {
+  const date = new Date(value as string)
+  return Number.isNaN(date.getTime()) ? new Date() : date
+}
+
+// An export taken before the thread still carries the notes on the wines and the
+// tastings: they come back as the comments they became, and leave those records.
+const legacyNotesOf = (
+  userId: UserId,
+  wines: Record<string, unknown>[],
+  tasting: Record<string, unknown>[],
+): Comment[] => {
+  const comments: Comment[] = []
+  const take = (row: Record<string, unknown>, field: string, comment: Omit<Comment, 'text'>) => {
+    const value = row[field]
+    delete row[field]
+    const text = typeof value === 'string' ? optionalCommentText(value) : undefined
+    if (text) comments.push({ ...comment, text })
+  }
+  for (const wine of wines) {
+    const beverageId = wine.id as Comment['beverageId']
+    const createdAt = dateOf(wine.createdAt)
+    take(wine, 'notes', {
+      id: legacyCommentId({ kind: 'bottle', beverageId, ownerId: userId }),
+      beverageId,
+      userId,
+      createdAt,
+      updatedAt: createdAt,
+    })
+  }
+  for (const note of tasting) {
+    const beverageId = note.beverageId as Comment['beverageId']
+    const createdAt = dateOf(note.consumedDate)
+    take(note, 'tastingNotes', {
+      id: legacyCommentId({ kind: 'tasting', beverageId, userId }),
+      beverageId,
+      userId,
+      createdAt,
+      updatedAt: createdAt,
+    })
+  }
+  return comments
 }
 
 // Join each imported wine with its satellites and stamp the terms it can be
@@ -166,4 +240,5 @@ const envelopeSchema = z.object({
   recommendation: z.array(looseRecord),
   gift: z.array(looseRecord),
   journal: z.array(looseRecord),
+  comments: z.array(looseRecord).optional(),
 })

@@ -1,6 +1,8 @@
+import * as CommentQuery from '~/domain/comment/query'
 import { HouseholdQuery } from '~/domain/household/query'
 import { builder } from '~/domain/shared/graphql/builder'
 import { labelFamily } from '../../business-rules'
+import { Notes } from '../../primitives'
 import type { Beverage, DrinkWindow, Place, Purchase, WineDetails } from '../../types'
 import { BeverageSubtypeEnum, BeverageTypeEnum, LabelFamilyEnum, WineColorEnum } from './enums'
 import { LabelTraitsType } from './label-traits'
@@ -209,10 +211,19 @@ export const BeverageType = builder.objectRef<Beverage>('Beverage').implement({
       description: 'What the bottle cost and when it was acquired',
       resolve: (b) => b.purchase,
     }),
-    notes: t.expose('notes', {
+    notes: t.field({
       type: 'Notes',
       nullable: true,
-      description: 'Free-form personal notes about the beverage',
+      description: "The owner's note about the beverage, as the comment it became in `comments`",
+      resolve: async (beverage, _args, { loaders }) => {
+        const comments = (await loaders.comments.load(beverage.id)) ?? []
+        const text = CommentQuery.legacyNoteIn(comments, {
+          kind: 'bottle',
+          beverageId: beverage.id,
+          ownerId: beverage.userId,
+        })
+        return text ? Notes(text) : null
+      },
     }),
     place: t.field({
       type: PlaceType,

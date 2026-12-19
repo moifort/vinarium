@@ -3,6 +3,8 @@ import type { Attachment } from '~/domain/attachment/types'
 import type { BeverageId } from '~/domain/beverage/types'
 import { CellarQuery } from '~/domain/cellar/query'
 import type { CellarBottleView, OwnedBeverage } from '~/domain/cellar/types'
+import * as CommentQuery from '~/domain/comment/query'
+import type { Comment } from '~/domain/comment/types'
 import { GiftQuery } from '~/domain/gift/query'
 import type { Gift } from '~/domain/gift/types'
 import { JournalQuery } from '~/domain/journal/query'
@@ -84,6 +86,7 @@ export type BeverageSatelliteLoaders = {
   recommendation: BeverageLoader<Recommendation>
   history: BeverageLoader<JournalEntry[]>
   attachments: BeverageLoader<Attachment[]>
+  comments: BeverageLoader<Comment[]>
 }
 
 export const beverageSatelliteLoaders = (userId: UserId): BeverageSatelliteLoaders => ({
@@ -112,6 +115,14 @@ export const beverageSatelliteLoaders = (userId: UserId): BeverageSatelliteLoade
       beverageIds.map((beverageId) => [beverageId, []]),
     )
     for (const file of files) grouped.get(file.beverageId)?.push(file)
+    return grouped
+  }),
+  comments: batchedByKey(identity, async (beverageIds) => {
+    const comments = await CommentQuery.byBeverageIds(beverageIds)
+    const grouped = new Map<BeverageId, Comment[]>(
+      beverageIds.map((beverageId) => [beverageId, []]),
+    )
+    for (const comment of comments) grouped.get(comment.beverageId)?.push(comment)
     return grouped
   }),
   history: batchedByKey(identity, async (beverageIds) => {

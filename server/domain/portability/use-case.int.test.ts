@@ -40,6 +40,9 @@ describe('PortabilityUseCase.exportAll', () => {
       updatedAt: new Date('2026-01-02'),
     })
     fake.seed('tasting', `${userId}_${wid(1)}`, { userId, beverageId: wid(1), favorite: true })
+    fake.seed('comments', 'c1', { id: 'c1', userId, beverageId: wid(1), text: 'Cassis' })
+    // A housemate's comment on the same bottle is theirs to export, not ours.
+    fake.seed('comments', 'c2', { id: 'c2', userId: 'marie', beverageId: wid(1), text: 'Noël' })
 
     const envelope = await PortabilityUseCase.exportAll(userId)
 
@@ -47,6 +50,7 @@ describe('PortabilityUseCase.exportAll', () => {
     expect(envelope.wines).toHaveLength(1)
     expect(envelope.cellar).toHaveLength(1)
     expect(envelope.tasting).toHaveLength(1)
+    expect(envelope.comments.map(({ id }) => String(id))).toEqual(['c1'])
     // Cellar records are raw (no grid labels leak into a backup).
     expect(envelope.cellar[0]).not.toHaveProperty('rowLabel')
   })
@@ -69,12 +73,21 @@ describe('PortabilityUseCase.importAll', () => {
           userId: 'other-account',
           name: 'Imported',
           beverageType: 'wine',
+          notes: 'À carafer',
           createdAt: new Date('2026-01-01').toISOString(),
           updatedAt: new Date('2026-01-01').toISOString(),
         },
       ],
       cellar: [],
-      tasting: [{ userId: 'other-account', beverageId: wid(1), favorite: true }],
+      tasting: [
+        {
+          userId: 'other-account',
+          beverageId: wid(1),
+          favorite: true,
+          tastingNotes: 'Superbe',
+          consumedDate: new Date('2026-01-20').toISOString(),
+        },
+      ],
       recommendation: [],
       gift: [],
       journal: [],
@@ -93,7 +106,15 @@ describe('PortabilityUseCase.importAll', () => {
       recommendation: 0,
       gift: 0,
       journal: 0,
+      comments: 2,
     })
+    // An export taken before the thread: its notes come back as comments.
+    expect(fake.snapshot('beverages').get(wid(1))).not.toHaveProperty('notes')
+    expect(fake.snapshot('tasting').get(`${userId}_${wid(1)}`)).not.toHaveProperty('tastingNotes')
+    expect(fake.snapshot('comments').get(`bottle_${wid(1)}`)?.text).toBe('À carafer')
+    const tastingComment = fake.snapshot('comments').get(`tasting_${userId}_${wid(1)}`)
+    expect(tastingComment?.text).toBe('Superbe')
+    expect(tastingComment?.createdAt).toEqual(new Date('2026-01-20'))
     const wines = fake.snapshot('beverages')
     expect(wines.has(wid(99))).toBe(false) // old data wiped
     expect(wines.get(wid(1))?.userId).toBe(userId) // re-stamped to the importer

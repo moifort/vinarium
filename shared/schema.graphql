@@ -332,6 +332,13 @@ type Beverage {
   cellar: CellarBottle
 
   """
+  The thread of the bottle, oldest first.
+  
+  Empty when nobody wrote anything. Resolved through a per-request loader (no N+1): a page of beverages costs one query per thirty rows.
+  """
+  comments: [Comment!]!
+
+  """
   The wine's tasting note and consumption record.
   
   Exposed as `Beverage.consumption`; null when nothing has ever been recorded for the wine. Resolved through a per-request loader (no N+1).
@@ -378,7 +385,9 @@ type Beverage {
   """Display name of the beverage"""
   name: BeverageName!
 
-  """Free-form personal notes about the beverage"""
+  """
+  The owner's note about the beverage, as the comment it became in `comments`
+  """
   notes: Notes
 
   """
@@ -967,6 +976,47 @@ Example: "Premier Grand Cru Classe".
 scalar Classification
 
 """
+One message in the thread of a bottle.
+
+A bottle holds as many as people write: its owner, and the household members who see it in the shared cellar. Only the author edits or deletes a comment; anyone who can see the bottle reads it. Exposed as `Beverage.comments`.
+"""
+type Comment {
+  """
+  Display name of the household member who wrote it; null when it is the viewer's own.
+  """
+  authorName: PersonName
+
+  """When it was first written: its place in the thread."""
+  createdAt: DateTime!
+
+  """Unique identifier of the comment."""
+  id: CommentId!
+
+  """Whether the viewer wrote it, and so may edit or delete it."""
+  isMine: Boolean!
+
+  """What was written."""
+  text: CommentText!
+
+  """When it was last rewritten; equal to `createdAt` when never edited."""
+  updatedAt: DateTime!
+}
+
+"""
+The unique identifier of a `Comment`.
+
+A UUID for a comment written in the thread; a note written before the thread existed keeps a fixed id of letters, digits, dashes and underscores. Example: "b2f1c0de-7a44-4e1b-9c3f-6d0a1f7e2b55".
+"""
+scalar CommentId
+
+"""
+What someone wrote about a bottle, 1 to 5000 characters once trimmed.
+
+Leading and trailing whitespace is dropped; a blank text is refused. Example: "Cassis and cedar, the tannins have softened."
+"""
+scalar CommentText
+
+"""
 The first name and cellar dimensions collected by the onboarding wizard.
 
 Persisted in one step by `completeOnboarding`: it writes the profile and provisions the cellar grid.
@@ -1003,7 +1053,9 @@ type Consumption {
   """Drinker score from 1 to 5; null if unrated."""
   rating: Rating
 
-  """Free-form tasting comment; null if none."""
+  """
+  Free-form tasting comment; null if none. Read from the comment it became in `Beverage.comments`.
+  """
   tastingNotes: String
 }
 
@@ -1880,6 +1932,19 @@ type Mutation {
   ): Beverage!
 
   """
+  Write a new comment at the foot of a bottle thread, and return it.
+  
+  Open to anyone who sees the bottle: its owner, and a household member looking at it in the shared cellar. Fails with not-found when the bottle does not exist or is not visible to the caller.
+  """
+  addComment(
+    """The bottle the comment is about."""
+    beverageId: BeverageId!
+
+    """What to write."""
+    text: CommentText!
+  ): Comment!
+
+  """
   Attach a recommendation to a wine, recording who suggested it and an optional comment.
   
   Surfaces afterwards as the `Beverage.recommendation` satellite field. Returns true on success.
@@ -1976,6 +2041,29 @@ type Mutation {
     """Cellar to delete"""
     id: CellarId!
   ): Boolean!
+
+  """
+  Delete one of your own comments, then return true.
+  
+  Fails with not-found when the comment does not exist or was written by someone else.
+  """
+  deleteComment(
+    """The comment to delete."""
+    id: CommentId!
+  ): Boolean!
+
+  """
+  Rewrite one of your own comments, and return it. It keeps its place in the thread.
+  
+  Fails with not-found when the comment does not exist or was written by someone else.
+  """
+  editComment(
+    """The comment to rewrite."""
+    id: CommentId!
+
+    """The new text."""
+    text: CommentText!
+  ): Comment!
 
   """Remove a bottle from the cellar and record it as a gift"""
   giftBottle(

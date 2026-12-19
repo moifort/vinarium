@@ -68,7 +68,6 @@ const toData = (input: BeverageFlatInput): BeverageData => {
     producer: input.producer,
     region: input.region,
     country: input.country,
-    notes: input.notes,
   })
   return {
     ...(base ?? {}),
@@ -90,7 +89,6 @@ const ERASABLE: Record<ErasableField, true> = {
   producer: true,
   region: true,
   country: true,
-  notes: true,
   subtype: true,
   purchasePrice: true,
   purchaseDate: true,
@@ -136,6 +134,7 @@ builder.mutationField('addBeverage', (t) =>
           receivedFrom: clean.giftedBy,
           tasting: clean.tasting ? stripNulls(clean.tasting) : undefined,
           recommendation: clean.recommendation ? stripNulls(clean.recommendation) : undefined,
+          notes: clean.notes,
         },
       )
       return match(result)
@@ -170,7 +169,14 @@ builder.mutationField('updateBeverage', (t) =>
     resolve: async (_root, { id, input }, { userId }) => {
       const clean = stripNulls(input)
       const data = { ...toData(clean), name: clean.name, beverageType: clean.beverageType }
-      const result = await BeverageUseCase.update(userId, id, data, clean.giftedBy, erasedBy(input))
+      const result = await BeverageUseCase.update(
+        userId,
+        id,
+        data,
+        clean.giftedBy,
+        erasedBy(input),
+        input.notes,
+      )
       if (typeof result !== 'string') await SearchIndexUseCase.refresh(userId, id)
       return match(result)
         .with('not-found', () => notFound('Beverage not found'))
@@ -220,6 +226,7 @@ builder.mutationField('saveBeverageSheet', (t) =>
           beverageType: clean.beverageType,
         },
         erase: beverageInput && erasedBy(beverageInput),
+        notes: beverageInput?.notes,
         receivedFrom: clean?.giftedBy,
         tasting,
         eraseTasting: input.tasting?.rating === null ? ['rating'] : [],

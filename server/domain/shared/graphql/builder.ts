@@ -21,6 +21,7 @@ import type {
   Producer,
 } from '~/domain/beverage/types'
 import type { CellarId, CellarName } from '~/domain/cellar/types'
+import type { CommentId, CommentText } from '~/domain/comment/types'
 import type { HouseholdId } from '~/domain/household/types'
 import type { JournalEntryId } from '~/domain/journal/types'
 import type { BottleDescription } from '~/domain/scan/types'
@@ -94,6 +95,8 @@ export const builder = new SchemaBuilder<{
     BottleDescription: { Input: BottleDescription; Output: BottleDescription }
     CellarId: { Input: CellarId; Output: CellarId }
     CellarName: { Input: CellarName; Output: CellarName }
+    CommentId: { Input: CommentId; Output: CommentId }
+    CommentText: { Input: CommentText; Output: CommentText }
   }
 }>({
   defaultFieldNullability: false,
