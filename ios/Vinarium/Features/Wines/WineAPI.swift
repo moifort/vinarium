@@ -161,6 +161,31 @@ enum WineAPI {
         )
     }
 
+    /// Write a new message at the end of a bottle's thread.
+    static func addComment(beverageId: String, text: String) async throws -> WineComment {
+        let data = try await GraphQLHelpers.perform(
+            GraphQLClient.shared.apollo,
+            mutation: VinariumGraphQL.AddWineCommentMutation(beverageId: beverageId, text: text)
+        )
+        return WineComment(fields: data.addComment.fragments.wineCommentFields)
+    }
+
+    /// Rewrite one of the viewer's own messages; it keeps its place in the thread.
+    static func editComment(id: String, text: String) async throws -> WineComment {
+        let data = try await GraphQLHelpers.perform(
+            GraphQLClient.shared.apollo,
+            mutation: VinariumGraphQL.EditWineCommentMutation(id: id, text: text)
+        )
+        return WineComment(fields: data.editComment.fragments.wineCommentFields)
+    }
+
+    static func deleteComment(id: String) async throws {
+        _ = try await GraphQLHelpers.perform(
+            GraphQLClient.shared.apollo,
+            mutation: VinariumGraphQL.DeleteWineCommentMutation(id: id)
+        )
+    }
+
     /// Save the viewer's own notes on a wine — a heart, a tasting, a
     /// recommendation — leaving the bottle itself alone. Works on a housemate's
     /// shared-cellar bottle too. Returns the sheet as saved.
@@ -340,8 +365,23 @@ private func mapDetail(_ w: VinariumGraphQL.WineDetailFields) -> UserWineDetail 
                 position: event.position,
                 byName: event.actor.isMine ? nil : event.actor.displayName
             )
-        }
+        },
+        comments: w.comments.map { WineComment(fields: $0.fragments.wineCommentFields) }
     )
+}
+
+extension WineComment {
+    init(fields c: VinariumGraphQL.WineCommentFields) {
+        let created = GraphQLHelpers.parseISO8601(c.createdAt) ?? Date()
+        self.init(
+            id: c.id,
+            text: c.text,
+            createdAt: created,
+            updatedAt: GraphQLHelpers.parseISO8601(c.updatedAt) ?? created,
+            isMine: c.isMine,
+            authorName: c.authorName
+        )
+    }
 }
 
 private func addWineInput(from r: CreateWineRequest) -> VinariumGraphQL.AddBeverageInput {

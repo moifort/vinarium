@@ -537,27 +537,41 @@ struct WineDetailView: View {
         }
     }
 
-    /// Each bubble edits only its own field. Erasure is an explicit null on
-    /// the bottle and an empty string on the viewer's tasting.
-    private func saveComment(_ target: WineDetailPage.Comment, text: String?) async -> Bool {
-        guard let detail, !isSavingInPlace, !actionError.isRunning, !isRefreshing,
-              detail.isMine || target == .tasting else { return false }
+    /// A new message lands at the end of the thread; a rewritten one keeps its
+    /// place; an emptied one is deleted. Only the viewer's own can be rewritten.
+    private func saveComment(_ draft: WineDetailPage.CommentDraft, text: String?) async -> Bool {
+        guard let beverageId = detail?.id, !isSavingInPlace, !actionError.isRunning, !isRefreshing else {
+            return false
+        }
         var succeeded = false
         await actionError.run {
-            let saved: UserWineDetail
-            switch target {
-            case .bottle:
-                let update = UpdateWineRequest(notes: text, cleared: text == nil ? [.notes] : [])
-                saved = try await WineAPI.saveSheet(id: detail.id, wine: update)
-            case .tasting:
-                saved = try await WineAPI.saveNotes(id: detail.id, tasting: TastingEntry(tastingNotes: text ?? ""))
+            switch draft {
+            case .new:
+                guard let text else { return }
+                let saved = try await WineAPI.addComment(beverageId: beverageId, text: text)
+                patchComments { $0.append(saved) }
+            case .edit(let id):
+                if let text {
+                    let saved = try await WineAPI.editComment(id: id, text: text)
+                    patchComments { comments in
+                        comments = comments.map { $0.id == id ? saved : $0 }
+                    }
+                } else {
+                    try await WineAPI.deleteComment(id: id)
+                    patchComments { $0.removeAll { $0.id == id } }
+                }
             }
-            applyDetail(saved)
         } onSuccess: {
             succeeded = true
             onUpdated?()
         }
         return succeeded
+    }
+
+    private func patchComments(_ change: (inout [WineComment]) -> Void) {
+        guard var updated = detail else { return }
+        change(&updated.comments)
+        applyDetail(updated)
     }
 
     /// The stars tapped on the hero, saved at once on the wine's note: the server
@@ -819,7 +833,6 @@ struct WineDetailView: View {
             facts: facts,
             consumption: detail.consumption.map { consumption in
                 .init(
-                    tastingNotes: consumption.tastingNotes.flatMap { $0.isEmpty ? nil : $0 },
                     date: consumption.consumedDate,
                     contacts: (consumption.contacts ?? []).map { .init(name: $0, thumbnail: photos[$0]) }
                 )
@@ -835,7 +848,7 @@ struct WineDetailView: View {
             placeName: detail.placeName,
             latitude: detail.latitude,
             longitude: detail.longitude,
-            notes: detail.notes.flatMap { $0.isEmpty ? nil : $0 },
+            comments: detail.comments,
             ownerName: detail.ownerName,
             attachments: detail.attachments,
             canEdit: detail.isMine,
@@ -905,7 +918,6 @@ struct WineDetailView: View {
 
         let consumption: WineDetailPage.Content.Consumption? = if preview.consumedDate != nil || !preview.contacts.isEmpty {
             .init(
-                tastingNotes: nil,
                 date: preview.consumedDate,
                 contacts: preview.contacts.map { .init(name: $0, thumbnail: nil) }
             )
@@ -934,7 +946,6 @@ struct WineDetailView: View {
             placeName: preview.placeName,
             latitude: preview.latitude,
             longitude: preview.longitude,
-            notes: preview.notes.flatMap { $0.isEmpty ? nil : $0 },
             ownerName: preview.ownerName,
             attachments: [],
             canEdit: preview.isMine,

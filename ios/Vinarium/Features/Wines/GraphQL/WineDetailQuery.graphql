@@ -75,6 +75,10 @@ fragment WineDetailFields on Beverage {
   attachments {
     ...BeverageAttachmentFields
   }
+  # The thread under the sheet, oldest first.
+  comments {
+    ...WineCommentFields
+  }
   # The bottle's moves in the cellar, most recent first: the sheet's timeline.
   history {
     type
@@ -85,6 +89,15 @@ fragment WineDetailFields on Beverage {
       isMine
     }
   }
+}
+
+fragment WineCommentFields on Comment {
+  id
+  text
+  createdAt
+  updatedAt
+  isMine
+  authorName
 }
 
 # One request opens the sheet: the wine, and the household's cellars that name its

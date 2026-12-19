@@ -47,6 +47,9 @@ struct UserWineDetail: Codable, Identifiable, Sendable {
     /// The bottle's moves in the cellar, as the journal recorded them, most recent
     /// first: what the sheet's timeline is drawn from.
     var moves: [CellarMove] = []
+    /// The thread under the sheet, oldest first: the owner's words and every
+    /// housemate's who sees the bottle.
+    var comments: [WineComment] = []
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -85,6 +88,7 @@ struct UserWineDetail: Codable, Identifiable, Sendable {
         labelFamily = try container.decodeIfPresent(BottleArtwork.LabelFamily.self, forKey: .labelFamily)
         labelTraits = try container.decodeIfPresent(BottleArtwork.LabelTraits.self, forKey: .labelTraits)
         moves = try container.decodeIfPresent([CellarMove].self, forKey: .moves) ?? []
+        comments = try container.decodeIfPresent([WineComment].self, forKey: .comments) ?? []
     }
 
     init(
@@ -102,7 +106,8 @@ struct UserWineDetail: Codable, Identifiable, Sendable {
         attachments: [BeverageAttachment] = [],
         labelFamily: BottleArtwork.LabelFamily? = nil,
         labelTraits: BottleArtwork.LabelTraits? = nil,
-        moves: [CellarMove] = []
+        moves: [CellarMove] = [],
+        comments: [WineComment] = []
     ) {
         self.id = id
         self.name = name
@@ -138,6 +143,7 @@ struct UserWineDetail: Codable, Identifiable, Sendable {
         self.attachments = attachments
         self.labelFamily = labelFamily
         self.labelTraits = labelTraits
+        self.comments = comments
         self.moves = moves
     }
 }
@@ -209,6 +215,19 @@ struct ConsumptionInfo: Codable, Sendable {
     let tastingNotes: String?
     let contacts: [String]?
     let favorite: Bool?
+}
+
+/// One message of a bottle's thread. Only its author edits or deletes it.
+struct WineComment: Codable, Identifiable, Hashable, Sendable {
+    let id: String
+    let text: String
+    let createdAt: Date
+    let updatedAt: Date
+    let isMine: Bool
+    /// Who wrote it, when it is not the viewer.
+    let authorName: String?
+
+    var isEdited: Bool { updatedAt.timeIntervalSince(createdAt) > 1 }
 }
 
 struct RecommendationInfo: Codable, Sendable {

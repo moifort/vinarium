@@ -24,3 +24,19 @@ mutation SaveWineSheet($id: BeverageId!, $input: BeverageSheetInput!) {
     ...WineDetailFields
   }
 }
+
+mutation AddWineComment($beverageId: BeverageId!, $text: CommentText!) {
+  addComment(beverageId: $beverageId, text: $text) {
+    ...WineCommentFields
+  }
+}
+
+mutation EditWineComment($id: CommentId!, $text: CommentText!) {
+  editComment(id: $id, text: $text) {
+    ...WineCommentFields
+  }
+}
+
+mutation DeleteWineComment($id: CommentId!) {
+  deleteComment(id: $id)
+}

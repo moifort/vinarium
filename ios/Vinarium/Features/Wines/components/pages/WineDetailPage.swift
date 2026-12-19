@@ -11,19 +11,25 @@ struct WineDetailPage: View {
     let content: Content
     var onAction: (Action) -> Void = { _ in }
     var onRefresh: () async -> Void = {}
-    var onSaveComment: (Comment, String?) async -> Bool = { _, _ in false }
+    /// Sends a draft: a new message, or one of the viewer's own rewritten; nil
+    /// text deletes it. True once the server took it.
+    var onSaveComment: (CommentDraft, String?) async -> Bool = { _, _ in false }
 
-    enum Comment: Hashable {
-        case bottle, tasting
+    /// What the composer writes: a message at the end of the thread, or one of
+    /// the viewer's own, picked by a tap on its bubble.
+    enum CommentDraft: Hashable {
+        case new
+        case edit(String)
     }
 
-    private struct CommentRequest: Equatable {
-        let target: Comment
+    /// Where to scroll once a draft was sent: the message it left, or the end.
+    private struct CommentReveal: Equatable {
+        let commentID: String?
         let id = UUID()
     }
 
-    @State private var editing: Comment?
-    @State private var commentRequest: CommentRequest?
+    @State private var draft: CommentDraft?
+    @State private var reveal: CommentReveal?
     /// The star under the finger while it slides across the hero rating.
     @State private var draggedStars: Int?
 
@@ -55,29 +61,31 @@ struct WineDetailPage: View {
                     do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
                     withAnimation(.smooth) { proxy.scrollTo(id, anchor: .center) }
                 }
-                .onChange(of: commentRequest) {
-                    if let commentRequest {
-                        reveal(commentRequest.target, in: proxy)
+                .onChange(of: reveal) {
+                    guard let reveal else { return }
+                    withAnimation(.smooth) {
+                        if let id = reveal.commentID, content.comments.contains(where: { $0.id == id }) {
+                            proxy.scrollTo(id, anchor: .center)
+                        } else {
+                            proxy.scrollTo(Self.threadEnd, anchor: .bottom)
+                        }
                     }
                 }
-                .task(id: editing) {
-                    guard let editing else { return }
-                    // Let the keyboard and composer settle before aligning the bubble.
+                .task(id: draft) {
+                    guard let draft else { return }
+                    // Let the keyboard and composer settle before aligning the thread.
                     do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
-                    reveal(editing, in: proxy)
+                    withAnimation(.smooth) {
+                        switch draft {
+                        case .new: proxy.scrollTo(Self.threadEnd, anchor: .bottom)
+                        case .edit(let id): proxy.scrollTo(id, anchor: .bottom)
+                        }
+                    }
                 }
         }
     }
 
-    private func reveal(_ target: Comment, in proxy: ScrollViewProxy) {
-        withAnimation(.smooth) {
-            if content.text(for: target) != nil {
-                proxy.scrollTo(target, anchor: editing == nil ? .center : .bottom)
-            } else {
-                proxy.scrollTo("comment-end", anchor: .bottom)
-            }
-        }
-    }
+    private static let threadEnd = "comment-end"
 
     private var page: some View {
         ScrollView {
@@ -118,17 +126,20 @@ struct WineDetailPage: View {
         .background(Color(.systemBackground))
         .refreshable { await onRefresh() }
         .safeAreaInset(edge: .bottom) {
-            if let editing {
+            if let draft {
                 WineCommentComposer(
-                    current: content.text(for: editing),
-                    onCancel: { self.editing = nil }
+                    current: content.text(of: draft),
+                    onCancel: { self.draft = nil }
                 ) { text in
-                    guard await onSaveComment(editing, text) else { return false }
-                    self.editing = nil
-                    commentRequest = CommentRequest(target: editing)
+                    guard await onSaveComment(draft, text) else { return false }
+                    self.draft = nil
+                    reveal = switch draft {
+                    case .new: CommentReveal(commentID: nil)
+                    case .edit(let id): CommentReveal(commentID: text == nil ? nil : id)
+                    }
                     return true
                 }
-                .id(editing)
+                .id(draft)
             } else if showsDock {
                 dock
             }
@@ -309,25 +320,22 @@ struct WineDetailPage: View {
                 WineFactList(facts: content.facts)
             }
             comments
-            Color.clear.frame(height: 1).id("comment-end")
+            Color.clear.frame(height: 1).id(Self.threadEnd)
             WineQuickActions(content: content, onAction: onAction)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// A shared bottle's notes belong to its owner. The tasting always belongs
-    /// to the viewer, even in a shared cellar.
+    /// The comment button opens an empty composer under the thread, whoever
+    /// owns the bottle: every housemate who sees it may write.
     private func showComment() {
-        if let target = editing ?? content.myComment {
-            commentRequest = CommentRequest(target: target)
-        } else {
-            editing = content.canEdit ? .bottle : .tasting
-        }
+        if draft == nil { draft = .new }
     }
 
+    /// The recommendation first, then every message by day, oldest first. A tap
+    /// on one of the viewer's own bubbles rewrites it.
     @ViewBuilder private var comments: some View {
-        let tastingNotes = content.consumption?.tastingNotes
-        if content.recommendation != nil || content.notes != nil || tastingNotes != nil {
+        if content.phase == .loaded || content.recommendation != nil || !content.comments.isEmpty {
             block("Commentaires") {
                 VStack(spacing: 10) {
                     if let recommendation = content.recommendation {
@@ -338,33 +346,66 @@ struct WineDetailPage: View {
                         )
                         .accessibilityIdentifier("wine-recommendation-comment")
                     }
-                    if let notes = content.notes {
-                        MessageBubble(
-                            text: notes,
-                            isMine: content.canEdit,
-                            sender: content.ownerName,
-                            action: content.canEdit && editing == nil ? { editing = .bottle } : nil
-                        )
-                        .opacity(editing == .bottle ? 0.4 : 1)
-                        .accessibilityIdentifier("wine-notes")
-                        .id(Comment.bottle)
-                    }
-                    if let tastingNotes {
-                        if let date = content.consumption?.date {
-                            Text(verbatim: date.formatted(.dateTime.month(.wide).year()).capitalized(with: .current))
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .padding(.top, 4)
+                    ForEach(content.commentDays, id: \.day) { day in
+                        Text(verbatim: Self.dayLabel(day.day))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 4)
+                        ForEach(day.comments) { comment in
+                            message(comment)
                         }
-                        MessageBubble(text: tastingNotes, isMine: true, action: editing == nil ? { editing = .tasting } : nil)
-                            .opacity(editing == .tasting ? 0.4 : 1)
-                            .accessibilityIdentifier("wine-tasting-notes")
-                            .id(Comment.tasting)
+                    }
+                    if content.recommendation == nil, content.comments.isEmpty {
+                        emptyThread
                     }
                 }
                 .padding(.top, 2)
             }
         }
+    }
+
+    private func message(_ comment: WineComment) -> some View {
+        VStack(alignment: comment.isMine ? .trailing : .leading, spacing: 2) {
+            MessageBubble(
+                text: comment.text,
+                isMine: comment.isMine,
+                sender: comment.authorName ?? content.ownerName,
+                action: comment.isMine && draft == nil ? { draft = .edit(comment.id) } : nil
+            )
+            .opacity(draft == .edit(comment.id) ? 0.4 : 1)
+            if comment.isEdited {
+                Text("Modifié")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(comment.isMine ? .trailing : .leading, comment.isMine ? 6 : 48)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: comment.isMine ? .trailing : .leading)
+        .accessibilityIdentifier("wine-comment")
+        .id(comment.id)
+    }
+
+    private var emptyThread: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "text.bubble")
+                .font(.system(size: 28))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+            Text("Aucun commentaire")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 18)
+    }
+
+    /// "Aujourd'hui", "Hier", then the full date: "3 mars 2025".
+    private static func dayLabel(_ day: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(day) { return String(localized: "Aujourd’hui") }
+        if calendar.isDateInYesterday(day) { return String(localized: "Hier") }
+        return day.formatted(.dateTime.day().month(.wide).year())
     }
 
     private func block(
@@ -460,7 +501,8 @@ extension WineDetailPage {
         var placeName: String?
         var latitude: Double?
         var longitude: Double?
-        var notes: String?
+        /// The thread under the sheet, oldest first.
+        var comments: [WineComment] = []
         var ownerName: String?
         var attachments: [BeverageAttachment] = []
         /// A housemate can edit their own tasting but not the bottle or its files.
@@ -477,13 +519,24 @@ extension WineDetailPage {
             }
         }
 
-        var myComment: Comment? {
-            if canEdit, notes != nil { return .bottle }
-            return consumption?.tastingNotes == nil ? nil : .tasting
+        func text(of draft: CommentDraft) -> String? {
+            guard case .edit(let id) = draft else { return nil }
+            return comments.first { $0.id == id }?.text
         }
 
-        func text(for comment: Comment) -> String? {
-            comment == .bottle ? notes : consumption?.tastingNotes
+        /// The thread cut by day, each day's messages oldest first.
+        var commentDays: [(day: Date, comments: [WineComment])] {
+            let calendar = Calendar.current
+            var days: [(day: Date, comments: [WineComment])] = []
+            for comment in comments.sorted(by: { $0.createdAt < $1.createdAt }) {
+                let day = calendar.startOfDay(for: comment.createdAt)
+                if days.last?.day == day {
+                    days[days.count - 1].comments.append(comment)
+                } else {
+                    days.append((day, [comment]))
+                }
+            }
+            return days
         }
 
         var hasLocation: Bool { (latitude != nil && longitude != nil) || placeName?.isEmpty == false }
@@ -525,7 +578,6 @@ extension WineDetailPage {
         }
 
         struct Consumption {
-            var tastingNotes: String?
             var date: Date?
             var contacts: [TastingCompanion] = []
         }
@@ -577,7 +629,7 @@ extension WineDetailPage.Content {
         placeName: "Margaux, France",
         latitude: 45.0436,
         longitude: -0.6731,
-        notes: "Cassis, cèdre et une pointe de violette. Les tanins se sont assouplis depuis la dernière dégustation.",
+        comments: WineComment.previewThread,
         canEdit: true,
         canAttach: true
     )
@@ -620,10 +672,37 @@ extension WineDetailPage.Content {
             .init(title: "Cépages", value: "Sauvignon Blanc", isWide: true, id: "grapes"),
         ]
     )
-    content.consumption = .init(tastingNotes: "Très frais, belle minéralité", contacts: [.init(name: "Jean"), .init(name: "Marie")])
+    content.consumption = .init(contacts: [.init(name: "Jean"), .init(name: "Marie")])
     content.recommendation = .init(recommenderName: "Marie", comment: "Parfait sur des huîtres.")
     content.timeline = WineTimeline.Step.previewTasted
     return NavigationStack {
         WineDetailPage(content: content)
     }
+}
+
+#Preview("No comment") {
+    var content = WineDetailPage.Content.preview
+    content.comments = []
+    return NavigationStack {
+        WineDetailPage(content: content)
+    }
+}
+
+extension WineComment {
+    /// Marie's word when the bottle came in, then the viewer's own, rewritten.
+    static let previewThread: [WineComment] = {
+        let day: (Int, Int, Int) -> Date = { y, m, d in
+            Calendar(identifier: .gregorian).date(from: DateComponents(year: y, month: m, day: d, hour: 19)) ?? .now
+        }
+        return [
+            WineComment(
+                id: "c1", text: "Garde-le pour un gigot d’agneau, il est superbe.",
+                createdAt: day(2025, 3, 3), updatedAt: day(2025, 3, 3), isMine: false, authorName: "Marie"
+            ),
+            WineComment(
+                id: "c2", text: "Acheté chez Lavinia pour les 40 ans de Paul. À carafer deux heures avant.",
+                createdAt: day(2026, 12, 14), updatedAt: day(2026, 12, 15), isMine: true, authorName: nil
+            ),
+        ]
+    }()
 }
