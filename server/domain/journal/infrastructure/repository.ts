@@ -26,8 +26,19 @@ const IN_QUERY_LIMIT = 30
 // user's view when the scope is a lone user ([userId]).
 
 // Every journal entry of a page of wines, batched with `in` queries — one query
-// per 30 wines instead of one per wine. Unordered: callers sort per wine. Only
-// `beverageId` is disjoined (Firestore rejects two `in` filters in one query), so
+// per 30 wines instead of one per wine. Unordered: callers sort per wine.
+export const findByBeverageIds = async (beverageIds: BeverageId[]): Promise<JournalEntry[]> => {
+  if (beverageIds.length === 0) return []
+  const slices = await Promise.all(
+    chunk(beverageIds, IN_QUERY_LIMIT).map(async (slice) => {
+      const snap = await journal().where('beverageId', 'in', slice).get()
+      return snap.docs.map((doc) => doc.data())
+    }),
+  )
+  return slices.flat()
+}
+
+// Only `beverageId` is disjoined (Firestore rejects two `in` filters in one query), so
 // the member set is applied in memory — a cheap guard, since a beverage id is
 // globally unique and only its owner's household ever journals it.
 export const findByBeverageIdsForUsers = async (
@@ -36,13 +47,7 @@ export const findByBeverageIdsForUsers = async (
 ): Promise<JournalEntry[]> => {
   if (beverageIds.length === 0) return []
   const members = new Set(memberIds)
-  const slices = await Promise.all(
-    chunk(beverageIds, IN_QUERY_LIMIT).map(async (slice) => {
-      const snap = await journal().where('beverageId', 'in', slice).get()
-      return snap.docs.map((doc) => doc.data())
-    }),
-  )
-  return slices.flat().filter((entry) => members.has(entry.userId))
+  return (await findByBeverageIds(beverageIds)).filter((entry) => members.has(entry.userId))
 }
 
 // The household's most recent exit event, read with a limit(1) query instead of

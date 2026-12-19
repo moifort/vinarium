@@ -75,12 +75,21 @@ export namespace CellarQuery {
   // until onboarding sets it. Both reads are memoized by the repository, and
   // evicted by its writes, so each placement and each bottle shown resolves its
   // cellar for free and a write is seen by the reads that follow it.
+  // Speculatively starts the solo reads alongside the membership probe so solo
+  // accounts finish in a single Firestore round trip at the exact same read count.
   export const cellars = async (userId: UserId): Promise<Cellar[]> => {
-    const key = await configKey(userId)
-    const [primary, others] = await Promise.all([
-      repository.findConfig(key),
-      repository.findSecondary(key),
-    ])
+    const soloKey = soloConfigKey(userId)
+    const noop = () => {}
+    const soloPrimary = repository.findConfig(soloKey)
+    const soloOthers = repository.findSecondary(soloKey)
+    soloPrimary.catch(noop)
+    soloOthers.catch(noop)
+    const membership = await HouseholdQuery.membershipOf(userId)
+    const key = membership ? `hh_${membership.householdId}` : soloKey
+    const [primary, others] =
+      key === soloKey
+        ? await Promise.all([soloPrimary, soloOthers])
+        : await Promise.all([repository.findConfig(key), repository.findSecondary(key)])
     const ordered = sortBy(others, ({ cellar }) => cellar.createdAt?.getTime() ?? 0)
     return [
       toCellar(key, primary, true),

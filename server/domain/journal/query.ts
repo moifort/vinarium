@@ -66,9 +66,16 @@ export namespace JournalQuery {
   }
 
   // Raw entries for a page of wines, batched (for the per-request history loader).
+  // Runs the journal query in parallel with the household scope lookup instead of
+  // waiting 1-2 sequential Firestore round trips — member filtering happens in memory.
   export const entriesByBeverageIds = async (userId: UserId, beverageIds: BeverageId[]) => {
-    const scope = await HouseholdQuery.cellarScope(userId)
-    return repository.findByBeverageIdsForUsers(scope.memberIds, beverageIds)
+    if (beverageIds.length === 0) return []
+    const [scope, entries] = await Promise.all([
+      HouseholdQuery.cellarScope(userId),
+      repository.findByBeverageIds(beverageIds),
+    ])
+    const members = new Set(scope.memberIds)
+    return entries.filter((entry) => members.has(entry.userId))
   }
 
   // Raw journal entries (no wine enrichment) — the read half of an account export.
