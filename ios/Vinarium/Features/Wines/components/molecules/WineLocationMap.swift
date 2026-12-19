@@ -29,7 +29,7 @@ struct WineLocationMap: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
                 if coordinate == nil {
-                    Image(systemName: "mappin.and.ellipse")
+                    Image("place.fill")
                         .font(.title3)
                         .foregroundStyle(Color.wineInk)
                 }

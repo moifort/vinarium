@@ -212,7 +212,7 @@ struct WineEditForm: View {
                                 .foregroundStyle(.tertiary)
                         }
                     } label: {
-                        Label("Lieu de dégustation", systemImage: "mappin.and.ellipse")
+                        Label("Lieu de dégustation", image: "place.fill")
                     }
                     // The gap between the label and the place is part of the row too.
                     .contentShape(.rect)

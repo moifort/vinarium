@@ -25,7 +25,7 @@ struct CellarStockRow: View {
                     if let grid {
                         SlotDots(grid: grid)
                     } else {
-                        Image(systemName: "mappin.and.ellipse")
+                        Image("place.fill")
                             .font(.system(size: 20))
                             .foregroundStyle(Color.wine)
                             .accessibilityHidden(true)

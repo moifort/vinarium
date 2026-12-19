@@ -25,7 +25,7 @@ struct LocationSection: View {
                 .listRowSeparator(.hidden)
             } else {
                 Button(action: onTap) {
-                    Label("Ajouter un lieu", systemImage: "mappin.and.ellipse")
+                    Label("Ajouter un lieu", image: "place.fill")
                         .foregroundStyle(.tint)
                         // The whole row is the target, not just its label.
                         .frame(maxWidth: .infinity, alignment: .leading)

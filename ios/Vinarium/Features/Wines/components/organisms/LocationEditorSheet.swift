@@ -220,7 +220,7 @@ private struct SuggestionRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: "mappin")
+                Image("place.fill")
                     .font(.system(size: glyphSize, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: iconBadgeSize, height: iconBadgeSize)
