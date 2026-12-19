@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The symbol on a disc of the history, with a native symbol effect that tells its step:
-/// the arrow drops into the tray for an entry, rises out of it for an exit, the arrows
-/// swap for a move, the pin lands for today, the gift wiggles. It plays once when the
+/// The symbol on a disc of the history, with a gesture that tells its step
+/// (`MilestoneGesture`: a bottle into the bag, the arrow into the tray or out of it, the
+/// arrows sliding past, a heart out of the gift, the pin landing), or a native symbol
+/// effect for the steps without one (the drinking window, attachments). It plays once when the
 /// disc is the present one and comes on screen (or its layout takes over), and on each
 /// `replay`. It never loops, and stays still with Reduce Motion. Pure.
 struct MilestoneSymbol: View {
@@ -19,7 +20,7 @@ struct MilestoneSymbol: View {
     @State private var trigger = 0
 
     var body: some View {
-        effect(image)
+        animated
             .onScrollVisibilityChange(threshold: 0.65) { visible = $0 }
             .task(id: visible && playsOnAppear) {
                 guard visible, playsOnAppear, !reduceMotion else { return }
@@ -33,35 +34,20 @@ struct MilestoneSymbol: View {
             }
     }
 
-    @ViewBuilder private func effect(_ image: Image) -> some View {
-        switch symbol {
-        case "tray.and.arrow.down":
-            image.symbolEffect(.bounce.down.byLayer, options: .nonRepeating, value: trigger)
-        case "tray.and.arrow.up":
-            image.symbolEffect(.bounce.up.byLayer, options: .nonRepeating, value: trigger)
-        case "arrow.left.arrow.right":
-            image.symbolEffect(.wiggle.left.byLayer, options: .nonRepeating, value: trigger)
-        case "gift", "paperclip":
+    @ViewBuilder private var animated: some View {
+        if let gesture = MilestoneGesture(symbol: symbol) {
+            // The traced pieces at rest too, so the gesture ends on what it started from.
+            KeyframeAnimator(initialValue: 0.0, trigger: trigger) { ms in
+                gesture.frame(at: ms)
+            } keyframes: { _ in
+                MoveKeyframe(0.0)
+                LinearKeyframe(gesture.duration, duration: gesture.duration / 1000)
+            }
+        } else if symbol == "paperclip" {
             image.symbolEffect(.wiggle.clockwise, options: .nonRepeating, value: trigger)
-        default:
+        } else {
             image.symbolEffect(.bounce.down, options: .nonRepeating, value: trigger)
         }
     }
 }
 
-#Preview("Milestone symbols") {
-    @Previewable @State var replay = 0
-    ScrollView {
-        HStack(spacing: 20) {
-            ForEach(["tray.and.arrow.down", "arrow.left.arrow.right", "tray.and.arrow.up", "gift", "bag"], id: \.self) {
-                MilestoneSymbol(image: Image(systemName: $0), symbol: $0, playsOnAppear: true, replay: replay)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 38, height: 38)
-                    .background(Color.wine, in: .circle)
-            }
-        }
-        .padding(32)
-        Button { replay &+= 1 } label: { Text(verbatim: "Replay") }
-    }
-}
