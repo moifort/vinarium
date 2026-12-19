@@ -70,6 +70,23 @@ describe('TastingCommand.create (merge-upsert)', () => {
     expect(saved?.consumedDate).toEqual(new Date('2026-02-20'))
   })
 
+  test('erases the rating it is asked to, keeping the rest of the note', async () => {
+    fake.seed('tasting', `${userId}_w1`, {
+      userId,
+      beverageId,
+      favorite: true,
+      rating: rating(1),
+      tastingNotes: 'Bouchonné',
+    })
+
+    await TastingCommand.create({ userId, beverageId }, undefined, ['rating'])
+
+    const saved = fake.snapshot('tasting').get(`${userId}_w1`)
+    expect(saved).not.toHaveProperty('rating')
+    expect(saved?.favorite).toBe(true)
+    expect(saved?.tastingNotes).toBe('Bouchonné')
+  })
+
   // How the app erases a comment: there is no "absent" value to send, so the empty
   // string is written as is and overwrites what was there.
   test('erases the comment when an empty one is recorded', async () => {

@@ -11,7 +11,7 @@ import type { Recommendation } from '~/domain/recommendation/types'
 import { searchIndexOf } from '~/domain/search/tokens'
 import type { PersonName, UserId } from '~/domain/shared/types'
 import { TastingCommand } from '~/domain/tasting/command'
-import type { TastingNote } from '~/domain/tasting/types'
+import type { ErasableTastingField, TastingNote } from '~/domain/tasting/types'
 import { atomically } from '~/utils/firestore'
 
 type BeverageData = Parameters<typeof BeverageCommand.add>[3]
@@ -96,6 +96,7 @@ export namespace BeverageUseCase {
       erase?: Parameters<typeof BeverageCommand.update>[3]
       receivedFrom?: PersonName
       tasting?: Omit<TastingNote, 'userId' | 'beverageId'>
+      eraseTasting?: ErasableTastingField[]
       gift?: { recipientName?: PersonName; date?: Date }
       recommendation?: Omit<Recommendation, 'userId' | 'beverageId'>
     },
@@ -124,7 +125,11 @@ export namespace BeverageUseCase {
           batch,
         )
       if (sheet.tasting)
-        await TastingCommand.create({ userId, beverageId: id, ...sheet.tasting }, batch)
+        await TastingCommand.create(
+          { userId, beverageId: id, ...sheet.tasting },
+          batch,
+          sheet.eraseTasting,
+        )
       if (sheet.recommendation)
         await RecommendationCommand.create(
           { userId, beverageId: id, ...sheet.recommendation },

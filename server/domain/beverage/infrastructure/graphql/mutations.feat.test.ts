@@ -139,6 +139,39 @@ describe('saveBeverageSheet', () => {
     )
   })
 
+  test('erases the score when the tasting sends a null rating', async () => {
+    fake.seed('tasting', `${userId}_${wineId}`, {
+      userId,
+      beverageId: wineId,
+      rating: 4,
+      favorite: true,
+      tastingNotes: 'Fruité',
+    })
+
+    const result = await execute(`
+      mutation {
+        saveBeverageSheet(id: "${wineId}", input: { tasting: { rating: null } }) { id }
+      }
+    `)
+
+    expect(result.errors).toBeUndefined()
+    expect(tastingDoc()).not.toHaveProperty('rating')
+    expect(tastingDoc()?.favorite).toBe(true)
+    expect(tastingDoc()?.tastingNotes).toBe('Fruité')
+  })
+
+  test('keeps the score when the tasting leaves the rating out', async () => {
+    fake.seed('tasting', `${userId}_${wineId}`, { userId, beverageId: wineId, rating: 4 })
+
+    await execute(`
+      mutation {
+        saveBeverageSheet(id: "${wineId}", input: { tasting: { tastingNotes: "Fruité" } }) { id }
+      }
+    `)
+
+    expect(tastingDoc()?.rating).toBe(4)
+  })
+
   test('leaves untouched parts alone rather than creating them', async () => {
     await execute(`
       mutation {

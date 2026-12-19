@@ -194,7 +194,8 @@ builder.mutationField('saveBeverageSheet', (t) =>
       'recommendation — and this writes them in one batch: either the whole sheet lands ' +
       'or none of it does. Send only the parts the user touched; an absent part is left ' +
       'untouched, so a bottle that was never tasted grows no tasting note. Within ' +
-      '`beverage`, absent fields keep their value and an explicit null erases. Fails with ' +
+      '`beverage`, absent fields keep their value and an explicit null erases; within ' +
+      '`tasting`, an explicit null `rating` erases the score. Fails with ' +
       'not-found when the beverage does not exist or when `gift` is sent for a bottle ' +
       'that was never given away, and with bad-user-input on the beverage rules.',
     args: {
@@ -221,6 +222,7 @@ builder.mutationField('saveBeverageSheet', (t) =>
         erase: beverageInput && erasedBy(beverageInput),
         receivedFrom: clean?.giftedBy,
         tasting,
+        eraseTasting: input.tasting?.rating === null ? ['rating'] : [],
         gift: gift && { recipientName: gift.recipientName, date: gift.giftedDate },
         recommendation,
       })

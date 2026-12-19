@@ -2,7 +2,7 @@ import type { WriteBatch } from 'firebase-admin/firestore'
 import type { BeverageId } from '~/domain/beverage/types'
 import type { UserId } from '~/domain/shared/types'
 import * as repository from '~/domain/tasting/infrastructure/repository'
-import type { TastingNote } from '~/domain/tasting/types'
+import type { ErasableTastingField, TastingNote } from '~/domain/tasting/types'
 import { bulkSave } from '~/utils/firestore'
 
 export namespace TastingCommand {
@@ -11,10 +11,17 @@ export namespace TastingCommand {
   // the consumption details all share one doc, a plain overwrite would silently
   // drop, e.g., a favorite flag when later recording a consumption. Callers pass
   // only the fields they mean to set (nulls stripped at the API boundary), so
-  // the merge preserves everything they leave untouched.
-  export const create = async (note: TastingNote, batch?: WriteBatch) => {
+  // the merge preserves everything they leave untouched. A field named in
+  // `erase` is the one exception: the caller wants it gone from the note.
+  export const create = async (
+    note: TastingNote,
+    batch?: WriteBatch,
+    erase: ErasableTastingField[] = [],
+  ) => {
     const existing = await repository.findBy(note.userId, note.beverageId)
-    return repository.save(existing ? { ...existing, ...note } : note, batch)
+    const merged: TastingNote = existing ? { ...existing, ...note } : note
+    for (const field of erase) delete merged[field]
+    return repository.save(merged, batch)
   }
 
   // Toggle the favorite (heart) flag without clobbering an existing note:

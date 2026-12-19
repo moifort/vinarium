@@ -13,3 +13,6 @@ export type TastingNote = {
   contacts?: string[]
   favorite?: boolean
 }
+
+// The fields a caller may empty on an existing note, by sending them as null.
+export type ErasableTastingField = 'rating'
