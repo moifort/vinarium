@@ -99,7 +99,7 @@ struct WineFactList: View {
     private func tile(_ fact: Fact, isLone: Bool) -> some View {
         Group {
             if size(of: fact) == .compact {
-                VStack(spacing: 4) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: fact.title)
                         .font(.caption2)
                         .textCase(.uppercase)
@@ -111,10 +111,10 @@ struct WineFactList: View {
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)
-                        .multilineTextAlignment(.center)
+                        .multilineTextAlignment(.leading)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .padding(.horizontal, 6)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .padding(.horizontal, 14)
                 .padding(.vertical, 10)
             } else {
                 VStack(alignment: .leading, spacing: 5) {
