@@ -114,6 +114,38 @@ extension WineSheetPreview {
         )
     }
 
+    /// A wine of the cave, opened on its first bottle and that bottle's slot.
+    init(cuvee: CellarCuvee) {
+        let wine = cuvee.wine
+        let slot = cuvee.slots.first { $0.beverageId == wine.id } ?? cuvee.slots.first
+        self.init(
+            id: wine.id,
+            name: wine.name,
+            beverageType: wine.beverageType,
+            subtype: wine.subtype,
+            color: wine.color,
+            producer: wine.domain,
+            vintage: wine.vintage,
+            appellation: wine.appellation,
+            region: wine.region,
+            country: wine.country,
+            classification: wine.classification,
+            labelFamily: wine.labelFamily,
+            labelTraits: wine.labelTraits,
+            isInCellar: true,
+            rating: wine.rating,
+            isFavorite: wine.isFavorite,
+            purchasePrice: wine.purchasePrice,
+            drinkFrom: wine.drinkFrom,
+            drinkUntil: wine.drinkUntil,
+            slotPosition: slot.map { "\($0.rowLabel)\($0.colLabel)" },
+            slotCellarId: slot?.cellarId,
+            slotRowIndex: slot?.row,
+            slotColIndex: slot?.col,
+            showsPreliminaryDetails: true
+        )
+    }
+
     /// A bottle of the cellar grid, carrying its slot, cellar and entry date.
     init(bottle: CellarBottle) {
         let wine = bottle.wine

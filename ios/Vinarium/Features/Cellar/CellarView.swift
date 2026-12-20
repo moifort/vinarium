@@ -20,9 +20,9 @@ struct CellarView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if viewModel.isLoading && viewModel.bottles.isEmpty {
+                if viewModel.isLoading && viewModel.cuvees.isEmpty && viewModel.search.isEmpty {
                     LoadingStateView()
-                } else if viewModel.error != nil, viewModel.bottles.isEmpty {
+                } else if viewModel.error != nil, viewModel.cuvees.isEmpty, viewModel.search.isEmpty {
                     // Nothing from last time and the load failed: nothing shows, and a
                     // pull tries again.
                     PullToRefreshSpace()
@@ -32,39 +32,39 @@ struct CellarView: View {
                         displayMode: $viewModel.displayMode,
                         cellars: viewModel.cellars,
                         selectedCellarId: $viewModel.selectedCellarId,
-                        groups: viewModel.mappedGroups,
+                        search: $viewModel.search,
+                        cards: viewModel.cards,
                         events: viewModel.mappedEvents,
-                        bottlesHasMore: viewModel.bottlesHasMore,
-                        bottlesLoadMoreFailed: viewModel.bottlesLoadMoreFailed,
+                        cuveesHasMore: viewModel.cuveesHasMore,
+                        cuveesLoadMoreFailed: viewModel.cuveesLoadMoreFailed,
                         historyHasMore: viewModel.historyHasMore,
-                        historyLoadMoreFailed: viewModel.historyLoadMoreFailed,
-                        onBottleTapped: {
-                            WineDetailCache.shared.prefetch(id: $0)
-                            selectedWineId = $0
-                        },
-                        onRemoveRequested: { wineId in
-                            wineForRemovalChoice = viewModel.groupedRows
-                                .flatMap(\.items)
-                                .first { $0.id == wineId }
-                        },
-                        onEventTapped: {
-                            WineDetailCache.shared.prefetch(id: $0)
-                            selectedWineId = $0
-                        },
-                        onRefresh: { await viewModel.load() },
-                        onBottlesPrefetch: { viewModel.prefetchBottlesIfNeeded(for: $0) },
-                        onBottlesLoadMore: { await viewModel.loadMoreBottles() },
-                        onHistoryPrefetch: { viewModel.prefetchHistoryIfNeeded(for: $0) },
-                        onHistoryLoadMore: { await viewModel.loadMoreHistory() },
-                        onAddCellar: {
+                        historyLoadMoreFailed: viewModel.historyLoadMoreFailed
+                    ) { action in
+                        switch action {
+                        case let .openWine(id), let .openEvent(id):
+                            WineDetailCache.shared.prefetch(id: id)
+                            selectedWineId = id
+                        case let .takeOut(id):
+                            wineForRemovalChoice = viewModel.rowItem(for: id)
+                        case let .prefetchCuvees(after: key):
+                            viewModel.prefetchCuveesIfNeeded(for: key)
+                        case .loadMoreCuvees:
+                            await viewModel.loadMoreCuvees()
+                        case let .prefetchEvents(after: id):
+                            viewModel.prefetchHistoryIfNeeded(for: id)
+                        case .loadMoreEvents:
+                            await viewModel.loadMoreHistory()
+                        case .addCellar:
                             // A second cellar is Premium: the others meet the offer.
                             if subscriptions.isPremium == true {
                                 cellarCreationShown = true
                             } else {
                                 premiumShown = true
                             }
+                        case .refresh:
+                            await viewModel.load()
                         }
-                    )
+                    }
                 }
             }
             // Over last session's snapshot when the disk had one: the bottles show at
@@ -112,8 +112,8 @@ struct CellarView: View {
             )) { wrapper in
                 WineDetailView(
                     wineId: wrapper.id,
-                    // A bottle of the grid; a journal event names a wine it may not hold.
-                    preview: viewModel.bottles.first { $0.wineId == wrapper.id }.map(WineSheetPreview.init(bottle:)),
+                    // A bottle of the cave; a journal event names a wine it may not hold.
+                    preview: viewModel.preview(for: wrapper.id),
                     onRemoved: { Task { await viewModel.load() } },
                     onUpdated: { Task { await viewModel.load() } }
                 )

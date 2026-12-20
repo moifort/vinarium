@@ -9,17 +9,17 @@ struct HistoryPage {
     let endCursor: String?
 }
 
-/// One page of cellar bottles.
-struct BottlesPage {
-    let bottles: [CellarBottle]
+/// One page of the cave's wines.
+struct CuveesPage {
+    let cuvees: [CellarCuvee]
     let hasMore: Bool
 }
 
-/// What the cellar screen shows as it opens: the household's cellars and the first
-/// page of each list.
+/// What the cave shows as it opens: the household's cellars and the first page of
+/// each list.
 struct CellarOverview {
     let cellars: [CellarSummary]
-    let bottles: BottlesPage
+    let cuvees: CuveesPage
     let history: HistoryPage
 }
 
@@ -95,20 +95,22 @@ enum CellarAPI {
         }
     }
 
-    /// `cellarId` nil reads the primary cellar.
-    static func overview(limit: Int, cellarId: String? = nil) async throws -> CellarOverview {
+    /// `cellarId` nil reads every cellar; `search` keeps the wines whose every word
+    /// is found.
+    static func overview(limit: Int, cellarId: String? = nil, search: String? = nil) async throws -> CellarOverview {
         let data = try await GraphQLHelpers.fetch(
             GraphQLClient.shared.apollo,
             query: VinariumGraphQL.CellarOverviewQuery(
                 limit: .some(Int32(limit)),
-                cellarId: GraphQLHelpers.graphQLNullable(cellarId)
+                cellarId: GraphQLHelpers.graphQLNullable(cellarId),
+                search: GraphQLHelpers.graphQLNullable(search)
             )
         )
         return CellarOverview(
             cellars: data.cellars.map { CellarSummary(fields: $0.fragments.cellarFields) },
-            bottles: BottlesPage(
-                bottles: data.cellarBottles.items.map { bottle($0.fragments.cellarBottleFields) },
-                hasMore: data.cellarBottles.hasMore
+            cuvees: CuveesPage(
+                cuvees: data.cellarCuvees.items.map { cuvee($0.fragments.cellarCuveeFields) },
+                hasMore: data.cellarCuvees.hasMore
             ),
             history: HistoryPage(
                 events: data.journalEvents.items.map { event($0.fragments.journalEventFields) },
@@ -118,18 +120,20 @@ enum CellarAPI {
         )
     }
 
-    static func getBottles(limit: Int, after: String?, cellarId: String? = nil) async throws -> BottlesPage {
+    /// The page of wines following the one keyed `after`.
+    static func getCuvees(limit: Int, after: String?, cellarId: String? = nil, search: String? = nil) async throws -> CuveesPage {
         let data = try await GraphQLHelpers.fetch(
             GraphQLClient.shared.apollo,
-            query: VinariumGraphQL.CellarBottlesQuery(
+            query: VinariumGraphQL.CellarCuveesQuery(
                 limit: .some(Int32(limit)),
                 after: GraphQLHelpers.graphQLNullable(after),
-                cellarId: GraphQLHelpers.graphQLNullable(cellarId)
+                cellarId: GraphQLHelpers.graphQLNullable(cellarId),
+                search: GraphQLHelpers.graphQLNullable(search)
             )
         )
-        return BottlesPage(
-            bottles: data.cellarBottles.items.map { bottle($0.fragments.cellarBottleFields) },
-            hasMore: data.cellarBottles.hasMore
+        return CuveesPage(
+            cuvees: data.cellarCuvees.items.map { cuvee($0.fragments.cellarCuveeFields) },
+            hasMore: data.cellarCuvees.hasMore
         )
     }
 
@@ -268,35 +272,52 @@ private func gridIndices(rowLabel: String, colLabel: Int) -> (row: Int32, col: I
 }
 
 private func bottle(_ b: VinariumGraphQL.CellarBottleFields) -> CellarBottle {
-    let details = b.wine.details?.asWineDetails
-    return CellarBottle(
+    CellarBottle(
         wineId: b.beverageId,
         cellarId: b.cellarId,
-        wine: Wine(
-            id: b.wine.id,
-            name: b.wine.name,
-            beverageType: BeverageType(graphql: b.wine.beverageType),
-            color: details?.color.map { WineColor(graphql: $0) },
-            subtype: b.wine.subtype.flatMap { BeverageSubtype(graphql: $0) },
-            domain: b.wine.producer,
-            vintage: details?.vintage,
-            appellation: details?.appellation,
-            region: b.wine.region,
-            country: b.wine.country,
-            classification: details?.classification,
-            purchasePrice: b.wine.purchase?.price,
-            drinkFrom: details?.drinkWindow?.from,
-            drinkUntil: details?.drinkWindow?.until,
-            isInCellar: true,
-            labelFamily: BottleArtwork.LabelFamily(graphql: b.wine.labelFamily),
-            labelTraits: BottleArtwork.LabelTraits(b.wine.labelTraits?.fragments.labelTraitsFields),
-            createdAt: Date(),
-            updatedAt: Date()
-        ),
+        wine: wine(b.wine.fragments.cellarWineFields),
         rowLabel: b.rowLabel,
         colLabel: b.colLabel,
         createdAt: GraphQLHelpers.parseISO8601(b.createdAt) ?? Date(),
         ownerName: b.owner.isMine ? nil : b.owner.displayName
+    )
+}
+
+private func cuvee(_ c: VinariumGraphQL.CellarCuveeFields) -> CellarCuvee {
+    CellarCuvee(
+        key: c.key,
+        wine: wine(c.wine.fragments.cellarWineFields),
+        slots: c.slots.map {
+            CuveeSlot(
+                beverageId: $0.beverageId, cellarId: $0.cellarId,
+                row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel
+            )
+        }
+    )
+}
+
+private func wine(_ w: VinariumGraphQL.CellarWineFields) -> Wine {
+    let details = w.details?.asWineDetails
+    return Wine(
+        id: w.id,
+        name: w.name,
+        beverageType: BeverageType(graphql: w.beverageType),
+        color: details?.color.map { WineColor(graphql: $0) },
+        subtype: w.subtype.flatMap { BeverageSubtype(graphql: $0) },
+        domain: w.producer,
+        vintage: details?.vintage,
+        appellation: details?.appellation,
+        region: w.region,
+        country: w.country,
+        classification: details?.classification,
+        purchasePrice: w.purchase?.price,
+        drinkFrom: details?.drinkWindow?.from,
+        drinkUntil: details?.drinkWindow?.until,
+        isInCellar: true,
+        labelFamily: BottleArtwork.LabelFamily(graphql: w.labelFamily),
+        labelTraits: BottleArtwork.LabelTraits(w.labelTraits?.fragments.labelTraitsFields),
+        createdAt: Date(),
+        updatedAt: Date()
     )
 }
 

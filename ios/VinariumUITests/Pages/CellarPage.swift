@@ -6,23 +6,21 @@ struct CellarPage {
 
     @discardableResult
     func verify() throws -> Self {
-        try app.navigationBars["My Cellar"].waitOrFail()
+        // The cave draws its own title: the cellar menu stands for it.
+        try app.descendants(matching: .any)["cellar-picker"].waitOrFail()
         return self
     }
 
+    /// From the journal back to the cave; nothing to do on the cave itself.
     func switchToCave() throws -> Self {
-        try app.buttons["cellar-mode-Cave"].tapOrFail()
+        let back = app.buttons["cellar-mode-Cave"]
+        if back.exists { try back.tapOrFail() }
         return self
     }
 
     func switchToJournal() throws -> Self {
         try app.buttons["cellar-mode-Journal"].tapOrFail()
         return self
-    }
-
-    func verifyRowHeader(_ row: String) throws {
-        let text = "Row \(row)"
-        try app.staticTexts[text].waitOrFail("Row header '\(text)' not found")
     }
 
     func verifyJournalShowsEntry() throws {

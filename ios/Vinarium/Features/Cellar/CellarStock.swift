@@ -89,21 +89,29 @@ struct CellarStock: Identifiable, Equatable, Sendable {
 
     /// Neighbours on a row read as one run: C8, C9, C10 is "C08–10".
     private static func runs(_ slots: [Slot]) -> [String] {
-        var result: [String] = []
-        var index = 0
-        while index < slots.count {
-            var end = index
-            while end + 1 < slots.count, slots[end + 1].row == slots[index].row,
-                  slots[end + 1].colLabel == slots[end].colLabel + 1 {
-                end += 1
+        runGroups(slots).map(runLabel)
+    }
+
+    /// The slots in grid order, neighbours on a row gathered into one run.
+    static func runGroups(_ slots: [Slot]) -> [[Slot]] {
+        let ordered = slots.sorted { ($0.row, $0.col) < ($1.row, $1.col) }
+        var result: [[Slot]] = []
+        for slot in ordered {
+            if let last = result.last?.last, last.row == slot.row, slot.colLabel == last.colLabel + 1 {
+                result[result.count - 1].append(slot)
+            } else {
+                result.append([slot])
             }
-            let first = slots[index]
-            let pad: (Int) -> String = { $0 < 10 ? "0\($0)" : "\($0)" }
-            result.append(end == index
-                ? "\(first.rowLabel)\(pad(first.colLabel))"
-                : "\(first.rowLabel)\(pad(first.colLabel))–\(pad(slots[end].colLabel))")
-            index = end + 1
         }
         return result
+    }
+
+    /// A run as the reserve reads it: "C08–10", or "X92" alone.
+    static func runLabel(_ run: [Slot]) -> String {
+        guard let first = run.first, let last = run.last else { return "" }
+        let pad: (Int) -> String = { $0 < 10 ? "0\($0)" : "\($0)" }
+        return run.count == 1
+            ? "\(first.rowLabel)\(pad(first.colLabel))"
+            : "\(first.rowLabel)\(pad(first.colLabel))–\(pad(last.colLabel))"
     }
 }

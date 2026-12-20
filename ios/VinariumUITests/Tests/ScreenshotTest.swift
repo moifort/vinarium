@@ -97,7 +97,7 @@ final class ScreenshotTest: XCTestCase {
         save("dashboard")
 
         try open("cellar", at: 1)
-        try app.buttons["cellar-mode-Cave"].tapOrFail()
+        try app.descendants(matching: .any)["cellar-picker"].waitOrFail()
         save("cellar")
 
         try app.buttons["cellar-mode-Journal"].tapOrFail()

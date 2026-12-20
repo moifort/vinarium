@@ -1,3 +1,33 @@
+# What a card of the cave shows of a wine: its label, its name and its stock line.
+fragment CellarWineFields on Beverage {
+  id
+  name
+  beverageType
+  subtype
+  producer
+  labelFamily
+  labelTraits {
+    ...LabelTraitsFields
+  }
+  region
+  country
+  purchase {
+    price
+  }
+  details {
+    ... on WineDetails {
+      color
+      vintage
+      appellation
+      classification
+      drinkWindow {
+        from
+        until
+      }
+    }
+  }
+}
+
 fragment CellarBottleFields on CellarBottleWithWine {
   beverageId
   cellarId
@@ -11,32 +41,24 @@ fragment CellarBottleFields on CellarBottleWithWine {
     isMine
   }
   wine {
-    id
-    name
-    beverageType
-    subtype
-    producer
-    labelFamily
-    labelTraits {
-      ...LabelTraitsFields
-    }
-    region
-    country
-    purchase {
-      price
-    }
-    details {
-      ... on WineDetails {
-        color
-        vintage
-        appellation
-        classification
-        drinkWindow {
-          from
-          until
-        }
-      }
-    }
+    ...CellarWineFields
+  }
+}
+
+# One wine of the cave with where each of its bottles stands.
+fragment CellarCuveeFields on CellarCuvee {
+  key
+  count
+  slots {
+    beverageId
+    cellarId
+    row
+    col
+    rowLabel
+    colLabel
+  }
+  wine {
+    ...CellarWineFields
   }
 }
 
@@ -72,15 +94,15 @@ fragment JournalEventFields on JournalEvent {
   }
 }
 
-# The cellar screen as it opens: the household's cellars, the first page of one
-# cellar's bottles and of the journal, in one round trip.
-query CellarOverview($limit: Int, $cellarId: CellarId) {
+# The cave as it opens: the household's cellars, the first page of its wines (every
+# cellar, or one), and of the journal, in one round trip.
+query CellarOverview($limit: Int, $cellarId: CellarId, $search: String) {
   cellars {
     ...CellarFields
   }
-  cellarBottles(limit: $limit, cellarId: $cellarId) {
+  cellarCuvees(limit: $limit, cellarId: $cellarId, search: $search) {
     items {
-      ...CellarBottleFields
+      ...CellarCuveeFields
     }
     hasMore
   }
@@ -93,10 +115,10 @@ query CellarOverview($limit: Int, $cellarId: CellarId) {
   }
 }
 
-query CellarBottles($limit: Int, $after: BeverageId, $cellarId: CellarId) {
-  cellarBottles(limit: $limit, after: $after, cellarId: $cellarId) {
+query CellarCuvees($limit: Int, $after: String, $cellarId: CellarId, $search: String) {
+  cellarCuvees(limit: $limit, after: $after, cellarId: $cellarId, search: $search) {
     items {
-      ...CellarBottleFields
+      ...CellarCuveeFields
     }
     hasMore
   }

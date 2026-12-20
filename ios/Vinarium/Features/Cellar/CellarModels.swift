@@ -125,13 +125,23 @@ struct HistoryEvent: Codable, Identifiable, Sendable {
     var id: String { "\(wineId)-\(type.rawValue)-\(date.timeIntervalSince1970)" }
 }
 
-/// What the cellar tab showed last time — the first page of bottles and of the
+/// One wine of the cave and where each of its bottles stands, in the cellars read.
+/// `wine` is its first bottle, the one its card opens.
+struct CellarCuvee: Codable, Identifiable, Sendable {
+    let key: String
+    let wine: Wine
+    let slots: [CuveeSlot]
+
+    var id: String { key }
+}
+
+/// What the cellar tab showed last time — the first page of wines and of the
 /// journal — kept on disk so a relaunch opens on it.
 struct CellarSnapshot: Codable, Sendable {
-    let bottles: [CellarBottle]
+    let cuvees: [CellarCuvee]
     let history: [HistoryEvent]
     var cellars: [CellarSummary] = []
-    /// The cellar the bottles belong to.
+    /// The cellar the wines were read in, nil for every cellar.
     var cellarId: String? = nil
 }
 

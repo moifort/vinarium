@@ -15,6 +15,8 @@ struct HomeWineCard: View {
     var titleLines = 2
     /// Width over height: 1 for a square card.
     var aspectRatio: CGFloat = 1
+    /// The bottom corners' rounding: none when the card goes on below, as on the cave.
+    var bottomRadius: CGFloat = 16
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -30,7 +32,10 @@ struct HomeWineCard: View {
             }
         }
         .background { HomeWineBackdrop(tint: item.tint, square: true) }
-        .clipShape(.rect(cornerRadius: 16, style: .continuous))
+        .clipShape(UnevenRoundedRectangle(
+            topLeadingRadius: 16, bottomLeadingRadius: bottomRadius,
+            bottomTrailingRadius: bottomRadius, topTrailingRadius: 16, style: .continuous
+        ))
         .contentShape(.rect)
     }
 
@@ -99,15 +104,19 @@ struct HomeWineCard: View {
         switch tag {
         case let .price(price): priceTag(price)
         case let .label(label): priceTag(nil, label: label)
+        case let .count(count): priceTag(nil, count: count)
         case let .slot(position): HomeWinePosition(position: position, compact: true).opacity(0.9)
         case .exit: HomeWineExit().opacity(0.9)
         case .scan: HomeWineScan().opacity(0.9)
         }
     }
 
-    private func priceTag(_ price: String?, label: LocalizedStringKey? = nil) -> some View {
+    private func priceTag(_ price: String?, label: LocalizedStringKey? = nil, count: Int? = nil) -> some View {
         HStack(spacing: 5) {
-            if let price {
+            if let count {
+                Text(verbatim: "× \(count)").monospacedDigit()
+                    .accessibilityLabel(Text("\(count) bouteilles en cave"))
+            } else if let price {
                 Circle().frame(width: 4, height: 4).accessibilityHidden(true)
                 // The currency sign sits against the figure: the space before it is dropped.
                 Text(verbatim: price.replacing(/\s+(?=\D+$)/, with: "")).monospacedDigit()
@@ -141,6 +150,8 @@ extension HomeWineCard {
         case price(String)
         /// A red tag with a word, when there is no price ("Chercher").
         case label(LocalizedStringKey)
+        /// A red tag with how many bottles of the wine stand in the cellar ("× 9").
+        case count(Int)
         /// The slot the bottle came into, outlined.
         case slot(String)
         /// The bottle left the cellar: an outlined arrow pointing out.
@@ -151,7 +162,7 @@ extension HomeWineCard {
         /// A red tag runs off the card's right edge, as if wrapped around it.
         var wrapsEdge: Bool {
             switch self {
-            case .price, .label: true
+            case .price, .label, .count: true
             case .slot, .exit, .scan: false
             }
         }

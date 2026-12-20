@@ -47,9 +47,9 @@ struct DebugGallery: View {
         case "wineList":
             NavigationStack { wineList }
         case "cellar":
-            NavigationStack { producerCellar(.cave) }
+            producerCellar(.cave)
         case "journal":
-            NavigationStack { producerCellar(.journal) }
+            producerCellar(.journal)
         case "dashboard":
             NavigationStack { producerDashboard }
         case "dashboardRebuy":
@@ -283,27 +283,7 @@ extension DebugGallery {
     /// The cellar tab on either side, the producer above the name where it adds
     /// something (not on Château Margaux).
     private func producerCellar(_ mode: CellarDisplayMode) -> some View {
-        CellarPage(
-            displayMode: .constant(mode),
-            groups: [
-                .init(label: "A", items: [
-                    .init(id: "1", color: .red, title: "Château Margaux", subtitle: "2018", position: "A1"),
-                    .init(id: "2", color: .white, title: "Les Pucelles", subtitle: "2019", position: "A2", producer: "Domaine Leflaive"),
-                ]),
-                .init(label: "B", items: [
-                    .init(id: "3", color: .red, title: "Hermitage", subtitle: "2017", position: "B1", ownerName: "Marie", producer: "Domaine Jean-Louis Chave"),
-                ]),
-            ],
-            events: [
-                .init(id: "2-in", date: .now, isEntry: true, wineId: "2", title: "Les Pucelles", position: "A2", producer: "Domaine Leflaive"),
-                .init(id: "1-in", date: .now, isEntry: true, wineId: "1", title: "Château Margaux", position: "A1"),
-                .init(id: "4-out", date: .now.addingTimeInterval(-86400), isEntry: false, wineId: "4", title: "Pouilly-Fumé Silex", position: "C5", memberName: "Marie", producer: "Didier Dagueneau"),
-            ],
-            onBottleTapped: { _ in },
-            onRemoveRequested: { _ in },
-            onEventTapped: { _ in },
-            onRefresh: {}
-        )
+        DebugCellarHost(mode: mode)
     }
 
     /// The home tab's recent moves, the producer written on each bottle's label.
@@ -351,25 +331,9 @@ extension DebugGallery {
         DashboardPage(content: .sample)
     }
 
-    /// The cellar tab reopened on last session's bottles.
+    /// The cellar tab reopened on last session's wines.
     private var cachedCellar: some View {
-        CellarPage(
-            displayMode: .constant(.cave),
-            groups: [
-                .init(label: "A", items: [
-                    .init(id: "1", color: .red, title: "Château Margaux", subtitle: "2018", position: "A1"),
-                    .init(id: "2", color: .white, title: "Pouilly-Fumé", subtitle: "2021", position: "A2"),
-                ]),
-                .init(label: "B", items: [
-                    .init(id: "3", color: .rosé, title: "Domaine Tempier", subtitle: "2022", position: "B1"),
-                ]),
-            ],
-            events: [],
-            onBottleTapped: { _ in },
-            onRemoveRequested: { _ in },
-            onEventTapped: { _ in },
-            onRefresh: {}
-        )
+        DebugCellarHost(mode: .cave)
     }
 }
 
@@ -582,6 +546,39 @@ extension DebugGallery {
             producer: "Château Margaux", vintage: 2015, appellation: "Margaux", region: "Bordeaux",
             country: "France", classification: "Premier Grand Cru Classé", isInCellar: true, rating: 4, isFavorite: true
         ))
+    }
+}
+
+/// The cave on its preview cellars: every cellar, or the one given with
+/// `-debugCellar <id>`.
+private struct DebugCellarHost: View {
+    @State var mode: CellarDisplayMode
+    @State private var search = ""
+    @State private var selected: String? = {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-debugCellar"), index + 1 < arguments.count else { return nil }
+        return arguments[index + 1]
+    }()
+
+    var body: some View {
+        let cards = CellarCuvee.previews.compactMap { cuvee -> CaveCuveeCard.Item? in
+            let slots = cuvee.slots.filter { selected == nil || $0.cellarId == selected }
+            guard !slots.isEmpty else { return nil }
+            return CaveCuveeCard.Item(
+                cuvee: CellarCuvee(key: cuvee.key, wine: cuvee.wine, slots: slots), cellars: CellarSummary.previews
+            )
+        }
+        NavigationStack {
+            CellarPage(
+                displayMode: $mode, cellars: CellarSummary.previews, selectedCellarId: $selected,
+                search: $search, cards: cards,
+                events: [
+                    .init(id: "2-in", date: .now, isEntry: true, wineId: "2", title: "Les Pucelles", position: "A2", producer: "Domaine Leflaive"),
+                    .init(id: "1-in", date: .now, isEntry: true, wineId: "1", title: "Château Margaux", position: "A1"),
+                    .init(id: "4-out", date: .now.addingTimeInterval(-86400), isEntry: false, wineId: "4", title: "Pouilly-Fumé Silex", position: "C5", memberName: "Marie", producer: "Didier Dagueneau"),
+                ]
+            )
+        }
     }
 }
 

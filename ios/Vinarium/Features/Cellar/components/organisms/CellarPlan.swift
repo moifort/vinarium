@@ -7,7 +7,8 @@ struct CellarPlan: View {
     let plan: CellarStock.Plan
     var size: Size = .tile
 
-    enum Size { case tile, list }
+    /// Compact sits beside a cellar's name on a cave card.
+    enum Size { case tile, list, compact }
 
     var body: some View {
         switch plan {
@@ -24,8 +25,8 @@ struct CellarPlan: View {
     }
 
     private func dots(rows: Int, cols: Int, lit: Set<Int>) -> some View {
-        let dot: CGFloat = size == .tile ? 10 : 6
-        let gap: CGFloat = size == .tile ? 4 : 3
+        let dot: CGFloat = switch size { case .tile: 10; case .list: 6; case .compact: 5 }
+        let gap: CGFloat = switch size { case .tile: 4; case .list: 3; case .compact: 2.5 }
         return Grid(horizontalSpacing: gap, verticalSpacing: gap) {
             ForEach(0..<rows, id: \.self) { row in
                 GridRow {

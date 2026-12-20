@@ -23,7 +23,7 @@ enum CellarDisplayMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .cave: String(localized: "Ma Cave")
+        case .cave: String(localized: "Caves")
         case .journal: String(localized: "Journal")
         }
     }
@@ -36,51 +36,67 @@ enum CellarDisplayMode: String, CaseIterable, Identifiable {
     }
 }
 
-/// The cellar tab: the bottles row by row, and the journal of what came in and out. It
-/// opens on what it showed last time: its `SnapshotCache` hands the first page of each
-/// back from disk before anything is asked of the network, and the first fetch replaces
-/// it silently instead of behind a loader. Every cellar keeps its own snapshot, so
-/// switching between them never empties the list either.
+/// The cellar tab: one card per wine across the household's cellars, or in one of
+/// them, and the journal of what came in and out. It opens on what it showed last
+/// time: its `SnapshotCache` hands the first page of each back from disk before
+/// anything is asked of the network, and the first fetch replaces it silently instead
+/// of behind a loader. Every cellar, and all of them together, keep their own
+/// snapshot, so switching never empties the list either.
 @MainActor @Observable
 final class CellarGridViewModel {
     init() {
         selectedCellarId = CellarSelection.stored()
         if let snapshot = cache.read() {
-            bottles = snapshot.bottles
+            cuvees = snapshot.cuvees
             history = snapshot.history
             cellars = snapshot.cellars
-            rebuildBottlesPresentation()
+            rebuildCuveesPresentation()
             rebuildHistoryPresentation()
         }
     }
 
-    /// Every cellar of the household; the picker shows once there are two.
+    /// Every cellar of the household.
     private(set) var cellars: [CellarSummary] = []
-    /// The cellar on screen, nil for the primary one. Switching reloads its bottles.
+    /// The cellar on screen, nil for all of them. Switching reloads the wines.
     var selectedCellarId: String? {
         didSet {
             guard oldValue != selectedCellarId else { return }
             CellarSelection.save(selectedCellarId)
-            // The new cellar's bottles from its last visit show at once; without any,
-            // the list empties rather than show another cellar's bottles under its name.
-            let cached = cache.read()
-            withAnimation(bottles.isEmpty ? nil : .smooth) {
-                bottles = cached?.bottles ?? []
-                rebuildBottlesPresentation()
+            // The cellar's wines from its last visit show at once; without any, the
+            // list empties rather than show another cellar's wines under its name.
+            let cached = search.isEmpty ? cache.read() : nil
+            withAnimation(cuvees.isEmpty ? nil : .smooth) {
+                cuvees = cached?.cuvees ?? []
+                rebuildCuveesPresentation()
             }
-            bottlesHasMore = false
+            cuveesHasMore = false
             Task { await load() }
         }
     }
 
     var selectedCellar: CellarSummary? {
-        cellars.first { $0.id == selectedCellarId } ?? cellars.first
+        cellars.first { $0.id == selectedCellarId }
     }
 
-    var bottles: [CellarBottle] = []
-    var bottlesHasMore = false
-    var isLoadingMoreBottles = false
-    private(set) var bottlesLoadMoreFailed = false
+    /// What is typed in the cave's search field; the wines reload a moment after the
+    /// last key.
+    var search = "" {
+        didSet {
+            guard oldValue != search else { return }
+            searchTask?.cancel()
+            searchTask = Task {
+                try? await Task.sleep(for: .milliseconds(300))
+                guard !Task.isCancelled else { return }
+                await load()
+            }
+        }
+    }
+    private var searchTask: Task<Void, Never>?
+
+    private(set) var cuvees: [CellarCuvee] = []
+    private(set) var cuveesHasMore = false
+    private(set) var isLoadingMoreCuvees = false
+    private(set) var cuveesLoadMoreFailed = false
     var history: [HistoryEvent] = []
     var historyHasMore = false
     /// Where the next journal page starts: right after the last event read.
@@ -91,60 +107,52 @@ final class CellarGridViewModel {
     var isLoading = false
     var error: String?
 
-    /// The first page of bottles and of the journal on disk, one file per cellar. Bump
-    /// the version whenever `CellarBottle`, `Wine` or `HistoryEvent` changes shape.
+    /// The first page of wines and of the journal on disk, one file per cellar and one
+    /// for all of them. Bump the version whenever `CellarCuvee`, `Wine` or
+    /// `HistoryEvent` changes shape.
     private var cache: SnapshotCache<CellarSnapshot> {
-        SnapshotCache("cellar-\(selectedCellarId ?? "primary")", version: 3)
+        SnapshotCache("cellar-\(selectedCellarId ?? "all")", version: 4)
     }
 
-    private let pageSize = 15
-    private let prefetchThreshold = 5
-    // Stale-result token: a load() (pull-to-refresh, return from a scan) invalidates
-    // the loadMore calls still in flight, otherwise their late response would append
-    // duplicates to the freshly reloaded lists.
+    private let pageSize = 20
+    private let prefetchThreshold = 6
+    // Stale-result token: a load() (pull-to-refresh, a search, return from a scan)
+    // invalidates the loadMore calls still in flight, otherwise their late response
+    // would append duplicates to the freshly reloaded lists.
     private var generation = 0
 
-    private(set) var groupedRows: [CellarRowGroup] = []
-    private(set) var mappedGroups: [CaveBottleList.Group] = []
+    private(set) var cards: [CaveCuveeCard.Item] = []
     private(set) var mappedEvents: [JournalEventList.Event] = []
 
-    private func rebuildBottlesPresentation() {
-        let rows = Dictionary(grouping: bottles, by: \.rowLabel)
-            .sorted(by: { $0.key < $1.key })
-            .map { row, items in
-                CellarRowGroup(
-                    row: row,
-                    items: items.sorted(by: { $0.colLabel < $1.colLabel }).map {
-                        CellarRowItem(
-                            id: $0.wine.id,
-                            name: $0.wine.name,
-                            producer: $0.wine.listDomain,
-                            beverageType: $0.wine.beverageType,
-                            color: $0.wine.color,
-                            vintage: $0.wine.vintage,
-                            position: $0.position,
-                            ownerName: $0.ownerName
-                        )
-                    }
-                )
+    private func rebuildCuveesPresentation() {
+        let cellars = cellars
+        cards = cuvees.map { CaveCuveeCard.Item(cuvee: $0, cellars: cellars) }
+    }
+
+    /// The wine behind a card, for the sheets that take a bottle out of the cellar.
+    func rowItem(for wineId: String) -> CellarRowItem? {
+        guard let cuvee = cuvees.first(where: { $0.wine.id == wineId }) else { return nil }
+        let wine = cuvee.wine
+        let slot = cuvee.slots.first { $0.beverageId == wine.id }
+        return CellarRowItem(
+            id: wine.id, name: wine.name, producer: wine.listDomain,
+            beverageType: wine.beverageType, color: wine.color, vintage: wine.vintage,
+            position: slot.map { "\($0.rowLabel)\($0.colLabel)" } ?? "", ownerName: nil
+        )
+    }
+
+    /// The bottle a card opens, as the wine's sheet shows it before it answers.
+    func preview(for wineId: String) -> WineSheetPreview? {
+        cuvees.first { $0.slots.contains { $0.beverageId == wineId } }.map { cuvee in
+            var preview = WineSheetPreview(cuvee: cuvee)
+            if cuvee.wine.id != wineId {
+                // Another bottle of the wine, opened from the reserve's map.
+                let slot = cuvee.slots.first { $0.beverageId == wineId }
+                preview = WineSheetPreview(cuvee: CellarCuvee(
+                    key: cuvee.key, wine: cuvee.wine, slots: slot.map { [$0] } ?? []
+                ))
             }
-        groupedRows = rows
-        mappedGroups = rows.map { group in
-            .init(
-                label: group.row,
-                items: group.items.map { item in
-                    .init(
-                        id: item.id,
-                        beverageType: item.beverageType,
-                        color: item.color,
-                        title: item.name,
-                        subtitle: item.vintage.map { "\($0)" },
-                        position: item.position,
-                        ownerName: item.ownerName,
-                        producer: item.producer
-                    )
-                }
-            )
+            return preview
         }
     }
 
@@ -166,46 +174,50 @@ final class CellarGridViewModel {
     func load() async {
         generation += 1
         let requested = generation
-        isLoadingMoreBottles = false
+        isLoadingMoreCuvees = false
         isLoadingMoreHistory = false
-        bottlesLoadMoreFailed = false
+        cuveesLoadMoreFailed = false
         historyLoadMoreFailed = false
         isLoading = true
         error = nil
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
             let overview: CellarOverview
             do {
-                overview = try await CellarAPI.overview(limit: pageSize, cellarId: selectedCellarId)
+                overview = try await CellarAPI.overview(
+                    limit: pageSize, cellarId: selectedCellarId, search: query.isEmpty ? nil : query
+                )
             } catch let error as APIError where error.domainCode == "NOT_FOUND" && selectedCellarId != nil {
                 // The cellar left on was deleted, or left behind with a household:
-                // fall back on the primary one rather than on an error.
+                // fall back on every cellar rather than on an error.
                 guard requested == generation else { return }
                 selectedCellarId = nil
                 return
             }
             guard requested == generation else { return } // a more recent reload took over
-            let (b, h) = (overview.bottles, overview.history)
+            let (page, h) = (overview.cuvees, overview.history)
             cellars = overview.cellars
             WineDetailCache.shared.updateCellars(overview.cellars)
-            // Over rows already on screen, the new ones slide into place and push the
-            // others aside rather than the whole list redrawing at once.
-            withAnimation(bottles.isEmpty && history.isEmpty ? nil : .smooth) {
-                bottles = b.bottles
-                bottlesHasMore = b.hasMore
+            // Over cards already on screen, the new ones slide into place and push the
+            // others aside rather than the whole grid redrawing at once.
+            withAnimation(cuvees.isEmpty && history.isEmpty ? nil : .smooth) {
+                cuvees = page.cuvees
+                cuveesHasMore = page.hasMore
                 history = h.events
                 historyHasMore = h.hasMore
-                rebuildBottlesPresentation()
+                rebuildCuveesPresentation()
                 rebuildHistoryPresentation()
             }
             historyCursor = h.endCursor
-            let snapshot = CellarSnapshot(
-                bottles: b.bottles,
-                history: h.events,
-                cellars: overview.cellars,
-                cellarId: selectedCellarId
-            )
-            let cache = cache
-            Task.detached { cache.write(snapshot) }
+            // A search's answer is not what the cave opens on.
+            if query.isEmpty {
+                let snapshot = CellarSnapshot(
+                    cuvees: Array(page.cuvees), history: h.events,
+                    cellars: overview.cellars, cellarId: selectedCellarId
+                )
+                let cache = cache
+                Task.detached { cache.write(snapshot) }
+            }
         } catch {
             guard requested == generation else { return }
             self.error = reportError(error)
@@ -213,36 +225,36 @@ final class CellarGridViewModel {
         isLoading = false
     }
 
-    /// Loads the next page of bottles and appends it to the grid.
-    func loadMoreBottles() async {
-        guard bottlesHasMore, !isLoadingMoreBottles, let last = bottles.last else { return }
+    /// Loads the next page of wines and appends it to the grid.
+    func loadMoreCuvees() async {
+        guard cuveesHasMore, !isLoadingMoreCuvees, let last = cuvees.last else { return }
         let requested = generation
-        isLoadingMoreBottles = true
-        bottlesLoadMoreFailed = false
+        isLoadingMoreCuvees = true
+        cuveesLoadMoreFailed = false
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            let page = try await CellarAPI.getBottles(
-                limit: pageSize,
-                after: last.wineId,
-                cellarId: selectedCellarId
+            let page = try await CellarAPI.getCuvees(
+                limit: pageSize, after: last.key, cellarId: selectedCellarId,
+                search: query.isEmpty ? nil : query
             )
             guard requested == generation else { return } // the list was reloaded in the meantime
-            bottles.append(contentsOf: page.bottles)
-            bottlesHasMore = page.hasMore
-            rebuildBottlesPresentation()
+            cuvees.append(contentsOf: page.cuvees)
+            cuveesHasMore = page.hasMore
+            rebuildCuveesPresentation()
         } catch {
             guard requested == generation else { return }
-            bottlesLoadMoreFailed = true
+            cuveesLoadMoreFailed = true
             _ = reportError(error)
         }
-        isLoadingMoreBottles = false
+        isLoadingMoreCuvees = false
     }
 
-    /// Triggers the next load when a bottle close to the end appears.
-    func prefetchBottlesIfNeeded(for wineId: String) {
-        guard bottlesHasMore, !isLoadingMoreBottles else { return }
-        guard let index = bottles.firstIndex(where: { $0.wineId == wineId }) else { return }
-        if bottles.count - index <= prefetchThreshold {
-            Task { await loadMoreBottles() }
+    /// Triggers the next load when a card close to the end appears.
+    func prefetchCuveesIfNeeded(for key: String) {
+        guard cuveesHasMore, !isLoadingMoreCuvees else { return }
+        guard let index = cuvees.firstIndex(where: { $0.key == key }) else { return }
+        if cuvees.count - index <= prefetchThreshold {
+            Task { await loadMoreCuvees() }
         }
     }
 
