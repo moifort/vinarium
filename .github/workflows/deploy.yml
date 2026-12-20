@@ -134,19 +134,6 @@ jobs:
           cache-from: type=registry,ref=europe-west3-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/gcf-artifacts/vinarium-server-cache:latest
           cache-to: type=registry,ref=europe-west3-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/gcf-artifacts/vinarium-server-cache:latest,mode=max
 
-      # Once: the function that wrapped the service is detached, which leaves the
-      # service serving, and the Terraform below adopts it (infra/function.tf).
-      - name: Detach the Cloud Functions wrapper (once)
-        env:
-          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
-        run: |
-          set -euo pipefail
-          if gcloud functions describe vinarium-server --gen2 --region=europe-west3 \
-            --project="$GCP_PROJECT_ID" >/dev/null 2>&1; then
-            gcloud functions detach vinarium-server --region=europe-west3 \
-              --project="$GCP_PROJECT_ID" --quiet
-          fi
-
       - name: Decide whether Terraform applies
         id: plan-mode
         env:

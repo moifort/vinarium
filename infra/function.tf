@@ -35,22 +35,6 @@ resource "google_secret_manager_secret_iam_member" "function" {
   member    = "serviceAccount:${google_service_account.function.email}"
 }
 
-# The API was a Cloud Functions gen 2 function, which ran on this very Cloud Run
-# service. The deploy workflow detaches the function once; Terraform then forgets
-# it without destroying anything and adopts the service as it is: same name, same
-# URL, no downtime. Both blocks go once that deploy has run.
-removed {
-  from = google_cloudfunctions2_function.server
-  lifecycle {
-    destroy = false
-  }
-}
-
-import {
-  to = google_cloud_run_v2_service.server
-  id = "projects/${var.project_id}/locations/${var.region}/services/vinarium-server"
-}
-
 locals {
   server_env = {
     NITRO_FIREBASE_PROJECT_ID = google_project.this.project_id
