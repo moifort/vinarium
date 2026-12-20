@@ -805,7 +805,8 @@ struct WineDetailView: View {
                 return .init(
                     position: "\(cellar.row)\(cellar.col)",
                     status: Self.timeInCellar(since: cellar.dateIn, now: now),
-                    cellarName: CellarPositionLabel.cellarName(cellarId: cellar.cellarId, cellars: household),
+                    cellarName: summary?.name.flatMap { $0.isEmpty ? nil : $0 }
+                        ?? CellarPositionLabel.cellarName(cellarId: cellar.cellarId, cellars: household),
                     grid: grid
                 )
             } : nil,
@@ -886,6 +887,7 @@ struct WineDetailView: View {
                 grid = .init(rows: rows, cols: cols, row: r, col: c)
             }
             let cellarName = preview.slotCellarName
+                ?? summary?.name.flatMap { $0.isEmpty ? nil : $0 }
                 ?? CellarPositionLabel.cellarName(cellarId: preview.slotCellarId, cellars: household)
             slot = .init(
                 position: position,

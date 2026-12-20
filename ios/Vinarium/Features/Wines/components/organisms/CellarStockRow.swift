@@ -5,7 +5,7 @@ struct CellarStockRow: View {
     let position: String
     /// VoiceOver also announces the time in the cellar shown in the timeline.
     var status: String?
-    /// The cellar's name, once the household has several.
+    /// The cellar's name: its own once named, the default one once the household has several.
     var cellarName: String?
     /// The cellar's size and the slot in it, 0-based; nil draws a pin instead.
     var grid: Grid?
