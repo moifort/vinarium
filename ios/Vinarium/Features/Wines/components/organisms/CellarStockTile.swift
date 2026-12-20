@@ -1,0 +1,213 @@
+import SwiftUI
+
+/// Where the wine stands in the cellar: the plan of one cellar with its bottles lit,
+/// their coordinates, and the cellar's name. With bottles in several cellars, a tap
+/// opens the list of them and a swipe goes from one to the next; the move sheet is
+/// then in the tile's menu. Otherwise a tap opens the move sheet.
+struct CellarStockTile: View {
+    let stocks: [CellarStock]
+    /// VoiceOver also announces the time in the cellar shown in the timeline.
+    var status: String?
+    var onMove: () -> Void = {}
+
+    @State private var selected = 0
+    @State private var isPicking = false
+
+    private var current: CellarStock? {
+        stocks.isEmpty ? nil : stocks[min(selected, stocks.count - 1)]
+    }
+
+    var body: some View {
+        if let current {
+            Button {
+                if stocks.count > 1 { isPicking = true } else { onMove() }
+            } label: {
+                label(current)
+            }
+            .buttonStyle(.plain)
+            .simultaneousGesture(swipe)
+            .contextMenu {
+                if stocks.count > 1 {
+                    Button("Déplacer", systemImage: "arrow.up.and.down.and.arrow.left.and.right", action: onMove)
+                }
+            }
+            .popover(isPresented: $isPicking, arrowEdge: .bottom) {
+                picker
+                    .presentationCompactAdaptation(.popover)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Text(accessibilityText(current)))
+            .accessibilityValue(Text(verbatim: status ?? ""))
+            .accessibilityHint(stocks.count > 1 ? Text("Choisir la cave") : Text("Déplacer"))
+            .accessibilityAction(named: Text("Déplacer"), onMove)
+            .accessibilityIdentifier("wine-detail-slot")
+        }
+    }
+
+    private func label(_ stock: CellarStock) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            switch stock.plan {
+            case .zones:
+                VStack(alignment: .leading, spacing: 8) {
+                    CellarPlan(plan: stock.plan)
+                    positionRow(stock.positions, compact: true)
+                }
+            case .dots, .pin:
+                HStack(alignment: .top, spacing: 7) {
+                    CellarPlan(plan: stock.plan)
+                    Spacer(minLength: 0)
+                    VStack(alignment: .trailing, spacing: 6) {
+                        ForEach(stock.positions.prefix(2), id: \.self) { position in
+                            HomeWinePosition(position: position, compact: true)
+                        }
+                        if stock.positions.count > 2 {
+                            Text(verbatim: "+\(stock.positions.count - 2)")
+                                .font(.caption2.weight(.semibold))
+                        }
+                    }
+                    .foregroundStyle(Color(light: 0x8B2442, dark: 0xD2D0D5))
+                    .accessibilityIdentifier("wine-detail-position")
+                }
+            }
+            Spacer(minLength: 8)
+            HStack(spacing: 6) {
+                Text(stock.name)
+                    .font(.body.weight(.semibold))
+                    .tracking(-0.5)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if stocks.count > 1 {
+                    Text(verbatim: "\(min(selected, stocks.count - 1) + 1)/\(stocks.count)")
+                        .font(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 10, weight: .semibold))
+                        .frame(width: 21, height: 21)
+                        .background(.regularMaterial, in: .circle)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 13)
+        .frame(maxWidth: .infinity, minHeight: 112, maxHeight: .infinity, alignment: .leading)
+        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 19))
+        .overlay {
+            if isPicking {
+                RoundedRectangle(cornerRadius: 19).strokeBorder(Color.wine.opacity(0.8), lineWidth: 1.5)
+            }
+        }
+        .contentShape(.rect)
+    }
+
+    /// The coordinates on one line, as many as fit.
+    private func positionRow(_ positions: [String], compact: Bool) -> some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach((1...max(1, min(3, positions.count))).reversed(), id: \.self) { shown in
+                HStack(spacing: 3) {
+                    ForEach(positions.prefix(shown), id: \.self) { position in
+                        HomeWinePosition(position: position, compact: compact, dense: true)
+                    }
+                    if positions.count > shown {
+                        Text(verbatim: "+\(positions.count - shown)")
+                            .font(.caption2.weight(.semibold))
+                    }
+                }
+                .fixedSize()
+            }
+        }
+        .foregroundStyle(Color(light: 0x8B2442, dark: 0xD2D0D5))
+    }
+
+    /// One row per cellar: its plan, its name with its count, its coordinates.
+    private var picker: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(stocks.enumerated()), id: \.element.id) { index, stock in
+                if index > 0 { Divider().padding(.leading, 14) }
+                Button {
+                    withAnimation(.snappy) { selected = index }
+                    isPicking = false
+                } label: {
+                    HStack(spacing: 12) {
+                        CellarPlan(plan: stock.plan, size: .list)
+                            .frame(width: 59, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack(spacing: 7) {
+                                Text(stock.name)
+                                    .font(.body.weight(.medium))
+                                    .lineLimit(1)
+                                Spacer(minLength: 4)
+                                CellarCountTag(count: stock.count)
+                            }
+                            positionRow(stock.positions, compact: true)
+                        }
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Color.wine)
+                            .opacity(index == selected ? 1 : 0)
+                            .frame(width: 18)
+                            .accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 11)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(index == selected ? .isSelected : [])
+            }
+        }
+        .frame(width: 310)
+        .padding(.vertical, 4)
+    }
+
+    private var swipe: some Gesture {
+        DragGesture(minimumDistance: 24)
+            .onEnded { value in
+                guard stocks.count > 1, abs(value.translation.width) > abs(value.translation.height) else { return }
+                withAnimation(.snappy) {
+                    selected = (selected + (value.translation.width < 0 ? 1 : stocks.count - 1)) % stocks.count
+                }
+            }
+    }
+
+    private func accessibilityText(_ stock: CellarStock) -> String {
+        let bottles = String(localized: "\(stock.count) bouteilles")
+        return ([stock.name, bottles] + stock.positions).joined(separator: ", ")
+    }
+}
+
+#Preview("Plusieurs caves") {
+    CellarStockTile(stocks: [
+        CellarStock(id: "bas", name: "Cave du bas", rows: 5, cols: 6, slots: [
+            .init(row: 0, col: 0, rowLabel: "A", colLabel: 1), .init(row: 0, col: 4, rowLabel: "A", colLabel: 5),
+        ]),
+        CellarStock(id: "garage", name: "Garage", rows: 3, cols: 6, slots: [
+            .init(row: 0, col: 5, rowLabel: "A", colLabel: 6),
+        ]),
+        CellarStock(id: "reserve", name: "Grande réserve", rows: 26, cols: 100, slots: [
+            .init(row: 2, col: 7, rowLabel: "C", colLabel: 8), .init(row: 2, col: 8, rowLabel: "C", colLabel: 9),
+            .init(row: 2, col: 9, rowLabel: "C", colLabel: 10), .init(row: 12, col: 62, rowLabel: "M", colLabel: 63),
+            .init(row: 12, col: 63, rowLabel: "M", colLabel: 64), .init(row: 23, col: 91, rowLabel: "X", colLabel: 92),
+        ]),
+    ])
+    .frame(width: 176)
+    .fixedSize(horizontal: false, vertical: true)
+}
+
+#Preview("Grande réserve") {
+    CellarStockTile(stocks: [
+        CellarStock(id: "reserve", name: "Grande réserve", rows: 26, cols: 100, slots: [
+            .init(row: 2, col: 7, rowLabel: "C", colLabel: 8), .init(row: 2, col: 8, rowLabel: "C", colLabel: 9),
+            .init(row: 12, col: 62, rowLabel: "M", colLabel: 63), .init(row: 23, col: 91, rowLabel: "X", colLabel: 92),
+        ]),
+    ])
+    .frame(width: 176)
+    .fixedSize(horizontal: false, vertical: true)
+}
+
+#Preview("Sans plan") {
+    CellarStockTile(stocks: [CellarStock(id: "c", name: "Cave", rows: 0, cols: 0, slots: [.init(row: 0, col: 0, rowLabel: "A", colLabel: 1)])])
+        .frame(width: 176)
+        .fixedSize(horizontal: false, vertical: true)
+}

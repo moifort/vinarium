@@ -52,6 +52,15 @@ fragment WineDetailFields on Beverage {
     createdAt
     updatedAt
   }
+  # Every bottle of the same wine in the household's cellars, this one included.
+  cuveeSlots {
+    beverageId
+    cellarId
+    row
+    col
+    rowLabel
+    colLabel
+  }
   consumption {
     rating
     favorite

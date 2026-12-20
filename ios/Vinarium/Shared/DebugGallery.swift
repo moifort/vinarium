@@ -144,6 +144,10 @@ struct DebugGallery: View {
             WinePageHost(content: Self.makeTastedWine(contacts: [], favoriteOnly: true))
         case "wineDetailUnrated":
             WinePageHost(content: Self.makeWine(missingDetails: false, rating: nil))
+        case "wineDetailCellars":
+            WinePageHost(content: Self.makeWine(missingDetails: false, stock: .cellars))
+        case "wineDetailReserve":
+            WinePageHost(content: Self.makeWine(missingDetails: false, stock: .reserve))
         case "wineDetailForeign":
             WinePageHost(content: Self.foreignWine)
         case "scanAnalyzing":
@@ -473,14 +477,35 @@ extension DebugGallery {
     /// page maps it.
     static var completeWine: WineDetailPage.Content { makeWine(missingDetails: false) }
 
-    private static func makeWine(missingDetails: Bool, rating: Int? = 4) -> WineDetailPage.Content {
+    /// Where the debug wine's bottles stand: this one alone, the same wine in three
+    /// cellars, or several bottles in a large reserve.
+    enum DebugStock { case single, cellars, reserve }
+
+    private static func makeWine(missingDetails: Bool, rating: Int? = 4, stock: DebugStock = .single) -> WineDetailPage.Content {
         let day: (Int, Int, Int) -> Date = { y, m, d in
             Calendar(identifier: .gregorian).date(from: DateComponents(year: y, month: m, day: d)) ?? .now
         }
         let cellars = [
             CellarSummary(id: "main", name: nil, isPrimary: true, rows: 6, cols: 8),
             CellarSummary(id: "lower", name: "Cave du bas", isPrimary: false, rows: 4, cols: 6),
+            CellarSummary(id: "garage", name: "Garage", isPrimary: false, rows: 3, cols: 6),
+            CellarSummary(id: "reserve", name: "Grande réserve", isPrimary: false, rows: 26, cols: 100),
         ]
+        let slot: (String, Int, Int) -> CuveeSlot = { cellar, row, col in
+            CuveeSlot(beverageId: "debug-\(cellar)-\(row)-\(col)", cellarId: cellar, row: row, col: col,
+                      rowLabel: String(UnicodeScalar(UInt8(65 + row))), colLabel: col + 1)
+        }
+        let reserve = [slot("reserve", 2, 7), slot("reserve", 2, 8), slot("reserve", 2, 9),
+                       slot("reserve", 12, 62), slot("reserve", 12, 63), slot("reserve", 23, 91)]
+        let cuveeSlots: [CuveeSlot] = switch stock {
+        case .single: []
+        case .cellars: [slot("lower", 0, 0), slot("lower", 0, 4), slot("garage", 0, 5)] + reserve
+        case .reserve: reserve
+        }
+        let own = stock == .reserve ? CellarInfo(row: "C", col: 8, dateIn: day(2026, 10, 4), dateOut: nil,
+                                                 cellarId: "reserve", rowIndex: 2, colIndex: 7)
+            : CellarInfo(row: "A", col: 1, dateIn: day(2026, 10, 4), dateOut: nil,
+                         cellarId: "lower", rowIndex: 0, colIndex: 0)
         var attachments: [BeverageAttachment] = []
         if let label = Bundle.main.url(forResource: "etiquette", withExtension: "jpg") {
             attachments.append(BeverageAttachment(
@@ -500,8 +525,7 @@ extension DebugGallery {
             purchaseDate: "2026-09-12", drinkFrom: 2025, drinkUntil: 2040,
             notes: "Acheté chez Lavinia pour les 40 ans de Paul. À carafer deux heures avant.",
             giftedBy: missingDetails ? nil : "Julien", createdAt: day(2026, 9, 12), updatedAt: day(2026, 11, 8),
-            cellar: CellarInfo(row: "A", col: 1, dateIn: day(2026, 10, 4), dateOut: nil,
-                               cellarId: "lower", rowIndex: 0, colIndex: 0),
+            cellar: own,
             consumption: ConsumptionInfo(consumedDate: nil, rating: rating, tastingNotes: nil, contacts: nil, favorite: true),
             gift: nil,
             recommendation: missingDetails ? nil : RecommendationInfo(recommenderName: "Marie", comment: "Le second vin de Margaux, à attendre encore cinq ans."),
@@ -514,7 +538,8 @@ extension DebugGallery {
                 CellarMove(kind: .removed, date: day(2026, 11, 2), position: "B3", byName: "Marie"),
                 CellarMove(kind: .placed, date: day(2026, 10, 4), position: "B3"),
             ],
-            opinions: WineOpinion.previewThread
+            opinions: WineOpinion.previewThread,
+            cuveeSlots: cuveeSlots
         )
         return WineDetailView.mapContent(wine, cellars: cellars, isUploadingAttachment: false)
     }

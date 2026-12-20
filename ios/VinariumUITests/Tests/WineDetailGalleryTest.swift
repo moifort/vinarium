@@ -87,6 +87,19 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertTrue(app.buttons["remove-from-cellar-button"].exists)
     }
 
+    func testAWineInSeveralCellarsHangsItsStockAndSwitchesCellarFromTheTile() throws {
+        let app = open("wineDetailCellars", appearance: "light")
+        let stock = try app.descendants(matching: .any)["wine-detail-stock"].waitOrFail()
+        XCTAssertTrue(stock.label.contains("9"))
+        let slot = try app.buttons["wine-detail-slot"].waitOrFail()
+        XCTAssertTrue(slot.label.hasPrefix("Cave du bas"))
+        XCTAssertEqual(slot.frame.height, 112, accuracy: 1)
+        slot.tap()
+        let reserve = try app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Grande réserve'")).firstMatch.waitOrFail()
+        reserve.tap()
+        XCTAssertTrue(app.buttons["wine-detail-slot"].label.contains("C08–10"))
+    }
+
     func testTastedWineShowsBothContactsBelowThePlaceAndOpensItsTastingComment() throws {
         let app = open("wineDetailOut", appearance: "dark")
         let place = try app.buttons["wine-detail-location"].waitOrFail()

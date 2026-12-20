@@ -794,20 +794,9 @@ struct WineDetailView: View {
                 )
             ),
             slot: inCellar ? detail.cellar.map { cellar in
-                let household = cellars.map { ($0.id, $0.name) }
-                let summary = cellars.first { $0.id == cellar.cellarId } ?? (cellars.count == 1 ? cellars.first : nil)
-                var grid: CellarStockRow.Grid?
-                if let summary, summary.rows > 0, summary.cols > 0,
-                   let row = cellar.rowIndex, let col = cellar.colIndex,
-                   row < summary.rows, col < summary.cols {
-                    grid = .init(rows: summary.rows, cols: summary.cols, row: row, col: col)
-                }
-                return .init(
-                    position: "\(cellar.row)\(cellar.col)",
+                .init(
                     status: Self.timeInCellar(since: cellar.dateIn, now: now),
-                    cellarName: summary?.name.flatMap { $0.isEmpty ? nil : $0 }
-                        ?? CellarPositionLabel.cellarName(cellarId: cellar.cellarId, cellars: household),
-                    grid: grid
+                    stocks: Self.stocks(of: detail, in: cellar, cellars: cellars)
                 )
             } : nil,
             facts: facts,
@@ -836,6 +825,39 @@ struct WineDetailView: View {
             canAttach: detail.isMine,
             isUploadingAttachment: isUploadingAttachment
         )
+    }
+
+    /// Every cellar holding a bottle of the wine, the bottle's own first, then in the
+    /// household's order. Before the server lists the wine's bottles (an older
+    /// cached sheet), the bottle alone.
+    static func stocks(of detail: UserWineDetail, in cellar: CellarInfo, cellars: [CellarSummary]) -> [CellarStock] {
+        let household = cellars.map { ($0.id, $0.name) }
+        let own = cellar.cellarId ?? cellars.first?.id ?? ""
+        var slots = detail.cuveeSlots
+        if slots.isEmpty, let row = cellar.rowIndex, let col = cellar.colIndex {
+            slots = [CuveeSlot(beverageId: detail.id, cellarId: own, row: row, col: col, rowLabel: cellar.row, colLabel: cellar.col)]
+        }
+        func summary(_ id: String) -> CellarSummary? {
+            cellars.first { $0.id == id } ?? (cellars.count == 1 ? cellars.first : nil)
+        }
+        func name(_ id: String) -> String {
+            summary(id)?.name.flatMap { $0.isEmpty ? nil : $0 }
+                ?? CellarPositionLabel.cellarName(cellarId: id, cellars: household)
+                ?? String(localized: "Cave")
+        }
+        guard !slots.isEmpty else {
+            return [CellarStock(id: own, name: name(own), count: 1, plan: .pin, positions: ["\(cellar.row)\(cellar.col)"])]
+        }
+        let order = [own] + cellars.map(\.id).filter { $0 != own }
+        let byCellar = Dictionary(grouping: slots, by: \.cellarId)
+        let ids = order.filter { byCellar[$0] != nil } + byCellar.keys.filter { !order.contains($0) }.sorted()
+        return ids.map { id in
+            CellarStock(
+                id: id, name: name(id),
+                rows: summary(id)?.rows ?? 0, cols: summary(id)?.cols ?? 0,
+                slots: (byCellar[id] ?? []).map { .init(row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel) }
+            )
+        }
     }
 
     /// The sheet before the wine has answered: drawn immediately from what the
@@ -882,18 +904,21 @@ struct WineDetailView: View {
             let summary = cellars.first { $0.id == preview.slotCellarId } ?? (cellars.count == 1 ? cellars.first : nil)
             let rows = preview.slotCellarRows ?? summary?.rows ?? 0
             let cols = preview.slotCellarCols ?? summary?.cols ?? 0
-            var grid: CellarStockRow.Grid?
-            if rows > 0, cols > 0, let r = preview.slotRowIndex, let c = preview.slotColIndex, r < rows, c < cols {
-                grid = .init(rows: rows, cols: cols, row: r, col: c)
-            }
             let cellarName = preview.slotCellarName
                 ?? summary?.name.flatMap { $0.isEmpty ? nil : $0 }
                 ?? CellarPositionLabel.cellarName(cellarId: preview.slotCellarId, cellars: household)
+                ?? String(localized: "Cave")
+            let rowLabel = String(position.prefix(while: \.isLetter))
+            var slots: [CellarStock.Slot] = []
+            if let r = preview.slotRowIndex, let c = preview.slotColIndex,
+               let colLabel = Int(position.dropFirst(rowLabel.count)) {
+                slots = [.init(row: r, col: c, rowLabel: rowLabel, colLabel: colLabel)]
+            }
             slot = .init(
-                position: position,
                 status: preview.slotDateIn.map { Self.timeInCellar(since: $0, now: now) },
-                cellarName: cellarName,
-                grid: grid
+                stocks: slots.isEmpty
+                    ? [CellarStock(id: preview.slotCellarId ?? "", name: cellarName, count: 1, plan: .pin, positions: [position])]
+                    : [CellarStock(id: preview.slotCellarId ?? "", name: cellarName, rows: rows, cols: cols, slots: slots)]
             )
         }
 

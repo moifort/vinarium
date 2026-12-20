@@ -106,10 +106,9 @@ struct WineQuickActions: View {
                             : AnyLayout(HStackLayout(spacing: paired ? 8 : 10))
                         layout {
                             if let slot = content.slot {
-                                CellarStockRow(
-                                    position: slot.position, status: slot.status,
-                                    cellarName: slot.cellarName, grid: slot.grid,
-                                    onTap: { onAction(.move) }
+                                CellarStockTile(
+                                    stocks: slot.stocks, status: slot.status,
+                                    onMove: { onAction(.move) }
                                 )
                             }
                             if showMap {

@@ -50,6 +50,8 @@ struct UserWineDetail: Codable, Identifiable, Sendable {
     /// What each person thinks of the bottle, oldest first: the owner's comment
     /// and every housemate's who sees it, with their stars and heart.
     var opinions: [WineOpinion] = []
+    /// Every bottle of the same wine in the household's cellars, this one included.
+    var cuveeSlots: [CuveeSlot] = []
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -89,6 +91,7 @@ struct UserWineDetail: Codable, Identifiable, Sendable {
         labelTraits = try container.decodeIfPresent(BottleArtwork.LabelTraits.self, forKey: .labelTraits)
         moves = try container.decodeIfPresent([CellarMove].self, forKey: .moves) ?? []
         opinions = try container.decodeIfPresent([WineOpinion].self, forKey: .opinions) ?? []
+        cuveeSlots = try container.decodeIfPresent([CuveeSlot].self, forKey: .cuveeSlots) ?? []
     }
 
     init(
@@ -107,7 +110,8 @@ struct UserWineDetail: Codable, Identifiable, Sendable {
         labelFamily: BottleArtwork.LabelFamily? = nil,
         labelTraits: BottleArtwork.LabelTraits? = nil,
         moves: [CellarMove] = [],
-        opinions: [WineOpinion] = []
+        opinions: [WineOpinion] = [],
+        cuveeSlots: [CuveeSlot] = []
     ) {
         self.id = id
         self.name = name
@@ -145,6 +149,7 @@ struct UserWineDetail: Codable, Identifiable, Sendable {
         self.labelTraits = labelTraits
         self.opinions = opinions
         self.moves = moves
+        self.cuveeSlots = cuveeSlots
     }
 }
 
@@ -164,6 +169,16 @@ extension UserWineDetail {
         guard recorded != nil || purchasePrice != nil else { return nil }
         return (recorded ?? createdAt, nil)
     }
+}
+
+/// Where one bottle of the wine stands, the bottle itself or another of the same wine.
+struct CuveeSlot: Codable, Equatable, Sendable {
+    let beverageId: String
+    let cellarId: String
+    let row: Int
+    let col: Int
+    let rowLabel: String
+    let colLabel: Int
 }
 
 struct CellarInfo: Codable, Sendable {

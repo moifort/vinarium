@@ -387,7 +387,13 @@ private func mapDetail(_ w: VinariumGraphQL.WineDetailFields) -> UserWineDetail 
                 byName: event.actor.isMine ? nil : event.actor.displayName
             )
         },
-        opinions: w.opinions.map { WineOpinion(fields: $0.fragments.wineOpinionFields) }
+        opinions: w.opinions.map { WineOpinion(fields: $0.fragments.wineOpinionFields) },
+        cuveeSlots: w.cuveeSlots.map {
+            CuveeSlot(
+                beverageId: $0.beverageId, cellarId: $0.cellarId,
+                row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel
+            )
+        }
     )
 }
 

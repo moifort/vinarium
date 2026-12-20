@@ -99,6 +99,14 @@ struct WineDetailPage: View {
                     Color(.systemBackground),
                     in: UnevenRoundedRectangle(topLeadingRadius: 33, topTrailingRadius: 33, style: .continuous)
                 )
+                .overlay(alignment: .topTrailing) {
+                    // The stock hangs from the page's edge once there is more than one.
+                    if let total = content.slot?.total, total > 1 {
+                        CellarCountTag(count: total, style: .hanging)
+                            .padding(.trailing, 30)
+                            .accessibilityIdentifier("wine-detail-stock")
+                    }
+                }
                 .padding(.top, -38)
             }
         }
@@ -502,12 +510,14 @@ extension WineDetailPage {
             var isFavorite = false
         }
 
+        /// Where the wine stands: every cellar holding a bottle of it, the bottle's
+        /// own cellar first.
         struct Slot {
-            let position: String
             /// "En cave depuis 3 mois".
             var status: String?
-            var cellarName: String?
-            var grid: CellarStockRow.Grid?
+            var stocks: [CellarStock]
+            /// How many bottles of the wine the cellars hold, this one included.
+            var total: Int { stocks.reduce(0) { $0 + $1.count } }
         }
 
         struct Consumption {
@@ -547,7 +557,12 @@ extension WineDetailPage.Content.Hero {
 extension WineDetailPage.Content {
     static let preview = WineDetailPage.Content(
         hero: .preview,
-        slot: .init(position: "B4", status: "En cave depuis 3 mois", grid: .init(rows: 5, cols: 6, row: 1, col: 3)),
+        slot: .init(status: "En cave depuis 3 mois", stocks: [
+            CellarStock(id: "bas", name: "Cave du bas", rows: 5, cols: 6, slots: [
+                .init(row: 1, col: 3, rowLabel: "B", colLabel: 4), .init(row: 0, col: 0, rowLabel: "A", colLabel: 1),
+            ]),
+            CellarStock(id: "garage", name: "Garage", rows: 3, cols: 6, slots: [.init(row: 0, col: 5, rowLabel: "A", colLabel: 6)]),
+        ]),
         facts: [
             .init(title: "Millésime", value: "2015", size: .compact, id: "vintage"),
             .init(title: "Alcool", value: "13,5 %", size: .compact, id: "alcohol"),
