@@ -110,6 +110,8 @@ struct WineQuickActions: View {
                                     stocks: slot.stocks, status: slot.status,
                                     onMove: { onAction(.move) }
                                 )
+                                // Its list of cellars rises over the tiles around it.
+                                .zIndex(1)
                             }
                             if showMap {
                                 WineLocationMap(

@@ -20,7 +20,7 @@ struct CellarStockTile: View {
     var body: some View {
         if let current {
             Button {
-                if stocks.count > 1 { isPicking = true } else { onMove() }
+                if stocks.count > 1 { withAnimation(.snappy) { isPicking.toggle() } } else { onMove() }
             } label: {
                 label(current)
             }
@@ -31,9 +31,30 @@ struct CellarStockTile: View {
                     Button("Déplacer", systemImage: "arrow.up.and.down.and.arrow.left.and.right", action: onMove)
                 }
             }
-            .popover(isPresented: $isPicking, arrowEdge: .bottom) {
-                picker
-                    .presentationCompactAdaptation(.popover)
+            // The list rises above the tile, rounded as the mockup draws it; a tap
+            // anywhere around it closes it.
+            .overlay {
+                if isPicking {
+                    Color.black.opacity(0.001)
+                        .frame(width: 2400, height: 2400)
+                        .onTapGesture { withAnimation(.snappy) { isPicking = false } }
+                        .accessibilityHidden(true)
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                if isPicking {
+                    picker
+                        .background(.regularMaterial, in: .rect(cornerRadius: 24, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                                .strokeBorder(Color(.separator).opacity(0.5), lineWidth: 0.5)
+                        }
+                        .shadow(color: Color(hex: 0x160916).opacity(0.21), radius: 18, y: 9)
+                        .fixedSize()
+                        .frame(width: 0, height: 0, alignment: .bottomLeading)
+                        .offset(y: -10)
+                        .transition(.scale(scale: 0.92, anchor: .bottomLeading).combined(with: .opacity))
+                }
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Text(accessibilityText(current)))
@@ -126,8 +147,10 @@ struct CellarStockTile: View {
             ForEach(Array(stocks.enumerated()), id: \.element.id) { index, stock in
                 if index > 0 { Divider().padding(.leading, 14) }
                 Button {
-                    withAnimation(.snappy) { selected = index }
-                    isPicking = false
+                    withAnimation(.snappy) {
+                        selected = index
+                        isPicking = false
+                    }
                 } label: {
                     HStack(spacing: 12) {
                         CellarPlan(plan: stock.plan, size: .list)
