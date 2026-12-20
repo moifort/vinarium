@@ -3,8 +3,10 @@ import { z } from 'zod'
 import { retainedSubtype } from '~/domain/beverage/business-rules'
 import { pureColor, subtypeFromLegacy } from '~/domain/beverage/legacy-mapping'
 import { BEVERAGE_SUBTYPE_VALUES, LabelTraits } from '~/domain/beverage/primitives'
+import { boxFromGrid } from '~/domain/scan/business-rules'
 import type {
   BottleDescription as BottleDescriptionType,
+  DetectedBottle,
   EnrichResult,
   ImageHash as ImageHashType,
   ScanResult,
@@ -170,4 +172,21 @@ export const parseScanResponse = (text: string): ScanResult => {
 export const parseEnrichResponse = (text: string): EnrichResult => {
   const parsed = parseJsonObject(text)
   return EnrichSchema.parse(parsed)
+}
+
+const GridBox = z.tuple([z.number(), z.number(), z.number(), z.number()])
+
+// A multi-bottle reply: one entry per bottle, each the fields of a single label
+// plus where the bottle stands. An entry that does not parse is dropped alone,
+// and a bottle without a usable box is dropped too: the app could not cut it out.
+export const parseDetectionResponse = (text: string): DetectedBottle[] => {
+  const parsed = z.object({ bottles: z.array(z.unknown()) }).parse(parseJsonObject(text))
+  return parsed.bottles.flatMap((entry) => {
+    const box = GridBox.safeParse((entry as { box_2d?: unknown } | null)?.box_2d)
+    const label = ScanResultSchema.safeParse(entry)
+    if (!box.success || !label.success) return []
+    const bottleBox = boxFromGrid(box.data)
+    if (bottleBox.width <= 0 || bottleBox.height <= 0) return []
+    return [{ label: label.data, box: bottleBox }]
+  })
 }

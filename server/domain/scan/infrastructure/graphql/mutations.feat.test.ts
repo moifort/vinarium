@@ -15,7 +15,26 @@ const scanned = {
   description: undefined as string | undefined,
   enrich: undefined as boolean | undefined,
   enrichCalls: 0,
+  detections: 0,
 }
+
+// Two bottles of one wine and an unreadable one.
+const madiranLabel = {
+  recognized: true,
+  name: 'Madiran',
+  beverageType: 'wine',
+  color: 'red',
+  domain: 'Château Montus',
+  vintage: 2016,
+}
+const aShelf = [
+  { label: madiranLabel, box: { x: 0, y: 0.1, width: 0.2, height: 0.8 } },
+  { label: madiranLabel, box: { x: 0.3, y: 0.1, width: 0.2, height: 0.8 } },
+  {
+    label: { recognized: false, name: '', beverageType: 'wine' },
+    box: { x: 0.6, y: 0.1, width: 0.2, height: 0.8 },
+  },
+]
 
 const aScanResult = { recognized: true, name: 'Château Margaux', beverageType: 'wine' }
 const anEnrichment = {
@@ -52,6 +71,15 @@ mock.module('~/domain/scan', () => ({
       if (scanFails) throw scanFails
       return { result: anEnrichment, cacheHit }
     },
+    detectBottles: async () => {
+      scanned.detections += 1
+      if (scanFails) throw scanFails
+      return { bottles: aShelf }
+    },
+    mergeEnrichment: (label: ScanResult, enriched: Record<string, unknown>) => ({
+      ...label,
+      ...enriched,
+    }),
   },
 }))
 
@@ -62,7 +90,8 @@ mock.module('~/system/config/index', () => ({
 
 const { schema } = await import('~/domain/shared/graphql/schema')
 const { beverageSatelliteLoaders } = await import('~/domain/shared/graphql/loaders')
-const { FREE_MONTHLY_SCANS, WELCOME_SCANS, monthOf } = await import('~/domain/quota/business-rules')
+const { FREE_MONTHLY_SCANS, PREMIUM_MONTHLY_SCANS, WELCOME_SCANS, monthOf } =
+  await import('~/domain/quota/business-rules')
 const { QuotaCommand } = await import('~/domain/quota/command')
 const { EntitlementQuery } = await import('~/domain/entitlement/query')
 
@@ -77,6 +106,7 @@ beforeEach(() => {
   scanned.description = undefined
   scanned.enrich = undefined
   scanned.enrichCalls = 0
+  scanned.detections = 0
   compedUserIds = []
 })
 
@@ -377,5 +407,141 @@ describe('decoupled scan enrichment', () => {
     })
     expect(scanned.enrichCalls).toBe(1)
     expect((await execute(`query { quota { used } }`)).data?.quota).toMatchObject({ used: 0 })
+  })
+})
+
+const detect = () =>
+  execute(
+    `mutation { detectBottles(imageBase64: "aGVsbG8=") { count inCellar label { name recognized } boxes { x width } } }`,
+  )
+
+const addKept = (wines: string) =>
+  execute(`mutation { addDetectedBeverages(wines: ${wines}) { id name } }`)
+
+const madiranTimes = (count: number) =>
+  `{ name: "Madiran", beverageType: WINE, color: RED, domain: "Château Montus", vintage: 2016, count: ${count} }`
+const tempier = `{ name: "Bandol Rosé", beverageType: WINE, color: ROSE, count: 1 }`
+
+describe('detecting the bottles of a photo', () => {
+  test('is refused on the free plan, before the model is called', async () => {
+    expect(errorCodeOf(await detect())).toBe('PREMIUM_REQUIRED')
+    expect(scanned.detections).toBe(0)
+  })
+
+  test('gathers the bottles of one wine and keeps the unreadable one apart', async () => {
+    await subscribe()
+
+    const result = await detect()
+
+    expect(result.errors).toBeUndefined()
+    expect(result.data?.detectBottles).toEqual([
+      {
+        count: 2,
+        inCellar: 0,
+        label: { name: 'Madiran', recognized: true },
+        boxes: [
+          { x: 0, width: 0.2 },
+          { x: 0.3, width: 0.2 },
+        ],
+      },
+      {
+        count: 1,
+        inCellar: 0,
+        label: { name: '', recognized: false },
+        boxes: [{ x: 0.6, width: 0.2 }],
+      },
+    ])
+  })
+
+  test('spends no scan', async () => {
+    await subscribe()
+
+    await detect()
+
+    expect((await execute(`query { quota { used } }`)).data?.quota).toMatchObject({ used: 0 })
+  })
+
+  test('counts the bottles of that wine already in a cellar', async () => {
+    await subscribe()
+    fake.seed('beverages', 'b1', {
+      id: 'b1',
+      userId,
+      name: 'Madiran',
+      producer: 'Chateau Montus',
+      beverageType: 'wine',
+      wine: { color: 'red', vintage: 2016 },
+      searchIndex: ['madiran', 'incellar'],
+      createdAt: new Date('2026-01-01'),
+      updatedAt: new Date('2026-01-01'),
+    })
+
+    const result = await detect()
+
+    expect((result.data?.detectBottles as unknown[])[0]).toMatchObject({ inCellar: 1 })
+  })
+
+  test('stops past twenty photos in a day', async () => {
+    await subscribe()
+    for (let i = 0; i < 20; i++) expect((await detect()).errors).toBeUndefined()
+
+    expect(errorCodeOf(await detect())).toBe('DAILY_LIMIT_REACHED')
+    expect(scanned.detections).toBe(20)
+  })
+})
+
+describe('adding the wines kept from a photo', () => {
+  test('writes one beverage per bottle and spends one scan per wine', async () => {
+    await subscribe()
+
+    const result = await addKept(`[${madiranTimes(3)}, ${tempier}]`)
+
+    expect(result.errors).toBeUndefined()
+    expect((result.data?.addDetectedBeverages as { name: string }[]).map((b) => b.name)).toEqual([
+      'Madiran',
+      'Madiran',
+      'Madiran',
+      'Bandol Rosé',
+    ])
+    expect(scanned.enrichCalls).toBe(2)
+    expect((await execute(`query { quota { used } }`)).data?.quota).toMatchObject({ used: 2 })
+  })
+
+  test('writes what the web lookup found', async () => {
+    await subscribe()
+
+    const result = await execute(
+      `mutation { addDetectedBeverages(wines: [${madiranTimes(1)}]) { region country } }`,
+    )
+
+    expect((result.data?.addDetectedBeverages as unknown[])[0]).toMatchObject({
+      region: 'Bordeaux',
+      country: 'France',
+    })
+  })
+
+  test('is refused on the free plan', async () => {
+    expect(errorCodeOf(await addKept(`[${madiranTimes(1)}]`))).toBe('PREMIUM_REQUIRED')
+  })
+
+  test('adds nothing when fewer scans are left than wines', async () => {
+    await subscribe()
+    for (let i = 0; i < PREMIUM_MONTHLY_SCANS - 1; i++) await QuotaCommand.record(userId, 'premium')
+
+    expect(errorCodeOf(await addKept(`[${madiranTimes(2)}, ${tempier}]`))).toBe('QUOTA_EXHAUSTED')
+    expect(fake.snapshot('beverages').size).toBe(0)
+  })
+
+  test('refuses a wine without its color', async () => {
+    await subscribe()
+
+    const result = await addKept(`[{ name: "Madiran", beverageType: WINE, count: 1 }]`)
+
+    expect(errorCodeOf(result)).toBe('BAD_USER_INPUT')
+  })
+
+  test('refuses more than twenty-four bottles at once', async () => {
+    await subscribe()
+
+    expect(errorCodeOf(await addKept(`[${madiranTimes(25)}]`))).toBe('BAD_USER_INPUT')
   })
 })

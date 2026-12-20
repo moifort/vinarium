@@ -734,6 +734,23 @@ type Beverages {
 }
 
 """
+Where a bottle stands on a multi-bottle photo, as fractions of the image that was sent (0 to 1 from its top-left corner). The app cuts the label out of the photo with it.
+"""
+type BottleBox {
+  """Height, fraction of the image height"""
+  height: Float!
+
+  """Width, fraction of the image width"""
+  width: Float!
+
+  """Left edge, fraction of the image width"""
+  x: Float!
+
+  """Top edge, fraction of the image height"""
+  y: Float!
+}
+
+"""
 What someone types about a bottle, 1 to 300 characters once trimmed.
 
 On its own it names the beverage for the AI to identify (example: "Grange des Pères 2016 rouge"); sent with a label photo it adds what the label does not show (example: "magnum, bought at the estate").
@@ -1186,6 +1203,25 @@ A calendar day in UTC, `YYYY-MM-DD`.
 Used for the days of the admin metrics. Example: "2026-10-04".
 """
 scalar Day
+
+"""
+One wine found on a multi-bottle photo by `detectBottles`: the bottles of the photo that carry the same label (same name, producer, vintage and colour), gathered on one line. An unreadable label is a wine of its own with `label.recognized` false, for the reader to name.
+"""
+type DetectedWine {
+  """Where each of those bottles stands on the photo"""
+  boxes: [BottleBox!]!
+
+  """How many bottles of it the photo shows"""
+  count: Int!
+
+  """
+  How many of the reader's bottles of this wine already stand in a cellar
+  """
+  inCellar: Int!
+
+  """The label as read, not yet enriched from the web"""
+  label: ScanResult!
+}
 
 """
 The span of years during which a wine is at its best.
@@ -1676,6 +1712,56 @@ type JournalEvents {
   items: [JournalEvent!]!
 }
 
+"""
+A wine the reader kept from the `detectBottles` checklist, sent to `addDetectedBeverages`: the label as read (or as the reader corrected it), and how many bottles of it to add.
+"""
+input KeptWineInput {
+  """ABV in percent"""
+  alcoholContent: Float
+
+  """Appellation"""
+  appellation: String
+
+  """Beverage family"""
+  beverageType: BeverageType!
+
+  """Classification"""
+  classification: String
+
+  """Wine color (red, white, rose); required for a wine"""
+  color: WineColor
+
+  """Bottles of this wine to add, 1 or more"""
+  count: Int!
+
+  """Country of origin"""
+  country: String
+
+  """Cuvee name"""
+  cuvee: String
+
+  """Producer"""
+  domain: String
+
+  """Grape varieties"""
+  grapeVarieties: [String!]
+
+  """What the label looks like, as `detectBottles` read it"""
+  labelTraits: LabelTraitsInput
+
+  """Beverage name"""
+  name: String!
+
+  """Production region"""
+  region: String
+
+  """Subtype"""
+  subtype: BeverageSubtype
+
+  """Vintage year"""
+  vintage: Int
+}
+
 """The main picture a label carries, if any."""
 enum LabelEmblem {
   """A château or a building"""
@@ -1993,6 +2079,16 @@ type Mutation {
   ): Beverage!
 
   """
+  Add the wines kept from a `detectBottles` checklist: each is looked up on the web (price, drinking window, grapes) and written as one beverage per bottle, so a wine kept with `count` 6 returns six beverages, in the order the wines were sent. None is placed in a cellar: the app places them one by one afterwards.
+  
+  Premium only. Spends one scan of the allowance per wine, whatever its count. Fails with `PREMIUM_REQUIRED` on the free plan, `QUOTA_EXHAUSTED` when fewer scans are left than wines sent (nothing is added), and with a bad-user-input error for an empty list, a count below one, more than 24 bottles, a nameless wine or a wine without its color.
+  """
+  addDetectedBeverages(
+    """The wines kept, with their bottle counts"""
+    wines: [KeptWineInput!]!
+  ): [Beverage!]!
+
+  """
   Attach a recommendation to a wine, recording who suggested it and an optional comment.
   
   Surfaces afterwards as the `Beverage.recommendation` satellite field. Returns true on success.
@@ -2089,6 +2185,20 @@ type Mutation {
     """Cellar to delete"""
     id: CellarId!
   ): Boolean!
+
+  """
+  Find every bottle on a photo of several (a case, a rack, a shelf) and read its label.
+  
+  One vision call (Gemini) reads each front label and says where the bottle stands; bottles of the same wine are gathered into one `DetectedWine` with their `count`, and `inCellar` says how many of the reader already has in a cellar. Nothing is enriched nor saved: the reader ticks the wines to keep, then calls `addDetectedBeverages`.
+  
+  Premium only. Spends no scan of the allowance, but needs one left: the wines kept are what is counted. Fails with `PREMIUM_REQUIRED` on the free plan, `QUOTA_EXHAUSTED` once nothing is left, `DAILY_LIMIT_REACHED` past twenty photos in a day, `IMAGE_TOO_LARGE` above 10 MB, or `SCAN_FAILED` when the model call errors.
+  """
+  detectBottles(
+    """
+    Photo of the bottles, JPEG base64-encoded (no data URL prefix), up to 10 MB
+    """
+    imageBase64: String!
+  ): [DetectedWine!]!
 
   """Remove a bottle from the cellar and record it as a gift"""
   giftBottle(

@@ -1,6 +1,7 @@
 import type { Brand } from 'ts-brand'
 import type { BeverageSubtype, BeverageType, LabelTraits, WineColor } from '~/domain/beverage/types'
 import type { Language } from '~/domain/shared/language'
+import type { UserId } from '~/domain/shared/types'
 
 export type ImageHash = Brand<string, 'ImageHash'>
 
@@ -84,3 +85,29 @@ export type CachedEnrichment = {
   result: EnrichResult
   cachedAt: Date
 }
+
+// Where a bottle stands on a multi-bottle photo, as fractions of the image the
+// app sent (0 to 1 from the top-left corner), so the app can cut its label out.
+export type BottleBox = { x: number; y: number; width: number; height: number }
+
+// One bottle read off a photo of several. An unreadable label stays in the list
+// with `recognized: false`, so the reader can name it from its crop.
+export type DetectedBottle = { label: ScanResult; box: BottleBox }
+
+// The bottles of one photo that are the same wine, gathered on one line of the
+// checklist: a case of six is one wine with `count` 6. `inCellar` counts the
+// reader's bottles of that wine already standing in a cellar.
+export type DetectedWine = {
+  label: ScanResult
+  count: number
+  boxes: BottleBox[]
+  inCellar: number
+}
+
+// A wine the reader kept from the checklist, as they left it: the label read
+// (maybe corrected), and how many bottles of it to add.
+export type KeptWine = { label: ScanResult; count: number }
+
+// How many multi-bottle photos an account sent on one day: the detection costs
+// a vision call but spends no scan, so this is its anti-abuse ceiling.
+export type DetectionDay = { userId: UserId; day: string; detections: number }

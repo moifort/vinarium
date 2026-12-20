@@ -5,7 +5,7 @@ import {
 } from '~/domain/beverage/infrastructure/graphql/enums'
 import { LabelTraitsType } from '~/domain/beverage/infrastructure/graphql/label-traits'
 import { builder } from '~/domain/shared/graphql/builder'
-import type { EnrichResult, ScanResult } from '../../types'
+import type { BottleBox, DetectedWine, EnrichResult, ScanResult } from '../../types'
 
 export const ScanResultType = builder.objectRef<ScanResult>('ScanResult').implement({
   description:
@@ -173,3 +173,38 @@ export const BeverageEnrichmentType = builder
       }),
     }),
   })
+
+export const BottleBoxType = builder.objectRef<BottleBox>('BottleBox').implement({
+  description:
+    'Where a bottle stands on a multi-bottle photo, as fractions of the image that was sent ' +
+    '(0 to 1 from its top-left corner). The app cuts the label out of the photo with it.',
+  fields: (t) => ({
+    x: t.exposeFloat('x', { description: 'Left edge, fraction of the image width' }),
+    y: t.exposeFloat('y', { description: 'Top edge, fraction of the image height' }),
+    width: t.exposeFloat('width', { description: 'Width, fraction of the image width' }),
+    height: t.exposeFloat('height', { description: 'Height, fraction of the image height' }),
+  }),
+})
+
+export const DetectedWineType = builder.objectRef<DetectedWine>('DetectedWine').implement({
+  description:
+    'One wine found on a multi-bottle photo by `detectBottles`: the bottles of the photo that ' +
+    'carry the same label (same name, producer, vintage and colour), gathered on one line. An ' +
+    'unreadable label is a wine of its own with `label.recognized` false, for the reader to name.',
+  fields: (t) => ({
+    label: t.field({
+      type: ScanResultType,
+      resolve: (wine) => wine.label,
+      description: 'The label as read, not yet enriched from the web',
+    }),
+    count: t.exposeInt('count', { description: 'How many bottles of it the photo shows' }),
+    boxes: t.field({
+      type: [BottleBoxType],
+      resolve: (wine) => wine.boxes,
+      description: 'Where each of those bottles stands on the photo',
+    }),
+    inCellar: t.exposeInt('inCellar', {
+      description: "How many of the reader's bottles of this wine already stand in a cellar",
+    }),
+  }),
+})

@@ -3,6 +3,7 @@ import {
   BottleDescription,
   extractJsonObject,
   MAX_BOTTLE_DESCRIPTION_LENGTH,
+  parseDetectionResponse,
   parseEnrichResponse,
   parseScanResponse,
   scanLanguageFrom,
@@ -131,5 +132,29 @@ describe('parseEnrichResponse', () => {
     const parsed = parseEnrichResponse(raw)
     expect(parsed.estimatedPrice).toBe(35)
     expect(parsed.region).toBe('Bourgogne')
+  })
+})
+
+describe('parseDetectionResponse', () => {
+  test('reads each bottle with its box, and drops one without a usable box', () => {
+    const bottles = parseDetectionResponse(
+      JSON.stringify({
+        bottles: [
+          {
+            box_2d: [100, 0, 900, 200],
+            recognized: true,
+            name: 'Madiran',
+            beverageType: 'wine',
+            color: 'red',
+          },
+          { box_2d: [100, 300, 900, 300], recognized: true, name: 'Flat', beverageType: 'wine' },
+          { recognized: true, name: 'No box', beverageType: 'wine' },
+          { box_2d: [100, 500, 900, 700], recognized: false, name: '', beverageType: 'wine' },
+        ],
+      }),
+    )
+
+    expect(bottles.map((bottle) => bottle.label.name)).toEqual(['Madiran', ''])
+    expect(bottles[0].box).toEqual({ x: 0, y: 0.1, width: 0.2, height: 0.8 })
   })
 })

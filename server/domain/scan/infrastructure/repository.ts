@@ -1,11 +1,13 @@
 import type {
   CachedEnrichment,
   CachedScanResult,
+  DetectionDay,
   ImageHash,
   ScanLanguage,
 } from '~/domain/scan/types'
+import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
-import { genericDataConverter } from '~/utils/firestore'
+import { deleteInBatches, genericDataConverter, transactionally } from '~/utils/firestore'
 
 const cache = () =>
   db().collection('scan-cache').withConverter(genericDataConverter<CachedScanResult>())
@@ -43,4 +45,28 @@ export const findEnrichmentBy = async (
 export const saveEnrichment = async (entry: CachedEnrichment): Promise<CachedEnrichment> => {
   await enrichmentCache().doc(cacheId(entry.key, entry.language)).set(entry)
   return entry
+}
+
+const detections = () =>
+  db().collection('scan-detections').withConverter(genericDataConverter<DetectionDay>())
+
+// One document per account and per day, keyed deterministically like the
+// monthly quota: yesterday's document is never read again.
+const detectionDocId = (userId: UserId, day: string) => `${userId}_${day}`
+
+// Counts one more multi-bottle photo on the day, inside a transaction so two
+// photos sent together count two, and returns the day's total.
+export const countDetection = async (userId: UserId, day: string): Promise<number> => {
+  const ref = detections().doc(detectionDocId(userId, day))
+  return transactionally(async (tx) => {
+    const doc = await tx.get(ref)
+    const detections = (doc.data()?.detections ?? 0) + 1
+    tx.set(ref, { userId, day, detections })
+    return detections
+  })
+}
+
+export const removeDetectionsOf = async (userId: UserId): Promise<void> => {
+  const snap = await detections().where('userId', '==', userId).select().get()
+  await deleteInBatches(snap.docs.map((doc) => doc.ref))
 }

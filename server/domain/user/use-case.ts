@@ -10,6 +10,7 @@ import { HouseholdCommand } from '~/domain/household/command'
 import { JournalCommand } from '~/domain/journal/command'
 import { QuotaCommand } from '~/domain/quota/command'
 import { RecommendationCommand } from '~/domain/recommendation/command'
+import * as ScanCommand from '~/domain/scan/command'
 import type { PersonName, UserId } from '~/domain/shared/types'
 import { TastingCommand } from '~/domain/tasting/command'
 import { UserCommand } from '~/domain/user/command'
@@ -61,6 +62,7 @@ export namespace UserUseCase {
       JournalCommand.deleteAllForUser(userId),
       EntitlementCommand.deleteForUser(userId),
       QuotaCommand.deleteAllForUser(userId),
+      ScanCommand.deleteAllForUser(userId),
       AttachmentCommand.deleteAllForUser(userId),
       CommentCommand.deleteAllForUser(userId),
       DashboardCommand.deleteForUser(userId),

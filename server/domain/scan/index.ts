@@ -9,16 +9,19 @@ import {
   LabelTraits,
 } from '~/domain/beverage/primitives'
 import type { WineColor } from '~/domain/beverage/types'
+import { MAX_BOTTLES_PER_PHOTO } from '~/domain/scan/business-rules'
 import * as repository from '~/domain/scan/infrastructure/repository'
 import {
   EnrichSchema,
   ImageHash,
+  parseDetectionResponse,
   parseEnrichResponse,
   parseScanResponse,
   ScanResultSchema,
 } from '~/domain/scan/primitives'
 import type {
   BottleDescription,
+  DetectedBottle,
   EnrichBeverageInput,
   EnrichResult,
   ImageHash as ImageHashType,
@@ -41,6 +44,8 @@ const SEARCH_API_URL =
 const VISION_TIMEOUT_MS = 15_000
 const SEARCH_TIMEOUT_MS = 8_000
 const IDENTIFY_TIMEOUT_MS = 12_000
+// A dozen labels read in one answer takes far longer than one.
+const DETECTION_TIMEOUT_MS = 45_000
 const RETRY_DELAY_MS = 300
 
 // Bottle web enrichment stays fresh for 30 days so repeat scans of popular
@@ -703,6 +708,101 @@ Utilise les données les plus récentes disponibles sur le web. Si tu ne trouves
     }
     return { result: {}, usage: lastUsage }
   }
+
+  // A photo of several bottles: one vision call reads every front label it can
+  // see and says where each bottle stands. Nothing is enriched here: the web
+  // lookup waits until the reader has ticked the wines they keep. Never cached:
+  // two photos of a rack are never the same bytes.
+  export const detectBottles = async (
+    imageBuffer: Buffer,
+    language: ScanLanguage,
+  ): Promise<{ bottles: DetectedBottle[]; usage?: AiStepUsage }> => {
+    if (import.meta.dev && config().scanStub) return { bottles: STUBBED_BOTTLES }
+    const prompt = `Cette photo montre plusieurs bouteilles de boissons alcoolisées (une caisse, une étagère, un casier, une table). Repère chaque bouteille dont l'étiquette principale est tournée vers l'objectif, de gauche à droite puis de haut en bas, au plus ${MAX_BOTTLES_PER_PHOTO}. Ignore une bouteille vue de dos, couchée sans étiquette visible ou coupée par le bord au point de n'en rien voir.
+
+Pour chaque bouteille, donne box_2d : son cadre [ymin, xmin, ymax, xmax] sur une grille de 0 à 1000, qui englobe la bouteille entière, goulot compris. Puis lis son étiquette comme si elle était seule.
+
+Deux bouteilles identiques (même vin, même millésime) sont deux entrées distinctes, chacune avec son propre cadre, et la même lecture d'étiquette.
+
+ÉTAPE 0 — recognized : true si l'étiquette se lit assez pour nommer la boisson, false sinon (floue, trop petite, masquée). Une bouteille illisible reste dans la liste avec recognized=false, name="" et son cadre.
+
+${extractionSteps(language, false)}
+
+${LABEL_STEP}`
+
+    const response = await callGemini(
+      VISION_API_URL,
+      {
+        contents: [
+          {
+            parts: [
+              {
+                inline_data: {
+                  mime_type: 'image/jpeg',
+                  data: imageBuffer.toString('base64'),
+                },
+              },
+              { text: prompt },
+            ],
+          },
+        ],
+        generationConfig: DETECTION_CONFIG,
+      },
+      DETECTION_TIMEOUT_MS,
+    )
+    const usage = capturedUsage('vision', response.usageMetadata)
+    const text = responseTextOf(response)
+    if (!text) throw new Error('Gemini did not return the bottles of the photo')
+    return {
+      bottles: parseDetectionResponse(text).slice(0, MAX_BOTTLES_PER_PHOTO),
+      usage,
+    }
+  }
+
+  // The single-label schema, one per bottle, each with its box first so the
+  // model commits to a bottle before reading it.
+  const DETECTION_CONFIG = {
+    ...EXTRACTION_CONFIG,
+    responseSchema: {
+      type: 'object',
+      properties: {
+        bottles: {
+          type: 'array',
+          items: {
+            ...EXTRACTION_CONFIG.responseSchema,
+            properties: {
+              box_2d: {
+                type: 'array',
+                items: { type: 'integer' },
+                description: 'Cadre de la bouteille [ymin, xmin, ymax, xmax], grille 0 à 1000',
+              },
+              ...EXTRACTION_CONFIG.responseSchema.properties,
+            },
+            required: ['box_2d', ...EXTRACTION_CONFIG.responseSchema.required],
+            propertyOrdering: ['box_2d', ...EXTRACTION_CONFIG.responseSchema.propertyOrdering],
+          },
+        },
+      },
+      required: ['bottles'],
+    },
+  }
+
+  // Two wines of the stubbed label and one unreadable bottle: enough for an
+  // end-to-end run to see a gathered line and a line to name.
+  const STUBBED_BOTTLES: DetectedBottle[] = [
+    {
+      label: STUBBED_LABEL,
+      box: { x: 0.05, y: 0.2, width: 0.25, height: 0.7 },
+    },
+    {
+      label: STUBBED_LABEL,
+      box: { x: 0.35, y: 0.2, width: 0.25, height: 0.7 },
+    },
+    {
+      label: { recognized: false, name: '', beverageType: 'wine' },
+      box: { x: 0.68, y: 0.2, width: 0.25, height: 0.7 },
+    },
+  ]
 
   const toEnrichInput = (
     scanResult: ScanResult,
