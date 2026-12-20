@@ -4,9 +4,20 @@ struct ScanReviewPage: View {
     let scanResult: ScanResult
     /// The photo read, absent when the beverage was named in words.
     let imageData: Data?
+    /// Web-enriched metadata arriving asynchronously after the form opened.
+    var enrichment: BeverageEnrichment? = nil
     var isSaving: Bool = false
     let onSubmit: (ScanSubmission) async -> Void
     let onCancel: () -> Void
+
+    private let initialSubtype: BeverageSubtype?
+    private let initialRegion: String
+    private let initialCountry: String
+    private let initialClassification: String
+    private let initialAppellation: String
+    private let initialGrapeVarieties: String
+    private let initialDrinkFrom: String
+    private let initialDrinkUntil: String
 
     @State private var showLocationEditor = false
     @State private var showChoices = false
@@ -45,6 +56,7 @@ struct ScanReviewPage: View {
     init(
         scanResult: ScanResult,
         imageData: Data?,
+        enrichment: BeverageEnrichment? = nil,
         isSaving: Bool = false,
         initialLocation: TastingLocationDraft? = nil,
         onSubmit: @escaping (ScanSubmission) async -> Void,
@@ -52,30 +64,49 @@ struct ScanReviewPage: View {
     ) {
         self.scanResult = scanResult
         self.imageData = imageData
+        self.enrichment = enrichment
         self.isSaving = isSaving
         self.onSubmit = onSubmit
         self.onCancel = onCancel
+        let resolvedSubtype = scanResult.subtype.flatMap { s in
+            BeverageSubtype.allowed(for: scanResult.beverageType).contains(s) ? s : nil
+        }
+        let resolvedAppellation = scanResult.appellation ?? ""
+        let resolvedRegion = scanResult.region ?? ""
+        let resolvedCountry = scanResult.country ?? ""
+        let resolvedClassification = scanResult.classification ?? ""
+        let resolvedGrapes = scanResult.grapeVarieties.joined(separator: ", ")
+        let resolvedDrinkFrom = scanResult.drinkFrom.map(String.init) ?? ""
+        let resolvedDrinkUntil = scanResult.drinkUntil.map(String.init) ?? ""
+
+        self.initialSubtype = resolvedSubtype
+        self.initialAppellation = resolvedAppellation
+        self.initialRegion = resolvedRegion
+        self.initialCountry = resolvedCountry
+        self.initialClassification = resolvedClassification
+        self.initialGrapeVarieties = resolvedGrapes
+        self.initialDrinkFrom = resolvedDrinkFrom
+        self.initialDrinkUntil = resolvedDrinkUntil
+
         _name = State(initialValue: scanResult.name)
         _beverageType = State(initialValue: scanResult.beverageType)
         _color = State(initialValue: scanResult.color ?? .red)
         // The server already guarantees the scan's type/subtype consistency, but
         // filtering again is cheap: a subtype the picker does not know would make the
         // selection silently empty.
-        _subtype = State(initialValue: scanResult.subtype.flatMap { s in
-            BeverageSubtype.allowed(for: scanResult.beverageType).contains(s) ? s : nil
-        })
+        _subtype = State(initialValue: resolvedSubtype)
         _alcoholContent = State(initialValue: scanResult.alcoholContent.map { String(format: "%.1f", $0) } ?? "")
         _domain = State(initialValue: scanResult.domain ?? "")
         _vintage = State(initialValue: scanResult.vintage.map(String.init) ?? "")
-        _appellation = State(initialValue: scanResult.appellation ?? "")
+        _appellation = State(initialValue: resolvedAppellation)
         _cuvee = State(initialValue: scanResult.cuvee ?? "")
-        _region = State(initialValue: scanResult.region ?? "")
-        _country = State(initialValue: scanResult.country ?? "")
-        _grapeVarieties = State(initialValue: scanResult.grapeVarieties.joined(separator: ", "))
-        _classification = State(initialValue: scanResult.classification ?? "")
+        _region = State(initialValue: resolvedRegion)
+        _country = State(initialValue: resolvedCountry)
+        _grapeVarieties = State(initialValue: resolvedGrapes)
+        _classification = State(initialValue: resolvedClassification)
         _estimatedPrice = State(initialValue: scanResult.estimatedPrice.map(Money.editableTextFromEur) ?? "")
-        _drinkFrom = State(initialValue: scanResult.drinkFrom.map(String.init) ?? "")
-        _drinkUntil = State(initialValue: scanResult.drinkUntil.map(String.init) ?? "")
+        _drinkFrom = State(initialValue: resolvedDrinkFrom)
+        _drinkUntil = State(initialValue: resolvedDrinkUntil)
         _location = State(initialValue: initialLocation)
     }
 
@@ -148,6 +179,53 @@ struct ScanReviewPage: View {
                 location = draft
                 showLocationEditor = false
             }
+        }
+        .onChange(of: enrichment) { _, arrived in
+            guard let arrived else { return }
+            applyEnrichment(arrived)
+        }
+    }
+
+    /// Merges asynchronous web-search metadata without overwriting anything the
+    /// user edited or facts already read off the label / user note.
+    private func applyEnrichment(_ enriched: BeverageEnrichment) {
+        if domain.isEmpty, let value = enriched.domain, !value.isEmpty {
+            domain = value
+        }
+        if cuvee.isEmpty, let value = enriched.cuvee, !value.isEmpty {
+            cuvee = value
+        }
+        if alcoholContent.isEmpty, let value = enriched.alcoholContent {
+            alcoholContent = String(format: "%.1f", value)
+        }
+        if estimatedPrice.isEmpty, let value = enriched.estimatedPrice {
+            estimatedPrice = Money.editableTextFromEur(value)
+        }
+        if subtype == initialSubtype,
+           let value = enriched.subtype,
+           BeverageSubtype.allowed(for: beverageType).contains(value) {
+            subtype = value
+        }
+        if appellation == initialAppellation, let value = enriched.appellation, !value.isEmpty {
+            appellation = value
+        }
+        if region == initialRegion, let value = enriched.region, !value.isEmpty {
+            region = value
+        }
+        if country == initialCountry, let value = enriched.country, !value.isEmpty {
+            country = value
+        }
+        if classification == initialClassification, let value = enriched.classification, !value.isEmpty {
+            classification = value
+        }
+        if grapeVarieties == initialGrapeVarieties, !enriched.grapeVarieties.isEmpty {
+            grapeVarieties = enriched.grapeVarieties.joined(separator: ", ")
+        }
+        if drinkFrom == initialDrinkFrom, let value = enriched.drinkFrom {
+            drinkFrom = String(value)
+        }
+        if drinkUntil == initialDrinkUntil, let value = enriched.drinkUntil {
+            drinkUntil = String(value)
         }
     }
 

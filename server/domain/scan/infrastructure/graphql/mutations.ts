@@ -39,13 +39,22 @@ builder.mutationField('scanBeverage', (t) =>
         required: false,
         description: 'What the label does not show, typed by the photographer (optional)',
       }),
+      enrich: t.arg.boolean({
+        required: false,
+        defaultValue: true,
+        description:
+          'When false, returns the label reading immediately so the client can enrich it ' +
+          'asynchronously via `enrichBeverage`. Defaults to true for backwards compatibility.',
+      }),
     },
-    resolve: async (_root, { imageBase64, description }, context) => {
+    resolve: async (_root, { imageBase64, description, enrich }, context) => {
       if (!imageWithinSizeLimit(imageBase64.length))
         return domainError('IMAGE_TOO_LARGE', 'Image exceeds the 10 MB size limit')
       const buffer = Buffer.from(imageBase64, 'base64')
       return meteredScan(context, (language) =>
-        Scan.scanWithCache(buffer, language, description ?? undefined),
+        Scan.scanWithCache(buffer, language, description ?? undefined, {
+          enrich: enrich ?? true,
+        }),
       )
     },
   }),
@@ -97,10 +106,12 @@ const meteredScan = async (
     const { result, cacheHit, usage } = await run(language)
     // Metered after the fact, and only on a real model call: a Gemini failure
     // must not cost the caller a scan, and a cache hit costs us nothing.
-    if (!cacheHit) await QuotaCommand.record(userId, plan)
-    // Cost telemetry for the admin metrics — never on the scan's critical
-    // path: a failed metrics write must not fail the scan that produced it.
-    await AdminCommand.recordAiUsage({ cacheHit, ...usage }).catch(() => {})
+    // Quota debit and admin cost telemetry run in parallel so telemetry adds no
+    // sequential latency while still finishing before Cloud Run throttles CPU.
+    await Promise.all([
+      cacheHit ? Promise.resolve() : QuotaCommand.record(userId, plan),
+      AdminCommand.recordAiUsage({ cacheHit, ...usage }).catch(() => {}),
+    ])
     return result
   } catch (error) {
     // The cause stays on the server: a fetch error quotes the model URL, and a

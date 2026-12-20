@@ -1,0 +1,16 @@
+query EnrichBeverage($input: EnrichBeverageInput!) {
+  enrichBeverage(input: $input) {
+    subtype
+    domain
+    cuvee
+    alcoholContent
+    estimatedPrice
+    drinkFrom
+    drinkUntil
+    grapeVarieties
+    region
+    country
+    classification
+    appellation
+  }
+}

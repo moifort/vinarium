@@ -1,9 +1,17 @@
-import type { CachedScanResult, ImageHash, ScanLanguage } from '~/domain/scan/types'
+import type {
+  CachedEnrichment,
+  CachedScanResult,
+  ImageHash,
+  ScanLanguage,
+} from '~/domain/scan/types'
 import { db } from '~/system/firebase'
 import { genericDataConverter } from '~/utils/firestore'
 
 const cache = () =>
   db().collection('scan-cache').withConverter(genericDataConverter<CachedScanResult>())
+
+const enrichmentCache = () =>
+  db().collection('scan-enrichment-cache').withConverter(genericDataConverter<CachedEnrichment>())
 
 // One cache entry per (image, language): the document id folds the language in so
 // the same label scanned in two languages stays two separate entries. Entries
@@ -21,5 +29,18 @@ export const findBy = async (
 
 export const save = async (entry: CachedScanResult): Promise<CachedScanResult> => {
   await cache().doc(cacheId(entry.imageHash, entry.language)).set(entry)
+  return entry
+}
+
+export const findEnrichmentBy = async (
+  key: ImageHash,
+  language: ScanLanguage,
+): Promise<CachedEnrichment | null> => {
+  const doc = await enrichmentCache().doc(cacheId(key, language)).get()
+  return doc.data() ?? null
+}
+
+export const saveEnrichment = async (entry: CachedEnrichment): Promise<CachedEnrichment> => {
+  await enrichmentCache().doc(cacheId(entry.key, entry.language)).set(entry)
   return entry
 }

@@ -1,5 +1,5 @@
-mutation ScanWine($imageBase64: String!, $description: BottleDescription) {
-  scanBeverage(imageBase64: $imageBase64, description: $description) {
+mutation ScanWine($imageBase64: String!, $description: BottleDescription, $enrich: Boolean) {
+  scanBeverage(imageBase64: $imageBase64, description: $description, enrich: $enrich) {
     ...ScanResultFields
   }
 }

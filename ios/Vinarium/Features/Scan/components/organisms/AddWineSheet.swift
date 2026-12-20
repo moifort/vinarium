@@ -260,15 +260,15 @@ struct AddWineSheet: View {
         onText(trimmedDescription)
     }
 
-    /// The full-size photo is fetched on the tap and handed over at the size
-    /// the scanner sends, barely compressed: the scanner encodes it once more.
+    /// The full-size photo is fetched on the tap and handed over at the exact
+    /// size and quality the scanner sends, so it is encoded only once.
     /// Its place travels alongside, since the decoded image has lost its EXIF.
     private func pick(_ photo: RecentPhotos.Photo) {
         loadingPhotoId = photo.id
         Task {
             let image = await recentPhotos.fullImage(id: photo.id)
             let jpeg = await Task.detached(priority: .userInitiated) {
-                image.flatMap { $0.resized(maxDimension: 800).jpegData(compressionQuality: 0.9) }
+                image.flatMap { $0.resized(maxDimension: 1000).jpegData(compressionQuality: 0.8) }
             }.value
             loadingPhotoId = nil
             guard let jpeg else { return }

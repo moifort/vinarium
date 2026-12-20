@@ -44,6 +44,16 @@ export namespace AdminCommand {
     })
   }
 
+  // Records tokens spent by an async `enrichBeverage` follow-up without
+  // counting a second scan on top of the `scanBeverage` that started it.
+  export const recordEnrichmentUsage = async (enrichment: AiStepUsage) => {
+    await repository.recordUsage(monthOf(new Date()), {
+      scans: 0,
+      cacheHits: 0,
+      enrichment,
+    })
+  }
+
   // The daily job behind the admin screen: count the accounts and who joined
   // this month, work out who is Premium and who subscribed this month, ask Apple
   // what the month sold, the billing export what each day cost and GA4 how many

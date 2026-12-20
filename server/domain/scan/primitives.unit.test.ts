@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import {
   BottleDescription,
+  extractJsonObject,
   MAX_BOTTLE_DESCRIPTION_LENGTH,
+  parseEnrichResponse,
   parseScanResponse,
   scanLanguageFrom,
 } from '~/domain/scan/primitives'
@@ -102,5 +104,32 @@ describe('BottleDescription', () => {
     expect(
       parseScanResponse('{"name":"Talbot","beverageType":"wine","labelTraits":null}'),
     ).not.toHaveProperty('labelTraits')
+  })
+})
+
+describe('parseEnrichResponse', () => {
+  test('accepts null grapeVarieties instead of throwing away the whole enrichment', () => {
+    const parsed = parseEnrichResponse(
+      JSON.stringify({
+        estimatedPrice: 48,
+        drinkFrom: 2025,
+        drinkUntil: 2035,
+        grapeVarieties: null,
+        region: 'Bordeaux',
+      }),
+    )
+    expect(parsed.estimatedPrice).toBe(48)
+    expect(parsed.drinkFrom).toBe(2025)
+    expect(parsed.drinkUntil).toBe(2035)
+    expect(parsed.grapeVarieties).toBeUndefined()
+    expect(parsed.region).toBe('Bordeaux')
+  })
+
+  test('extracts a JSON object wrapped in prose, fences, trailing commas or extra braces', () => {
+    const raw = `Voici le résultat :\n\`\`\`json\n{\n  "estimatedPrice": 35,\n  "region": "Bourgogne",\n}\n\`\`\`\nNote: {source: web}`
+    expect(extractJsonObject(raw)).toContain('"estimatedPrice": 35')
+    const parsed = parseEnrichResponse(raw)
+    expect(parsed.estimatedPrice).toBe(35)
+    expect(parsed.region).toBe('Bourgogne')
   })
 })

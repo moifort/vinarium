@@ -10,15 +10,34 @@ mock.module('~/system/firebase', () => ({ db: fakeDb }))
 // is allowed to reach it and what reaching it costs the caller.
 let cacheHit = false
 let scanFails: false | Error = false
-const scanned = { calls: 0, description: undefined as string | undefined }
+const scanned = {
+  calls: 0,
+  description: undefined as string | undefined,
+  enrich: undefined as boolean | undefined,
+  enrichCalls: 0,
+}
 
 const aScanResult = { recognized: true, name: 'Château Margaux', beverageType: 'wine' }
+const anEnrichment = {
+  estimatedPrice: 650,
+  drinkFrom: 2026,
+  drinkUntil: 2050,
+  grapeVarieties: ['Cabernet Sauvignon', 'Merlot'],
+  region: 'Bordeaux',
+  country: 'France',
+}
 
 mock.module('~/domain/scan', () => ({
   Scan: {
-    scanWithCache: async (_image: Buffer, _language: string, description?: string) => {
+    scanWithCache: async (
+      _image: Buffer,
+      _language: string,
+      description?: string,
+      options?: { enrich?: boolean },
+    ) => {
       scanned.calls += 1
       scanned.description = description
+      scanned.enrich = options?.enrich
       if (scanFails) throw scanFails
       return { result: aScanResult as unknown as ScanResult, cacheHit }
     },
@@ -27,6 +46,11 @@ mock.module('~/domain/scan', () => ({
       scanned.description = description
       if (scanFails) throw scanFails
       return { result: aScanResult as unknown as ScanResult, cacheHit }
+    },
+    enrichBeverage: async () => {
+      scanned.enrichCalls += 1
+      if (scanFails) throw scanFails
+      return { result: anEnrichment, cacheHit }
     },
   },
 }))
@@ -51,6 +75,8 @@ beforeEach(() => {
   scanFails = false
   scanned.calls = 0
   scanned.description = undefined
+  scanned.enrich = undefined
+  scanned.enrichCalls = 0
   compedUserIds = []
 })
 
@@ -315,5 +341,41 @@ describe('identifying a beverage from a description', () => {
   test('is refused past the length a description needs', async () => {
     expect(errorCodeOf(await identify('a'.repeat(301)))).toBe('BAD_USER_INPUT')
     expect(scanned.calls).toBe(0)
+  })
+})
+
+describe('decoupled scan enrichment', () => {
+  test('scanBeverage forwards enrich: false for fast label-only responses', async () => {
+    const result = await execute(
+      `mutation { scanBeverage(imageBase64: "aGVsbG8=", enrich: false) { name recognized } }`,
+    )
+
+    expect(result.errors).toBeUndefined()
+    expect(scanned.enrich).toBe(false)
+  })
+
+  test('enrichBeverage returns web metadata without spending a second scan', async () => {
+    const result = await execute(
+      `query {
+        enrichBeverage(input: { name: "Château Margaux", beverageType: WINE, color: RED, vintage: 2018 }) {
+          estimatedPrice
+          drinkFrom
+          drinkUntil
+          grapeVarieties
+          region
+        }
+      }`,
+    )
+
+    expect(result.errors).toBeUndefined()
+    expect(result.data?.enrichBeverage).toMatchObject({
+      estimatedPrice: 650,
+      drinkFrom: 2026,
+      drinkUntil: 2050,
+      grapeVarieties: ['Cabernet Sauvignon', 'Merlot'],
+      region: 'Bordeaux',
+    })
+    expect(scanned.enrichCalls).toBe(1)
+    expect((await execute(`query { quota { used } }`)).data?.quota).toMatchObject({ used: 0 })
   })
 })

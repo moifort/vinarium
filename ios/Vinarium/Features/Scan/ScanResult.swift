@@ -49,3 +49,34 @@ extension ScanResult {
         )
     }
 }
+
+/// Web-enriched beverage metadata fetched asynchronously after a fast photo scan.
+struct BeverageEnrichment: Equatable, Sendable {
+    let subtype: BeverageSubtype?
+    let domain: String?
+    let cuvee: String?
+    let alcoholContent: Double?
+    let estimatedPrice: Double?
+    let drinkFrom: Int?
+    let drinkUntil: Int?
+    let grapeVarieties: [String]
+    let region: String?
+    let country: String?
+    let classification: String?
+    let appellation: String?
+
+    init(_ e: VinariumGraphQL.EnrichBeverageQuery.Data.EnrichBeverage) {
+        self.subtype = e.subtype.flatMap { BeverageSubtype(graphql: $0) }
+        self.domain = e.domain
+        self.cuvee = e.cuvee
+        self.alcoholContent = e.alcoholContent
+        self.estimatedPrice = e.estimatedPrice
+        self.drinkFrom = e.drinkFrom
+        self.drinkUntil = e.drinkUntil
+        self.grapeVarieties = e.grapeVarieties ?? []
+        self.region = e.region
+        self.country = e.country
+        self.classification = e.classification
+        self.appellation = e.appellation
+    }
+}

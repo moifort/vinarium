@@ -50,22 +50,33 @@ final class ScanViewModel {
     /// Typed on the add-a-wine sheet before the camera opened: it goes with
     /// every photo taken in this scanner and settles what the label leaves out.
     var description: String?
+    /// Web-enriched metadata arriving asynchronously while the review form is open.
+    var enrichment: BeverageEnrichment?
+    private var enrichmentTask: Task<Void, Never>?
 
     func capturePhoto(_ imageData: Data) {
         let description = description
-        analyze(imageData: imageData) {
-            try await WineAPI.scan(imageData: imageData, description: description)
+        analyze(imageData: imageData, enrichAfterward: true, description: description) {
+            try await WineAPI.scan(imageData: imageData, description: description, enrich: false)
         }
     }
 
     /// Names the beverage from the typed description alone, no photo.
     func identify(_ description: String) {
-        analyze(imageData: nil) {
+        analyze(imageData: nil, enrichAfterward: false, description: description) {
             try await WineAPI.identify(description: description)
         }
     }
 
-    private func analyze(imageData: Data?, request: @escaping () async throws -> ScanResult) {
+    private func analyze(
+        imageData: Data?,
+        enrichAfterward: Bool,
+        description: String?,
+        request: @escaping () async throws -> ScanResult
+    ) {
+        enrichmentTask?.cancel()
+        enrichmentTask = nil
+        enrichment = nil
         isAnalyzing = true
         scanNotRecognized = false
         error = nil
@@ -80,6 +91,9 @@ final class ScanViewModel {
                     // the review: the sheet stays open (step is no longer the camera).
                     self.step = .review(result, imageData)
                     self.isAnalyzing = false
+                    if enrichAfterward {
+                        self.startEnrichment(for: result, description: description)
+                    }
                 } else {
                     // The sheet stays open and switches to the error message.
                     track(.scanNoResult)
@@ -96,6 +110,21 @@ final class ScanViewModel {
                 self.error = reportError(error)
                 self.isAnalyzing = false
             }
+        }
+    }
+
+    /// Fetches slower web-search metadata (price, drinking window, grape varieties)
+    /// while the review form is already open. Skips the network call if the initial
+    /// result already came complete from the scan cache or stub.
+    private func startEnrichment(for result: ScanResult, description: String?) {
+        let hasMarketFields = result.estimatedPrice != nil
+            && (result.beverageType != .wine
+                || (result.drinkFrom != nil && result.drinkUntil != nil && !result.grapeVarieties.isEmpty))
+        guard !hasMarketFields else { return }
+        enrichmentTask = Task {
+            guard let enriched = try? await WineAPI.enrich(result, description: description),
+                  !Task.isCancelled else { return }
+            self.enrichment = enriched
         }
     }
 
@@ -142,6 +171,8 @@ final class ScanViewModel {
 
     func submit(_ submission: ScanSubmission) async {
         guard !isSaving else { return }
+        enrichmentTask?.cancel()
+        enrichmentTask = nil
         isSaving = true
         error = nil
         defer { isSaving = false }
@@ -235,6 +266,9 @@ final class ScanViewModel {
     /// sheet's binding while it closes, which lands here *before* `onDismiss`, so
     /// clearing the paywall here would erase the very thing that closed the sheet.
     func reset() {
+        enrichmentTask?.cancel()
+        enrichmentTask = nil
+        enrichment = nil
         step = .camera
         error = nil
         isAnalyzing = false

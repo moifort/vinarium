@@ -5,7 +5,7 @@ import {
 } from '~/domain/beverage/infrastructure/graphql/enums'
 import { LabelTraitsType } from '~/domain/beverage/infrastructure/graphql/label-traits'
 import { builder } from '~/domain/shared/graphql/builder'
-import type { ScanResult } from '../../types'
+import type { EnrichResult, ScanResult } from '../../types'
 
 export const ScanResultType = builder.objectRef<ScanResult>('ScanResult').implement({
   description:
@@ -113,3 +113,63 @@ export const ScanResultType = builder.objectRef<ScanResult>('ScanResult').implem
     }),
   }),
 })
+
+export const BeverageEnrichmentType = builder
+  .objectRef<EnrichResult>('BeverageEnrichment')
+  .implement({
+    description:
+      'Web-enriched beverage metadata returned by `enrichBeverage`: market price, drinking window, ' +
+      'grape varieties and missing origin or producer details. Every field is best-effort and may ' +
+      'be null.',
+    fields: (t) => ({
+      subtype: t.expose('subtype', {
+        type: BeverageSubtypeEnum,
+        nullable: true,
+        description: 'Structured subtype consistent with the beverage type; null when uncertain',
+      }),
+      domain: t.exposeString('domain', {
+        nullable: true,
+        description: 'Producer (domain, distillery, brewery or kura); null when unknown',
+      }),
+      cuvee: t.exposeString('cuvee', {
+        nullable: true,
+        description: 'Cuvee name distinct from producer and appellation; null when unknown',
+      }),
+      alcoholContent: t.exposeFloat('alcoholContent', {
+        nullable: true,
+        description: 'Alcohol by volume in percent; null when unknown',
+      }),
+      estimatedPrice: t.exposeFloat('estimatedPrice', {
+        nullable: true,
+        description: 'Estimated market price in euros; null when unknown',
+      }),
+      drinkFrom: t.exposeInt('drinkFrom', {
+        nullable: true,
+        description: 'Estimated first year the wine can be enjoyed; null when unknown',
+      }),
+      drinkUntil: t.exposeInt('drinkUntil', {
+        nullable: true,
+        description: 'Estimated last year the wine should be drunk; null when unknown',
+      }),
+      grapeVarieties: t.exposeStringList('grapeVarieties', {
+        nullable: true,
+        description: 'Primary grape varieties; null or empty when unknown',
+      }),
+      region: t.exposeString('region', {
+        nullable: true,
+        description: 'Production region; null when unknown',
+      }),
+      country: t.exposeString('country', {
+        nullable: true,
+        description: 'Country of origin; null when unknown',
+      }),
+      classification: t.exposeString('classification', {
+        nullable: true,
+        description: 'Official classification (e.g. Grand Cru, AOC, IGP); null when unknown',
+      }),
+      appellation: t.exposeString('appellation', {
+        nullable: true,
+        description: 'Appellation (e.g. Bordeaux, Bourgogne); null when unknown',
+      }),
+    }),
+  })

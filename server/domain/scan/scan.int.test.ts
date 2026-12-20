@@ -151,3 +151,101 @@ describe('identifyWithCache', () => {
     expect(cacheHit).toBe(true)
   })
 })
+
+describe('enrichBeverage', () => {
+  let fake = resetFakeFirestore()
+
+  beforeEach(() => {
+    fake = resetFakeFirestore()
+  })
+
+  test('hits the shared bottle cache regardless of case, accents or extra spaces', async () => {
+    const key = Scan.enrichmentCacheKey({
+      name: 'Château Margaux',
+      beverageType: 'wine',
+      color: 'red',
+      vintage: 2018,
+      appellation: 'Margaux',
+    })
+    fake.seed('scan-enrichment-cache', `${key}_fr`, {
+      key,
+      language: 'fr',
+      result: {
+        estimatedPrice: 650,
+        drinkFrom: 2026,
+        drinkUntil: 2050,
+        grapeVarieties: ['Cabernet Sauvignon', 'Merlot'],
+      },
+      cachedAt: new Date(),
+    })
+
+    const { result, cacheHit } = await Scan.enrichBeverage(
+      {
+        name: '  chateau   MARGAUX ',
+        beverageType: 'wine',
+        color: 'red',
+        vintage: 2018,
+        appellation: 'margaux',
+      },
+      'fr',
+    )
+
+    expect(cacheHit).toBe(true)
+    expect(result.estimatedPrice).toBe(650)
+    expect(result.drinkFrom).toBe(2026)
+    expect(result.grapeVarieties).toEqual(['Cabernet Sauvignon', 'Merlot'])
+    expect(fake.docReads).toBe(1)
+    expect(fake.queryReads).toBe(0)
+  })
+
+  test('keys red and white wines of the same estate apart in the enrichment cache', () => {
+    const redKey = Scan.enrichmentCacheKey({
+      name: 'Châteauneuf-du-Pape',
+      beverageType: 'wine',
+      domain: 'Château de Beaucastel',
+      color: 'red',
+      vintage: 2020,
+    })
+    const whiteKey = Scan.enrichmentCacheKey({
+      name: 'Châteauneuf-du-Pape',
+      beverageType: 'wine',
+      domain: 'Château de Beaucastel',
+      color: 'white',
+      vintage: 2020,
+    })
+
+    expect(redKey).not.toBe(whiteKey)
+  })
+
+  test('mergeEnrichment preserves label ABV and user-provided price while filling web metadata', () => {
+    const merged = Scan.mergeEnrichment(
+      {
+        recognized: true,
+        name: 'Domaine de la Côte',
+        beverageType: 'wine',
+        color: 'red',
+        domain: 'Domaine de la Côte',
+        alcoholContent: 13.5,
+        estimatedPrice: 45,
+      },
+      {
+        domain: 'Autre Domaine',
+        alcoholContent: 14.2,
+        estimatedPrice: 68,
+        drinkFrom: 2025,
+        drinkUntil: 2033,
+        grapeVarieties: ['Pinot Noir'],
+        region: 'Californie',
+        country: 'États-Unis',
+      },
+    )
+
+    expect(merged.domain).toBe('Domaine de la Côte')
+    expect(merged.alcoholContent).toBe(13.5)
+    expect(merged.estimatedPrice).toBe(45)
+    expect(merged.drinkFrom).toBe(2025)
+    expect(merged.drinkUntil).toBe(2033)
+    expect(merged.grapeVarieties).toEqual(['Pinot Noir'])
+    expect(merged.region).toBe('Californie')
+  })
+})

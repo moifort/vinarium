@@ -88,18 +88,51 @@ enum WineAPI {
     }
 
     /// Reads a label photo. A description typed alongside is read with it and
-    /// settles what the label does not show.
-    static func scan(imageData: Data, description: String? = nil) async throws -> ScanResult {
+    /// settles what the label does not show. Defaults to `enrich: false` so the
+    /// review form opens immediately while `enrich(_:description:)` finishes in
+    /// the background.
+    static func scan(
+        imageData: Data,
+        description: String? = nil,
+        enrich: Bool = false
+    ) async throws -> ScanResult {
         let base64 = imageData.base64EncodedString()
         let data = try await GraphQLHelpers.perform(
             GraphQLClient.shared.apollo,
             mutation: VinariumGraphQL.ScanWineMutation(
                 imageBase64: base64,
-                description: description.map { .some($0) } ?? .none
+                description: description.map { .some($0) } ?? .none,
+                enrich: .some(enrich)
             ),
             changesData: false
         )
         return ScanResult(data.scanBeverage.fragments.scanResultFields)
+    }
+
+    /// Enriches an already-identified beverage with web metadata (price,
+    /// drinking window, grape varieties and missing origin fields).
+    static func enrich(_ result: ScanResult, description: String? = nil) async throws -> BeverageEnrichment {
+        let input = VinariumGraphQL.EnrichBeverageInput(
+            alcoholContent: GraphQLHelpers.graphQLNullable(result.alcoholContent),
+            appellation: GraphQLHelpers.graphQLNullable(result.appellation),
+            beverageType: result.beverageType.graphQLValue,
+            classification: GraphQLHelpers.graphQLNullable(result.classification),
+            color: result.color.map { .some(graphQLColor($0)) } ?? .none,
+            country: GraphQLHelpers.graphQLNullable(result.country),
+            cuvee: GraphQLHelpers.graphQLNullable(result.cuvee),
+            description: description.map { .some($0) } ?? .none,
+            domain: GraphQLHelpers.graphQLNullable(result.domain),
+            grapeVarieties: result.grapeVarieties.isEmpty ? .none : .some(result.grapeVarieties),
+            name: result.name,
+            region: GraphQLHelpers.graphQLNullable(result.region),
+            subtype: result.subtype.map { .some($0.graphql) } ?? .none,
+            vintage: result.vintage.map { .some(Int32($0)) } ?? .none
+        )
+        let data = try await GraphQLHelpers.fetch(
+            GraphQLClient.shared.apollo,
+            query: VinariumGraphQL.EnrichBeverageQuery(input: input)
+        )
+        return BeverageEnrichment(data.enrichBeverage)
     }
 
     /// Names a beverage from what is typed about it, without a photo. Same

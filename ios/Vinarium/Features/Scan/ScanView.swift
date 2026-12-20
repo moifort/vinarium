@@ -197,6 +197,7 @@ struct ScanView: View {
             ScanReviewPage(
                 scanResult: result,
                 imageData: imageData,
+                enrichment: viewModel.enrichment,
                 isSaving: viewModel.isSaving,
                 initialLocation: viewModel.pendingLocation,
                 onSubmit: { submission in await viewModel.submit(submission) },
@@ -278,7 +279,13 @@ struct ScanView: View {
             attachLocationFromExif(in: data)
         }
         let jpeg = await Task.detached(priority: .userInitiated) {
-            UIImage(data: data).flatMap { $0.resized(maxDimension: 800).jpegData(compressionQuality: 0.6) }
+            guard let image = UIImage(data: data) else { return nil as Data? }
+            // Photos picked from `AddWineSheet` arrive already sized and encoded:
+            // avoid a second lossy JPEG pass that blurs fine label typography.
+            if coordinate != nil, max(image.size.width, image.size.height) <= 1000 {
+                return data
+            }
+            return image.resized(maxDimension: 1000).jpegData(compressionQuality: 0.8)
         }.value
         if let jpeg {
             viewModel.capturePhoto(jpeg)
@@ -326,7 +333,7 @@ struct ScanView: View {
                 guard let url = Bundle.main.url(forResource: "etiquette", withExtension: "jpg"),
                       let data = try? Data(contentsOf: url),
                       let image = UIImage(data: data) else { return nil as Data? }
-                return image.resized(maxDimension: 800).jpegData(compressionQuality: 0.6)
+                return image.resized(maxDimension: 1000).jpegData(compressionQuality: 0.8)
             }.value
             guard let jpeg else { return }
             viewModel.capturePhoto(jpeg)

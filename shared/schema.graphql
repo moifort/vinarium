@@ -430,6 +430,49 @@ A union so each beverage type can contribute its own detail object. Only `WineDe
 union BeverageDetails = WineDetails
 
 """
+Web-enriched beverage metadata returned by `enrichBeverage`: market price, drinking window, grape varieties and missing origin or producer details. Every field is best-effort and may be null.
+"""
+type BeverageEnrichment {
+  """Alcohol by volume in percent; null when unknown"""
+  alcoholContent: Float
+
+  """Appellation (e.g. Bordeaux, Bourgogne); null when unknown"""
+  appellation: String
+
+  """Official classification (e.g. Grand Cru, AOC, IGP); null when unknown"""
+  classification: String
+
+  """Country of origin; null when unknown"""
+  country: String
+
+  """Cuvee name distinct from producer and appellation; null when unknown"""
+  cuvee: String
+
+  """Producer (domain, distillery, brewery or kura); null when unknown"""
+  domain: String
+
+  """Estimated first year the wine can be enjoyed; null when unknown"""
+  drinkFrom: Int
+
+  """Estimated last year the wine should be drunk; null when unknown"""
+  drinkUntil: Int
+
+  """Estimated market price in euros; null when unknown"""
+  estimatedPrice: Float
+
+  """Primary grape varieties; null or empty when unknown"""
+  grapeVarieties: [String!]
+
+  """Production region; null when unknown"""
+  region: String
+
+  """
+  Structured subtype consistent with the beverage type; null when uncertain
+  """
+  subtype: BeverageSubtype
+}
+
+"""
 The unique identifier of a `Beverage`, formatted as a UUID v4.
 
 Serves as the primary key of a bottle and as the pagination cursor on the `beverages` query (the `after` argument). Example: "f47ac10b-58cc-4372-a567-0e02b2c3d479".
@@ -1155,6 +1198,53 @@ type DrinkWindow {
 
   """Last year the wine is still at its best; null when open-ended"""
   until: Year
+}
+
+"""
+Identified beverage details sent to `enrichBeverage` for asynchronous web enrichment (price, drinking window, grape varieties and missing origin fields).
+"""
+input EnrichBeverageInput {
+  """ABV in percent when known"""
+  alcoholContent: Float
+
+  """Appellation when known"""
+  appellation: String
+
+  """Detected beverage family"""
+  beverageType: BeverageType!
+
+  """Classification when known"""
+  classification: String
+
+  """Wine color (red, white, rose); essential to disambiguate estates"""
+  color: WineColor
+
+  """Country of origin when known"""
+  country: String
+
+  """Cuvee name when known"""
+  cuvee: String
+
+  """Optional user note typed alongside the photo"""
+  description: BottleDescription
+
+  """Producer name when known"""
+  domain: String
+
+  """Grape varieties read off the label"""
+  grapeVarieties: [String!]
+
+  """Beverage name read from the label"""
+  name: String!
+
+  """Production region when known"""
+  region: String
+
+  """Structured subtype when already known"""
+  subtype: BeverageSubtype
+
+  """Vintage year when known"""
+  vintage: Int
 }
 
 """
@@ -2217,6 +2307,11 @@ type Mutation {
     """What the label does not show, typed by the photographer (optional)"""
     description: BottleDescription
 
+    """
+    When false, returns the label reading immediately so the client can enrich it asynchronously via `enrichBeverage`. Defaults to true for backwards compatibility.
+    """
+    enrich: Boolean = true
+
     """Bottle-label JPEG, base64-encoded (no data URL prefix), up to 10 MB"""
     imageBase64: String!
   ): ScanResult!
@@ -2505,6 +2600,16 @@ type Query {
   Returns cellar counters, total value, drink-window alerts, favorites and recent journal activity in a single payload. Everything is derived from the user records; the dashboard itself is never written.
   """
   dashboard: Dashboard!
+
+  """
+  Enrich an already-identified beverage with web search metadata (estimated market price, drinking window, grape varieties, missing origin or producer details).
+  
+  Intended as an asynchronous follow-up right after `scanBeverage(enrich: false)` so the review form opens immediately while slower web lookups complete in the background. Backed by a shared 30-day bottle cache; does not consume an additional scan from the allowance.
+  """
+  enrichBeverage(
+    """Beverage details read from the label"""
+    input: EnrichBeverageInput!
+  ): BeverageEnrichment!
 
   """
   What the account is entitled to today, and the account token to start a purchase with. The app reads this before showing the subscription sheet.

@@ -39,9 +39,48 @@ export type ScanResult = {
   labelTraits?: LabelTraits
 }
 
+export type EnrichResult = {
+  subtype?: BeverageSubtype
+  domain?: string
+  cuvee?: string
+  alcoholContent?: number
+  estimatedPrice?: number
+  drinkFrom?: number
+  drinkUntil?: number
+  grapeVarieties?: string[]
+  region?: string
+  country?: string
+  classification?: string
+  appellation?: string
+}
+
+export type EnrichBeverageInput = {
+  name: string
+  beverageType: BeverageType
+  color?: WineColor
+  subtype?: BeverageSubtype
+  domain?: string
+  cuvee?: string
+  vintage?: number
+  appellation?: string
+  region?: string
+  country?: string
+  classification?: string
+  alcoholContent?: number
+  grapeVarieties?: string[]
+  description?: BottleDescription
+}
+
 export type CachedScanResult = {
   imageHash: ImageHash
   language: ScanLanguage
   result: ScanResult
+  cachedAt: Date
+}
+
+export type CachedEnrichment = {
+  key: ImageHash
+  language: ScanLanguage
+  result: EnrichResult
   cachedAt: Date
 }

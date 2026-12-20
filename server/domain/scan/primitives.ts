@@ -5,6 +5,7 @@ import { pureColor, subtypeFromLegacy } from '~/domain/beverage/legacy-mapping'
 import { BEVERAGE_SUBTYPE_VALUES, LabelTraits } from '~/domain/beverage/primitives'
 import type {
   BottleDescription as BottleDescriptionType,
+  EnrichResult,
   ImageHash as ImageHashType,
   ScanResult,
 } from '~/domain/scan/types'
@@ -97,22 +98,76 @@ export const ScanResultSchema = z
     ),
   }))
 
+const lenientInt = z
+  .number()
+  .nullable()
+  .transform((v) => (v === null ? undefined : Math.round(v)))
+
 export const EnrichSchema = z.object({
   subtype: lenientSubtype.optional(),
   domain: nullToUndefined(z.string().nullable()).optional(),
   cuvee: nullToUndefined(z.string().nullable()).optional(),
   alcoholContent: nullToUndefined(z.number().nullable()).optional(),
   estimatedPrice: nullToUndefined(z.number().nullable()).optional(),
-  drinkFrom: nullToUndefined(z.number().int().nullable()).optional(),
-  drinkUntil: nullToUndefined(z.number().int().nullable()).optional(),
-  grapeVarieties: z.array(z.string()).optional(),
+  drinkFrom: lenientInt.optional(),
+  drinkUntil: lenientInt.optional(),
+  grapeVarieties: nullToUndefined(z.array(z.string()).nullable()).optional(),
   region: nullToUndefined(z.string().nullable()).optional(),
   country: nullToUndefined(z.string().nullable()).optional(),
   classification: nullToUndefined(z.string().nullable()).optional(),
   appellation: nullToUndefined(z.string().nullable()).optional(),
 })
 
+// Pulls the first balanced JSON object out of a model reply that may carry
+// markdown fences, commentary or trailing prose (common with grounded search).
+export const extractJsonObject = (raw: string): string | null => {
+  const start = raw.indexOf('{')
+  if (start === -1) return null
+  let depth = 0
+  let inString = false
+  let escaped = false
+  for (let i = start; i < raw.length; i++) {
+    const ch = raw[i]
+    if (inString) {
+      if (escaped) {
+        escaped = false
+      } else if (ch === '\\') {
+        escaped = true
+      } else if (ch === '"') {
+        inString = false
+      }
+      continue
+    }
+    if (ch === '"') {
+      inString = true
+    } else if (ch === '{') {
+      depth += 1
+    } else if (ch === '}') {
+      depth -= 1
+      if (depth === 0) return raw.slice(start, i + 1)
+    }
+  }
+  return null
+}
+
+const parseJsonObject = (text: string): unknown => {
+  try {
+    return JSON.parse(text)
+  } catch {
+    const extracted = extractJsonObject(text)
+    if (!extracted) throw new SyntaxError('No JSON object found in model response')
+    // Strip trailing commas before } or ] that grounded replies occasionally emit.
+    const cleaned = extracted.replace(/,\s*([}\]])/g, '$1')
+    return JSON.parse(cleaned)
+  }
+}
+
 export const parseScanResponse = (text: string): ScanResult => {
-  const parsed = JSON.parse(text)
+  const parsed = parseJsonObject(text)
   return ScanResultSchema.parse(parsed)
+}
+
+export const parseEnrichResponse = (text: string): EnrichResult => {
+  const parsed = parseJsonObject(text)
+  return EnrichSchema.parse(parsed)
 }

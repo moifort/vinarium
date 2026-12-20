@@ -80,8 +80,10 @@ import '~/domain/entitlement/infrastructure/graphql/mutations'
 import '~/domain/quota/infrastructure/graphql/types'
 import '~/domain/quota/infrastructure/graphql/queries'
 
-// Scan IA (label OCR via Claude + Gemini)
+// Scan IA (label OCR and web enrichment via Gemini)
 import '~/domain/scan/infrastructure/graphql/types'
+import '~/domain/scan/infrastructure/graphql/inputs'
+import '~/domain/scan/infrastructure/graphql/queries'
 import '~/domain/scan/infrastructure/graphql/mutations'
 
 // Attachment domain (extends BeverageType with .attachments field)
