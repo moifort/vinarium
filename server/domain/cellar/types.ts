@@ -54,6 +54,21 @@ export type CellarBottleWithWine = CellarBottleView & {
 // point `cellarId` is neither absent nor stale (see effectiveCellarId).
 export type PlacedBottleWithWine = CellarBottleWithWine & { cellarId: CellarId }
 
+// One bottle of a cuvée, located: the slot it stands in and the bottle to open.
+export type CuveeSlot = {
+  beverageId: BeverageId
+  cellarId: CellarId
+  row: CellarRow
+  col: CellarCol
+  rowLabel: CellarRowLabel
+  colLabel: CellarColLabel
+}
+
+// The placed bottles of one wine (see sameWineKey), across the household's
+// cellars: what the cave screen shows as one card and the wine's page as its stock.
+// `wine` is its first bottle in slot order, the one the card opens.
+export type CellarCuvee = { key: string; wine: Beverage; slots: CuveeSlot[] }
+
 // The physical dimensions of a cellar grid. `zones` records the cooler's
 // temperature zones (1..3), captured at onboarding — stored for later use, not
 // yet consumed by the grid.

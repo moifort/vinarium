@@ -1,7 +1,12 @@
 import { keyBy, sortBy } from 'lodash-es'
 import { BeverageQuery } from '~/domain/beverage/query'
 import type { BeverageId } from '~/domain/beverage/types'
-import { effectiveCellarId, firstFreeSlot } from '~/domain/cellar/business-rules'
+import {
+  cuveeMatches,
+  cuveesOf,
+  effectiveCellarId,
+  firstFreeSlot,
+} from '~/domain/cellar/business-rules'
 import * as repository from '~/domain/cellar/infrastructure/repository'
 import {
   CellarCol,
@@ -209,6 +214,48 @@ export namespace CellarQuery {
       }
       return { ...bottleView(bottle), wine, owner: ownerOf(bottle, userId, scope) }
     })
+  }
+
+  // Every cuvée standing in the household's cellars, or in one of them, its
+  // bottles located: what the cave screen shows, one card per wine. One read per
+  // placed bottle and one per wine, shared with the dashboard in a request. A
+  // page follows the cuvée named by `after`; `search` keeps the cuvées whose every
+  // word is found (see cuveeMatches).
+  export const cuvees = async (
+    userId: UserId,
+    {
+      cellarId,
+      search,
+      limit,
+      after,
+    }: { cellarId?: CellarIdType; search?: string; limit: number; after?: string },
+  ) => {
+    const all = await cellars(userId)
+    if (cellarId !== undefined && !all.some(({ id }) => id === cellarId))
+      return 'not-found' as const
+    const bottles = (await householdBottlesWithWine(userId)).filter(
+      (bottle) => cellarId === undefined || bottle.cellarId === cellarId,
+    )
+    const names = new Map(all.flatMap(({ id, name }) => (name ? [[id, name as string]] : [])))
+    const matching = cuveesOf(
+      bottles,
+      all.map(({ id }) => id),
+    ).filter((cuvee) => !search || cuveeMatches(cuvee, search, names))
+    const start = after ? matching.findIndex(({ key }) => key === after) + 1 : 0
+    return { items: matching.slice(start, start + limit), hasMore: start + limit < matching.length }
+  }
+
+  // Where every bottle of a wine stands, across the household's cellars: the
+  // stock the wine's page shows. Empty once the bottle has left the cellar.
+  export const cuveeSlots = async (userId: UserId, beverageId: BeverageId) => {
+    const [all, bottles] = await Promise.all([cellars(userId), householdBottlesWithWine(userId)])
+    const own = bottles.find((bottle) => bottle.beverageId === beverageId)
+    if (!own) return []
+    const cuvee = cuveesOf(
+      bottles,
+      all.map(({ id }) => id),
+    ).find(({ slots }) => slots.some((slot) => slot.beverageId === beverageId))
+    return cuvee?.slots ?? []
   }
 
   // Every placed bottle in the viewer's household, whatever its cellar — the wine

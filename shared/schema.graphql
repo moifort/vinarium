@@ -344,6 +344,11 @@ type Beverage {
   """When the beverage was added to the collection"""
   createdAt: DateTime!
 
+  """
+  Where every bottle of this wine stands across the household's cellars, this one included; empty once it has left the cellar. Reads every placed bottle of the household: select it on one wine, never in a list.
+  """
+  cuveeSlots: [CuveeSlot!]!
+
   """Type-specific fields; non-null only for a wine"""
   details: BeverageDetails
 
@@ -909,6 +914,42 @@ type CellarBottles {
 }
 
 """
+The placed bottles of one wine across the household's cellars.
+
+Two bottles are the same wine when their type, producer, name and vintage match, case and accents aside. The cave screen shows one card per cuvée.
+
+```graphql
+{ cellarCuvees(limit: 20) { items { key wine { name } slots { cellarId rowLabel colLabel } } hasMore } }
+```
+"""
+type CellarCuvee {
+  """How many bottles of the cuvée stand in the cellars read."""
+  count: Int!
+
+  """
+  Stable id of the cuvée within the household, the cursor of `cellarCuvees`.
+  """
+  key: String!
+
+  """Every bottle of the cuvée, cellar by cellar, then row by row."""
+  slots: [CuveeSlot!]!
+
+  """The first bottle in slot order, the one the card opens."""
+  wine: Beverage!
+}
+
+"""
+A page of cuvées, in the order of their name then vintage. Returned by `cellarCuvees`.
+"""
+type CellarCuvees {
+  """Whether more cuvées follow this page."""
+  hasMore: Boolean!
+
+  """The cuvées in this page."""
+  items: [CellarCuvee!]!
+}
+
+"""
 The identifier of a cellar, an opaque non-empty string.
 
 Listed by `cellars`; passed to the placement and cellar mutations to designate a cellar. Example: "hh_3b241101-e2bb-4255-8caf-4136c566a962".
@@ -1127,6 +1168,31 @@ The cuvee of a wine, a non-empty string.
 The particular bottling the producer names on the label, apart from the estate and from the appellation. Example: "Les Pucelles".
 """
 scalar Cuvee
+
+"""
+Where one bottle of a cuvée stands.
+
+The cellar, the 0-based `row`/`col` and their labels, and the bottle to open. Listed by `CellarCuvee.slots` and `cuveeSlots`.
+"""
+type CuveeSlot {
+  """The bottle standing in this slot."""
+  beverageId: BeverageId!
+
+  """The cellar the slot belongs to, one of `cellars`."""
+  cellarId: CellarId!
+
+  """Grid column index, 0-based."""
+  col: Int!
+
+  """Human-facing column label derived from `col` (1-based number)."""
+  colLabel: Int!
+
+  """Grid row index, 0-based."""
+  row: Int!
+
+  """Human-facing row label derived from `row` (A, B, C, ...)."""
+  rowLabel: String!
+}
 
 """
 Read-only home-screen summary of the current user cellar and activity.
@@ -2685,6 +2751,25 @@ type Query {
     """Maximum bottles returned in the page, at most 1000"""
     limit: Int = 15
   ): CellarBottles!
+
+  """
+  A page of the wines standing in the household's cellars, one entry per cuvée with where each of its bottles stands
+  """
+  cellarCuvees(
+    """Cursor: the `key` of the last cuvée already shown"""
+    after: String
+
+    """Keep the bottles of this cellar only; every cellar if absent"""
+    cellarId: CellarId
+
+    """Maximum cuvées returned, at most 200"""
+    limit: Int = 30
+
+    """
+    Keep the cuvées where every word is found in the name, producer, appellation, region, vintage or a cellar's name
+    """
+    search: String
+  ): CellarCuvees!
 
   """
   Grid dimensions and placement count of a cellar, the primary one by default

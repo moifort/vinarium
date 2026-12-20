@@ -1,6 +1,18 @@
 import { describe, expect, test } from 'bun:test'
-import { effectiveCellarId, firstFreeSlot, isOutsideGrid } from '~/domain/cellar/business-rules'
-import type { CellarBottle, CellarCol, CellarId, CellarRow } from '~/domain/cellar/types'
+import {
+  cuveeMatches,
+  cuveesOf,
+  effectiveCellarId,
+  firstFreeSlot,
+  isOutsideGrid,
+} from '~/domain/cellar/business-rules'
+import type {
+  CellarBottle,
+  CellarCol,
+  CellarId,
+  CellarRow,
+  PlacedBottleWithWine,
+} from '~/domain/cellar/types'
 
 const id = (value: string) => value as CellarId
 const bottle = (cellarId?: string) =>
@@ -39,5 +51,59 @@ describe('isOutsideGrid', () => {
     expect(isOutsideGrid(grid, 1 as CellarRow, 2 as CellarCol)).toBe(false)
     expect(isOutsideGrid(grid, 2 as CellarRow, 0 as CellarCol)).toBe(true)
     expect(isOutsideGrid(grid, 0 as CellarRow, 3 as CellarCol)).toBe(true)
+  })
+})
+
+describe('cuveesOf', () => {
+  const placed = (name: string, cellarId: string, row: number, col: number, vintage?: number) =>
+    ({
+      beverageId: `${name}-${cellarId}-${row}-${col}`,
+      cellarId: id(cellarId),
+      row,
+      col,
+      rowLabel: 'A',
+      colLabel: col + 1,
+      createdAt: new Date(),
+      wine: {
+        name,
+        producer: 'Roulot',
+        beverageType: 'wine',
+        wine: { ...(vintage ? { vintage } : {}) },
+      },
+    }) as unknown as PlacedBottleWithWine
+
+  test('one cuvée per wine, by name then vintage, slots in cellar then grid order', () => {
+    const cuvees = cuveesOf(
+      [
+        placed('Meursault', 'garage', 0, 0, 2020),
+        placed('Charmes', 'garage', 1, 2),
+        placed('Meursault', 'hh_1', 3, 1, 2020),
+        placed('meursault', 'hh_1', 0, 4, 2020),
+        placed('Meursault', 'hh_1', 0, 0, 2018),
+      ],
+      [id('hh_1'), id('garage')],
+    )
+
+    expect(
+      cuvees.map(({ wine, slots }) => [
+        wine.name as string,
+        slots.map((s) => s.beverageId as string),
+      ]),
+    ).toEqual([
+      ['Charmes', ['Charmes-garage-1-2']],
+      ['Meursault', ['Meursault-hh_1-0-0']],
+      ['meursault', ['meursault-hh_1-0-4', 'Meursault-hh_1-3-1', 'Meursault-garage-0-0']],
+    ])
+  })
+
+  test('a search needs every word, accents and case aside, cellar names included', () => {
+    const [cuvee] = cuveesOf([placed('Les Charmes', 'garage', 0, 0, 2020)], [id('garage')])
+    if (!cuvee) throw new Error('no cuvée')
+    const names = new Map([[id('garage'), 'Garage']])
+
+    expect(cuveeMatches(cuvee, 'charmes 2020', names)).toBe(true)
+    expect(cuveeMatches(cuvee, 'GÀRAGE roulot', names)).toBe(true)
+    expect(cuveeMatches(cuvee, 'charmes 2019', names)).toBe(false)
+    expect(cuveeMatches(cuvee, '  ', names)).toBe(true)
   })
 })

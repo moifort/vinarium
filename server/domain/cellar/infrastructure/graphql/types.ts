@@ -7,7 +7,9 @@ import type {
   CellarBottleOwner,
   CellarBottleView,
   CellarBottleWithWine,
+  CellarCuvee,
   CellarId,
+  CuveeSlot,
 } from '../../types'
 
 export const CellarBottleOwnerType = builder
@@ -253,5 +255,85 @@ builder.objectField(BeverageType, 'cellar', (t) =>
       'Exposed as `Beverage.cellar`; null when the bottle is not currently placed in the cellar grid. Resolved through a per-request loader (no N+1).',
     resolve: async (wine, _, { loaders }) =>
       (await loaders.cellar.load({ id: wine.id, userId: wine.userId })) ?? null,
+  }),
+)
+
+export const CuveeSlotType = builder.objectRef<CuveeSlot>('CuveeSlot').implement({
+  description:
+    'Where one bottle of a cuvée stands.\n\n' +
+    'The cellar, the 0-based `row`/`col` and their labels, and the bottle to open. Listed by `CellarCuvee.slots` and `cuveeSlots`.',
+  fields: (t) => ({
+    beverageId: t.expose('beverageId', {
+      type: 'BeverageId',
+      description: 'The bottle standing in this slot.',
+    }),
+    cellarId: t.expose('cellarId', {
+      type: 'CellarId',
+      description: 'The cellar the slot belongs to, one of `cellars`.',
+    }),
+    row: t.exposeInt('row', { description: 'Grid row index, 0-based.' }),
+    col: t.exposeInt('col', { description: 'Grid column index, 0-based.' }),
+    rowLabel: t.exposeString('rowLabel', {
+      description: 'Human-facing row label derived from `row` (A, B, C, ...).',
+    }),
+    colLabel: t.exposeInt('colLabel', {
+      description: 'Human-facing column label derived from `col` (1-based number).',
+    }),
+  }),
+})
+
+export const CellarCuveeType = builder.objectRef<CellarCuvee>('CellarCuvee').implement({
+  description:
+    "The placed bottles of one wine across the household's cellars.\n\n" +
+    'Two bottles are the same wine when their type, producer, name and vintage match, case and accents aside. The cave screen shows one card per cuvée.\n\n' +
+    '```graphql\n' +
+    '{ cellarCuvees(limit: 20) { items { key wine { name } slots { cellarId rowLabel colLabel } } hasMore } }\n' +
+    '```',
+  fields: (t) => ({
+    key: t.exposeString('key', {
+      description: 'Stable id of the cuvée within the household, the cursor of `cellarCuvees`.',
+    }),
+    wine: t.field({
+      type: BeverageType,
+      description: 'The first bottle in slot order, the one the card opens.',
+      resolve: ({ wine }) => wine,
+    }),
+    count: t.int({
+      description: 'How many bottles of the cuvée stand in the cellars read.',
+      resolve: ({ slots }) => slots.length,
+    }),
+    slots: t.field({
+      type: [CuveeSlotType],
+      description: 'Every bottle of the cuvée, cellar by cellar, then row by row.',
+      resolve: ({ slots }) => slots,
+    }),
+  }),
+})
+
+export const CellarCuveesType = builder
+  .objectRef<{ items: CellarCuvee[]; hasMore: boolean }>('CellarCuvees')
+  .implement({
+    description:
+      'A page of cuvées, in the order of their name then vintage. Returned by `cellarCuvees`.',
+    fields: (t) => ({
+      items: t.field({
+        type: [CellarCuveeType],
+        description: 'The cuvées in this page.',
+        resolve: ({ items }) => items,
+      }),
+      hasMore: t.exposeBoolean('hasMore', {
+        description: 'Whether more cuvées follow this page.',
+      }),
+    }),
+  })
+
+builder.objectField(BeverageType, 'cuveeSlots', (t) =>
+  t.field({
+    type: [CuveeSlotType],
+    description:
+      "Where every bottle of this wine stands across the household's cellars, this one " +
+      'included; empty once it has left the cellar. Reads every placed bottle of the ' +
+      'household: select it on one wine, never in a list.',
+    resolve: (beverage, _, { userId }) => CellarQuery.cuveeSlots(userId, beverage.id),
   }),
 )

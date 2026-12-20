@@ -1,5 +1,13 @@
-import { range } from 'lodash-es'
-import type { CellarBottle, CellarCol, CellarId, CellarRow } from '~/domain/cellar/types'
+import { groupBy, range, sortBy } from 'lodash-es'
+import { sameWineKey } from '~/domain/beverage/business-rules'
+import type {
+  CellarBottle,
+  CellarCol,
+  CellarCuvee,
+  CellarId,
+  CellarRow,
+  PlacedBottleWithWine,
+} from '~/domain/cellar/types'
 
 // The cellar a bottle actually stands in. A bottle names its cellar, but that
 // name only holds within the household that owns the cellar: a bottle placed
@@ -31,3 +39,74 @@ export const isOutsideGrid = (
   row: CellarRow,
   col: CellarCol,
 ) => row >= rows || col >= cols
+
+// The placed bottles grouped by wine, one cuvée per sameWineKey. Cuvées read in
+// the order of their name, then their vintage; a cuvée's slots read cellar by
+// cellar in the household's order, then row by row.
+export const cuveesOf = (
+  bottles: PlacedBottleWithWine[],
+  cellarOrder: readonly CellarId[],
+): CellarCuvee[] => {
+  const rank = (id: CellarId) => {
+    const index = cellarOrder.indexOf(id)
+    return index === -1 ? cellarOrder.length : index
+  }
+  const cuvees = Object.entries(groupBy(bottles, (bottle) => sameWineKey(bottle.wine))).map(
+    ([key, group]): CellarCuvee => {
+      const ordered = sortBy(
+        group,
+        (bottle) => rank(bottle.cellarId),
+        ({ row }) => row,
+        ({ col }) => col,
+      )
+      const slots = ordered.map(({ beverageId, cellarId, row, col, rowLabel, colLabel }) => ({
+        beverageId,
+        cellarId,
+        row,
+        col,
+        rowLabel,
+        colLabel,
+      }))
+      return { key, wine: ordered[0].wine, slots }
+    },
+  )
+  return sortBy(
+    cuvees,
+    ({ wine }) => wine.name.toLocaleLowerCase('fr'),
+    ({ wine }) => (wine.beverageType === 'wine' ? (wine.wine.vintage ?? 0) : 0),
+    ({ key }) => key,
+  )
+}
+
+// Whether a cuvée answers a search typed on the cave screen: every word must be
+// found in its name, producer, appellation, region, vintage or one of its cellars'
+// names. Case, accents and spacing are ignored.
+export const cuveeMatches = (
+  cuvee: CellarCuvee,
+  search: string,
+  cellarNames: ReadonlyMap<CellarId, string>,
+) => {
+  const fold = (text: string) =>
+    text
+      .normalize('NFD')
+      .replace(/\p{Diacritic}/gu, '')
+      .toLowerCase()
+  const words = fold(search).split(/\s+/).filter(Boolean)
+  if (words.length === 0) return true
+  const { wine } = cuvee
+  const details = wine.beverageType === 'wine' ? wine.wine : undefined
+  const haystack = fold(
+    [
+      wine.name,
+      wine.producer,
+      details?.appellation,
+      details?.cuvee,
+      wine.region,
+      details?.vintage?.toString(),
+      ...new Set(cuvee.slots.map(({ cellarId }) => cellarNames.get(cellarId))),
+    ]
+      .filter(Boolean)
+      .join(' '),
+  )
+  return words.every((word) => haystack.includes(word))
+}

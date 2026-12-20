@@ -2,7 +2,13 @@ import { builder } from '~/domain/shared/graphql/builder'
 import { notFound } from '~/domain/shared/graphql/errors'
 import { pageLimit } from '~/utils/input'
 import { CellarQuery } from '../../query'
-import { CellarBottlesType, CellarInfoType, CellarPositionType, CellarType } from './types'
+import {
+  CellarBottlesType,
+  CellarCuveesType,
+  CellarInfoType,
+  CellarPositionType,
+  CellarType,
+} from './types'
 
 const cellarNotFound = () => notFound('Cellar not found')
 
@@ -70,6 +76,37 @@ builder.queryField('suggestCellarPosition', (t) =>
       const result = await CellarQuery.suggestPosition(userId, cellarId ?? undefined)
       if (result === 'not-found') return cellarNotFound()
       return result === 'cellar-full' ? null : result
+    },
+  }),
+)
+
+builder.queryField('cellarCuvees', (t) =>
+  t.field({
+    type: CellarCuveesType,
+    description:
+      "A page of the wines standing in the household's cellars, one entry per cuvée with " +
+      'where each of its bottles stands',
+    args: {
+      cellarId: t.arg({
+        type: 'CellarId',
+        description: 'Keep the bottles of this cellar only; every cellar if absent',
+      }),
+      search: t.arg.string({
+        description:
+          'Keep the cuvées where every word is found in the name, producer, appellation, ' +
+          "region, vintage or a cellar's name",
+      }),
+      limit: t.arg.int({ defaultValue: 30, description: 'Maximum cuvées returned, at most 200' }),
+      after: t.arg.string({ description: 'Cursor: the `key` of the last cuvée already shown' }),
+    },
+    resolve: async (_root, args, { userId }) => {
+      const page = await CellarQuery.cuvees(userId, {
+        cellarId: args.cellarId ?? undefined,
+        search: args.search?.trim() || undefined,
+        limit: pageLimit(args.limit, 30, 200),
+        after: args.after ?? undefined,
+      })
+      return page === 'not-found' ? cellarNotFound() : page
     },
   }),
 )

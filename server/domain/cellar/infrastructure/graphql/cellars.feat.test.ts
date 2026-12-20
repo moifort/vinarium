@@ -290,3 +290,88 @@ describe('cellars read budget', () => {
     expect(fake.queryDocReads - before.queryDocReads).toBe(1)
   })
 })
+
+describe('cuvées', () => {
+  const W3 = '33333333-3333-4333-8333-333333333333'
+
+  beforeEach(() => {
+    // A second bottle of Wine W1, typed with other case and accents.
+    fake.seed('beverages', W3, { ...wine(W3), name: `WÌNE ${W1}` })
+  })
+
+  test('groups the bottles of one wine across cellars, each located', async () => {
+    const garage = await createGarage()
+    await place(W1, 0, 1)
+    await place(W2, 1, 0)
+    await place(W3, 2, 3, garage)
+
+    const result = await execute(
+      '{ cellarCuvees { items { wine { name } count slots { cellarId rowLabel colLabel } } hasMore } }',
+    )
+
+    expect(result.errors).toBeUndefined()
+    expect(result.data?.cellarCuvees).toEqual({
+      items: [
+        {
+          wine: { name: `Wine ${W1}` },
+          count: 2,
+          slots: [
+            { cellarId: 'usr_user-1', rowLabel: 'A', colLabel: 2 },
+            { cellarId: garage, rowLabel: 'C', colLabel: 4 },
+          ],
+        },
+        {
+          wine: { name: `Wine ${W2}` },
+          count: 1,
+          slots: [{ cellarId: 'usr_user-1', rowLabel: 'B', colLabel: 1 }],
+        },
+      ],
+      hasMore: false,
+    })
+  })
+
+  test('keeps one cellar, a search and a page', async () => {
+    const garage = await createGarage()
+    await place(W1, 0, 1)
+    await place(W2, 1, 0)
+    await place(W3, 2, 3, garage)
+
+    const inGarage = await execute(`{ cellarCuvees(cellarId: "${garage}") { items { count } } }`)
+    const searched = await execute(`{ cellarCuvees(search: "garage") { items { wine { name } } } }`)
+    const first = await execute('{ cellarCuvees(limit: 1) { items { key } hasMore } }')
+    const firstPage = first.data?.cellarCuvees as { items: { key: string }[]; hasMore: boolean }
+    const second = await execute(
+      `{ cellarCuvees(limit: 1, after: "${firstPage.items[0]?.key}") { items { wine { name } } hasMore } }`,
+    )
+
+    expect(inGarage.data?.cellarCuvees).toEqual({ items: [{ count: 1 }] })
+    expect(searched.data?.cellarCuvees).toEqual({ items: [{ wine: { name: `Wine ${W1}` } }] })
+    expect(firstPage.hasMore).toBe(true)
+    expect(second.data?.cellarCuvees).toEqual({
+      items: [{ wine: { name: `Wine ${W2}` } }],
+      hasMore: false,
+    })
+  })
+
+  test('an unknown cellar is not found', async () => {
+    const result = await execute('{ cellarCuvees(cellarId: "nope") { hasMore } }')
+    expect(result.errors?.[0]?.extensions.code).toBe('NOT_FOUND')
+  })
+
+  test('a bottle lists where every bottle of its wine stands, nothing once out', async () => {
+    const garage = await createGarage()
+    await place(W1, 0, 1)
+    await place(W3, 2, 3, garage)
+
+    const placed = await execute(`{ beverage(id: "${W3}") { cuveeSlots { beverageId rowLabel } } }`)
+    const out = await execute(`{ beverage(id: "${W2}") { cuveeSlots { beverageId } } }`)
+
+    expect(placed.data?.beverage).toEqual({
+      cuveeSlots: [
+        { beverageId: W1, rowLabel: 'A' },
+        { beverageId: W3, rowLabel: 'C' },
+      ],
+    })
+    expect(out.data?.beverage).toEqual({ cuveeSlots: [] })
+  })
+})
