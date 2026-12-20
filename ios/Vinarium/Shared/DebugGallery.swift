@@ -87,15 +87,15 @@ struct DebugGallery: View {
             }
         case "bottlePlacing":
             NavigationStack {
-                CellarPlacementPage(
+                BottlePlacementPage(
+                    progress: .init(bottle: 2, bottles: 7, ofWine: 2, wineBottles: 3),
                     wineName: "Les Pierrelles", wineColor: .red, wineVintage: 2020,
                     groups: [
                         .init(row: "A", positions: [.init(label: "A2"), .init(label: "A3"), .init(label: "A6")]),
                         .init(row: "B", positions: [.init(label: "B1"), .init(label: "B5"), .init(label: "B7")]),
                     ],
                     suggestedPosition: "A2", isPlacing: false,
-                    progress: .init(bottle: 2, bottles: 7, ofWine: 2, wineBottles: 3),
-                    onLater: {}, onPlaceConfirmed: { _ in }
+                    onLater: {}, onPlace: { _ in }
                 )
             }
         case "bottleDone":

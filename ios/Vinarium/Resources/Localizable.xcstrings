@@ -455,6 +455,136 @@
         }
       }
     },
+    "%lld déjà en cave": {
+      "localizations": {
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld déjà en cave"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld déjà en cave"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld already in the cellar"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld already in the cellar"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld schon im Weinkeller"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld schon im Weinkeller"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ya en la bodega"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ya en la bodega"
+                }
+              }
+            }
+          }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld già in cantina"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld già in cantina"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "セラーに%lld本あり"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "セラーに%lld本あり"
+                }
+              }
+            }
+          }
+        },
+        "pt": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld já na adega"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld já na adega"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld hors cave": {
       "localizations": {
         "de": {
@@ -1486,46 +1616,6 @@
         }
       }
     },
-    "Rangées : %lld, hors cave : %lld": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eingeräumt: %lld, außerhalb des Weinkellers: %lld"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Placed: %lld, outside the cellar: %lld"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Colocadas: %lld, fuera de la bodega: %lld"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sistemate: %lld, fuori cantina: %lld"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "収納: %lld本、セラー外: %lld本"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrumadas: %lld, fora da adega: %lld"
-          }
-        }
-      }
-    },
     "%lld scans offerts": {
       "localizations": {
         "de": {
@@ -1938,136 +2028,6 @@
         }
       }
     },
-    "%lld vins trouvés": {
-      "localizations": {
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld vin trouvé"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld vins trouvés"
-                }
-              }
-            }
-          }
-        },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld wine found"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld wines found"
-                }
-              }
-            }
-          }
-        },
-        "de": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Wein gefunden"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Weine gefunden"
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld vino encontrado"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld vinos encontrados"
-                }
-              }
-            }
-          }
-        },
-        "it": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld vino trovato"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld vini trovati"
-                }
-              }
-            }
-          }
-        },
-        "ja": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld種類のワインが見つかりました"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld種類のワインが見つかりました"
-                }
-              }
-            }
-          }
-        },
-        "pt": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld vinho encontrado"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld vinhos encontrados"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld zones": {
       "localizations": {
         "de": {
@@ -2104,6 +2064,136 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld zonas"
+          }
+        }
+      }
+    },
+    "%lld étiquettes illisibles": {
+      "localizations": {
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld étiquette illisible"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld étiquettes illisibles"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unreadable label"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unreadable labels"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unlesbares Etikett"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unlesbare Etiketten"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld etiqueta ilegible"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld etiquetas ilegibles"
+                }
+              }
+            }
+          }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld etichetta illeggibile"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld etichette illeggibili"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "読み取れないラベル %lld枚"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "読み取れないラベル %lld枚"
+                }
+              }
+            }
+          }
+        },
+        "pt": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld rótulo ilegível"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld rótulos ilegíveis"
+                }
+              }
+            }
           }
         }
       }
@@ -2871,6 +2961,136 @@
         }
       }
     },
+    "Ajouter %lld bouteilles et ranger": {
+      "localizations": {
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ajouter %lld bouteille et ranger"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ajouter %lld bouteilles et ranger"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Add %lld bottle and store"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Add %lld bottles and store"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Flasche hinzufügen und einräumen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Flaschen hinzufügen und einräumen"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Añadir %lld botella y guardar"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Añadir %lld botellas y guardar"
+                }
+              }
+            }
+          }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Aggiungi %lld bottiglia e sistema"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Aggiungi %lld bottiglie e sistema"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld本を追加して収納"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld本を追加して収納"
+                }
+              }
+            }
+          }
+        },
+        "pt": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Adicionar %lld garrafa e arrumar"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Adicionar %lld garrafas e arrumar"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Ajouter aux favoris": {
       "localizations": {
         "de": {
@@ -3067,6 +3287,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adicionar um vinho"
+          }
+        }
+      }
+    },
+    "Ajouter une bouteille": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Flasche mehr"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a bottle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir una botella"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi una bottiglia"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1本増やす"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar uma garrafa"
           }
         }
       }
@@ -4394,6 +4654,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sem entradas"
+          }
+        }
+      }
+    },
+    "Aucune place libre dans cette cave.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein freier Platz in diesem Weinkeller."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No free slot in this cellar."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No queda hueco libre en esta bodega."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun posto libero in questa cantina."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このセラーに空きはありません。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum lugar livre nesta adega."
           }
         }
       }
@@ -6163,6 +6463,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Procurar"
+          }
+        }
+      }
+    },
+    "Choisir une photo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto auswählen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a photo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir una foto"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli una foto"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真を選ぶ"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolher uma fotografia"
           }
         }
       }
@@ -9183,46 +9523,6 @@
         }
       }
     },
-    "Déjà en cave · %lld": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schon im Weinkeller · %lld"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Already in the cellar · %lld"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ya en la bodega · %lld"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Già in cantina · %lld"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "セラーに在庫あり · %lld"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Já na adega · %lld"
-          }
-        }
-      }
-    },
     "Déplacer": {
       "localizations": {
         "de": {
@@ -10133,6 +10433,46 @@
         }
       }
     },
+    "En cave · %lld   Hors cave · %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Weinkeller · %lld   Außerhalb · %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the cellar · %lld   Outside · %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la bodega · %lld   Fuera · %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In cantina · %lld   Fuori · %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セラー内 · %lld   セラー外 · %lld"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na adega · %lld   Fora · %lld"
+          }
+        }
+      }
+    },
     "Encodage invalide.": {
       "localizations": {
         "de": {
@@ -10579,46 +10919,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enviar"
-          }
-        }
-      }
-    },
-    "Envoyé seul avec la flèche, ou joint à la photo choisie.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allein mit dem Pfeil gesendet oder dem gewählten Foto beigefügt."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sent on its own with the arrow, or added to the chosen photo."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se envía solo con la flecha o junto a la foto elegida."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inviato da solo con la freccia, o allegato alla foto scelta."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "矢印で単独送信、または選んだ写真に添えて送信されます。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enviado sozinho com a seta, ou junto à foto escolhida."
           }
         }
       }
@@ -11668,6 +11968,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fora da adega"
+          }
+        }
+      }
+    },
+    "Identifier le vin ou continuer sans lui": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wein bestimmen oder ohne ihn fortfahren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identify the wine or go on without it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identificar el vino o seguir sin él"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identifica il vino o continua senza"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワインを特定するか、除いて続ける"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identificar o vinho ou continuar sem ele"
           }
         }
       }
@@ -14975,6 +15315,46 @@
         }
       }
     },
+    "Où la ranger ?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wohin damit?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where does it go?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Dónde guardarla?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dove sistemarla?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "どこに収納しますか？"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Onde a arrumar?"
+          }
+        }
+      }
+    },
     "Par personne": {
       "localizations": {
         "de": {
@@ -15584,6 +15964,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Colocação"
+          }
+        }
+      }
+    },
+    "Placer en %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@ einräumen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place in %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colocar en %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sistema in %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@に収納"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrumar em %@"
           }
         }
       }
@@ -16591,136 +17011,6 @@
         }
       }
     },
-    "Ranger %lld bouteilles": {
-      "localizations": {
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Ranger %lld bouteille"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Ranger %lld bouteilles"
-                }
-              }
-            }
-          }
-        },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Store %lld bottle"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Store %lld bottles"
-                }
-              }
-            }
-          }
-        },
-        "de": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Flasche einräumen"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Flaschen einräumen"
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Guardar %lld botella"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Guardar %lld botellas"
-                }
-              }
-            }
-          }
-        },
-        "it": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Sistema %lld bottiglia"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Sistema %lld bottiglie"
-                }
-              }
-            }
-          }
-        },
-        "ja": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld本を収納"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld本を収納"
-                }
-              }
-            }
-          }
-        },
-        "pt": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Arrumar %lld garrafa"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Arrumar %lld garrafas"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Ranger en cave": {
       "localizations": {
         "de": {
@@ -17481,42 +17771,42 @@
         }
       }
     },
-    "Reprendre la photo": {
+    "Reprendre": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Foto neu aufnehmen"
+            "value": "Neu aufnehmen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Retake the photo"
+            "value": "Retake"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Repetir la foto"
+            "value": "Repetir"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rifai la foto"
+            "value": "Rifai"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "写真を撮り直す"
+            "value": "撮り直す"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Repetir a fotografia"
+            "value": "Repetir"
           }
         }
       }
@@ -17677,6 +17967,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remover dos favoritos"
+          }
+        }
+      }
+    },
+    "Retirer une bouteille": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Flasche weniger"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove a bottle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar una botella"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Togli una bottiglia"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1本減らす"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirar uma garrafa"
           }
         }
       }
@@ -18397,6 +18727,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Revogar este código?"
+          }
+        }
+      }
+    },
+    "Saisir le nom du vin": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namen des Weins eingeben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the wine's name"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribir el nombre del vino"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi il nome del vino"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワイン名を入力"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escrever o nome do vinho"
           }
         }
       }
@@ -20296,42 +20666,42 @@
         }
       }
     },
-    "Touchez pour saisir le vin": {
+    "Touchez un vin pour le corriger.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippen, um den Wein einzugeben"
+            "value": "Zum Korrigieren auf einen Wein tippen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap to enter the wine"
+            "value": "Tap a wine to correct it."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toca para introducir el vino"
+            "value": "Toca un vino para corregirlo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tocca per inserire il vino"
+            "value": "Tocca un vino per correggerlo."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "タップしてワインを入力"
+            "value": "ワインをタップすると修正できます。"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toque para indicar o vinho"
+            "value": "Toque num vinho para o corrigir."
           }
         }
       }
@@ -20863,42 +21233,82 @@
         }
       }
     },
-    "Un vin, l'IA trouve le reste": {
+    "Un toucher enregistre la place. « Plus tard » garde cette bouteille hors cave.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Wein, die KI findet den Rest"
+            "value": "Ein Tippen speichert den Platz. „Später“ lässt diese Flasche außerhalb des Weinkellers."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A wine, the AI finds the rest"
+            "value": "One tap saves the slot. “Later” keeps this bottle outside the cellar."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un vino, la IA encuentra el resto"
+            "value": "Un toque guarda el hueco. «Más tarde» deja esta botella fuera de la bodega."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un vino, l'IA trova il resto"
+            "value": "Un tocco salva il posto. «Più tardi» lascia questa bottiglia fuori cantina."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ワイン名を入力、残りはAIが検索"
+            "value": "タップで場所を保存します。「後で」を選ぶとこのボトルはセラー外のままです。"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um vinho, a IA encontra o resto"
+            "value": "Um toque guarda o lugar. «Mais tarde» deixa esta garrafa fora da adega."
+          }
+        }
+      }
+    },
+    "Une bouteille": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Flasche"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One bottle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una botella"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una bottiglia"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1本"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma garrafa"
           }
         }
       }
@@ -21139,6 +21549,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uma fotografia da prateleira e cada garrafa é reconhecida. Mude para Premium para adicionar vários vinhos de uma vez."
+          }
+        }
+      }
+    },
+    "Une photo du lot": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Foto von allen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One photo of the batch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una foto del lote"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una foto del lotto"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まとめて1枚撮影"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma fotografia do lote"
           }
         }
       }
@@ -22187,6 +22637,46 @@
         }
       }
     },
+    "Vérifier les vins": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weine prüfen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the wines"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisar los vinos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlla i vini"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワインを確認"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verificar os vinhos"
+          }
+        }
+      }
+    },
     "Whisky": {},
     "Zones de température": {
       "localizations": {
@@ -23207,46 +23697,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trocar com %@ (%@)?"
-          }
-        }
-      }
-    },
-    "Étiquette illisible": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etikett unlesbar"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unreadable label"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etiqueta ilegible"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etichetta illeggibile"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ラベルを読み取れません"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rótulo ilegível"
           }
         }
       }

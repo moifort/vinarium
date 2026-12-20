@@ -1,9 +1,9 @@
 import SwiftUI
 import UIKit
 
-/// What the photo showed, one line per wine: ticked when readable, counted
-/// from the bottles seen, corrected or named by a tap. The button adds every
-/// bottle kept, then places them one by one.
+/// What the photo showed, before anything is written: unreadable labels
+/// gathered at the top, then one line per wine, ticked, counted and
+/// corrected by a tap. The button adds every bottle kept, then places them.
 struct BottleChecklistPage: View {
     enum Action {
         case toggle(Int)
@@ -20,14 +20,45 @@ struct BottleChecklistPage: View {
     var maxBottles = 24
     let onAction: (Action) -> Void
 
+    private var readable: [DetectedWine] { wines.filter(\.isNamed) }
+    private var unreadable: [DetectedWine] { wines.filter { !$0.isNamed } }
+
     private var keptBottles: Int {
-        wines.filter { kept.contains($0.id) }.reduce(0) { $0 + $1.count }
+        readable.filter { kept.contains($0.id) }.reduce(0) { $0 + $1.count }
     }
 
     var body: some View {
         List {
+            if let first = unreadable.first {
+                Section {
+                    Button { onAction(.correct(first.id)) } label: {
+                        HStack(alignment: .top, spacing: 12) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.orange)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(unreadable.count) étiquettes illisibles")
+                                    .font(.headline)
+                                    .foregroundStyle(.orange)
+                                Text("Identifier le vin ou continuer sans lui")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 8)
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                                .accessibilityHidden(true)
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("bottle-scan-unreadable")
+                }
+            }
+
             Section {
-                ForEach(wines) { wine in
+                ForEach(readable) { wine in
                     BottleChecklistRow(
                         item: item(for: wine),
                         maxCount: maxBottles,
@@ -37,23 +68,20 @@ struct BottleChecklistPage: View {
                     )
                     .accessibilityIdentifier("bottle-row-\(wine.id)")
                 }
-            } header: {
-                Text("\(wines.count) vins trouvés")
-                    .font(.title2.bold())
-                    .foregroundStyle(.primary)
-                    .textCase(nil)
-                    .padding(.bottom, 4)
+            } footer: {
+                Text("Touchez un vin pour le corriger.")
             }
         }
         .safeAreaInset(edge: .bottom) { addBar }
-        .navigationTitle("Plusieurs bouteilles")
+        .navigationTitle("Vérifier les vins")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 ToolbarIconButton(title: "Fermer", systemImage: "xmark", role: .cancel) { onAction(.close) }
             }
             ToolbarItem(placement: .primaryAction) {
-                ToolbarIconButton(title: "Reprendre la photo", systemImage: "camera") { onAction(.retake) }
+                Button("Reprendre") { onAction(.retake) }
+                    .accessibilityIdentifier("bottle-scan-retake")
             }
         }
     }
@@ -68,7 +96,7 @@ struct BottleChecklistPage: View {
             Button {
                 onAction(.add)
             } label: {
-                Text("Ranger \(keptBottles) bouteilles")
+                Text("Ajouter \(keptBottles) bouteilles et ranger")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
@@ -87,11 +115,9 @@ struct BottleChecklistPage: View {
             thumbnail: thumbnails[wine.id],
             beverageType: wine.label.beverageType,
             color: wine.label.color,
-            producer: ProducerOverline.text(for: wine.label.domain, name: wine.label.name),
             name: wine.label.name,
             details: wine.details,
             inCellar: wine.inCellar,
-            isNamed: wine.isNamed,
             isKept: kept.contains(wine.id),
             count: wine.count
         )
@@ -102,7 +128,7 @@ struct BottleChecklistPage: View {
     NavigationStack {
         BottleChecklistPage(
             wines: DetectedWine.shelf,
-            kept: [0, 1, 3],
+            kept: [0, 1, 2, 3],
             thumbnails: [:],
             onAction: { _ in }
         )

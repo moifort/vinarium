@@ -12,20 +12,12 @@ struct CellarPlacementPage: View {
     var cellars: [CellarSummary] = []
     var selectedCellarId: Binding<String?> = .constant(nil)
     var onCancel: () -> Void = {}
-    /// Set while several bottles are placed one after another: the header says
-    /// which one, and a tap places it at once, the list being the confirmation.
-    var progress: Progress? = nil
-    /// Leaves this bottle out of the cellar and moves on to the next one.
-    var onLater: (() -> Void)? = nil
     var onPlaceConfirmed: (_ position: String) -> Void
 
     @State private var positionToConfirm: String?
 
     var body: some View {
         VStack(spacing: 0) {
-            if let progress {
-                progressHeader(progress)
-            }
             wineHeader
             if cellars.count > 1 {
                 CellarSwitcher(cellars: cellars, selection: selectedCellarId)
@@ -38,11 +30,7 @@ struct CellarPlacementPage: View {
                     Section {
                         ForEach(group.positions) { pos in
                             Button {
-                                if progress != nil {
-                                    onPlaceConfirmed(pos.label)
-                                } else {
-                                    positionToConfirm = pos.label
-                                }
+                                positionToConfirm = pos.label
                             } label: {
                                 HStack {
                                     Text(pos.label)
@@ -101,29 +89,7 @@ struct CellarPlacementPage: View {
                 ToolbarIconButton(title: "Annuler", systemImage: "xmark", role: .cancel) { onCancel() }
                     .disabled(isPlacing)
             }
-            if let onLater {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Plus tard") { onLater() }
-                        .disabled(isPlacing)
-                        .accessibilityIdentifier("placement-later")
-                }
-            }
         }
-    }
-
-    private func progressHeader(_ progress: Progress) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Bouteille \(progress.bottle) sur \(progress.bottles)")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-            ProgressView(value: Double(progress.bottle), total: Double(max(progress.bottles, 1)))
-                .accessibilityHidden(true)
-        }
-        .padding(.horizontal)
-        .padding(.top, 12)
-        .padding(.bottom, 4)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.systemGray6))
     }
 
     private var wineHeader: some View {
@@ -139,14 +105,6 @@ struct CellarPlacementPage: View {
                 }
             }
             Spacer()
-            if let progress, progress.wineBottles > 1 {
-                Text("\(progress.ofWine) sur \(progress.wineBottles)")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(Color(.systemGray5), in: .capsule)
-            }
         }
         .padding()
         .background(Color(.systemGray6))
@@ -186,25 +144,6 @@ extension CellarPlacementPage {
             ],
             suggestedPosition: "A3",
             isPlacing: false,
-            onPlaceConfirmed: { _ in }
-        )
-    }
-}
-
-#Preview("Several bottles") {
-    NavigationStack {
-        CellarPlacementPage(
-            wineName: "Les Pierrelles",
-            wineColor: .red,
-            wineVintage: 2020,
-            groups: [
-                .init(row: "A", positions: [.init(label: "A2"), .init(label: "A3")]),
-                .init(row: "B", positions: [.init(label: "B1"), .init(label: "B5")]),
-            ],
-            suggestedPosition: "A2",
-            isPlacing: false,
-            progress: .init(bottle: 3, bottles: 8, ofWine: 2, wineBottles: 3),
-            onLater: {},
             onPlaceConfirmed: { _ in }
         )
     }

@@ -20,10 +20,12 @@ struct DetectedWine: Identifiable, Sendable {
         label.recognized && !label.name.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
-    /// The vintage and the appellation, the line under the name.
+    /// The producer and the vintage, the line under the name; the appellation
+    /// stands in for a vintage the label does not carry.
     var details: String? {
-        let parts = [label.vintage.map { String($0) }, label.appellation ?? label.region]
-            .compactMap(\.self)
+        let producer = label.domain?.trimmingCharacters(in: .whitespaces)
+        let year = label.vintage.map { String($0) } ?? label.appellation ?? label.region
+        let parts = [producer?.isEmpty == true ? nil : producer, year].compactMap(\.self)
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 

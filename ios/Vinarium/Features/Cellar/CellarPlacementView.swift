@@ -7,6 +7,8 @@ struct CellarPlacementView: View {
     let wineColor: WineColor?
     let wineVintage: Int?
     var onCancel: () -> Void = {}
+    /// Set while a batch is placed one bottle after another: the batch page
+    /// shows instead, a tap places at once and "Plus tard" calls `onLater`.
     var progress: CellarPlacementPage.Progress? = nil
     var onLater: (() -> Void)? = nil
     let onPlaced: (String) -> Void
@@ -36,6 +38,28 @@ struct CellarPlacementView: View {
                 // Nothing shows, and a pull tries again.
                 PullToRefreshSpace()
                     .refreshable { await loadData() }
+                    // A way out: without it a failed grid leaves nothing to tap.
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            ToolbarIconButton(title: "Annuler", systemImage: "xmark", role: .cancel) { onCancel() }
+                        }
+                    }
+            } else if let progress {
+                BottlePlacementPage(
+                    progress: progress,
+                    wineName: wineName,
+                    beverageType: beverageType,
+                    wineColor: wineColor,
+                    wineVintage: wineVintage,
+                    groups: availableGroups,
+                    suggestedPosition: suggestedPosition,
+                    isPlacing: isPlacing,
+                    cellars: cellars,
+                    selectedCellarId: $cellarId,
+                    onCancel: onCancel,
+                    onLater: { onLater?() },
+                    onPlace: { position in placeWine(position: position) }
+                )
             } else {
                 CellarPlacementPage(
                     wineName: wineName,
@@ -48,8 +72,6 @@ struct CellarPlacementView: View {
                     cellars: cellars,
                     selectedCellarId: $cellarId,
                     onCancel: onCancel,
-                    progress: progress,
-                    onLater: onLater,
                     onPlaceConfirmed: { position in placeWine(position: position) }
                 )
             }

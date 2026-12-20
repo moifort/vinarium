@@ -38,18 +38,10 @@ struct BottleScanDonePage: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(wine.name)
                                 .font(.headline)
-                            if wine.positions.isEmpty {
-                                Text("Hors cave")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            } else {
-                                FlowPositions(positions: wine.positions)
-                                if wine.positions.count < wine.bottles {
-                                    Text("\(wine.bottles - wine.positions.count) hors cave")
-                                        .font(.subheadline)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
+                            FlowPositions(
+                                positions: wine.positions,
+                                outside: wine.bottles - wine.positions.count
+                            )
                         }
                         Spacer(minLength: 0)
                         Text(verbatim: "× \(wine.bottles)")
@@ -78,25 +70,73 @@ struct BottleScanDonePage: View {
     }
 
     private var summary: String {
-        String(localized: "Rangées : \(placed), hors cave : \(later)")
+        String(localized: "En cave · \(placed)   Hors cave · \(later)")
     }
 }
 
-/// The slots of one wine, wrapped on as many lines as they need.
+/// Where each bottle of one wine went: its slot, or "Hors cave" in orange
+/// for one waiting outside, wrapped on as many lines as they need.
 private struct FlowPositions: View {
     let positions: [String]
+    let outside: Int
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) { badges }
-            VStack(alignment: .leading, spacing: 6) { badges }
+        WrappingRow(spacing: 6) {
+            ForEach(Array(positions.enumerated()), id: \.offset) { _, position in
+                PositionBadge(position: position)
+            }
+            ForEach(0 ..< outside, id: \.self) { _ in
+                Text("Hors cave")
+                    .font(.subheadline)
+                    .lineLimit(1)
+                    .foregroundStyle(.orange)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Color(.systemGray5), in: .rect(cornerRadius: 6))
+            }
+        }
+    }
+}
+
+/// Lays its views out left to right at their own size, starting a new line
+/// when the next one does not fit.
+private struct WrappingRow: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        let frames = frames(for: subviews, in: width)
+        let maxX = frames.map(\.maxX).max() ?? 0
+        let maxY = frames.map(\.maxY).max() ?? 0
+        return CGSize(width: proposal.width ?? maxX, height: maxY)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, frames(for: subviews, in: bounds.width)) {
+            subview.place(
+                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                proposal: ProposedViewSize(frame.size)
+            )
         }
     }
 
-    private var badges: some View {
-        ForEach(Array(positions.enumerated()), id: \.offset) { _, position in
-            PositionBadge(position: position)
+    private func frames(for subviews: Subviews, in width: CGFloat) -> [CGRect] {
+        var frames: [CGRect] = []
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var lineHeight: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > width {
+                x = 0
+                y += lineHeight + spacing
+                lineHeight = 0
+            }
+            frames.append(CGRect(origin: CGPoint(x: x, y: y), size: size))
+            x += size.width + spacing
+            lineHeight = max(lineHeight, size.height)
         }
+        return frames
     }
 }
 

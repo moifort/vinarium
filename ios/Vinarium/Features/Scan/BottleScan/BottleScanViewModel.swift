@@ -79,7 +79,10 @@ final class BottleScanViewModel {
 
     func setCount(_ count: Int, of id: Int) {
         guard let index = wines.firstIndex(where: { $0.id == id }) else { return }
+        let grew = count > wines[index].count
         wines[index].count = min(max(count, 1), Self.maxBottles)
+        // Adding a bottle of a wine left out means it is wanted after all.
+        if grew && wines[index].isNamed { kept.insert(id) }
     }
 
     /// The reader's own words win over the reading; the wine is kept.

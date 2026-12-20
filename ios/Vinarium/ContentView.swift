@@ -111,7 +111,6 @@ struct ContentView: View {
                 onCamera: { choose(.camera) },
                 onSeveral: { choose(.several) },
                 onAllPhotos: { choose(.library) },
-                onPickedPhoto: { choose(.photo($0, coordinate: $1)) },
                 onText: { choose(.text($0)) }
             )
         }
@@ -202,8 +201,6 @@ struct ContentView: View {
         switch source {
         case .camera:
             scanStart = ScanStart(start: .camera, description: typedDescription)
-        case let .photo(data, coordinate):
-            scanStart = ScanStart(start: .photo(data, coordinate: coordinate), description: typedDescription)
         case .several:
             // Premium only. While the plan is still unknown the server decides,
             // and its refusal opens the same paywall from the scanner.
