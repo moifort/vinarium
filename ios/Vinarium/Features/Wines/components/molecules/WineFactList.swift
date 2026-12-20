@@ -63,12 +63,19 @@ struct WineFactList: View {
     }
 
     /// The compact facts in bands of four, each wide one alone, the halves two at a time.
+    /// The size a fact is drawn at. Two compact facts or fewer make no band: they are drawn as
+    /// halves, so they line up with the pairs below instead of standing centred on their own.
+    private func size(of fact: Fact) -> Size {
+        guard fact.size == .compact else { return fact.size }
+        return facts.count(where: { $0.size == .compact }) > 2 ? .compact : .half
+    }
+
     private var rows: [[Fact]] {
         var rows: [[Fact]] = []
         var compact: [Fact] = []
         var half: [Fact] = []
         for fact in facts {
-            switch fact.size {
+            switch size(of: fact) {
             case .compact:
                 if !half.isEmpty { rows.append(half); half = [] }
                 compact.append(fact)
@@ -91,7 +98,7 @@ struct WineFactList: View {
     @ViewBuilder
     private func tile(_ fact: Fact, isLone: Bool) -> some View {
         Group {
-            if fact.size == .compact {
+            if size(of: fact) == .compact {
                 VStack(spacing: 4) {
                     Text(verbatim: fact.title)
                         .font(.caption2)
@@ -136,6 +143,17 @@ struct WineFactList: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("wine-fact-\(fact.id)")
     }
+}
+
+#Preview("Two short facts") {
+    WineFactList(facts: [
+        .init(title: "Prix", value: "4 €", size: .compact, id: "price"),
+        .init(title: "Pays", value: "Portugal", size: .compact, id: "country"),
+        .init(title: "Appellation", value: "Alentejo", size: .wide, id: "appellation"),
+        .init(title: "Région", value: "Alentejo", id: "region"),
+        .init(title: "Date d'achat", value: "26 févr. 2026", id: "purchaseDate"),
+    ])
+    .padding(24)
 }
 
 #Preview {
