@@ -28,9 +28,14 @@ RUN bun build index.mjs \
 FROM gcr.io/distroless/cc-debian12:nonroot
 
 WORKDIR /app
+# Bun.serve() closes a request silent for 10 s by default; Nitro's bun entry reads
+# its idleTimeout from NITRO_BUN_IDLE_TIMEOUT (at most 255 s). A scan or a scheduled
+# route waits longer, so the server waits as long as Cloud Run does (`timeout` in
+# infra/function.tf).
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
-    PORT=8080
+    PORT=8080 \
+    NITRO_BUN_IDLE_TIMEOUT=60
 
 COPY --from=compile /app/server /app/server
 
