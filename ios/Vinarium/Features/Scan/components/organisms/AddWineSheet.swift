@@ -7,6 +7,8 @@ import UIKit
 /// the sheet on its way out.
 enum AddWineSource {
     case camera
+    /// A photo of several bottles, read in one go.
+    case several
     case photo(Data, coordinate: CLLocationCoordinate2D?)
     case library
     case text(String)
@@ -20,6 +22,8 @@ enum AddWineSource {
 struct AddWineSheet: View {
     @Binding var description: String
     var onCamera: () -> Void = {}
+    /// A photo of several bottles, read in one go.
+    var onSeveral: () -> Void = {}
     var onAllPhotos: () -> Void = {}
     var onPickedPhoto: (Data, CLLocationCoordinate2D?) -> Void = { _, _ in }
     var onText: (String) -> Void = { _ in }
@@ -110,6 +114,7 @@ struct AddWineSheet: View {
             HStack(spacing: 12) {
                 if hasCamera {
                     cameraTile
+                    severalTile
                 }
                 switch recentPhotos.access {
                 case .pending:
@@ -144,6 +149,26 @@ struct AddWineSheet: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("add-wine-camera")
+    }
+
+    private var severalTile: some View {
+        Button { onSeveral() } label: {
+            tileBackground {
+                VStack(spacing: 8) {
+                    Image(systemName: "square.grid.3x1.below.line.grid.1x2")
+                        .font(.title2)
+                    Text("Plusieurs bouteilles")
+                        .font(.footnote)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(8)
+                .foregroundStyle(.primary)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("add-wine-several")
     }
 
     private func photoTile(_ photo: RecentPhotos.Photo, at index: Int) -> some View {

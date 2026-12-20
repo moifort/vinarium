@@ -7,6 +7,8 @@ struct CellarPlacementView: View {
     let wineColor: WineColor?
     let wineVintage: Int?
     var onCancel: () -> Void = {}
+    var progress: CellarPlacementPage.Progress? = nil
+    var onLater: (() -> Void)? = nil
     let onPlaced: (String) -> Void
 
     @State private var bottles: [CellarBottle] = []
@@ -46,6 +48,8 @@ struct CellarPlacementView: View {
                     cellars: cellars,
                     selectedCellarId: $cellarId,
                     onCancel: onCancel,
+                    progress: progress,
+                    onLater: onLater,
                     onPlaceConfirmed: { position in placeWine(position: position) }
                 )
             }

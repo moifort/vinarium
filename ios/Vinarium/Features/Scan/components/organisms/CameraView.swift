@@ -4,10 +4,14 @@ import SwiftUI
 struct CameraView: UIViewControllerRepresentable {
     let onCapture: @MainActor (Data) -> Void
     @Binding var shouldCapture: Bool
+    /// The long side the shot is sent at: a single label reads fine at 1000,
+    /// a dozen labels on one photo need more pixels each.
+    var maxDimension: CGFloat = 1000
 
     func makeUIViewController(context: Context) -> CameraViewController {
         let controller = CameraViewController()
         controller.onCapture = onCapture
+        controller.maxDimension = maxDimension
         return controller
     }
 
@@ -28,6 +32,10 @@ struct CameraView: UIViewControllerRepresentable {
 @MainActor
 final class CameraViewController: UIViewController {
     var onCapture: (@MainActor (Data) -> Void)?
+    var maxDimension: CGFloat {
+        get { delegateHandler.maxDimension }
+        set { delegateHandler.maxDimension = newValue }
+    }
 
     private let captureSession = AVCaptureSession()
     private let photoOutput = AVCapturePhotoOutput()
@@ -130,10 +138,12 @@ private struct DetachedPreview: @unchecked Sendable {
 
 final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Sendable {
     @MainActor weak var viewController: CameraViewController?
+    /// Set once, before the first shot, and only read afterwards.
+    nonisolated(unsafe) var maxDimension: CGFloat = 1000
 
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
         guard let data = photo.fileDataRepresentation() else { return }
-        if let image = UIImage(data: data), let jpeg = image.resized(maxDimension: 1000).jpegData(compressionQuality: 0.8) {
+        if let image = UIImage(data: data), let jpeg = image.resized(maxDimension: maxDimension).jpegData(compressionQuality: 0.8) {
             Task { @MainActor in
                 self.viewController?.handleCapturedPhoto(jpeg)
             }

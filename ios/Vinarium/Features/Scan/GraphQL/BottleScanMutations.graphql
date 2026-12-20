@@ -1,0 +1,29 @@
+mutation DetectBottles($imageBase64: String!) {
+  detectBottles(imageBase64: $imageBase64) {
+    count
+    inCellar
+    label {
+      ...ScanResultFields
+    }
+    boxes {
+      x
+      y
+      width
+      height
+    }
+  }
+}
+
+mutation AddDetectedBeverages($wines: [KeptWineInput!]!) {
+  addDetectedBeverages(wines: $wines) {
+    id
+    name
+    beverageType
+    details {
+      ... on WineDetails {
+        color
+        vintage
+      }
+    }
+  }
+}

@@ -26,6 +26,9 @@ struct ContentView: View {
     /// Typed on the add sheet: sent alone, or carried by the photo chosen there.
     @State private var addDescription = ""
     @State private var scanStart: ScanStart?
+    @State private var showBottleScan = false
+    @State private var severalBottlesPaywall = false
+    @Environment(SubscriptionStore.self) private var subscriptions
     @State private var showPhotoPicker = false
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var cellarRefreshTrigger = UUID()
@@ -106,6 +109,7 @@ struct ContentView: View {
             AddWineSheet(
                 description: $addDescription,
                 onCamera: { choose(.camera) },
+                onSeveral: { choose(.several) },
                 onAllPhotos: { choose(.library) },
                 onPickedPhoto: { choose(.photo($0, coordinate: $1)) },
                 onText: { choose(.text($0)) }
@@ -141,6 +145,18 @@ struct ContentView: View {
                     selectedTab = .wines
                 }
             }
+        }
+        .fullScreenCover(isPresented: $showBottleScan) {
+            BottleScanScreen { added in
+                showBottleScan = false
+                if added {
+                    selectedTab = .cellar
+                    cellarRefreshTrigger = UUID()
+                }
+            }
+        }
+        .sheet(isPresented: $severalBottlesPaywall) {
+            PremiumSheet(trigger: .severalBottles)
         }
         .sheet(item: $joinRequest) { request in
             JoinHouseholdSheet(code: request.code) {
@@ -188,6 +204,14 @@ struct ContentView: View {
             scanStart = ScanStart(start: .camera, description: typedDescription)
         case let .photo(data, coordinate):
             scanStart = ScanStart(start: .photo(data, coordinate: coordinate), description: typedDescription)
+        case .several:
+            // Premium only. While the plan is still unknown the server decides,
+            // and its refusal opens the same paywall from the scanner.
+            if subscriptions.isPremium == false {
+                severalBottlesPaywall = true
+            } else {
+                showBottleScan = true
+            }
         case .library:
             showPhotoPicker = true
         case let .text(text):
@@ -204,4 +228,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView(joinRequest: .constant(nil))
+        .environment(SubscriptionStore())
 }
