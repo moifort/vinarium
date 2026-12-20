@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// What a wine is, as Shiori's book page sets its "Informations": one grid of tiles
-/// two to a row, with a divider between columns and a rounded edge, each a small caption over
-/// its value. A long value (the grape varieties) takes a row of its own, and a last
-/// odd tile runs across the width, so the grid never ends on a hole. Only the facts
-/// given are drawn. A long press copies a value.
+/// What a wine is, as one grid of tiles with a divider between columns and a rounded edge,
+/// each a small caption over its value. A tile is sized by what it holds: short figures
+/// (vintage, alcohol, price, country) share one compact band, long names (appellation,
+/// producer, grapes) take a row of their own and wrap instead of truncating, the rest go two
+/// to a row and a last odd one runs across the width, so the grid never ends on a hole.
+/// Only the facts given are drawn. A long press copies a value.
 struct WineFactList: View {
     let facts: [Fact]
 
@@ -12,8 +13,17 @@ struct WineFactList: View {
         /// Already localised: the screen words it, the producer's title by beverage.
         let title: String
         let value: String
-        var isWide = false
+        var size: Size = .half
         let id: String
+    }
+
+    enum Size {
+        /// A short figure, up to four side by side in one band.
+        case compact
+        /// Two to a row.
+        case half
+        /// A row of its own.
+        case wide
     }
 
     private static let cornerRadius: CGFloat = 14
@@ -25,10 +35,10 @@ struct WineFactList: View {
         // the grid's outer corners are rounded.
         let hairline = 1 / displayScale
         VStack(spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                 HStack(spacing: 0) {
                     ForEach(Array(row.enumerated()), id: \.element.id) { column, fact in
-                        tile(fact)
+                        tile(fact, isLone: row.count == 1)
                             .overlay(alignment: .leading) {
                                 if column > 0 {
                                     Rectangle().fill(Color(.separator)).frame(width: hairline)
@@ -37,6 +47,11 @@ struct WineFactList: View {
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
+                .overlay(alignment: .top) {
+                    if index > 0 {
+                        Rectangle().fill(Color(.separator)).frame(height: hairline)
+                    }
+                }
             }
         }
         .background(Color(.secondarySystemBackground))
@@ -47,39 +62,71 @@ struct WineFactList: View {
         }
     }
 
-    /// The facts two at a time, a wide one alone on its row.
+    /// The compact facts in bands of four, each wide one alone, the halves two at a time.
     private var rows: [[Fact]] {
         var rows: [[Fact]] = []
-        var current: [Fact] = []
+        var compact: [Fact] = []
+        var half: [Fact] = []
         for fact in facts {
-            if fact.isWide {
-                if !current.isEmpty { rows.append(current); current = [] }
+            switch fact.size {
+            case .compact:
+                if !half.isEmpty { rows.append(half); half = [] }
+                compact.append(fact)
+                if compact.count == 4 { rows.append(compact); compact = [] }
+            case .half:
+                if !compact.isEmpty { rows.append(compact); compact = [] }
+                half.append(fact)
+                if half.count == 2 { rows.append(half); half = [] }
+            case .wide:
+                if !compact.isEmpty { rows.append(compact); compact = [] }
+                if !half.isEmpty { rows.append(half); half = [] }
                 rows.append([fact])
-            } else {
-                current.append(fact)
-                if current.count == 2 { rows.append(current); current = [] }
             }
         }
-        if !current.isEmpty { rows.append(current) }
+        if !compact.isEmpty { rows.append(compact) }
+        if !half.isEmpty { rows.append(half) }
         return rows
     }
 
-    private func tile(_ fact: Fact) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(verbatim: fact.title)
-                .font(.footnote)
-                .textCase(.uppercase)
-                .tracking(0.3)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            Text(verbatim: fact.value)
-                .font(.body.weight(.semibold))
-                .lineLimit(fact.isWide ? 3 : 2)
-                .multilineTextAlignment(.leading)
+    @ViewBuilder
+    private func tile(_ fact: Fact, isLone: Bool) -> some View {
+        Group {
+            if fact.size == .compact {
+                VStack(spacing: 4) {
+                    Text(verbatim: fact.title)
+                        .font(.caption2)
+                        .textCase(.uppercase)
+                        .tracking(0.3)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Text(verbatim: fact.value)
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 10)
+            } else {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(verbatim: fact.title)
+                        .font(.footnote)
+                        .textCase(.uppercase)
+                        .tracking(0.3)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    Text(verbatim: fact.value)
+                        .font(.body.weight(.semibold))
+                        .lineLimit(isLone ? nil : 2)
+                        .multilineTextAlignment(.leading)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
         .contentShape(.rect)
         .contextMenu {
             Button("Copier", systemImage: "doc.on.doc") {
@@ -93,13 +140,17 @@ struct WineFactList: View {
 
 #Preview {
     WineFactList(facts: [
-        .init(title: "Domaine", value: "Château Margaux", id: "producer"),
-        .init(title: "Cuvée", value: "Pavillon Rouge", id: "cuvee"),
-        .init(title: "Millésime", value: "2015", id: "vintage"),
-        .init(title: "Alcool", value: "13,5 % vol", id: "alcohol"),
-        .init(title: "Appellation", value: "Margaux", id: "appellation"),
-        .init(title: "Cépages", value: "Cabernet Sauvignon, Merlot", isWide: true, id: "grapes"),
-        .init(title: "Pays", value: "France", id: "country"),
+        .init(title: "Millésime", value: "2015", size: .compact, id: "vintage"),
+        .init(title: "Alcool", value: "13,5 %", size: .compact, id: "alcohol"),
+        .init(title: "Prix", value: "250 €", size: .compact, id: "price"),
+        .init(title: "Pays", value: "Nouvelle-Zélande", size: .compact, id: "country"),
+        .init(title: "Appellation", value: "Margaux", size: .wide, id: "appellation"),
+        .init(title: "Domaine", value: "Château Margaux", size: .wide, id: "producer"),
+        .init(title: "Cuvée", value: "Pavillon Rouge", size: .wide, id: "cuvee"),
+        .init(title: "Cépages", value: "Cabernet Sauvignon, Merlot", size: .wide, id: "grapes"),
+        .init(title: "Région", value: "Bordeaux", id: "region"),
+        .init(title: "Date d'achat", value: "12 sept. 2026", id: "purchaseDate"),
+        .init(title: "Entrée le", value: "4 oct. 2026", id: "dateIn"),
     ])
     .padding(24)
 }

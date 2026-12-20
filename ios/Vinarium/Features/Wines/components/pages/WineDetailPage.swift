@@ -549,14 +549,15 @@ extension WineDetailPage.Content {
         hero: .preview,
         slot: .init(position: "B4", status: "En cave depuis 3 mois", grid: .init(rows: 5, cols: 6, row: 1, col: 3)),
         facts: [
-            .init(title: "Domaine", value: "Château Margaux", id: "producer"),
-            .init(title: "Cuvée", value: "Pavillon Rouge", id: "cuvee"),
-            .init(title: "Millésime", value: "2015", id: "vintage"),
-            .init(title: "Alcool", value: "13,5 % vol", id: "alcohol"),
-            .init(title: "Appellation", value: "Margaux", id: "appellation"),
+            .init(title: "Millésime", value: "2015", size: .compact, id: "vintage"),
+            .init(title: "Alcool", value: "13,5 %", size: .compact, id: "alcohol"),
+            .init(title: "Prix", value: "250 €", size: .compact, id: "price"),
+            .init(title: "Pays", value: "France", size: .compact, id: "country"),
+            .init(title: "Appellation", value: "Margaux", size: .wide, id: "appellation"),
+            .init(title: "Domaine", value: "Château Margaux", size: .wide, id: "producer"),
+            .init(title: "Cuvée", value: "Pavillon Rouge", size: .wide, id: "cuvee"),
+            .init(title: "Cépages", value: "Cabernet Sauvignon, Merlot", size: .wide, id: "grapes"),
             .init(title: "Région", value: "Bordeaux", id: "region"),
-            .init(title: "Prix d'achat", value: "250 €", id: "price"),
-            .init(title: "Cépages", value: "Cabernet Sauvignon, Merlot", isWide: true, id: "grapes"),
         ],
         timeline: WineTimeline.Step.previewInCellar,
         placeName: "Margaux, France",
@@ -600,9 +601,9 @@ extension WineDetailPage.Content {
             rating: 4
         ),
         facts: [
-            .init(title: "Millésime", value: "2022", id: "vintage"),
+            .init(title: "Millésime", value: "2022", size: .compact, id: "vintage"),
+            .init(title: "Cépages", value: "Sauvignon Blanc", size: .wide, id: "grapes"),
             .init(title: "Région", value: "Loire", id: "region"),
-            .init(title: "Cépages", value: "Sauvignon Blanc", isWide: true, id: "grapes"),
         ]
     )
     content.consumption = .init(contacts: [.init(name: "Jean"), .init(name: "Marie")])
