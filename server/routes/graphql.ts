@@ -3,7 +3,7 @@ import { beverageSatelliteLoaders } from '~/domain/shared/graphql/loaders'
 import type { UserId } from '~/domain/shared/types'
 
 export default defineEventHandler(async (event) => {
-  const apollo = useApollo()
+  const apollo = await getApollo()
   const userId = (event.context as { userId?: UserId }).userId
   if (!userId) throw createError({ statusCode: 401, statusMessage: 'Missing user context' })
   // One loader set per request: memoization and batching stay request-scoped.

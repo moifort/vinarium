@@ -1,4 +1,4 @@
-import { Environment } from '@apple/app-store-server-library'
+import type { Environment } from '@apple/app-store-server-library'
 import { make } from 'ts-brand'
 import { z } from 'zod'
 import { UserId } from '~/domain/shared/primitives'
@@ -50,7 +50,12 @@ export const SentryRelease = (value: unknown) => {
 // Pins signature verification to one App Store environment. Blank means both
 // Production and Sandbox are tried, which is what a shipped app needs (TestFlight
 // and review sign in Sandbox); `Xcode` is for the local StoreKit configuration file.
-export const AppleEnvironment = (value: unknown) => z.enum(Environment).parse(value) as Environment
+// Values match `@apple/app-store-server-library`'s `Environment` enum without
+// importing the library at boot.
+const APPLE_ENVIRONMENTS = ['Sandbox', 'Production', 'Xcode', 'LocalTesting'] as const
+
+export const AppleEnvironment = (value: unknown) =>
+  z.enum(APPLE_ENVIRONMENTS).parse(value) as Environment
 
 // App Store Connect API key pieces, for the sales reports the admin metrics
 // read. All-or-nothing at the call site: any of them missing simply means no

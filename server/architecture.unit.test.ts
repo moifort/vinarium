@@ -192,11 +192,12 @@ describe('architecture', () => {
     // db()/firebase-admin belong to a domain's infrastructure layer and to the
     // shared Firestore utils: repository.ts for documents, object-store.ts for the
     // bytes in Cloud Storage. Everything else must go through a domain's
-    // command/query namespace. The auth middleware is the sole exception: it
-    // side-effect-imports the module to initialize firebase-admin before
-    // verifyIdToken — it never touches db().
+    // command/query namespace. The exceptions never touch db(): they await
+    // ensureFirebase() so firebase-admin is initialized before they use it — the
+    // auth middleware before verifyIdToken, identity.ts before Firebase Auth, the
+    // billing reader before borrowing the app's credential.
     const allowedFirebaseImporters =
-      /^server\/(domain\/\w+\/infrastructure\/(repository|object-store)\.ts|utils\/firestore\.ts|system\/migration\/runner\.ts|middleware\/auth\.ts)$/
+      /^server\/(domain\/\w+\/infrastructure\/(repository|object-store)\.ts|utils\/firestore\.ts|system\/migration\/runner\.ts|system\/identity\.ts|system\/gcp-billing\/index\.ts|middleware\/auth\.ts)$/
     const serverFiles = glob('server/**/*.ts').filter((f) => !f.endsWith('.test.ts'))
     // Catches both `import { db } from …` and side-effect `import '…'`.
     const importsFirebase = /import\s+(?:[^'"]*\s+from\s+)?['"]~\/system\/firebase['"]/

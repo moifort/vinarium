@@ -1,8 +1,8 @@
-import { getAuth } from 'firebase-admin/auth'
 import { UserId } from '~/domain/shared/primitives'
-// Side-effect import: ensures firebase-admin is initialized before verifyIdToken.
-import '~/system/firebase'
 import { config } from '~/system/config'
+import * as firebase from '~/system/firebase'
+import { ensureDomainsInstrumented } from '~/system/sentry/runtime'
+import { warmApollo } from '~/utils/apollo'
 
 export default defineEventHandler(async (event) => {
   const path = event.path ?? ''
@@ -13,6 +13,7 @@ export default defineEventHandler(async (event) => {
     const adminToken = config().adminToken
     if (!adminToken || auth !== `Bearer ${adminToken}`)
       throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
+    await Promise.all([firebase.ensureFirebase?.(), ensureDomainsInstrumented()])
     return
   }
 
@@ -22,7 +23,10 @@ export default defineEventHandler(async (event) => {
   // App Store Server Notifications. Apple calls this with no bearer token of
   // ours; its proof of origin is the JWS signature on the payload, which the
   // route verifies against Apple's root certificates before acting on anything.
-  if (path.startsWith('/apple/notifications')) return
+  if (path.startsWith('/apple/notifications')) {
+    await firebase.ensureFirebase?.()
+    return
+  }
 
   // Development object store: the signed URL is the credential, exactly as it is
   // on the real bucket, and the routes behind it only exist in a dev build.
@@ -40,12 +44,21 @@ export default defineEventHandler(async (event) => {
         statusCode: 401,
         statusMessage: 'Dev auth bypass needs NITRO_DEV_USER_ID in .env (a Firebase UID)',
       })
+    await firebase.ensureFirebase?.()
     event.context.userId = UserId(devUserId)
     return
   }
 
   const token = auth?.startsWith('Bearer ') ? auth.slice(7) : null
   if (!token) throw createError({ statusCode: 401, statusMessage: 'Missing bearer token' })
+
+  // Overlap the GraphQL schema and Apollo's startup with Firebase Auth's certificate fetch.
+  if (path === '/graphql' || path.startsWith('/graphql?')) warmApollo()
+
+  const [, { getAuth }] = await Promise.all([
+    firebase.ensureFirebase?.(),
+    import('firebase-admin/auth'),
+  ])
 
   try {
     const decoded = await getAuth().verifyIdToken(token)

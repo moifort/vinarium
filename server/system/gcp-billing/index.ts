@@ -1,6 +1,6 @@
-import { applicationDefault, getApp } from 'firebase-admin/app'
 import type { Month } from '~/domain/shared/types'
 import { config } from '~/system/config/index'
+import * as firebase from '~/system/firebase'
 import { createLogger } from '~/system/logger'
 import { type BilledDay, parseDailyCosts } from './daily-costs'
 
@@ -71,11 +71,11 @@ export namespace GcpBilling {
     parameterValue: { value },
   })
 
-  // The function's own service account, through the credential firebase-admin
-  // already holds — no extra auth library for one bearer token. getApp() is
-  // safe here: the auth middleware initializes firebase-admin at boot, long
-  // before any refresh can run (and applicationDefault() covers a bare use).
+  // The service's own account, through the credential firebase-admin already
+  // holds — no extra auth library for one bearer token.
   const accessToken = async (): Promise<string> => {
+    await firebase.ensureFirebase?.()
+    const { applicationDefault, getApp } = await import('firebase-admin/app')
     const credential = getApp().options.credential ?? applicationDefault()
     const { access_token } = await credential.getAccessToken()
     return access_token

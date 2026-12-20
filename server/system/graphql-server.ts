@@ -1,15 +1,13 @@
 import { ApolloServer, type ApolloServerPlugin } from '@apollo/server'
 import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin/landingPage/default'
-import * as Sentry from '@sentry/bun'
 import { GraphQLError } from 'graphql'
 import { CellarQuery } from '~/domain/cellar/query'
 import { DashboardCommand } from '~/domain/dashboard/command'
 import type { GraphQLContext } from '~/domain/shared/graphql/builder'
-import { schema } from '~/domain/shared/graphql/schema'
-import { logBootSteps, markBootStep } from '~/system/boot-marks'
+import { logBootSteps, recordBootStep, resetBootClock } from '~/system/boot-marks'
 import { createLogger } from '~/system/logger'
 import { startReadMeter } from '~/system/read-meter'
-import { setApollo } from '~/utils/apollo'
+import { ensureDomainsInstrumented, ensureSentry } from '~/system/sentry/runtime'
 
 const logger = createLogger('graphql')
 
@@ -73,6 +71,8 @@ const sentryErrorCapture = {
         .map((error) => error.originalError)
         .filter((cause): cause is Error => cause !== undefined && !(cause instanceof GraphQLError))
       if (unexpected.length === 0) return
+      const Sentry = await ensureSentry()
+      if (!Sentry) return
       for (const cause of unexpected) Sentry.captureException(cause)
       // Cloud Run throttles the CPU once the response is sent —
       // flush now or the event may never leave the instance.
@@ -105,7 +105,12 @@ const operationMetrics: ApolloServerPlugin<GraphQLContext> = {
   },
 }
 
-export default defineNitroPlugin(async () => {
+export const createApolloServer = async (): Promise<ApolloServer<GraphQLContext>> => {
+  resetBootClock()
+  const { schema } = await import('~/domain/shared/graphql/schema')
+  await ensureDomainsInstrumented()
+
+  const apolloStarted = performance.now()
   const plugins: ApolloServerPlugin<GraphQLContext>[] = [
     sentryErrorCapture,
     operationMetrics,
@@ -117,14 +122,13 @@ export default defineNitroPlugin(async () => {
     schema,
     introspection: true,
     plugins,
-    // Apollo is externalized in the bundle, so it would otherwise decide this from the
-    // runtime NODE_ENV, which nothing in infra/function.tf sets. Pin it to the
-    // compile-time flag so prod never returns stack traces to a client.
+    // Pinned to the compile-time flag so prod never returns stack traces to a client.
     includeStacktraceInErrorResponses: import.meta.dev,
   })
   await apollo.start()
-  setApollo(apollo)
-  if (import.meta.dev) return
-  markBootStep('apolloMs')
-  logBootSteps()
-})
+  if (!import.meta.dev) {
+    recordBootStep('apolloMs', performance.now() - apolloStarted)
+    logBootSteps()
+  }
+  return apollo
+}
