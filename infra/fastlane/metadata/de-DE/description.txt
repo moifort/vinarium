@@ -4,7 +4,9 @@ Fotografiere das Etikett einer Flasche: die KI erkennt den Wein und füllt autom
 
 FUNKTIONEN
 • KI-Scan: Etikett fotografieren, in Sekunden einen vollständigen Eintrag erhalten
+• Mehrere Flaschen auf einmal: fotografiere ein Regal oder eine Kiste, bis zu 24 Flaschen werden auf einem Foto erkannt
 • Keller als Raster: ordne deine Flaschen nach Reihe und Spalte, finde sie auf einen Blick
+• Mehrere Keller, auch sehr große: bis zu 10, jeder mit eigenem Raster und bis zu 2.600 Plätzen
 • Verlauf: Chronik der Ein- und Ausgänge, mit deinen Verkostungsnotizen und Bewertungen
 • Übersicht: Wert deines Kellers, Belegung, bald zu trinkende Flaschen, letzte Aktivitäten
 • Starke Suche: nach Name, Erzeuger, Region, Jahrgang oder Person, mit kombinierbaren Filtern
@@ -25,9 +27,9 @@ Keine Werbung, kein Tracking. Deine Daten bleiben deine und sind jederzeit expor
 Melde dich mit einem Fingertipp über „Mit Apple anmelden“ an und beginne, deinen Keller aufzubauen.
 
 VINARIUM PREMIUM
-Keller, Journal und Haushaltsfreigabe sind kostenlos und unbegrenzt. Gezählt wird nur der Etikettenscan: fünf Scans pro Monat. Premium hebt diese Grenze auf und ergänzt jede gescannte Flasche um Preisschätzung, Trinkreife und Region. Mit Premium lassen sich außerdem mehrere Keller führen, jeder mit eigenem Raster.
+Vinarium wird mit einem Abo genutzt, und der erste Monat ist im Jahresabo kostenlos. Alles ist enthalten: der Scan einer oder mehrerer Flaschen, die Preisschätzung, die Trinkreife, mehrere Keller mit jeweils eigenem Raster, der Verlauf und das Teilen. Ein einziges Abo genügt für den ganzen Haushalt. Nach einer Kündigung lässt sich der Keller weiterhin ansehen und exportieren. Angemessene Nutzung: 300 Scans pro Monat.
 
-Premium monatlich: 2,99 €/Monat. Premium jährlich: 24,99 €/Jahr, nach 7 Tagen kostenloser Testphase. Das Abo verlängert sich automatisch, sofern es nicht mindestens 24 Stunden vor Ende der laufenden Periode gekündigt wird. Verwaltung und Kündigung erfolgen in den Einstellungen des App-Store-Accounts.
+Premium jährlich: 34,99 €/Jahr, nach 1 Monat kostenloser Testphase. Premium monatlich: 4,99 €/Monat, ohne Testphase. Das Abo verlängert sich automatisch, sofern es nicht mindestens 24 Stunden vor Ende der laufenden Periode gekündigt wird. Verwaltung und Kündigung erfolgen in den Einstellungen des App-Store-Accounts.
 
 Nutzungsbedingungen: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Datenschutzrichtlinie: https://vinarium.polyforms.co/privacy.html

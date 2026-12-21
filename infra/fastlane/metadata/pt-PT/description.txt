@@ -4,7 +4,9 @@ Fotografe o rótulo de uma garrafa: a IA reconhece o vinho e preenche automatica
 
 FUNCIONALIDADES
 • Digitalização com IA: fotografe um rótulo e obtenha uma ficha completa em segundos
+• Várias garrafas de uma vez: fotografe uma prateleira ou uma caixa e até 24 garrafas são reconhecidas na mesma foto
 • Adega em grelha: organize as garrafas por fila e coluna e encontre-as num relance
+• Várias adegas, mesmo muito grandes: até 10, cada uma com a sua grelha e até 2600 lugares
 • Diário: histórico de entradas e saídas, com as suas notas de prova e avaliações
 • Painel: valor da adega, ocupação, garrafas para beber em breve, atividade recente
 • Pesquisa poderosa: por nome, produtor, região, colheita ou pessoa, com filtros combináveis
@@ -25,9 +27,9 @@ Sem publicidade, sem rastreio. Os seus dados continuam a ser seus e podem ser ex
 Inicie sessão com um toque usando Iniciar sessão com a Apple e comece a construir a sua adega.
 
 VINARIUM PREMIUM
-A adega, o diário e a partilha no agregado são gratuitos e ilimitados. Apenas a digitalização de rótulos é contabilizada: cinco digitalizações por mês. O Premium levanta esse limite e acrescenta a cada garrafa digitalizada o preço estimado, a janela de consumo e a região. O Premium permite ainda ter várias adegas, cada uma com a sua grelha.
+O Vinarium funciona com uma subscrição, e o primeiro mês é gratuito no plano anual. Está tudo incluído: a digitalização de uma ou de várias garrafas, o preço estimado, a janela de consumo, várias adegas, cada uma com a sua grelha, o diário e a partilha. Uma única subscrição basta para todo o agregado. Após um cancelamento, a adega continua disponível para consulta e exportação. Utilização razoável: 300 digitalizações por mês.
 
-Premium mensal: 2,99 €/mês. Premium anual: 24,99 €/ano, após 7 dias de teste gratuito. A subscrição renova-se automaticamente salvo cancelamento pelo menos 24 horas antes do fim do período em curso. É gerida e cancelada nas definições da conta App Store.
+Premium anual: 34,99 €/ano, após 1 mês de teste gratuito. Premium mensal: 4,99 €/mês, sem teste. A subscrição renova-se automaticamente salvo cancelamento pelo menos 24 horas antes do fim do período em curso. É gerida e cancelada nas definições da conta App Store.
 
 Termos de utilização: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Política de privacidade: https://vinarium.polyforms.co/privacy.html

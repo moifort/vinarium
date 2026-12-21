@@ -14,11 +14,10 @@
     'nav.faq': 'FAQ',
     'nav.download': 'App Store',
     'hero.title': '<span class="gradient-text">Your cellar<br>in your pocket.</span>',
-    'hero.subtitle':
-      'One photo of the label is enough. The record fills itself in, every bottle finds its slot, and the cellar is shared with the household.',
+    'hero.subtitle': 'One photo is enough, for a single label or a whole shelf. The records fill themselves in, every bottle finds its slot, and the cellar is shared with the household.',
     'aria.store': 'Download on the App Store',
     'store.small': 'Download on the',
-    'hero.meta': 'iPhone · iOS 26',
+    'hero.meta': 'First month free · iPhone · iOS 26',
     'alt.cellar': 'The cellar: the bottles row by row, each in its slot',
     'alt.dashboard':
       "Home: the bottles in the cellar, the cellar's value and the wines ready to drink",
@@ -75,6 +74,10 @@
     'kinds.title': 'Not just wine',
     'kinds.text':
       'Champagne, port, whisky, rum, sake, beer or cider: every drink has its place in the cellar, with the details that belong to its kind.',
+    'multi.head': '4 bottles recognized',
+    'multi.title': 'A whole shelf in one photo',
+    'multi.text':
+      'A case to store, a rack to record: up to 24 bottles are recognized in the same photo, labels facing the camera. Each one gets its record, to check before it enters the cellar.',
     'search.head': '1 result',
     'search.region': 'Burgundy',
     'search.title': 'Search that understands',
@@ -118,14 +121,12 @@
     'estimate.years': '2024 to 2040',
     'estimate.region': 'Region',
     'estimate.title': 'Price and drinking window',
-    'estimate.text':
-      'With Premium, every scanned bottle gets an estimate of its price, its drinking window and its region.',
+    'estimate.text': 'A scanned bottle comes with an estimate of its price, its drinking window and its region.',
     'cellars.one': 'Living room cellar',
     'cellars.two': 'Cellar room',
-    'cellars.three': 'Serving fridge',
-    'cellars.title': 'Several cellars',
-    'cellars.text':
-      'One cellar per rack or per room, each with its name and its grid, and a bottle moves from one to another. With Premium.',
+    'cellars.three': 'Large reserve',
+    'cellars.title': 'Several cellars, even very large',
+    'cellars.text': 'Up to 10 cellars, one per rack or per room, each with its name and its grid. A large reserve holds up to 2,600 slots, and a bottle moves from one cellar to another.',
     'export.wines': 'wines',
     'export.notes': 'notes',
     'export.moves': 'moves',
@@ -134,29 +135,26 @@
     'export.text':
       'No ads, no tracking. The whole cellar exports and imports back from Settings, under “Profile”.',
 
-    'dl.title': 'Free, or Premium without limits',
-    'dl.lead':
-      'The cellar, the journal and sharing are free and unlimited. Only the scan is counted.',
-    'plan.free.name': 'Free',
-    'plan.free.price': '€0',
-    'plan.free.lead': 'No time limit.',
-    'plan.premium.tag': '7-day trial on the yearly plan',
-    'plan.premium.price': '€2.99&nbsp;/&nbsp;month',
-    'plan.premium.lead': 'or €24.99 a year',
-    'plan.row.scan': 'Label scan',
-    'plan.row.scan.free': '20 included, then 5&nbsp;/&nbsp;month',
-    'plan.row.scan.premium': 'Unlimited*',
-    'plan.row.estimate': 'Estimated price, window and region',
-    'plan.row.cellars': 'Several cellars',
+    'dl.title': 'One month free, everything included',
+    'dl.lead': 'One subscription for the whole household, monthly or yearly.',
+    'plan.monthly.name': 'Monthly',
+    'plan.monthly.price': '€4.99&nbsp;/&nbsp;month',
+    'plan.monthly.lead': 'no trial',
+    'plan.yearly.tag': '1 month free',
+    'plan.yearly.name': 'Yearly',
+    'plan.yearly.price': '€34.99&nbsp;/&nbsp;year',
+    'plan.yearly.lead': 'that is €2.92 a month',
+    'plan.included': 'Included',
+    'plan.row.trial': 'First month free',
+    'plan.row.scan': 'Scanning one or several bottles*',
+    'plan.row.estimate': 'Estimated price, window and region*',
+    'plan.row.cellars': 'Several cellars, even very large',
     'plan.row.cellar': 'Cellar grid and journal',
     'plan.row.notes': 'Tastings, favorites and gifts',
-    'plan.row.household': 'Household sharing',
-    'plan.row.manual': 'Adding by hand',
-    'plan.unlimited': 'Unlimited',
+    'plan.row.household': 'Household sharing, at no extra cost',
     'plan.row.ads': 'Ads',
     'plan.none': 'None',
-    'plan.note':
-      '*&nbsp;Fair use: 500 scans a month. The subscription is managed and cancelled in the App Store.',
+    'plan.note': '*&nbsp;Fair use: 300 scans a month. In periods of high demand, the price and the drinking window are estimated for 30 bottles a month. The subscription is managed and cancelled in the App Store.',
     'dl.code': 'View the code',
     'dl.meta': 'iPhone · iOS 26 · Seven languages',
 
@@ -165,8 +163,10 @@
     'faq.a1':
       'The photo is read by an artificial intelligence that pulls out the name, estate, cuvée, vintage, appellation and region. The record arrives to be checked before it enters the cellar, and every field can be corrected. An unreadable label? One sentence is enough, or typing it in by hand.',
     'faq.q2': 'How much does it cost?',
-    'faq.a2':
-      'Free, with 20 scans included when the account is opened, then 5 a month. The cellar, the journal, search and household sharing are free and unlimited, and a bottle can always be added by hand. Premium, €2.99 a month or €24.99 a year with a 7-day trial, lifts the scan limit, estimates the price and the drinking window, and opens several cellars.',
+    'faq.a2': '€34.99 a year with the first month free, or €4.99 a month without a trial. Everything is included, and one subscription covers the household. Nothing is charged if it is cancelled at least 24 hours before the free month ends. The App Store shows the price in the local currency.',
+    'faq.q7': 'What happens to the cellar after a cancellation?',
+    'faq.a7':
+      'Nothing is deleted. The cellar can still be viewed and exported, and a new subscription lets it be added to again.',
     'faq.q3': 'How does household sharing work?',
     'faq.a3':
       'Sharing starts from Settings, with an invitation code to pass on. Every member of the household stores, moves or tastes the bottles of the shared cellar, from their own iPhone and their own account.',
@@ -203,7 +203,7 @@
     .querySelector('meta[name=description]')
     ?.setAttribute(
       'content',
-      'Snap a label: the estate, cuvée, vintage, appellation and region are filled in. Every bottle finds its slot in the cellar grid, and the cellar is shared with the household. Free on iPhone.',
+      'Snap a label: the estate, cuvée, vintage, appellation and region are filled in. Every bottle finds its slot in the cellar grid, and the cellar is shared with the household. First month free, on iPhone.',
     )
   root.lang = 'en'
   root.classList.remove('i18n-pending')

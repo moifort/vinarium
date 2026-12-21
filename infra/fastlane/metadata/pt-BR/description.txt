@@ -4,7 +4,9 @@ Fotografe o rótulo de uma garrafa: a IA reconhece o vinho e preenche automatica
 
 RECURSOS
 • Escaneamento com IA: fotografe um rótulo e receba uma ficha completa em segundos
+• Várias garrafas de uma vez: fotografe uma prateleira ou uma caixa e até 24 garrafas são reconhecidas na mesma foto
 • Adega em grade: organize suas garrafas por fileira e coluna e encontre-as num piscar de olhos
+• Várias adegas, mesmo muito grandes: até 10, cada uma com a sua grade e até 2.600 posições
 • Diário: histórico de entradas e saídas, com suas notas de degustação e avaliações
 • Painel: valor da sua adega, ocupação, garrafas para beber em breve, atividade recente
 • Busca poderosa: por nome, produtor, região, safra ou pessoa, com filtros combináveis
@@ -25,9 +27,9 @@ Sem publicidade, sem rastreamento. Seus dados continuam sendo seus e podem ser e
 Entre com um toque usando Iniciar sessão com a Apple e comece a montar sua adega.
 
 VINARIUM PREMIUM
-A adega, o diário e o compartilhamento em família são gratuitos e ilimitados. Apenas o escaneamento de rótulos é contado: cinco escaneamentos por mês. O Premium tira esse limite e acrescenta a cada garrafa escaneada o preço estimado, a janela de consumo e a região. O Premium permite ainda ter várias adegas, cada uma com a sua grade.
+O Vinarium funciona com uma assinatura, e o primeiro mês é grátis no plano anual. Tudo está incluído: o escaneamento de uma ou de várias garrafas, o preço estimado, a janela de consumo, várias adegas, cada uma com a sua grade, o diário e o compartilhamento. Uma única assinatura basta para toda a casa. Após um cancelamento, a adega continua disponível para consulta e exportação. Uso razoável: 300 escaneamentos por mês.
 
-O Premium vem no plano mensal ou no plano anual, que começa com 7 dias de teste grátis; os dois preços aparecem na App Store. A assinatura é renovada automaticamente, salvo cancelamento pelo menos 24 horas antes do fim do período em curso. É gerenciada e cancelada nos ajustes da conta App Store.
+O Premium vem no plano anual, que começa com 1 mês de teste grátis, ou no plano mensal, sem teste; os dois preços aparecem na App Store. A assinatura é renovada automaticamente, salvo cancelamento pelo menos 24 horas antes do fim do período em curso. É gerenciada e cancelada nos ajustes da conta App Store.
 
 Termos de uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Política de privacidade: https://vinarium.polyforms.co/privacy.html

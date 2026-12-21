@@ -35,7 +35,9 @@ Photograph a bottle's label: the AI recognizes the wine and automatically fills 
 
 FEATURES
 • AI scan: snap a label, get a complete record in seconds
+• Several bottles at once: photograph a shelf or a case, and up to 24 bottles are recognized in a single photo
 • Grid cellar: arrange your bottles by row and column, find them at a glance
+• Several cellars, even very large ones: up to 10, each with its own grid and up to 2,600 slots
 • Journal: a history of entries and exits, with your tasting notes and ratings
 • Dashboard: your cellar's value, occupancy rate, bottles to drink soon, recent activity
 • Powerful search: by name, producer, region, vintage or person, with combinable filters
@@ -56,9 +58,9 @@ No ads, no tracking. Your data stays yours and can be exported at any time.
 Sign in with a single tap using Sign in with Apple and start building your cellar.
 
 VINARIUM PREMIUM
-The cellar, the journal and household sharing are free and unlimited. Only the label scan is metered: five scans a month. Premium lifts that limit and adds the estimated price, the drinking window and the region to every scanned bottle. Premium also holds several cellars, each with its own grid.
+Vinarium works with a subscription, and the first month is free on the yearly plan. Everything is included: scanning one or several bottles, the estimated price, the drinking window, several cellars each with its own grid, the journal and sharing. One subscription covers the whole household. After a cancellation, the cellar can still be viewed and exported. Fair use: 300 scans a month.
 
-Premium comes as a monthly plan or a yearly plan that opens on a 7-day free trial; both prices are shown in the App Store. The subscription renews automatically unless it is cancelled at least 24 hours before the end of the current period. It is managed and cancelled from the App Store account settings.
+Premium comes as a yearly plan that opens on a 1-month free trial, or a monthly plan without a trial; both prices are shown in the App Store. The subscription renews automatically unless it is cancelled at least 24 hours before the end of the current period. It is managed and cancelled from the App Store account settings.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://vinarium.polyforms.co/privacy.html
@@ -84,7 +86,9 @@ Photograph a bottle's label: the AI recognises the wine and automatically fills 
 
 FEATURES
 • AI scan: snap a label, get a complete record in seconds
+• Several bottles at once: photograph a shelf or a case, and up to 24 bottles are recognised in a single photo
 • Grid cellar: arrange your bottles by row and column, find them at a glance
+• Several cellars, even very large ones: up to 10, each with its own grid and up to 2,600 slots
 • Journal: a history of entries and exits, with your tasting notes and ratings
 • Dashboard: your cellar's value, occupancy rate, bottles to drink soon, recent activity
 • Powerful search: by name, producer, region, vintage or person, with combinable filters
@@ -105,9 +109,9 @@ No ads, no tracking. Your data stays yours and can be exported at any time.
 Sign in with a single tap using Sign in with Apple and start building your cellar.
 
 VINARIUM PREMIUM
-The cellar, the journal and household sharing are free and unlimited. Only the label scan is metered: five scans a month. Premium lifts that limit and adds the estimated price, the drinking window and the region to every scanned bottle. Premium also holds several cellars, each with its own grid.
+Vinarium works with a subscription, and the first month is free on the yearly plan. Everything is included: scanning one or several bottles, the estimated price, the drinking window, several cellars each with its own grid, the journal and sharing. One subscription covers the whole household. After a cancellation, the cellar can still be viewed and exported. Fair use: 300 scans a month.
 
-Premium comes as a monthly plan or a yearly plan that opens on a 7-day free trial; both prices are shown in the App Store. The subscription renews automatically unless it is cancelled at least 24 hours before the end of the current period. It is managed and cancelled from the App Store account settings.
+Premium comes as a yearly plan that opens on a 1-month free trial, or a monthly plan without a trial; both prices are shown in the App Store. The subscription renews automatically unless it is cancelled at least 24 hours before the end of the current period. It is managed and cancelled from the App Store account settings.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://vinarium.polyforms.co/privacy.html
@@ -129,7 +133,9 @@ Fotografiere das Etikett einer Flasche: die KI erkennt den Wein und füllt autom
 
 FUNKTIONEN
 • KI-Scan: Etikett fotografieren, in Sekunden einen vollständigen Eintrag erhalten
+• Mehrere Flaschen auf einmal: fotografiere ein Regal oder eine Kiste, bis zu 24 Flaschen werden auf einem Foto erkannt
 • Keller als Raster: ordne deine Flaschen nach Reihe und Spalte, finde sie auf einen Blick
+• Mehrere Keller, auch sehr große: bis zu 10, jeder mit eigenem Raster und bis zu 2.600 Plätzen
 • Verlauf: Chronik der Ein- und Ausgänge, mit deinen Verkostungsnotizen und Bewertungen
 • Übersicht: Wert deines Kellers, Belegung, bald zu trinkende Flaschen, letzte Aktivitäten
 • Starke Suche: nach Name, Erzeuger, Region, Jahrgang oder Person, mit kombinierbaren Filtern
@@ -150,9 +156,9 @@ Keine Werbung, kein Tracking. Deine Daten bleiben deine und sind jederzeit expor
 Melde dich mit einem Fingertipp über „Mit Apple anmelden“ an und beginne, deinen Keller aufzubauen.
 
 VINARIUM PREMIUM
-Keller, Journal und Haushaltsfreigabe sind kostenlos und unbegrenzt. Gezählt wird nur der Etikettenscan: fünf Scans pro Monat. Premium hebt diese Grenze auf und ergänzt jede gescannte Flasche um Preisschätzung, Trinkreife und Region. Mit Premium lassen sich außerdem mehrere Keller führen, jeder mit eigenem Raster.
+Vinarium wird mit einem Abo genutzt, und der erste Monat ist im Jahresabo kostenlos. Alles ist enthalten: der Scan einer oder mehrerer Flaschen, die Preisschätzung, die Trinkreife, mehrere Keller mit jeweils eigenem Raster, der Verlauf und das Teilen. Ein einziges Abo genügt für den ganzen Haushalt. Nach einer Kündigung lässt sich der Keller weiterhin ansehen und exportieren. Angemessene Nutzung: 300 Scans pro Monat.
 
-Premium monatlich: 2,99 €/Monat. Premium jährlich: 24,99 €/Jahr, nach 7 Tagen kostenloser Testphase. Das Abo verlängert sich automatisch, sofern es nicht mindestens 24 Stunden vor Ende der laufenden Periode gekündigt wird. Verwaltung und Kündigung erfolgen in den Einstellungen des App-Store-Accounts.
+Premium jährlich: 34,99 €/Jahr, nach 1 Monat kostenloser Testphase. Premium monatlich: 4,99 €/Monat, ohne Testphase. Das Abo verlängert sich automatisch, sofern es nicht mindestens 24 Stunden vor Ende der laufenden Periode gekündigt wird. Verwaltung und Kündigung erfolgen in den Einstellungen des App-Store-Accounts.
 
 Nutzungsbedingungen: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Datenschutzrichtlinie: https://vinarium.polyforms.co/privacy.html
@@ -174,7 +180,9 @@ Fotografía la etiqueta de una botella: la IA reconoce el vino y rellena automá
 
 FUNCIONES
 • Escaneo con IA: fotografía una etiqueta y obtén una ficha completa en segundos
+• Varias botellas a la vez: fotografía un estante o una caja y se reconocen hasta 24 botellas en la misma foto
 • Bodega en cuadrícula: coloca tus botellas por fila y columna y encuéntralas de un vistazo
+• Varias bodegas, incluso muy grandes: hasta 10, cada una con su cuadrícula y hasta 2600 huecos
 • Diario: historial de entradas y salidas, con tus notas de cata y valoraciones
 • Panel: valor de tu bodega, ocupación, botellas para beber pronto, actividad reciente
 • Búsqueda potente: por nombre, productor, región, añada o persona, con filtros combinables
@@ -195,9 +203,9 @@ Sin publicidad, sin seguimiento. Tus datos siguen siendo tuyos y puedes exportar
 Inicia sesión con un toque usando Iniciar sesión con Apple y empieza a construir tu bodega.
 
 VINARIUM PREMIUM
-La bodega, el diario y el uso compartido en el hogar son gratuitos e ilimitados. Solo se cuenta el escaneo de etiquetas: cinco escaneos al mes. Premium elimina ese límite y añade a cada botella escaneada el precio estimado, la ventana de consumo y la región. Premium permite además llevar varias bodegas, cada una con su cuadrícula.
+Vinarium se usa con una suscripción, y el primer mes es gratis con el plan anual. Todo está incluido: el escaneo de una o varias botellas, el precio estimado, la ventana de consumo, varias bodegas cada una con su cuadrícula, el diario y el uso compartido. Una sola suscripción basta para todo el hogar. Tras una cancelación, la bodega se puede seguir consultando y exportando. Uso razonable: 300 escaneos al mes.
 
-Premium mensual: 2,99 €/mes. Premium anual: 24,99 €/año, tras 7 días de prueba gratuita. La suscripción se renueva automáticamente salvo cancelación al menos 24 horas antes del final del periodo en curso. Se gestiona y se cancela desde los ajustes de la cuenta de App Store.
+Premium anual: 34,99 €/año, tras 1 mes de prueba gratuita. Premium mensual: 4,99 €/mes, sin prueba. La suscripción se renueva automáticamente salvo cancelación al menos 24 horas antes del final del periodo en curso. Se gestiona y se cancela desde los ajustes de la cuenta de App Store.
 
 Términos de uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Política de privacidad: https://vinarium.polyforms.co/privacy.html
@@ -223,7 +231,9 @@ Fotografía la etiqueta de una botella: la IA reconoce el vino y llena automáti
 
 FUNCIONES
 • Escaneo con IA: fotografía una etiqueta y obtén una ficha completa en segundos
+• Varias botellas a la vez: fotografía una repisa o una caja y se reconocen hasta 24 botellas en la misma foto
 • Cava en cuadrícula: acomoda tus botellas por fila y columna y encuéntralas de un vistazo
+• Varias cavas, incluso muy grandes: hasta 10, cada una con su cuadrícula y hasta 2,600 espacios
 • Diario: historial de entradas y salidas, con tus notas de cata y calificaciones
 • Panel: valor de tu cava, ocupación, botellas para beber pronto, actividad reciente
 • Búsqueda potente: por nombre, productor, región, añada o persona, con filtros combinables
@@ -244,9 +254,9 @@ Sin publicidad, sin rastreo. Tus datos siguen siendo tuyos y puedes exportarlos 
 Inicia sesión con un toque usando Iniciar sesión con Apple y empieza a construir tu cava.
 
 VINARIUM PREMIUM
-La cava, el diario y el uso compartido en casa son gratuitos e ilimitados. Solo se cuenta el escaneo de etiquetas: cinco escaneos al mes. Premium elimina ese límite y añade a cada botella escaneada el precio estimado, la ventana de consumo y la región. Premium permite además llevar varias cavas, cada una con su cuadrícula.
+Vinarium se usa con una suscripción, y el primer mes es gratis con el plan anual. Todo está incluido: el escaneo de una o varias botellas, el precio estimado, la ventana de consumo, varias cavas cada una con su cuadrícula, el diario y el uso compartido. Una sola suscripción basta para toda la casa. Tras una cancelación, la cava se puede seguir consultando y exportando. Uso razonable: 300 escaneos al mes.
 
-Premium se ofrece en plan mensual o en plan anual que empieza con 7 días de prueba gratis; ambos precios se muestran en la App Store. La suscripción se renueva automáticamente salvo cancelación al menos 24 horas antes del final del periodo en curso. Se gestiona y se cancela desde los ajustes de la cuenta de App Store.
+Premium se ofrece en plan anual, que empieza con 1 mes de prueba gratis, o en plan mensual sin prueba; ambos precios se muestran en la App Store. La suscripción se renueva automáticamente salvo cancelación al menos 24 horas antes del final del periodo en curso. Se gestiona y se cancela desde los ajustes de la cuenta de App Store.
 
 Términos de uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Política de privacidad: https://vinarium.polyforms.co/privacy.html
@@ -268,7 +278,9 @@ Fotografa l'etichetta di una bottiglia: l'IA riconosce il vino e compila automat
 
 FUNZIONI
 • Scansione con IA: fotografa un'etichetta e ottieni una scheda completa in pochi secondi
+• Più bottiglie in una volta: fotografa uno scaffale o una cassa e fino a 24 bottiglie vengono riconosciute nella stessa foto
 • Cantina a griglia: disponi le bottiglie per fila e colonna e ritrovale a colpo d'occhio
+• Più cantine, anche molto grandi: fino a 10, ciascuna con la sua griglia e fino a 2.600 posti
 • Diario: cronologia di entrate e uscite, con le tue note di degustazione e i voti
 • Riepilogo: valore della cantina, occupazione, bottiglie da bere presto, attività recente
 • Ricerca potente: per nome, produttore, regione, annata o persona, con filtri combinabili
@@ -289,9 +301,9 @@ Nessuna pubblicità, nessun tracciamento. I tuoi dati restano tuoi e sono esport
 Accedi con un tocco usando Accedi con Apple e inizia a costruire la tua cantina.
 
 VINARIUM PREMIUM
-La cantina, il diario e la condivisione in famiglia sono gratuiti e illimitati. Viene conteggiata solo la scansione delle etichette: cinque scansioni al mese. Premium elimina questo limite e aggiunge a ogni bottiglia scansionata il prezzo stimato, la finestra di consumo e la regione. Premium permette inoltre di tenere più cantine, ciascuna con la sua griglia.
+Vinarium si usa con un abbonamento, e il primo mese è gratuito con il piano annuale. È tutto compreso: la scansione di una o più bottiglie, il prezzo stimato, la finestra di consumo, più cantine ciascuna con la sua griglia, il diario e la condivisione. Un solo abbonamento basta per tutta la famiglia. Dopo una disdetta, la cantina resta consultabile ed esportabile. Uso ragionevole: 300 scansioni al mese.
 
-Premium mensile: 2,99 €/mese. Premium annuale: 24,99 €/anno, dopo 7 giorni di prova gratuita. L'abbonamento si rinnova automaticamente salvo disdetta almeno 24 ore prima della fine del periodo in corso. Si gestisce e si disdice dalle impostazioni dell'account App Store.
+Premium annuale: 34,99 €/anno, dopo 1 mese di prova gratuita. Premium mensile: 4,99 €/mese, senza prova. L'abbonamento si rinnova automaticamente salvo disdetta almeno 24 ore prima della fine del periodo in corso. Si gestisce e si disdice dalle impostazioni dell'account App Store.
 
 Termini di utilizzo: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Informativa sulla privacy: https://vinarium.polyforms.co/privacy.html
@@ -313,7 +325,9 @@ Fotografe o rótulo de uma garrafa: a IA reconhece o vinho e preenche automatica
 
 FUNCIONALIDADES
 • Digitalização com IA: fotografe um rótulo e obtenha uma ficha completa em segundos
+• Várias garrafas de uma vez: fotografe uma prateleira ou uma caixa e até 24 garrafas são reconhecidas na mesma foto
 • Adega em grelha: organize as garrafas por fila e coluna e encontre-as num relance
+• Várias adegas, mesmo muito grandes: até 10, cada uma com a sua grelha e até 2600 lugares
 • Diário: histórico de entradas e saídas, com as suas notas de prova e avaliações
 • Painel: valor da adega, ocupação, garrafas para beber em breve, atividade recente
 • Pesquisa poderosa: por nome, produtor, região, colheita ou pessoa, com filtros combináveis
@@ -334,9 +348,9 @@ Sem publicidade, sem rastreio. Os seus dados continuam a ser seus e podem ser ex
 Inicie sessão com um toque usando Iniciar sessão com a Apple e comece a construir a sua adega.
 
 VINARIUM PREMIUM
-A adega, o diário e a partilha no agregado são gratuitos e ilimitados. Apenas a digitalização de rótulos é contabilizada: cinco digitalizações por mês. O Premium levanta esse limite e acrescenta a cada garrafa digitalizada o preço estimado, a janela de consumo e a região. O Premium permite ainda ter várias adegas, cada uma com a sua grelha.
+O Vinarium funciona com uma subscrição, e o primeiro mês é gratuito no plano anual. Está tudo incluído: a digitalização de uma ou de várias garrafas, o preço estimado, a janela de consumo, várias adegas, cada uma com a sua grelha, o diário e a partilha. Uma única subscrição basta para todo o agregado. Após um cancelamento, a adega continua disponível para consulta e exportação. Utilização razoável: 300 digitalizações por mês.
 
-Premium mensal: 2,99 €/mês. Premium anual: 24,99 €/ano, após 7 dias de teste gratuito. A subscrição renova-se automaticamente salvo cancelamento pelo menos 24 horas antes do fim do período em curso. É gerida e cancelada nas definições da conta App Store.
+Premium anual: 34,99 €/ano, após 1 mês de teste gratuito. Premium mensal: 4,99 €/mês, sem teste. A subscrição renova-se automaticamente salvo cancelamento pelo menos 24 horas antes do fim do período em curso. É gerida e cancelada nas definições da conta App Store.
 
 Termos de utilização: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Política de privacidade: https://vinarium.polyforms.co/privacy.html
@@ -363,7 +377,9 @@ Fotografe o rótulo de uma garrafa: a IA reconhece o vinho e preenche automatica
 
 RECURSOS
 • Escaneamento com IA: fotografe um rótulo e receba uma ficha completa em segundos
+• Várias garrafas de uma vez: fotografe uma prateleira ou uma caixa e até 24 garrafas são reconhecidas na mesma foto
 • Adega em grade: organize suas garrafas por fileira e coluna e encontre-as num piscar de olhos
+• Várias adegas, mesmo muito grandes: até 10, cada uma com a sua grade e até 2.600 posições
 • Diário: histórico de entradas e saídas, com suas notas de degustação e avaliações
 • Painel: valor da sua adega, ocupação, garrafas para beber em breve, atividade recente
 • Busca poderosa: por nome, produtor, região, safra ou pessoa, com filtros combináveis
@@ -384,9 +400,9 @@ Sem publicidade, sem rastreamento. Seus dados continuam sendo seus e podem ser e
 Entre com um toque usando Iniciar sessão com a Apple e comece a montar sua adega.
 
 VINARIUM PREMIUM
-A adega, o diário e o compartilhamento em família são gratuitos e ilimitados. Apenas o escaneamento de rótulos é contado: cinco escaneamentos por mês. O Premium tira esse limite e acrescenta a cada garrafa escaneada o preço estimado, a janela de consumo e a região. O Premium permite ainda ter várias adegas, cada uma com a sua grade.
+O Vinarium funciona com uma assinatura, e o primeiro mês é grátis no plano anual. Tudo está incluído: o escaneamento de uma ou de várias garrafas, o preço estimado, a janela de consumo, várias adegas, cada uma com a sua grade, o diário e o compartilhamento. Uma única assinatura basta para toda a casa. Após um cancelamento, a adega continua disponível para consulta e exportação. Uso razoável: 300 escaneamentos por mês.
 
-O Premium vem no plano mensal ou no plano anual, que começa com 7 dias de teste grátis; os dois preços aparecem na App Store. A assinatura é renovada automaticamente, salvo cancelamento pelo menos 24 horas antes do fim do período em curso. É gerenciada e cancelada nos ajustes da conta App Store.
+O Premium vem no plano anual, que começa com 1 mês de teste grátis, ou no plano mensal, sem teste; os dois preços aparecem na App Store. A assinatura é renovada automaticamente, salvo cancelamento pelo menos 24 horas antes do fim do período em curso. É gerenciada e cancelada nos ajustes da conta App Store.
 
 Termos de uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Política de privacidade: https://vinarium.polyforms.co/privacy.html
@@ -408,7 +424,9 @@ Vinariumは、ポケットの中のワインセラーです。
 
 主な機能
 • AIスキャン：ラベルを撮影すれば、数秒で完全な記録が完成
+• 複数のボトルをまとめて：棚やケースを撮影すると、1枚の写真で最大24本を認識します
 • グリッドセラー：ボトルを行と列で整理し、ひと目で見つけられます
+• 複数のセラー、大規模なセラーにも対応：最大10か所、それぞれのグリッドに最大2,600本分の場所
 • 履歴：入出庫の記録に、テイスティングノートと評価を添えて
 • ダッシュボード：セラーの価値、使用率、まもなく飲み頃のボトル、最近のアクティビティ
 • 強力な検索：名前、生産者、地域、ヴィンテージ、人物で、絞り込みを組み合わせて
@@ -429,9 +447,9 @@ Vinariumは、ポケットの中のワインセラーです。
 「Appleでサインイン」でワンタップでログインし、セラーづくりを始めましょう。
 
 VINARIUM PREMIUM
-セラー、履歴、世帯での共有は無料で無制限です。カウントされるのはラベルスキャンのみで、月に5回まで無料です。Premiumはこの上限をなくし、スキャンした各ボトルに推定価格、飲み頃、地域を追加します。また、Premiumでは複数のセラーを持つことができ、それぞれにグリッドを設定できます。
+Vinariumのご利用にはサブスクリプションが必要です。年額プランは最初の1か月が無料です。1本または複数のボトルのスキャン、推定価格、飲み頃、それぞれにグリッドを持つ複数のセラー、履歴、共有のすべてが含まれます。1つのサブスクリプションを世帯全員で利用できます。解約後も、セラーの閲覧とエクスポートは可能です。フェアユース：スキャンは月300回まで。
 
-Premiumには月額プランと、7日間の無料トライアルから始まる年額プランがあります。価格はApp Storeに表示されます。期間終了の24時間前までに解約しない限り、サブスクリプションは自動更新されます。管理と解約はApp Storeアカウントの設定から行えます。
+Premiumには、1か月の無料トライアルから始まる年額プランと、トライアルのない月額プランがあります。価格はApp Storeに表示されます。期間終了の24時間前までに解約しない限り、サブスクリプションは自動更新されます。管理と解約はApp Storeアカウントの設定から行えます。
 
 利用規約: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 プライバシーポリシー: https://vinarium.polyforms.co/privacy.html

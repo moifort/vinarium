@@ -4,7 +4,9 @@ Fotografa l'etichetta di una bottiglia: l'IA riconosce il vino e compila automat
 
 FUNZIONI
 • Scansione con IA: fotografa un'etichetta e ottieni una scheda completa in pochi secondi
+• Più bottiglie in una volta: fotografa uno scaffale o una cassa e fino a 24 bottiglie vengono riconosciute nella stessa foto
 • Cantina a griglia: disponi le bottiglie per fila e colonna e ritrovale a colpo d'occhio
+• Più cantine, anche molto grandi: fino a 10, ciascuna con la sua griglia e fino a 2.600 posti
 • Diario: cronologia di entrate e uscite, con le tue note di degustazione e i voti
 • Riepilogo: valore della cantina, occupazione, bottiglie da bere presto, attività recente
 • Ricerca potente: per nome, produttore, regione, annata o persona, con filtri combinabili
@@ -25,9 +27,9 @@ Nessuna pubblicità, nessun tracciamento. I tuoi dati restano tuoi e sono esport
 Accedi con un tocco usando Accedi con Apple e inizia a costruire la tua cantina.
 
 VINARIUM PREMIUM
-La cantina, il diario e la condivisione in famiglia sono gratuiti e illimitati. Viene conteggiata solo la scansione delle etichette: cinque scansioni al mese. Premium elimina questo limite e aggiunge a ogni bottiglia scansionata il prezzo stimato, la finestra di consumo e la regione. Premium permette inoltre di tenere più cantine, ciascuna con la sua griglia.
+Vinarium si usa con un abbonamento, e il primo mese è gratuito con il piano annuale. È tutto compreso: la scansione di una o più bottiglie, il prezzo stimato, la finestra di consumo, più cantine ciascuna con la sua griglia, il diario e la condivisione. Un solo abbonamento basta per tutta la famiglia. Dopo una disdetta, la cantina resta consultabile ed esportabile. Uso ragionevole: 300 scansioni al mese.
 
-Premium mensile: 2,99 €/mese. Premium annuale: 24,99 €/anno, dopo 7 giorni di prova gratuita. L'abbonamento si rinnova automaticamente salvo disdetta almeno 24 ore prima della fine del periodo in corso. Si gestisce e si disdice dalle impostazioni dell'account App Store.
+Premium annuale: 34,99 €/anno, dopo 1 mese di prova gratuita. Premium mensile: 4,99 €/mese, senza prova. L'abbonamento si rinnova automaticamente salvo disdetta almeno 24 ore prima della fine del periodo in corso. Si gestisce e si disdice dalle impostazioni dell'account App Store.
 
 Termini di utilizzo: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Informativa sulla privacy: https://vinarium.polyforms.co/privacy.html

@@ -20,7 +20,9 @@ Photographiez l'étiquette d'une bouteille : l'intelligence artificielle reconna
 
 FONCTIONNALITÉS
 • Scan IA : prenez une étiquette en photo, obtenez une fiche complète en quelques secondes
+• Plusieurs bouteilles d'un coup : photographiez une étagère ou une caisse, jusqu'à 24 bouteilles sont reconnues sur la même photo
 • Cave en grille : rangez vos bouteilles par rangée et colonne, retrouvez-les d'un coup d'œil
+• Multi-cave, même très grande : jusqu'à 10 caves, chacune avec sa grille et jusqu'à 2 600 emplacements
 • Journal : historique des entrées et sorties, avec vos notes de dégustation et vos évaluations
 • Tableau de bord : valeur de votre cave, taux d'occupation, bouteilles à boire bientôt, activité récente
 • Recherche puissante : par nom, producteur, région, millésime ou personne, avec filtres combinables
@@ -41,9 +43,9 @@ Pas de publicité, pas de traçage. Vos données restent les vôtres et sont exp
 Connectez-vous en un geste avec Sign in with Apple et commencez à bâtir votre cave.
 
 VINARIUM PREMIUM
-La cave, le journal et le partage en foyer sont gratuits et illimités. Seul le scan d'étiquette est compté : 5 scans par mois. Premium lève cette limite et ajoute sur chaque bouteille scannée l'estimation du prix, la période de garde et la région. Premium permet aussi de tenir plusieurs caves, chacune avec sa grille.
+Vinarium s'utilise avec un abonnement, et le premier mois est offert avec le plan annuel. Tout est compris : le scan d'une ou de plusieurs bouteilles, l'estimation du prix, la période de garde, plusieurs caves avec chacune sa grille, le journal et le partage. Un seul abonnement suffit pour tout le foyer. Après une résiliation, la cave reste consultable et exportable. Usage raisonnable : 300 scans par mois.
 
-Premium mensuel : 2,99 €/mois. Premium annuel : 24,99 €/an, après 7 jours d'essai gratuit. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 h avant la fin de la période en cours. La gestion et la résiliation se font dans les réglages du compte App Store.
+Premium annuel : 34,99 €/an, après 1 mois d'essai gratuit. Premium mensuel : 4,99 €/mois, sans essai. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 h avant la fin de la période en cours. La gestion et la résiliation se font dans les réglages du compte App Store.
 
 Conditions d'utilisation : https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Politique de confidentialité : https://vinarium.polyforms.co/privacy.html
@@ -66,7 +68,7 @@ Première version de Vinarium.
 
 ## Informations pour la revue → Notes
 
-L'application nécessite Sign in with Apple. Les évaluateurs peuvent se connecter avec leur propre identifiant Apple : un compte est créé automatiquement, aucun compte de démonstration n'est nécessaire. Le backend est en production. Fonctionnalité principale : scanner une étiquette de vin (appareil photo requis) pour créer une fiche.
+L'application nécessite Sign in with Apple. Les évaluateurs peuvent se connecter avec leur propre identifiant Apple : un compte est créé automatiquement, aucun compte de démonstration n'est nécessaire. Le backend est en production. Fonctionnalité principale : scanner une étiquette de vin (appareil photo requis) pour créer une fiche. Une fois la cave configurée, l'application demande un abonnement : l'achat se teste avec le compte sandbox de l'évaluateur, et le premier mois du plan annuel est offert. En bas de cet écran, « Mon compte » permet de supprimer le compte sans s'abonner.
 
 ## Catégorie
 
@@ -75,7 +77,7 @@ L'application nécessite Sign in with Apple. Les évaluateurs peuvent se connect
 
 ## Tarif
 
-Gratuit — tous pays.
+Téléchargement gratuit dans tous les pays, puis abonnement obligatoire : 34,99 €/an avec 1 mois offert, ou 4,99 €/mois.
 
 ---
 

@@ -4,7 +4,9 @@ Photograph a bottle's label: the AI recognises the wine and automatically fills 
 
 FEATURES
 • AI scan: snap a label, get a complete record in seconds
+• Several bottles at once: photograph a shelf or a case, and up to 24 bottles are recognised in a single photo
 • Grid cellar: arrange your bottles by row and column, find them at a glance
+• Several cellars, even very large ones: up to 10, each with its own grid and up to 2,600 slots
 • Journal: a history of entries and exits, with your tasting notes and ratings
 • Dashboard: your cellar's value, occupancy rate, bottles to drink soon, recent activity
 • Powerful search: by name, producer, region, vintage or person, with combinable filters
@@ -25,9 +27,9 @@ No ads, no tracking. Your data stays yours and can be exported at any time.
 Sign in with a single tap using Sign in with Apple and start building your cellar.
 
 VINARIUM PREMIUM
-The cellar, the journal and household sharing are free and unlimited. Only the label scan is metered: five scans a month. Premium lifts that limit and adds the estimated price, the drinking window and the region to every scanned bottle. Premium also holds several cellars, each with its own grid.
+Vinarium works with a subscription, and the first month is free on the yearly plan. Everything is included: scanning one or several bottles, the estimated price, the drinking window, several cellars each with its own grid, the journal and sharing. One subscription covers the whole household. After a cancellation, the cellar can still be viewed and exported. Fair use: 300 scans a month.
 
-Premium comes as a monthly plan or a yearly plan that opens on a 7-day free trial; both prices are shown in the App Store. The subscription renews automatically unless it is cancelled at least 24 hours before the end of the current period. It is managed and cancelled from the App Store account settings.
+Premium comes as a yearly plan that opens on a 1-month free trial, or a monthly plan without a trial; both prices are shown in the App Store. The subscription renews automatically unless it is cancelled at least 24 hours before the end of the current period. It is managed and cancelled from the App Store account settings.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://vinarium.polyforms.co/privacy.html
