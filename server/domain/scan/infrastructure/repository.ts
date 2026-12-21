@@ -7,7 +7,7 @@ import type {
 } from '~/domain/scan/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
-import { deleteInBatches, genericDataConverter, transactionally } from '~/utils/firestore'
+import { deleteAllOwnedBy, genericDataConverter, transactionally } from '~/utils/firestore'
 
 const cache = () =>
   db().collection('scan-cache').withConverter(genericDataConverter<CachedScanResult>())
@@ -67,6 +67,5 @@ export const countDetection = async (userId: UserId, day: string): Promise<numbe
 }
 
 export const removeDetectionsOf = async (userId: UserId): Promise<void> => {
-  const snap = await detections().where('userId', '==', userId).select().get()
-  await deleteInBatches(snap.docs.map((doc) => doc.ref))
+  await deleteAllOwnedBy(detections(), userId)
 }

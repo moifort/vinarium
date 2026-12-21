@@ -3,7 +3,7 @@ import type { BeverageId } from '~/domain/beverage/types'
 import type { Comment, CommentId } from '~/domain/comment/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
-import { deleteInBatches, genericDataConverter } from '~/utils/firestore'
+import { deleteAllOwnedBy, deleteInBatches, genericDataConverter } from '~/utils/firestore'
 
 // One document per person and per bottle, keyed `${userId}_${beverageId}`.
 const comments = () => db().collection('comments').withConverter(genericDataConverter<Comment>())
@@ -58,6 +58,5 @@ export const removeAllByBeverage = async (
 }
 
 export const removeAllByUser = async (userId: UserId): Promise<void> => {
-  const snap = await comments().where('userId', '==', userId).select().get()
-  await deleteInBatches(snap.docs.map((doc) => doc.ref))
+  await deleteAllOwnedBy(comments(), userId)
 }

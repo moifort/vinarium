@@ -1,4 +1,5 @@
 import {
+  type CollectionReference,
   type DocumentData,
   type DocumentReference,
   FieldPath,
@@ -11,7 +12,12 @@ import { chunk, uniq } from 'lodash-es'
 import type { BeverageId } from '~/domain/beverage/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
-import { evictFromRequestCache, isInRequestCache, memoizedPerRequest } from '~/system/request-cache'
+import {
+  evictFromRequestCache,
+  isInRequestCache,
+  memoizedManyPerRequest,
+  memoizedPerRequest,
+} from '~/system/request-cache'
 
 // Generic Firestore converter that preserves type information when reading
 // documents and recursively turns Timestamp instances back into JS Date.
@@ -38,8 +44,25 @@ const toDate = (value: unknown): unknown => {
 // Firestore rejects `undefined` field values outright. An absent domain field is
 // meant to disappear from the document, which is exactly what dropping the key
 // does on a full `set`.
-export const withoutAbsentFields = <T extends DocumentData>(data: T): T =>
-  Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined)) as T
+//
+// Recursive, because the shallow version was not enough: a series catalogue is
+// an array of volumes, and a volume with no number (a novella) or no year (one
+// not out yet) carries `undefined` INSIDE the array. Firestore then rejects the
+// whole document, so one unnumbered volume silently cost an entire saga its
+// catalogue.
+export const withoutAbsentFields = <T extends DocumentData>(data: T): T => pruneUndefined(data) as T
+
+const pruneUndefined = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(pruneUndefined)
+  // Dates and other class instances are values, not maps: recursing into them
+  // would flatten a Timestamp into a plain object.
+  if (value === null || typeof value !== 'object' || value instanceof Date) return value
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>)
+      .filter(([, entry]) => entry !== undefined)
+      .map(([key, entry]) => [key, pruneUndefined(entry)]),
+  )
+}
 
 // Firestore batches accept at most 500 operations.
 const BATCH_LIMIT = 400
@@ -57,6 +80,72 @@ export const deleteInBatches = async (refs: DocumentReference[]): Promise<void> 
     await batch.commit()
   }
 }
+
+/** Many documents written whole, a few hundred to a batch: one batch accepts
+ *  500 writes at most, and a pass over every reader easily runs past them.
+ *  Each batch lands whole or not at all; the batches one after another. */
+export const setInBatches = async <T extends DocumentData>(
+  writes: readonly { ref: DocumentReference<T>; data: T }[],
+): Promise<void> => {
+  for (const slice of chunk(writes, BATCH_LIMIT)) {
+    const batch = db().batch()
+    for (const { ref, data } of slice) batch.set(ref, withoutAbsentFields(data))
+    await batch.commit()
+  }
+}
+
+/** Every document of `collection` naming the reader in `userId`, and the
+ *  documents in `also`, deleted in batches: what an account deletion takes. */
+export const deleteAllOwnedBy = async <T extends DocumentData>(
+  collection: CollectionReference<T>,
+  userId: string,
+  also: readonly DocumentReference[] = [],
+): Promise<void> => {
+  const snapshot = await collection.where('userId', '==', userId).get()
+  await deleteInBatches([...also, ...snapshot.docs.map((doc) => doc.ref)])
+}
+
+// The separator of a document id made of several parts — a user and what
+// they hold, a resource and its language. Choose parts that cannot carry it:
+// generated ids, hashes and months are alphanumeric, and `slugify` folds every
+// character but a-z, 0-9 and `-`. Only `/` is forbidden in a Firestore id.
+const ID_SEPARATOR = '~'
+
+/** The id of a document identified by several parts, in a fixed order. */
+export const compositeId = (...parts: readonly string[]): string => parts.join(ID_SEPARATOR)
+
+/** The documents under `ids`, in the order asked, undefined where none is
+ *  stored: one round trip, and none for no id. */
+export const readDocuments = async <T extends DocumentData>(
+  collection: CollectionReference<T>,
+  ids: readonly string[],
+): Promise<(T | undefined)[]> => {
+  if (ids.length === 0) return []
+  const snapshots = await db().getAll(...ids.map((id) => collection.doc(id)))
+  // Typed loosely by getAll, though each ref carries the converter.
+  return snapshots.map((snapshot) => snapshot.data() as T | undefined)
+}
+
+const isStored = <T>(document: T | undefined): document is T => document !== undefined
+
+/** The documents stored under `ids`, each asked once, in the order asked,
+ *  those that do not exist left out. */
+export const findDocuments = async <T extends DocumentData>(
+  collection: CollectionReference<T>,
+  ids: readonly string[],
+): Promise<T[]> => (await readDocuments(collection, [...new Set(ids)])).filter(isStored)
+
+/** `findDocuments`, each document memoized for the request under
+ *  `cacheKeyOf(id)` from the moment it is asked: a document read here, or by
+ *  a lookup of one under the same key, is not read again in the request. */
+export const findDocumentsPerRequest = async <T extends DocumentData>(
+  collection: CollectionReference<T>,
+  ids: readonly string[],
+  cacheKeyOf: (id: string) => string,
+): Promise<T[]> =>
+  (
+    await memoizedManyPerRequest(ids, cacheKeyOf, (missing) => readDocuments(collection, missing))
+  ).filter(isStored)
 
 // Firestore caps an `in` clause at 30 values.
 const IN_QUERY_LIMIT = 30
@@ -175,8 +264,7 @@ export const userBeverageRecordRepository = <T extends { userId: UserId; beverag
       evictFromRequestCache(allCacheKey(userId))
     },
     removeAllByUser: async (userId: UserId): Promise<void> => {
-      const snap = await records().where('userId', '==', userId).select().get()
-      await deleteInBatches(snap.docs.map((doc) => doc.ref))
+      await deleteAllOwnedBy(records(), userId)
       evictFromRequestCache(docMapKey)
       evictFromRequestCache(allCacheKey(userId))
     },

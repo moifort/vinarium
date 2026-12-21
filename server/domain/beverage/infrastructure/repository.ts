@@ -5,7 +5,7 @@ import type { Beverage, BeverageId, BeverageSort, SortOrder } from '~/domain/bev
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
 import { evictFromRequestCache, memoizedPerRequest } from '~/system/request-cache'
-import { deleteInBatches, genericDataConverter } from '~/utils/firestore'
+import { deleteAllOwnedBy, genericDataConverter } from '~/utils/firestore'
 
 // Storage-only sort keys written alongside every beverage so Firestore's
 // `orderBy` keeps documents missing an optional field (`null` is indexed and
@@ -262,8 +262,7 @@ export const remove = async (id: BeverageId, batch?: WriteBatch): Promise<void> 
 }
 
 export const removeAllByUser = async (userId: UserId): Promise<void> => {
-  const snap = await beverages().where('userId', '==', userId).select().get()
-  await deleteInBatches(snap.docs.map((doc) => doc.ref))
+  await deleteAllOwnedBy(beverages(), userId)
   evictFromRequestCache(DOC_MAP_KEY)
   evictFromRequestCache(allCacheKey(userId))
 }

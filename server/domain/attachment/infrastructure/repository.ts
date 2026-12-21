@@ -3,7 +3,7 @@ import type { Attachment, AttachmentId } from '~/domain/attachment/types'
 import type { BeverageId } from '~/domain/beverage/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
-import { deleteInBatches, genericDataConverter } from '~/utils/firestore'
+import { deleteAllOwnedBy, deleteInBatches, genericDataConverter } from '~/utils/firestore'
 
 // One document per file, keyed by its own id: a bottle carries several, so the
 // `${userId}_${beverageId}` layout of the other satellites does not apply here.
@@ -58,6 +58,5 @@ export const removeAllByBeverage = async (
 }
 
 export const removeAllByUser = async (userId: UserId): Promise<void> => {
-  const snap = await attachments().where('userId', '==', userId).select().get()
-  await deleteInBatches(snap.docs.map((doc) => doc.ref))
+  await deleteAllOwnedBy(attachments(), userId)
 }

@@ -1,7 +1,7 @@
 import type { DashboardProjection, DashboardStamp } from '~/domain/dashboard/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
-import { deleteInBatches, genericDataConverter } from '~/utils/firestore'
+import { deleteAllOwnedBy, genericDataConverter } from '~/utils/firestore'
 
 const projections = () =>
   db()
@@ -37,9 +37,5 @@ export const saveStamp = async (stamp: DashboardStamp): Promise<void> => {
 }
 
 export const removeAllForUser = async (userId: UserId, soloScopeKey: string): Promise<void> => {
-  const snap = await projections().where('userId', '==', userId).select().get()
-  await Promise.all([
-    deleteInBatches(snap.docs.map((doc) => doc.ref)),
-    stamps().doc(soloScopeKey).delete(),
-  ])
+  await deleteAllOwnedBy(projections(), userId, [stamps().doc(soloScopeKey)])
 }

@@ -5,7 +5,7 @@ import type { JournalEntry, JournalEntryId } from '~/domain/journal/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
 import { memoizedPerRequest } from '~/system/request-cache'
-import { deleteInBatches, genericDataConverter } from '~/utils/firestore'
+import { deleteAllOwnedBy, genericDataConverter } from '~/utils/firestore'
 
 const journal = () => db().collection('journal').withConverter(genericDataConverter<JournalEntry>())
 
@@ -113,6 +113,5 @@ export const save = async (entry: JournalEntry, batch?: WriteBatch): Promise<Jou
 }
 
 export const removeAllByUser = async (userId: UserId): Promise<void> => {
-  const snap = await journal().where('userId', '==', userId).select().get()
-  await deleteInBatches(snap.docs.map((doc) => doc.ref))
+  await deleteAllOwnedBy(journal(), userId)
 }

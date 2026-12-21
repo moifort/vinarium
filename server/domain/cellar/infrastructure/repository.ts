@@ -10,7 +10,7 @@ import {
   isInRequestCache,
   memoizedPerRequest,
 } from '~/system/request-cache'
-import { deleteInBatches, genericDataConverter } from '~/utils/firestore'
+import { deleteAllOwnedBy, findDocuments, genericDataConverter } from '~/utils/firestore'
 
 const IN_QUERY_LIMIT = 30
 
@@ -204,9 +204,10 @@ export const findByForUsers = async (
   memberIds: UserId[],
   beverageId: BeverageId,
 ): Promise<CellarBottle | null> => {
-  const refs = memberIds.map((userId) => cellar().doc(docId(userId, beverageId)))
-  const snaps = await db().getAll(...refs)
-  const found = snaps.map((snap) => snap.data()).find((b): b is CellarBottle => b !== undefined)
+  const [found] = await findDocuments(
+    cellar(),
+    memberIds.map((userId) => docId(userId, beverageId)),
+  )
   if (found) rememberBottles([found])
   return found ?? null
 }
@@ -300,7 +301,6 @@ export const remove = async (
 }
 
 export const removeAllByUser = async (userId: UserId): Promise<void> => {
-  const snap = await cellar().where('userId', '==', userId).select().get()
-  await deleteInBatches(snap.docs.map((doc) => doc.ref))
+  await deleteAllOwnedBy(cellar(), userId)
   evictBottleCaches()
 }
