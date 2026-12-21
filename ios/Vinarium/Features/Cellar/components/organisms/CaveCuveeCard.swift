@@ -66,7 +66,7 @@ struct CaveCuveeCard: View {
                 VStack(alignment: .leading, spacing: 8) {
                     name(stock)
                     CellarPlan(plan: stock.plan)
-                    positions(stock.positions, shown: 3)
+                    positions(stock.positions)
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -80,7 +80,7 @@ struct CaveCuveeCard: View {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 5) {
                     name(stock)
-                    positions(stock.positions, shown: 2)
+                    positions(stock.positions)
                 }
                 Spacer(minLength: 0)
                 CellarPlan(plan: stock.plan, size: .compact)
@@ -99,23 +99,11 @@ struct CaveCuveeCard: View {
             .minimumScaleFactor(0.8)
     }
 
-    /// The coordinates on one line, as many as fit, the rest counted.
-    private func positions(_ positions: [String], shown: Int) -> some View {
-        ViewThatFits(in: .horizontal) {
-            ForEach((1...max(1, min(shown, positions.count))).reversed(), id: \.self) { count in
-                HStack(spacing: 3) {
-                    ForEach(positions.prefix(count), id: \.self) { position in
-                        HomeWinePosition(position: position, compact: true, dense: true)
-                    }
-                    if positions.count > count {
-                        Text(verbatim: "+\(positions.count - count)")
-                            .font(.caption2.weight(.semibold))
-                    }
-                }
-                .fixedSize()
-            }
-        }
-        .foregroundStyle(Color(light: 0x8B2442, dark: 0xD2D0D5))
+    /// The coordinates on one line that scrolls sideways, the chip cut at the edge
+    /// fading out so the rest reads as there to scroll to.
+    private func positions(_ positions: [String]) -> some View {
+        PositionStrip(positions: positions)
+            .foregroundStyle(Color(light: 0x8B2442, dark: 0xD2D0D5))
     }
 
     private var accessibilityText: String {
@@ -191,4 +179,48 @@ extension CaveCuveeCard.Item {
 #Preview("Petite cave") {
     let item = CaveCuveeCard.Item(cuvee: CellarCuvee.previews[1], cellars: CellarSummary.previews)
     CaveCuveeCard(item: item).frame(width: 175).padding()
+}
+
+/// A row of coordinates scrolling sideways. While some lie past the trailing edge,
+/// the edge fades out over the chip it cuts; once scrolled, the leading edge does too.
+private struct PositionStrip: View {
+    let positions: [String]
+
+    @State private var fades = Edges()
+
+    private struct Edges: Equatable {
+        var leading = false
+        var trailing = false
+    }
+
+    private static let fade: CGFloat = 28
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 3) {
+                ForEach(positions, id: \.self) { position in
+                    HomeWinePosition(position: position, compact: true, dense: true)
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .onScrollGeometryChange(for: Edges.self) { geometry in
+            let offset = geometry.contentOffset.x + geometry.contentInsets.leading
+            let hidden = geometry.contentSize.width - geometry.containerSize.width - offset
+            return Edges(leading: offset > 1, trailing: hidden > 1)
+        } action: { _, edges in
+            fades = edges
+        }
+        .mask {
+            HStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: fades.leading ? Self.fade : 0)
+                Rectangle()
+                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: fades.trailing ? Self.fade : 0)
+            }
+        }
+        .animation(.easeOut(duration: 0.15), value: fades)
+    }
 }
