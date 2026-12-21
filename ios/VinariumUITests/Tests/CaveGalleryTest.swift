@@ -13,23 +13,45 @@ final class CaveGalleryTest: XCTestCase {
         return app
     }
 
-    func testEveryCellarShowsOneCardPerWineWithItsStock() throws {
+    func testEveryCellarShowsOneRailPerCellarAndHeaderOpensIt() throws {
         let app = open()
-        let card = try app.buttons["cave-card-pavillon-1"].waitOrFail()
-        XCTAssertTrue(card.label.contains("9 bouteilles en cave"))
-        XCTAssertTrue(app.staticTexts["Caves"].exists)
-        let charmes = try app.buttons["cave-card-charmes-1"].waitOrFail()
-        XCTAssertEqual(card.frame.minY, charmes.frame.minY, accuracy: 1)
-        XCTAssertLessThan(card.frame.maxX, charmes.frame.minX)
+        XCTAssertTrue(app.staticTexts["Caves"].waitForExistence(timeout: 5))
+        let basHeader = try app.buttons["cave-cellar-header-bas"].waitOrFail()
+        XCTAssertTrue(app.buttons["cave-cellar-header-garage"].exists)
+        basHeader.tap()
+        XCTAssertTrue(app.staticTexts["Cave du bas"].waitForExistence(timeout: 3))
+        let pavillonA = try app.buttons["cave-rail-card-A-pavillon-1"].waitOrFail()
+        let charmesA = try app.buttons["cave-rail-card-A-charmes-1"].waitOrFail()
+        XCTAssertEqual(pavillonA.frame.minY, charmesA.frame.minY, accuracy: 1)
+        XCTAssertLessThan(pavillonA.frame.maxX, charmesA.frame.minX)
+        XCTAssertTrue(pavillonA.label.contains("01"))
+        XCTAssertTrue(pavillonA.label.contains("05"))
+        // Small cellar (6 columns) stays on a single line even when row B holds 5 cuvées.
+        let bandolB = try app.buttons["cave-rail-card-B-bandol-1"].waitOrFail()
+        let pavillonB = try app.buttons["cave-rail-card-B-pavillon-3"].waitOrFail()
+        XCTAssertEqual(bandolB.frame.minY, pavillonB.frame.minY, accuracy: 1)
     }
 
-    func testAReserveLineUnfoldsTheCardAndItsLabelFoldsItBack() throws {
+    func testWideCellarUsesTwoLinesPerRail() throws {
+        let app = open(cellar: "large")
+        XCTAssertTrue(app.staticTexts["Cave large"].waitForExistence(timeout: 5))
+        let pavillon = try app.buttons["cave-rail-card-A-pavillon-5"].waitOrFail()
+        let charmes = try app.buttons["cave-rail-card-A-charmes-4"].waitOrFail()
+        XCTAssertLessThan(pavillon.frame.maxY, charmes.frame.minY)
+    }
+
+    func testSearchShowsGridAndUnfoldsReserveMap() throws {
         let app = open()
+        let field = try app.textFields["cave-search"].waitOrFail()
+        field.tap()
+        field.typeText("Pavillon")
+        let card = try app.buttons["cave-card-pavillon-1"].waitOrFail()
+        XCTAssertTrue(card.label.contains("bouteilles en cave"))
         try app.buttons["cave-reserve-pavillon-1-reserve"].tapOrFail()
         let fold = try app.buttons["cave-reserve-fold"].waitOrFail()
         XCTAssertGreaterThan(fold.frame.width, app.frame.width * 0.8)
         XCTAssertTrue(app.buttons["C08–10"].exists)
-        XCTAssertTrue(app.buttons["cave-reserve-bottle-pavillon-4"].exists)
+        XCTAssertTrue(app.buttons["cave-reserve-bottle-pavillon-8"].exists)
         fold.tap()
         XCTAssertTrue(app.buttons["cave-reserve-fold"].waitForNonExistence(timeout: 3))
     }

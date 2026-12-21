@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The cave: every wine of the household's cellars as a card, or one cellar's, chosen
-/// in the title's menu; a search over them; and the journal behind the clock. A large
-/// reserve's line on a card unfolds the card across the grid into the reserve's map.
+/// The cave: browsed without a search, wines line up on horizontal rails by row (or
+/// by cellar across every cellar), with a left-edge row tab perched above each rail.
+/// Typing a search switches to the two-column grid with mini-plans and unfoldable
+/// reserve maps; the clock opens the journal.
 struct CellarPage: View {
     @Binding var displayMode: CellarDisplayMode
     /// The household's cellars, in its order.
@@ -17,6 +18,8 @@ struct CellarPage: View {
     var historyHasMore = false
     var historyLoadMoreFailed = false
     var onAction: (Action) async -> Void = { _ in }
+
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     enum Action {
         /// A bottle's page: a card's first bottle, or one picked on a reserve's map.
@@ -77,52 +80,164 @@ struct CellarPage: View {
         cellars.count == 1 || selectedCellarId.wrappedValue != nil
     }
 
+    private var activeCellar: CellarSummary? {
+        if cellars.count == 1 { return cellars[0] }
+        guard let id = selectedCellarId.wrappedValue else { return nil }
+        return cellars.first { $0.id == id }
+    }
+
+    private var isSearching: Bool {
+        !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     // MARK: - Cave
 
     private var cave: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 13) {
                 header
+                    .padding(.horizontal, 20)
                 searchRow
+                    .padding(.horizontal, 20)
                     .padding(.bottom, 4)
                 if cards.isEmpty {
                     empty
+                        .padding(.horizontal, 20)
+                } else if isSearching {
+                    searchGrid
+                        .padding(.horizontal, 20)
+                } else if singleCellar {
+                    singleCellarRails
                 } else {
-                    ForEach(rows, id: \.id) { row in
-                        switch row {
-                        case let .pair(first, second):
-                            HStack(alignment: .top, spacing: 13) {
-                                card(first)
-                                if let second { card(second) } else { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
-                            }
-                        case let .unfolded(item, reserve):
-                            CaveReserveMap(
-                                item: item, reserve: reserve,
-                                onFold: { withAnimation(.snappy) { unfolded = nil } },
-                                onOpen: { id in Task { await onAction(.openWine(id)) } }
-                            )
-                            .transition(.scale(scale: 0.96).combined(with: .opacity))
-                        }
-                    }
-                    if cuveesHasMore && !cuveesLoadMoreFailed {
-                        ProgressView()
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .accessibilityLabel(Text("Chargement de plus de vins"))
-                            .task { await onAction(.loadMoreCuvees) }
-                    }
+                    allCellarsRails
+                }
+                if cuveesHasMore && !cuveesLoadMoreFailed && !cards.isEmpty {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .accessibilityLabel(Text("Chargement de plus de vins"))
+                        .task { await onAction(.loadMoreCuvees) }
                 }
             }
-            .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.immediately)
     }
 
+    private var searchGrid: some View {
+        LazyVStack(alignment: .leading, spacing: 13) {
+            ForEach(rows, id: \.id) { row in
+                switch row {
+                case let .pair(first, second):
+                    HStack(alignment: .top, spacing: 13) {
+                        card(first)
+                        if let second { card(second) } else { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+                    }
+                case let .unfolded(item, reserve):
+                    CaveReserveMap(
+                        item: item, reserve: reserve,
+                        onFold: { withAnimation(.snappy) { unfolded = nil } },
+                        onOpen: { id in Task { await onAction(.openWine(id)) } }
+                    )
+                    .transition(.scale(scale: 0.96).combined(with: .opacity))
+                }
+            }
+        }
+    }
+
+    private var singleCellarRails: some View {
+        let rails = rowRails
+        let hasTwoLines = rails.contains(where: \.twoLines)
+        return VStack(alignment: .leading, spacing: hasTwoLines ? 22 : 19) {
+            ForEach(rails) { rail in
+                ZStack(alignment: .topLeading) {
+                    horizontalRail(rail.entries, rowId: rail.id, twoLines: rail.twoLines, leadingMargin: 14)
+                    CaveRowTab(label: rail.label)
+                        .offset(y: -10)
+                }
+                .accessibilityIdentifier("cave-row-\(rail.id)")
+            }
+        }
+        .padding(.top, 10)
+    }
+
+    private var allCellarsRails: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            ForEach(cellarRails) { section in
+                VStack(alignment: .leading, spacing: 9) {
+                    Button {
+                        withAnimation(.snappy) { selectedCellarId.wrappedValue = section.cellar.id }
+                    } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(verbatim: section.cellar.displayName)
+                                .font(.title3.bold())
+                                .tracking(-0.4)
+                                .foregroundStyle(.primary)
+                            (section.bottleCount == 1
+                                ? Text("1 bouteille")
+                                : Text("\(section.bottleCount) bouteilles"))
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, 20)
+                    .accessibilityIdentifier("cave-cellar-header-\(section.cellar.id)")
+
+                    horizontalRail(section.entries, rowId: section.id, twoLines: section.twoLines, leadingMargin: 20)
+                }
+            }
+        }
+        .padding(.top, 2)
+    }
+
+    @ViewBuilder
+    private func horizontalRail(
+        _ entries: [RailEntry], rowId: String, twoLines: Bool, leadingMargin: CGFloat
+    ) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            if twoLines && !typeSize.isAccessibilitySize {
+                LazyHGrid(
+                    rows: [
+                        GridItem(.fixed(CaveRailCard.height), spacing: 7),
+                        GridItem(.fixed(CaveRailCard.height)),
+                    ],
+                    spacing: 10
+                ) {
+                    railCards(entries, rowId: rowId)
+                }
+            } else {
+                LazyHStack(spacing: 10) {
+                    railCards(entries, rowId: rowId)
+                }
+            }
+        }
+        .contentMargins(.leading, leadingMargin, for: .scrollContent)
+        .contentMargins(.trailing, 20, for: .scrollContent)
+        .scrollClipDisabled()
+    }
+
+    private func railCards(_ entries: [RailEntry], rowId: String) -> some View {
+        ForEach(entries) { entry in
+            CaveRailCard(
+                item: entry.item,
+                bottleId: entry.bottleId,
+                positions: entry.positions,
+                rowId: rowId,
+                onOpen: { id in Task { await onAction(.openWine(id)) } },
+                onTakeOut: { Task { await onAction(.takeOut(entry.bottleId)) } }
+            )
+            .onAppear { Task { await onAction(.prefetchCuvees(after: entry.item.id)) } }
+        }
+    }
+
     private func card(_ item: CaveCuveeCard.Item) -> some View {
         CaveCuveeCard(
             item: item,
-            singleCellar: singleCellar,
             onOpen: { id in Task { await onAction(.openWine(id)) } },
             onUnfold: { cellar in withAnimation(.snappy) { unfolded = (item.id, cellar) } },
             onTakeOut: { Task { await onAction(.takeOut(item.wineId)) } }
@@ -218,7 +333,130 @@ struct CellarPage: View {
         }
     }
 
-    // MARK: - Rows
+    // MARK: - Rails
+
+    private struct RailEntry: Identifiable {
+        let id: String
+        let item: CaveCuveeCard.Item
+        let bottleId: String
+        let positions: [String]
+        let sortRow: Int
+        let sortCol: Int
+    }
+
+    private struct RowRail: Identifiable {
+        let id: String
+        let label: String
+        let entries: [RailEntry]
+        let twoLines: Bool
+    }
+
+    private struct CellarRail: Identifiable {
+        let cellar: CellarSummary
+        let bottleCount: Int
+        let entries: [RailEntry]
+        var id: String { cellar.id }
+        var twoLines: Bool {
+            entries.count > 2 && (cellar.rows > CellarStock.reserveSide || cellar.cols > CellarStock.reserveSide)
+        }
+    }
+
+    /// One cellar's rails: one rail per row for small and wide cellars (column-only
+    /// tags), or blocks of five rows for a large reserve (full position tags). Small
+    /// cellars (few columns) stay on a single line per row; wide cellars (> 12 columns)
+    /// stack two lines per rail whenever a rail holds more than two cuvées.
+    private var rowRails: [RowRail] {
+        let targetId = activeCellar?.id
+        let isWide = (activeCellar?.cols ?? 0) > CellarStock.reserveSide
+        let isReserve = (activeCellar?.rows ?? 0) > CellarStock.reserveSide
+        let blockSize = 5
+
+        struct Bucket {
+            var label: String
+            var byItem: [String: (item: CaveCuveeCard.Item, slots: [CuveeSlot])] = [:]
+        }
+
+        var buckets: [Int: Bucket] = [:]
+        for item in cards {
+            let matching = targetId.map { id in item.slots.filter { $0.cellarId == id } } ?? item.slots
+            for slot in matching {
+                let key = isReserve ? slot.row / blockSize : slot.row
+                let label: String = if isReserve {
+                    Self.blockLabel(startRow: key * blockSize, totalRows: activeCellar?.rows ?? (key * blockSize + blockSize))
+                } else {
+                    slot.rowLabel
+                }
+                var bucket = buckets[key] ?? Bucket(label: label)
+                var pair = bucket.byItem[item.id] ?? (item, [])
+                pair.slots.append(slot)
+                bucket.byItem[item.id] = pair
+                buckets[key] = bucket
+            }
+        }
+
+        return buckets.keys.sorted().compactMap { key in
+            guard let bucket = buckets[key] else { return nil }
+            let entries: [RailEntry] = bucket.byItem.values.compactMap { item, slots in
+                let ordered = slots.sorted { ($0.row, $0.col) < ($1.row, $1.col) }
+                guard let first = ordered.first else { return nil }
+                let stockSlots = ordered.map {
+                    CellarStock.Slot(row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel)
+                }
+                let positions = isReserve
+                    ? CellarStock.runGroups(stockSlots).map(CellarStock.runLabel)
+                    : CellarStock.columnRuns(stockSlots)
+                return RailEntry(
+                    id: "\(key)-\(item.id)", item: item, bottleId: first.beverageId,
+                    positions: positions, sortRow: first.row, sortCol: first.col
+                )
+            }
+            .sorted { ($0.sortRow, $0.sortCol, $0.item.title) < ($1.sortRow, $1.sortCol, $1.item.title) }
+            guard !entries.isEmpty else { return nil }
+            return RowRail(
+                id: bucket.label, label: bucket.label, entries: entries,
+                twoLines: (isWide || isReserve) && entries.count > 2
+            )
+        }
+    }
+
+    /// Every cellar as its own horizontal rail, in the household's order.
+    private var cellarRails: [CellarRail] {
+        var byCellar: [String: [(item: CaveCuveeCard.Item, slots: [CuveeSlot])]] = [:]
+        for item in cards {
+            let grouped = Dictionary(grouping: item.slots, by: \.cellarId)
+            for (cellarId, slots) in grouped {
+                byCellar[cellarId, default: []].append((item, slots))
+            }
+        }
+        return cellars.compactMap { cellar in
+            guard let pairs = byCellar[cellar.id], !pairs.isEmpty else { return nil }
+            let entries: [RailEntry] = pairs.compactMap { item, slots in
+                let ordered = slots.sorted { ($0.row, $0.col) < ($1.row, $1.col) }
+                guard let first = ordered.first else { return nil }
+                let stockSlots = ordered.map {
+                    CellarStock.Slot(row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel)
+                }
+                let positions = CellarStock.runGroups(stockSlots).map(CellarStock.runLabel)
+                return RailEntry(
+                    id: "\(cellar.id)-\(item.id)", item: item, bottleId: first.beverageId,
+                    positions: positions, sortRow: first.row, sortCol: first.col
+                )
+            }
+            .sorted { ($0.sortRow, $0.sortCol, $0.item.title) < ($1.sortRow, $1.sortCol, $1.item.title) }
+            let totalBottles = max(cellar.placedCount, pairs.reduce(0) { $0 + $1.slots.count })
+            return CellarRail(cellar: cellar, bottleCount: totalBottles, entries: entries)
+        }
+    }
+
+    private static func blockLabel(startRow: Int, totalRows: Int) -> String {
+        let endRow = min(startRow + 4, max(startRow, totalRows - 1))
+        let name: (Int) -> String = { row in
+            row < 26 ? String(UnicodeScalar(UInt8(65 + row))) : "\(row + 1)"
+        }
+        return startRow == endRow ? name(startRow) : "\(name(startRow))–\(name(endRow))"
+    }
+
+    // MARK: - Search grid rows
 
     private enum Row {
         case pair(CaveCuveeCard.Item, CaveCuveeCard.Item?)

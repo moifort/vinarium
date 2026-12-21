@@ -561,9 +561,16 @@ private struct DebugCellarHost: View {
     }()
 
     var body: some View {
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let cards = CellarCuvee.previews.compactMap { cuvee -> CaveCuveeCard.Item? in
             let slots = cuvee.slots.filter { selected == nil || $0.cellarId == selected }
             guard !slots.isEmpty else { return nil }
+            if !query.isEmpty {
+                let haystack = [cuvee.wine.name, cuvee.wine.domain ?? "", cuvee.wine.vintage.map(String.init) ?? ""]
+                    .joined(separator: " ")
+                    .lowercased()
+                guard haystack.contains(query) else { return nil }
+            }
             return CaveCuveeCard.Item(
                 cuvee: CellarCuvee(key: cuvee.key, wine: cuvee.wine, slots: slots), cellars: CellarSummary.previews
             )

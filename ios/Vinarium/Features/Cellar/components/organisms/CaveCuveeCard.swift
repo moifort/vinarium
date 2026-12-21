@@ -1,14 +1,11 @@
 import SwiftUI
 
-/// One wine of the cave as a card: the label close up, as on the home, with a red
-/// "× 9" running off its edge, the name over the label's blur, and where its bottles
-/// stand. A small cellar seen alone draws its plan on the label's right; across
-/// several cellars, or in a large reserve, each cellar gets a line under the label.
-/// A reserve's line unfolds the card into the reserve's map.
+/// One wine of the cave as a card in search results: the label close up, as on the
+/// home, with a red "× 9" running off its edge, and each cellar holding the wine in
+/// a footer underneath with its name, positions and mini-plan. A reserve's line unfolds
+/// the card into the reserve's map.
 struct CaveCuveeCard: View {
     let item: Item
-    /// The cave shows one cellar: its name is the title, the card does not repeat it.
-    var singleCellar = false
     var onOpen: (String) -> Void = { _ in }
     var onUnfold: (String) -> Void = { _ in }
     var onTakeOut: () -> Void = {}
@@ -22,17 +19,12 @@ struct CaveCuveeCard: View {
         let title: String
         let subtitle: String?
         let count: Int
+        /// Every bottle's slot in the cellars shown, for grouping into row rails.
+        let slots: [CuveeSlot]
         /// Every cellar holding the wine, in the household's order.
         let stocks: [CellarStock]
         /// The bottles of each large reserve, by cellar id, for its unfolded map.
         let reserves: [String: CaveReserveMap.Reserve]
-    }
-
-    /// A small cellar seen alone draws its plan on the label.
-    private var planOnLabel: CellarStock? {
-        guard singleCellar, item.stocks.count == 1, let stock = item.stocks.first,
-              case .dots = stock.plan else { return nil }
-        return stock
     }
 
     var body: some View {
@@ -41,19 +33,8 @@ struct CaveCuveeCard: View {
                 HomeWineCard(
                     item: item.artwork, title: item.title, subtitle: item.subtitle,
                     tag: .count(item.count), titleLines: 1,
-                    bottomRadius: planOnLabel == nil ? 0 : 16
+                    bottomRadius: item.stocks.isEmpty ? 16 : 0
                 )
-                .overlay(alignment: .topTrailing) {
-                    if let stock = planOnLabel {
-                        VStack(alignment: .trailing, spacing: 7) {
-                            CellarPlan(plan: stock.plan, size: .list)
-                            positions(stock.positions, shown: 2)
-                        }
-                        .padding(.top, 44)
-                        .padding(.trailing, 11)
-                        .accessibilityHidden(true)
-                    }
-                }
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
@@ -63,7 +44,7 @@ struct CaveCuveeCard: View {
                 Button("Sortir de la cave", systemImage: "arrow.up.circle", action: onTakeOut)
             }
 
-            if planOnLabel == nil {
+            if !item.stocks.isEmpty {
                 VStack(spacing: 0) {
                     ForEach(Array(item.stocks.enumerated()), id: \.element.id) { index, stock in
                         if index > 0 { Divider().padding(.horizontal, 12) }
@@ -83,7 +64,7 @@ struct CaveCuveeCard: View {
         case .zones:
             Button { onUnfold(stock.id) } label: {
                 VStack(alignment: .leading, spacing: 8) {
-                    if !singleCellar { name(stock) }
+                    name(stock)
                     CellarPlan(plan: stock.plan)
                     positions(stock.positions, shown: 3)
                 }
@@ -181,6 +162,7 @@ extension CaveCuveeCard.Item {
             title: wine.name,
             subtitle: [wine.vintage.map(String.init), producer].compactMap(\.self).joined(separator: " · ").nilIfEmpty,
             count: cuvee.slots.count,
+            slots: cuvee.slots,
             stocks: stocks,
             reserves: reserves
         )
@@ -208,5 +190,5 @@ extension CaveCuveeCard.Item {
 
 #Preview("Petite cave") {
     let item = CaveCuveeCard.Item(cuvee: CellarCuvee.previews[1], cellars: CellarSummary.previews)
-    CaveCuveeCard(item: item, singleCellar: true).frame(width: 175).padding()
+    CaveCuveeCard(item: item).frame(width: 175).padding()
 }
