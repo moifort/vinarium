@@ -1,6 +1,6 @@
+import { DashboardType } from '~/domain/dashboard/infrastructure/graphql/types'
+import { DashboardQuery } from '~/domain/dashboard/query'
 import { builder } from '~/domain/shared/graphql/builder'
-import { DashboardQuery } from '../../query'
-import { DashboardType } from './types'
 
 builder.queryField('dashboard', (t) =>
   t.field({

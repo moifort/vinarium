@@ -1,11 +1,16 @@
+import { labelFamily } from '~/domain/beverage/business-rules'
+import {
+  BeverageSubtypeEnum,
+  BeverageTypeEnum,
+  LabelFamilyEnum,
+  WineColorEnum,
+} from '~/domain/beverage/infrastructure/graphql/enums'
+import { LabelTraitsType } from '~/domain/beverage/infrastructure/graphql/label-traits'
+import { Notes } from '~/domain/beverage/primitives'
+import type { Beverage, DrinkWindow, Place, Purchase, WineDetails } from '~/domain/beverage/types'
 import * as CommentQuery from '~/domain/comment/query'
 import { HouseholdQuery } from '~/domain/household/query'
 import { builder } from '~/domain/shared/graphql/builder'
-import { labelFamily } from '../../business-rules'
-import { Notes } from '../../primitives'
-import type { Beverage, DrinkWindow, Place, Purchase, WineDetails } from '../../types'
-import { BeverageSubtypeEnum, BeverageTypeEnum, LabelFamilyEnum, WineColorEnum } from './enums'
-import { LabelTraitsType } from './label-traits'
 
 const DrinkWindowType = builder.objectRef<DrinkWindow>('DrinkWindow').implement({
   description:

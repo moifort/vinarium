@@ -29,10 +29,10 @@ const memberCacheKey = (userId: UserId) => `household:member:${userId}`
 // A user's membership — at most one, since the doc id IS the userId. Memoized:
 // every shared-cellar read resolves its scope through this, so it must cost a
 // single read per request.
-export const findMembership = (userId: UserId): Promise<HouseholdMember | null> =>
+export const findMembership = (userId: UserId): Promise<HouseholdMember | undefined> =>
   memoizedPerRequest(memberCacheKey(userId), async () => {
     const doc = await members().doc(userId).get()
-    return doc.data() ?? null
+    return doc.data()
   })
 
 // Drop the memoized membership and household scopes after a write that changes
@@ -44,9 +44,9 @@ export const evictMembershipCache = (userId: UserId): void => {
   evictPrefixFromRequestCache('household:scope:')
 }
 
-export const findHousehold = async (id: HouseholdId): Promise<Household | null> => {
+export const findHousehold = async (id: HouseholdId): Promise<Household | undefined> => {
   const doc = await households().doc(id).get()
-  return doc.data() ?? null
+  return doc.data()
 }
 
 export const findMembers = async (householdId: HouseholdId): Promise<HouseholdMember[]> => {
@@ -54,9 +54,11 @@ export const findMembers = async (householdId: HouseholdId): Promise<HouseholdMe
   return snap.docs.map((doc) => doc.data())
 }
 
-export const findInvitation = async (code: InvitationCode): Promise<HouseholdInvitation | null> => {
+export const findInvitation = async (
+  code: InvitationCode,
+): Promise<HouseholdInvitation | undefined> => {
   const doc = await invitations().doc(code).get()
-  return doc.data() ?? null
+  return doc.data()
 }
 
 // Only non-expired invitations, filtered in Firestore so historical expired

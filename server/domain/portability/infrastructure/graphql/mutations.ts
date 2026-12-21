@@ -1,7 +1,7 @@
 import { GraphQLError } from 'graphql'
+import { ImportResultType } from '~/domain/portability/infrastructure/graphql/types'
 import { PortabilityUseCase } from '~/domain/portability/use-case'
 import { builder } from '~/domain/shared/graphql/builder'
-import { ImportResultType } from './types'
 
 builder.mutationField('importData', (t) =>
   t.field({

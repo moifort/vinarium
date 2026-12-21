@@ -1,7 +1,7 @@
 import { BeverageType } from '~/domain/beverage/infrastructure/graphql/types'
 import * as CommentQuery from '~/domain/comment/query'
 import { builder } from '~/domain/shared/graphql/builder'
-import type { TastingNote } from '../../types'
+import type { TastingNote } from '~/domain/tasting/types'
 
 export const ConsumptionType = builder.objectRef<TastingNote>('Consumption').implement({
   description:

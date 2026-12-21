@@ -53,14 +53,14 @@ const ownerOf = (bottle: CellarBottle, viewerId: UserId, scope: CellarScope): Ce
 }
 
 // `zones` defaults to 1 for cellars written before the field existed.
-const toCellar = (id: string, stored: StoredCellar | null, isPrimary: boolean): Cellar => ({
+const toCellar = (id: string, stored: StoredCellar | undefined, isPrimary: boolean): Cellar => ({
   id: CellarId(id),
   rows: stored?.rows ?? CellarRows(DEFAULT_CELLAR_SIZE.rows),
   cols: stored?.cols ?? CellarCols(DEFAULT_CELLAR_SIZE.cols),
   zones: stored?.zones ?? CellarZones(DEFAULT_CELLAR_SIZE.zones),
   ...(stored?.name ? { name: stored.name } : {}),
   isPrimary,
-  isConfigured: stored !== null,
+  isConfigured: stored !== undefined,
 })
 
 export namespace CellarQuery {

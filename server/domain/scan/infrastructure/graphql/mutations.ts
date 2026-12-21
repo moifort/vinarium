@@ -9,6 +9,8 @@ import { QuotaQuery } from '~/domain/quota/query'
 import { Scan } from '~/domain/scan'
 import { MAX_BOTTLES_PER_ADD, MAX_DETECTIONS_PER_DAY } from '~/domain/scan/business-rules'
 import * as ScanCommand from '~/domain/scan/command'
+import { KeptWineInputType } from '~/domain/scan/infrastructure/graphql/inputs'
+import { DetectedWineType, ScanResultType } from '~/domain/scan/infrastructure/graphql/types'
 import { imageWithinSizeLimit } from '~/domain/scan/limits'
 import { scanLanguageFrom } from '~/domain/scan/primitives'
 import type { KeptWine, ScanLanguage } from '~/domain/scan/types'
@@ -18,8 +20,6 @@ import { builder } from '~/domain/shared/graphql/builder'
 import { badUserInput, domainError } from '~/domain/shared/graphql/errors'
 import { createLogger } from '~/system/logger'
 import { stripNulls } from '~/utils/input'
-import { KeptWineInputType } from './inputs'
-import { DetectedWineType, ScanResultType } from './types'
 
 const logger = createLogger('scan')
 

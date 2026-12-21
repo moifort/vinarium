@@ -1,9 +1,13 @@
+import {
+  BeverageSubtypeEnum,
+  BeverageTypeEnum,
+  WineColorEnum,
+} from '~/domain/beverage/infrastructure/graphql/enums'
+import { LabelTraitsInput } from '~/domain/beverage/infrastructure/graphql/label-traits'
 import { GivenGiftInput } from '~/domain/gift/infrastructure/graphql/inputs'
 import { RecommendationInput } from '~/domain/recommendation/infrastructure/graphql/inputs'
 import { builder } from '~/domain/shared/graphql/builder'
 import { TastingInput } from '~/domain/tasting/infrastructure/graphql/inputs'
-import { BeverageSubtypeEnum, BeverageTypeEnum, WineColorEnum } from './enums'
-import { LabelTraitsInput } from './label-traits'
 
 export const AddBeverageInput = builder.inputType('AddBeverageInput', {
   description:

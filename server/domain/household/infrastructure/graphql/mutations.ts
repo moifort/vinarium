@@ -1,11 +1,14 @@
 import { match, P } from 'ts-pattern'
+import { HouseholdCommand } from '~/domain/household/command'
+import {
+  HouseholdInvitationType,
+  HouseholdType,
+} from '~/domain/household/infrastructure/graphql/types'
+import { InvitationCode } from '~/domain/household/primitives'
+import { HouseholdQuery } from '~/domain/household/query'
 import { builder } from '~/domain/shared/graphql/builder'
 import { domainError, notFound } from '~/domain/shared/graphql/errors'
 import type { UserId } from '~/domain/shared/types'
-import { HouseholdCommand } from '../../command'
-import { InvitationCode } from '../../primitives'
-import { HouseholdQuery } from '../../query'
-import { HouseholdInvitationType, HouseholdType } from './types'
 
 // Derived from the commands so the union can never drift from the domain:
 // a new outcome literal grows this type and fails the exhaustive match below.

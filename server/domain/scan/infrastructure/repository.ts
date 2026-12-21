@@ -37,9 +37,9 @@ const cachePair = (imageHash: ImageHash, language: ScanLanguage) => ({
 export const findBy = async (
   imageHash: ImageHash,
   language: ScanLanguage,
-): Promise<CachedScanResult | null> => {
+): Promise<CachedScanResult | undefined> => {
   const found = await findUnderIdOrLegacy(cache(), [cachePair(imageHash, language)])
-  return found.get(cacheId(imageHash, language))?.data() ?? null
+  return found.get(cacheId(imageHash, language))?.data()
 }
 
 export const save = async (entry: CachedScanResult): Promise<CachedScanResult> => {
@@ -50,9 +50,9 @@ export const save = async (entry: CachedScanResult): Promise<CachedScanResult> =
 export const findEnrichmentBy = async (
   key: ImageHash,
   language: ScanLanguage,
-): Promise<CachedEnrichment | null> => {
+): Promise<CachedEnrichment | undefined> => {
   const found = await findUnderIdOrLegacy(enrichmentCache(), [cachePair(key, language)])
-  return found.get(cacheId(key, language))?.data() ?? null
+  return found.get(cacheId(key, language))?.data()
 }
 
 export const saveEnrichment = async (entry: CachedEnrichment): Promise<CachedEnrichment> => {

@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from 'bun:test'
-import type { RebuyWine } from '../types'
-import { createOfferLookup } from './merchant'
+import { createOfferLookup } from '~/domain/dashboard/infrastructure/merchant'
+import type { RebuyWine } from '~/domain/dashboard/types'
 
 const wine = {
   producer: 'Domaine Tempier',

@@ -13,9 +13,9 @@ const attachments = () =>
 // Firestore caps an `in` filter at 30 values; a page of wines exceeds that.
 const IN_CHUNK = 30
 
-export const findBy = async (id: AttachmentId): Promise<Attachment | null> => {
+export const findBy = async (id: AttachmentId): Promise<Attachment | undefined> => {
   const doc = await attachments().doc(id).get()
-  return doc.data() ?? null
+  return doc.data()
 }
 
 export const findByBeverage = async (beverageId: BeverageId): Promise<Attachment[]> => {

@@ -1,8 +1,8 @@
+import { AdminMetricsType } from '~/domain/admin/infrastructure/graphql/types'
 import { AdminQuery } from '~/domain/admin/query'
 import { builder } from '~/domain/shared/graphql/builder'
 import { forbidden } from '~/domain/shared/graphql/errors'
 import { UserQuery } from '~/domain/user/query'
-import { AdminMetricsType } from './types'
 
 builder.queryField('adminMetrics', (t) =>
   t.field({

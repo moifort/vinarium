@@ -1,14 +1,14 @@
-import { builder } from '~/domain/shared/graphql/builder'
-import { notFound } from '~/domain/shared/graphql/errors'
-import { pageLimit } from '~/utils/input'
-import { CellarQuery } from '../../query'
 import {
   CellarBottlesType,
   CellarCuveesType,
   CellarInfoType,
   CellarPositionType,
   CellarType,
-} from './types'
+} from '~/domain/cellar/infrastructure/graphql/types'
+import { CellarQuery } from '~/domain/cellar/query'
+import { builder } from '~/domain/shared/graphql/builder'
+import { notFound } from '~/domain/shared/graphql/errors'
+import { pageLimit } from '~/utils/input'
 
 const cellarNotFound = () => notFound('Cellar not found')
 

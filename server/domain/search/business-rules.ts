@@ -1,7 +1,12 @@
 import { wineDetails } from '~/domain/beverage/business-rules'
-import { normalizedForSearch, wordTokens } from './tokens'
-import type { SearchableWine, SearchFilters, SearchHit, SearchMatchedField } from './types'
-import { facetsOf, LONGEST_PHRASE } from './vocabulary'
+import { normalizedForSearch, wordTokens } from '~/domain/search/tokens'
+import type {
+  SearchableWine,
+  SearchFilters,
+  SearchHit,
+  SearchMatchedField,
+} from '~/domain/search/types'
+import { facetsOf, LONGEST_PHRASE } from '~/domain/search/vocabulary'
 
 // How many words from `index` a vocabulary entry covers, one when none does. The
 // widest span wins: "vin jaune" is the yellow wine of the Jura, not the wine

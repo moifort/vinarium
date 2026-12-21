@@ -1,10 +1,10 @@
 import { match } from 'ts-pattern'
 import { GiftCommand } from '~/domain/gift/command'
+import { GivenGiftInput } from '~/domain/gift/infrastructure/graphql/inputs'
 import { SearchIndexUseCase } from '~/domain/search/use-case'
 import { builder } from '~/domain/shared/graphql/builder'
 import { notFound } from '~/domain/shared/graphql/errors'
 import { stripNulls } from '~/utils/input'
-import { GivenGiftInput } from './inputs'
 
 builder.mutationField('updateGift', (t) =>
   t.field({

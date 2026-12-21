@@ -21,6 +21,6 @@ export namespace DashboardCommand {
   }
 
   export const deleteForUser = async (userId: UserId): Promise<void> => {
-    await repository.removeAllForUser(userId, CellarQuery.soloConfigKey(userId))
+    await repository.removeAllByUser(userId, CellarQuery.soloConfigKey(userId))
   }
 }

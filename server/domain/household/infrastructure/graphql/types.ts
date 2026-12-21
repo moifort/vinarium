@@ -1,6 +1,6 @@
+import { HouseholdRoleEnum } from '~/domain/household/infrastructure/graphql/enums'
+import type { HouseholdInvitation, HouseholdMember, HouseholdView } from '~/domain/household/types'
 import { builder } from '~/domain/shared/graphql/builder'
-import type { HouseholdInvitation, HouseholdMember, HouseholdView } from '../../types'
-import { HouseholdRoleEnum } from './enums'
 
 export const HouseholdMemberType = builder.objectRef<HouseholdMember>('HouseholdMember').implement({
   description:

@@ -16,12 +16,6 @@ import { commentIdOf, legacyCommentId } from '~/domain/comment/primitives'
 import * as CommentQuery from '~/domain/comment/query'
 import { DashboardCommand } from '~/domain/dashboard/command'
 import * as repository from '~/domain/dashboard/infrastructure/repository'
-import { HouseholdQuery } from '~/domain/household/query'
-import { JournalQuery } from '~/domain/journal/query'
-import type { JournalEventView } from '~/domain/journal/types'
-import type { UserId, Year } from '~/domain/shared/types'
-import { TastingQuery } from '~/domain/tasting/query'
-import type { TastingNote } from '~/domain/tasting/types'
 import type {
   CellarStatistics,
   DashboardView,
@@ -29,7 +23,13 @@ import type {
   LastBottle,
   ReadyToDrinkWine,
   RebuyWine,
-} from './types'
+} from '~/domain/dashboard/types'
+import { HouseholdQuery } from '~/domain/household/query'
+import { JournalQuery } from '~/domain/journal/query'
+import type { JournalEventView } from '~/domain/journal/types'
+import type { UserId, Year } from '~/domain/shared/types'
+import { TastingQuery } from '~/domain/tasting/query'
+import type { TastingNote } from '~/domain/tasting/types'
 
 // Dashboard sections are a glanceable preview, not a full list — cap each one.
 const DASHBOARD_SECTION_LIMIT = 5

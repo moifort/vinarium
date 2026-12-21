@@ -1,5 +1,5 @@
 import type { BeverageSubtype, BeverageType, WineColor } from '~/domain/beverage/types'
-import { wordTokens } from './tokens'
+import { wordTokens } from '~/domain/search/tokens'
 
 // A facet exactly as it is written in the search index of every bottle, so a
 // term read here can go straight into the Firestore clause.

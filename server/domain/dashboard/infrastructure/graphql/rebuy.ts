@@ -4,9 +4,9 @@ import {
   WineColorEnum,
 } from '~/domain/beverage/infrastructure/graphql/enums'
 import { LabelTraitsType } from '~/domain/beverage/infrastructure/graphql/label-traits'
+import { merchantOffer } from '~/domain/dashboard/infrastructure/merchant'
+import type { RebuyOffer, RebuyWine } from '~/domain/dashboard/types'
 import { builder } from '~/domain/shared/graphql/builder'
-import type { RebuyOffer, RebuyWine } from '../../types'
-import { merchantOffer } from '../merchant'
 
 const RebuyOfferType = builder.objectRef<RebuyOffer>('RebuyOffer').implement({
   description:

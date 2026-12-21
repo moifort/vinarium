@@ -38,7 +38,7 @@ import {
   Year,
 } from '~/domain/shared/primitives'
 import { Rating } from '~/domain/tasting/primitives'
-import { builder } from './builder'
+import { builder } from '~/domain/shared/graphql/builder'
 
 const validatedParse =
   <T>(name: string, parse: (value: unknown) => T) =>

@@ -1,8 +1,8 @@
+import { RecommendationCommand } from '~/domain/recommendation/command'
+import { RecommendationInput } from '~/domain/recommendation/infrastructure/graphql/inputs'
 import { SearchIndexUseCase } from '~/domain/search/use-case'
 import { builder } from '~/domain/shared/graphql/builder'
 import { stripNulls } from '~/utils/input'
-import { RecommendationCommand } from '../../command'
-import { RecommendationInput } from './inputs'
 
 builder.mutationField('addRecommendation', (t) =>
   t.field({

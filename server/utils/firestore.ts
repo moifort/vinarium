@@ -196,7 +196,8 @@ export const userBeverageRecordRepository = <T extends { userId: UserId; beverag
   const allCacheKey = (userId: UserId) => `${collectionName}:all:${userId}`
   const docMapKey = `${collectionName}:docMap`
 
-  const docMap = () => memoizedPerRequest(docMapKey, () => new Map<string, Promise<T | null>>())
+  const docMap = () =>
+    memoizedPerRequest(docMapKey, () => new Map<string, Promise<T | undefined>>())
 
   const remember = (items: T[]) => {
     const map = docMap()
@@ -222,13 +223,13 @@ export const userBeverageRecordRepository = <T extends { userId: UserId; beverag
   return {
     findAllByUser,
     remember,
-    findBy: (userId: UserId, beverageId: BeverageId): Promise<T | null> => {
+    findBy: (userId: UserId, beverageId: BeverageId): Promise<T | undefined> => {
       const key = docId(userId, beverageId)
       const map = docMap()
       const cached = map.get(key)
       if (cached) return cached
-      const loading = findUnderIdOrLegacy(records(), [pairOf(userId, beverageId)]).then(
-        (found) => found.get(key)?.data() ?? null,
+      const loading = findUnderIdOrLegacy(records(), [pairOf(userId, beverageId)]).then((found) =>
+        found.get(key)?.data(),
       )
       map.set(key, loading)
       return loading
@@ -256,14 +257,16 @@ export const userBeverageRecordRepository = <T extends { userId: UserId; beverag
           const key = docId(userId, beverageId)
           map.set(
             key,
-            batch.then((found) => found.get(key)?.data() ?? null),
+            batch.then((found) => found.get(key)?.data()),
           )
         }
       }
-      const resolved: Array<T | null> = await Promise.all(
-        uniqueIds.map((beverageId) => map.get(docId(userId, beverageId)) ?? Promise.resolve(null)),
+      const resolved: Array<T | undefined> = await Promise.all(
+        uniqueIds.map(
+          (beverageId) => map.get(docId(userId, beverageId)) ?? Promise.resolve(undefined),
+        ),
       )
-      return resolved.filter((data): data is T => data !== null)
+      return resolved.filter((data): data is T => data !== undefined)
     },
     // Writes drop the memoized scan and per-doc cache so a read later in the
     // same request sees them. Search reindexing does exactly that: it rewrites

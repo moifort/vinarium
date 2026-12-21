@@ -1,9 +1,9 @@
 import type { BeverageStatusFilter, BeverageType, WineColor } from '~/domain/beverage/types'
+import { SearchFiltersInput } from '~/domain/search/infrastructure/graphql/inputs'
+import { SearchResultsType } from '~/domain/search/infrastructure/graphql/types'
+import { SearchQuery } from '~/domain/search/query'
+import type { SearchFilters } from '~/domain/search/types'
 import { builder } from '~/domain/shared/graphql/builder'
-import { SearchQuery } from '../../query'
-import type { SearchFilters } from '../../types'
-import { SearchFiltersInput } from './inputs'
-import { SearchResultsType } from './types'
 
 builder.queryField('searchBeverages', (t) =>
   t.field({

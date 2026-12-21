@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import type { BeverageId } from '~/domain/beverage/types'
 import type { HouseholdId, HouseholdMember } from '~/domain/household/types'
 import type { PersonName, UserId } from '~/domain/shared/types'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
-import type { BeverageId } from './types'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
 
-const { BeverageQuery } = await import('./query')
+const { BeverageQuery } = await import('~/domain/beverage/query')
 
 const userId = 'user-1' as UserId
 

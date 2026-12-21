@@ -1,5 +1,5 @@
+import type { LabelTraits } from '~/domain/beverage/types'
 import { builder } from '~/domain/shared/graphql/builder'
-import type { LabelTraits } from '../../types'
 
 export const LabelTypefaceEnum = builder.enumType('LabelTypeface', {
   description: 'The family of type the name on a label is set in.',

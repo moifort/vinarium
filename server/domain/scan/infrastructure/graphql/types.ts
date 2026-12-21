@@ -4,8 +4,8 @@ import {
   WineColorEnum,
 } from '~/domain/beverage/infrastructure/graphql/enums'
 import { LabelTraitsType } from '~/domain/beverage/infrastructure/graphql/label-traits'
+import type { BottleBox, DetectedWine, EnrichResult, ScanResult } from '~/domain/scan/types'
 import { builder } from '~/domain/shared/graphql/builder'
-import type { BottleBox, DetectedWine, EnrichResult, ScanResult } from '../../types'
 
 export const ScanResultType = builder.objectRef<ScanResult>('ScanResult').implement({
   description:

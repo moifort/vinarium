@@ -30,10 +30,10 @@ const secondaryCacheKey = (scopeKey: string) => `cellar:secondary:${scopeKey}`
 
 // One cellar by id — for a primary cellar, its scope key `hh_<householdId>` or
 // `usr_<userId>`. Memoized: every placement and cellarInfo read resolves it.
-export const findConfig = (id: string): Promise<StoredCellar | null> =>
+export const findConfig = (id: string): Promise<StoredCellar | undefined> =>
   memoizedPerRequest(configCacheKey(id), async () => {
     const doc = await configs().doc(id).get()
-    return doc.data() ?? null
+    return doc.data()
   })
 
 // The cellars of a scope beyond its primary one. Memoized like the primary.
@@ -94,7 +94,7 @@ const DOC_MAP_KEY = 'cellar:docMap'
 const ALL_LOADED_USERS_KEY = 'cellar:allLoadedUsers'
 
 const docMap = () =>
-  memoizedPerRequest(DOC_MAP_KEY, () => new Map<string, Promise<CellarBottle | null>>())
+  memoizedPerRequest(DOC_MAP_KEY, () => new Map<string, Promise<CellarBottle | undefined>>())
 
 // Owners whose entire cellar placement set has already been scanned in this
 // request: any wine owned by one of them that is absent from `docMap` is known
@@ -223,7 +223,7 @@ export const findBottlesPageByCellarForUsers = async (
 export const findByForUsers = async (
   memberIds: UserId[],
   beverageId: BeverageId,
-): Promise<CellarBottle | null> => {
+): Promise<CellarBottle | undefined> => {
   const found = (
     await findUnderIdOrLegacy(
       cellar(),
@@ -234,7 +234,7 @@ export const findByForUsers = async (
     .next()
     .value?.data()
   if (found) rememberBottles([found])
-  return found ?? null
+  return found
 }
 
 // Bottles for a page of wines read at each wine's owner slot. Reuses the
@@ -251,7 +251,7 @@ export const findManyByExactIds = async (wines: OwnedBeverage[]): Promise<Cellar
     const key = docId(wine.userId, wine.id)
     if (map.has(key)) return false
     if (loadedOwners.has(wine.userId)) {
-      map.set(key, Promise.resolve(null))
+      map.set(key, Promise.resolve(undefined))
       return false
     }
     return true
@@ -265,14 +265,14 @@ export const findManyByExactIds = async (wines: OwnedBeverage[]): Promise<Cellar
       const key = docId(wine.userId, wine.id)
       map.set(
         key,
-        batch.then((found) => found.get(key)?.data() ?? null),
+        batch.then((found) => found.get(key)?.data()),
       )
     }
   }
   const resolved = await Promise.all(
-    unique.map((wine) => map.get(docId(wine.userId, wine.id)) ?? Promise.resolve(null)),
+    unique.map((wine) => map.get(docId(wine.userId, wine.id)) ?? Promise.resolve(undefined)),
   )
-  return resolved.filter((bottle): bottle is CellarBottle => bottle !== null)
+  return resolved.filter((bottle): bottle is CellarBottle => bottle !== undefined)
 }
 
 // Every write drops the memoized bottle scans, counts, and per-doc cache so a

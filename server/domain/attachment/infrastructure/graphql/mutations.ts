@@ -5,11 +5,11 @@ import {
   MAX_ATTACHMENTS_PER_BEVERAGE,
 } from '~/domain/attachment/business-rules'
 import { AttachmentCommand } from '~/domain/attachment/command'
+import { AttachmentType } from '~/domain/attachment/infrastructure/graphql/types'
 import type { PendingUpload } from '~/domain/attachment/types'
 import { AttachmentUseCase } from '~/domain/attachment/use-case'
 import { builder } from '~/domain/shared/graphql/builder'
 import { domainError, notFound } from '~/domain/shared/graphql/errors'
-import { AttachmentType } from './types'
 
 const PendingUploadType = builder.objectRef<PendingUpload>('PendingUpload').implement({
   description:

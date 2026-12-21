@@ -1,10 +1,10 @@
 import { AdminCommand } from '~/domain/admin/command'
 import { Scan } from '~/domain/scan'
+import { EnrichBeverageInputType } from '~/domain/scan/infrastructure/graphql/inputs'
+import { BeverageEnrichmentType } from '~/domain/scan/infrastructure/graphql/types'
 import { scanLanguageFrom } from '~/domain/scan/primitives'
 import { builder } from '~/domain/shared/graphql/builder'
 import { createLogger } from '~/system/logger'
-import { EnrichBeverageInputType } from './inputs'
-import { BeverageEnrichmentType } from './types'
 
 const logger = createLogger('scan')
 

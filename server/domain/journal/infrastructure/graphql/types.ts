@@ -6,9 +6,9 @@ import {
 } from '~/domain/beverage/infrastructure/graphql/enums'
 import { LabelTraitsType } from '~/domain/beverage/infrastructure/graphql/label-traits'
 import { BeverageType } from '~/domain/beverage/infrastructure/graphql/types'
+import { JournalQuery } from '~/domain/journal/query'
+import type { JournalEntryId, JournalEventActor, JournalEventView } from '~/domain/journal/types'
 import { builder } from '~/domain/shared/graphql/builder'
-import { JournalQuery } from '../../query'
-import type { JournalEntryId, JournalEventActor, JournalEventView } from '../../types'
 
 export const JournalEventTypeEnum = builder.enumType('JournalEventType', {
   description:

@@ -1,6 +1,6 @@
+import { HouseholdType } from '~/domain/household/infrastructure/graphql/types'
+import { HouseholdQuery } from '~/domain/household/query'
 import { builder } from '~/domain/shared/graphql/builder'
-import { HouseholdQuery } from '../../query'
-import { HouseholdType } from './types'
 
 builder.queryField('myHousehold', (t) =>
   t.field({

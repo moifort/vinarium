@@ -1,8 +1,8 @@
 import { SearchIndexUseCase } from '~/domain/search/use-case'
 import { builder } from '~/domain/shared/graphql/builder'
+import { TastingCommand } from '~/domain/tasting/command'
+import { TastingInput } from '~/domain/tasting/infrastructure/graphql/inputs'
 import { stripNulls } from '~/utils/input'
-import { TastingCommand } from '../../command'
-import { TastingInput } from './inputs'
 
 builder.mutationField('markFavorite', (t) =>
   t.field({

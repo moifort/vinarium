@@ -1,7 +1,7 @@
+import { JournalEventsType } from '~/domain/journal/infrastructure/graphql/types'
+import { JournalQuery } from '~/domain/journal/query'
 import { builder } from '~/domain/shared/graphql/builder'
 import { pageLimit } from '~/utils/input'
-import { JournalQuery } from '../../query'
-import { JournalEventsType } from './types'
 
 builder.queryField('journalEvents', (t) =>
   t.field({

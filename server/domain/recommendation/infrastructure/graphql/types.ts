@@ -1,6 +1,6 @@
 import { BeverageType } from '~/domain/beverage/infrastructure/graphql/types'
+import type { Recommendation } from '~/domain/recommendation/types'
 import { builder } from '~/domain/shared/graphql/builder'
-import type { Recommendation } from '../../types'
 
 export const RecommendationType = builder.objectRef<Recommendation>('Recommendation').implement({
   description:

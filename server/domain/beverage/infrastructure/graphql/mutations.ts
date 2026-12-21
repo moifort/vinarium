@@ -1,13 +1,17 @@
 import { match, P } from 'ts-pattern'
+import {
+  AddBeverageInput,
+  BeverageSheetInput,
+  UpdateBeverageInput,
+} from '~/domain/beverage/infrastructure/graphql/inputs'
+import { BeverageType } from '~/domain/beverage/infrastructure/graphql/types'
+import { LabelTraits } from '~/domain/beverage/primitives'
+import type { BeverageData, ErasableField, WineDetails } from '~/domain/beverage/types'
+import { BeverageUseCase } from '~/domain/beverage/use-case'
 import { SearchIndexUseCase } from '~/domain/search/use-case'
 import { builder } from '~/domain/shared/graphql/builder'
 import { badUserInput, notFound } from '~/domain/shared/graphql/errors'
 import { stripNulls } from '~/utils/input'
-import { LabelTraits } from '../../primitives'
-import type { BeverageData, ErasableField, WineDetails } from '../../types'
-import { BeverageUseCase } from '../../use-case'
-import { AddBeverageInput, BeverageSheetInput, UpdateBeverageInput } from './inputs'
-import { BeverageType } from './types'
 
 // Drop null/undefined entries; return undefined if nothing survives — so an
 // all-empty sub-object never reaches Firestore (which rejects undefined values).

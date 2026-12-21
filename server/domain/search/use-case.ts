@@ -5,9 +5,9 @@ import { CellarQuery } from '~/domain/cellar/query'
 import { GiftQuery } from '~/domain/gift/query'
 import { HouseholdQuery } from '~/domain/household/query'
 import { RecommendationQuery } from '~/domain/recommendation/query'
+import { type IndexableWine, searchIndexOf } from '~/domain/search/tokens'
 import type { UserId } from '~/domain/shared/types'
 import { TastingQuery } from '~/domain/tasting/query'
-import { type IndexableWine, searchIndexOf } from './tokens'
 
 export namespace SearchIndexUseCase {
   // Recompute what one wine can be found by, from its current state and that of

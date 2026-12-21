@@ -3,9 +3,9 @@ import type { Beverage } from '~/domain/beverage/types'
 import type { CellarBottleView } from '~/domain/cellar/types'
 import type { Gift } from '~/domain/gift/types'
 import type { Recommendation } from '~/domain/recommendation/types'
+import type { SearchFilters } from '~/domain/search/types'
 import type { UserId } from '~/domain/shared/types'
 import type { TastingNote } from '~/domain/tasting/types'
-import type { SearchFilters } from './types'
 
 // Accent-, case- and separator-insensitive canonical form: "Château" matches
 // "chateau", and the "vin-jaune"/"eau-de-vie" subtype codes match "vin jaune".

@@ -73,7 +73,7 @@ const DOC_MAP_KEY = 'beverages:docMap'
 // or cellar bottles + journal) share one keyed read per unique wine instead of
 // fetching the same document two or three times.
 const docMap = () =>
-  memoizedPerRequest(DOC_MAP_KEY, () => new Map<BeverageId, Promise<Beverage | null>>())
+  memoizedPerRequest(DOC_MAP_KEY, () => new Map<BeverageId, Promise<Beverage | undefined>>())
 
 const rememberDocs = (docs: Beverage[]) => {
   const map = docMap()
@@ -110,21 +110,21 @@ export const findBySearchTerms = async (ownerId: UserId, terms: string[]): Promi
   return docs
 }
 
-export const findBy = async (userId: UserId, id: BeverageId): Promise<Beverage | null> => {
+export const findBy = async (userId: UserId, id: BeverageId): Promise<Beverage | undefined> => {
   const data = await findById(id)
-  return data && data.userId === userId ? data : null
+  return data && data.userId === userId ? data : undefined
 }
 
 // Fetch a beverage without the owner guard — the caller authorizes the viewer
 // (owner or a household member) before exposing it.
-export const findById = (id: BeverageId): Promise<Beverage | null> => {
+export const findById = (id: BeverageId): Promise<Beverage | undefined> => {
   const map = docMap()
   const cached = map.get(id)
   if (cached) return cached
   const loading = beverages()
     .doc(id)
     .get()
-    .then((doc) => doc.data() ?? null)
+    .then((doc) => doc.data())
   map.set(id, loading)
   return loading
 }
@@ -158,12 +158,14 @@ export const findManyByBeverageIdsForUsers = async (
     for (const id of missing)
       map.set(
         id,
-        batch.then((found) => found.get(id) ?? null),
+        batch.then((found) => found.get(id)),
       )
   }
-  const resolved = await Promise.all(uniqueIds.map((id) => map.get(id) ?? Promise.resolve(null)))
+  const resolved = await Promise.all(
+    uniqueIds.map((id) => map.get(id) ?? Promise.resolve(undefined)),
+  )
   return resolved.filter(
-    (beverage): beverage is Beverage => beverage !== null && owners.has(beverage.userId),
+    (beverage): beverage is Beverage => beverage !== undefined && owners.has(beverage.userId),
   )
 }
 

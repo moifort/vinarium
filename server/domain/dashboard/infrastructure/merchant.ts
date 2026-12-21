@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { RebuyOffer, RebuyWine } from '../types'
+import type { RebuyOffer, RebuyWine } from '~/domain/dashboard/types'
 
 const origin = 'https://lacompagniedesbonnesbouteilles.fr'
 const merchant = 'La Compagnie des Bonnes Bouteilles'

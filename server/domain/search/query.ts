@@ -4,12 +4,17 @@ import { CellarQuery } from '~/domain/cellar/query'
 import { GiftQuery } from '~/domain/gift/query'
 import { HouseholdQuery } from '~/domain/household/query'
 import { RecommendationQuery } from '~/domain/recommendation/query'
+import {
+  hasActiveFilters,
+  narrowestSegment,
+  querySegments,
+  rankedHits,
+} from '~/domain/search/business-rules'
+import { facetTerms, queryTerms } from '~/domain/search/tokens'
+import type { SearchableWine, SearchFilters } from '~/domain/search/types'
+import { facetsOf } from '~/domain/search/vocabulary'
 import type { UserId } from '~/domain/shared/types'
 import { TastingQuery } from '~/domain/tasting/query'
-import { hasActiveFilters, narrowestSegment, querySegments, rankedHits } from './business-rules'
-import { facetTerms, queryTerms } from './tokens'
-import type { SearchableWine, SearchFilters } from './types'
-import { facetsOf } from './vocabulary'
 
 export namespace SearchQuery {
   // Search through the terms written on each wine: Firestore is asked for the

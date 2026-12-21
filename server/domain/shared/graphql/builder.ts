@@ -39,7 +39,7 @@ import type {
   Year,
 } from '~/domain/shared/types'
 import type { Rating } from '~/domain/tasting/types'
-import type { BeverageSatelliteLoaders } from './loaders'
+import type { BeverageSatelliteLoaders } from '~/domain/shared/graphql/loaders'
 
 export type GraphQLContext = {
   event: H3Event

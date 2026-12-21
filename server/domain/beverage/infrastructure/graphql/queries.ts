@@ -1,7 +1,4 @@
 import type { GraphQLResolveInfo, SelectionSetNode } from 'graphql'
-import { builder } from '~/domain/shared/graphql/builder'
-import { pageLimit } from '~/utils/input'
-import { BeverageQuery } from '../../query'
 import {
   BeverageListModeEnum,
   BeverageSortEnum,
@@ -10,8 +7,11 @@ import {
   BeverageTypeEnum,
   SortOrderEnum,
   WineColorEnum,
-} from './enums'
-import { BeveragesType, BeverageType } from './types'
+} from '~/domain/beverage/infrastructure/graphql/enums'
+import { BeveragesType, BeverageType } from '~/domain/beverage/infrastructure/graphql/types'
+import { BeverageQuery } from '~/domain/beverage/query'
+import { builder } from '~/domain/shared/graphql/builder'
+import { pageLimit } from '~/utils/input'
 
 // Collect the top-level field names selected on the current GraphQL field,
 // expanding fragments so `beverage(id)` can start loading selected satellites

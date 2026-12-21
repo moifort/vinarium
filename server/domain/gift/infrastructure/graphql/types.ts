@@ -1,6 +1,6 @@
 import { BeverageType } from '~/domain/beverage/infrastructure/graphql/types'
+import type { Gift, GiftGiven, GiftReceived } from '~/domain/gift/types'
 import { builder } from '~/domain/shared/graphql/builder'
-import type { Gift, GiftGiven, GiftReceived } from '../../types'
 
 const GiftGivenType = builder.objectRef<GiftGiven>('GiftGiven').implement({
   description:

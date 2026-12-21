@@ -1,7 +1,7 @@
 import { BeverageType } from '~/domain/beverage/infrastructure/graphql/types'
+import { SearchMatchedFieldEnum } from '~/domain/search/infrastructure/graphql/enums'
+import type { SearchHit } from '~/domain/search/types'
 import { builder } from '~/domain/shared/graphql/builder'
-import type { SearchHit } from '../../types'
-import { SearchMatchedFieldEnum } from './enums'
 
 export const SearchHitType = builder.objectRef<SearchHit>('SearchHit').implement({
   description:

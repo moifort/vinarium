@@ -5,8 +5,7 @@ import {
   WineColorEnum,
 } from '~/domain/beverage/infrastructure/graphql/enums'
 import { LabelTraitsType } from '~/domain/beverage/infrastructure/graphql/label-traits'
-import { JournalEventType } from '~/domain/journal/infrastructure/graphql/types'
-import { builder } from '~/domain/shared/graphql/builder'
+import { RebuyWineType } from '~/domain/dashboard/infrastructure/graphql/rebuy'
 import type {
   CellarStatistics,
   DashboardView,
@@ -14,8 +13,9 @@ import type {
   LastBottle,
   ReadyToDrinkWine,
   VintageCount,
-} from '../../types'
-import { RebuyWineType } from './rebuy'
+} from '~/domain/dashboard/types'
+import { JournalEventType } from '~/domain/journal/infrastructure/graphql/types'
+import { builder } from '~/domain/shared/graphql/builder'
 
 const FavoriteWineType = builder.objectRef<FavoriteWine>('FavoriteWine').implement({
   description:

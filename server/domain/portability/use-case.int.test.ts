@@ -7,8 +7,8 @@ mock.module('~/system/firebase', () => ({ db: fakeDb }))
 // Deleting a beverage or an account reaches the attachment store.
 const fakeStorage = mockObjectStore()
 
-const { PortabilityUseCase } = await import('./use-case')
-const { EXPORT_SCHEMA_VERSION } = await import('./types')
+const { PortabilityUseCase } = await import('~/domain/portability/use-case')
+const { EXPORT_SCHEMA_VERSION } = await import('~/domain/portability/types')
 
 const userId = 'user-1' as UserId
 const wid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`

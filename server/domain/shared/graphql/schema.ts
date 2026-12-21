@@ -1,4 +1,4 @@
-import { builder } from './builder'
+import { builder } from '~/domain/shared/graphql/builder'
 
 // Custom scalars must be registered before any type that references them.
 import './scalars'

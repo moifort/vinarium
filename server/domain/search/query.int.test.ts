@@ -86,7 +86,7 @@ describe('SearchQuery.acrossCollections', () => {
     expect(String(hits[0]?.item.id)).toBe('w1')
     expect(hits[0]?.matchedFields).toContain('name')
     // Cellar satellite attached, so the GraphQL resolver skips the fallback.
-    expect(hits[0]?.item.cellar).not.toBeNull()
+    expect(hits[0]?.item.cellar).toBeDefined()
   })
 
   test('matches a person across gift satellites', async () => {

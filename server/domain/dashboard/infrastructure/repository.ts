@@ -19,14 +19,14 @@ export const projectionId = (scopeKey: string, userId: UserId) => compositeId(sc
 export const findProjectionAndStamp = async (
   scopeKey: string,
   userId: UserId,
-): Promise<{ projection: DashboardProjection | null; stamp: DashboardStamp | null }> => {
+): Promise<{ projection?: DashboardProjection; stamp?: DashboardStamp }> => {
   const [projSnap, stampSnap] = await db().getAll(
     projections().doc(projectionId(scopeKey, userId)),
     stamps().doc(scopeKey),
   )
   return {
-    projection: (projSnap.data() as DashboardProjection | undefined) ?? null,
-    stamp: (stampSnap.data() as DashboardStamp | undefined) ?? null,
+    projection: projSnap.data() as DashboardProjection | undefined,
+    stamp: stampSnap.data() as DashboardStamp | undefined,
   }
 }
 
@@ -38,6 +38,6 @@ export const saveStamp = async (stamp: DashboardStamp): Promise<void> => {
   await stamps().doc(stamp.scopeKey).set(stamp)
 }
 
-export const removeAllForUser = async (userId: UserId, soloScopeKey: string): Promise<void> => {
+export const removeAllByUser = async (userId: UserId, soloScopeKey: string): Promise<void> => {
   await deleteAllOwnedBy(projections(), userId, [stamps().doc(soloScopeKey)])
 }

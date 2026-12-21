@@ -1,6 +1,5 @@
 import { BeverageType } from '~/domain/beverage/infrastructure/graphql/types'
 import { CellarQuery } from '~/domain/cellar/query'
-import { builder } from '~/domain/shared/graphql/builder'
 import type {
   Cellar,
   CellarBottle,
@@ -10,7 +9,8 @@ import type {
   CellarCuvee,
   CellarId,
   CuveeSlot,
-} from '../../types'
+} from '~/domain/cellar/types'
+import { builder } from '~/domain/shared/graphql/builder'
 
 export const CellarBottleOwnerType = builder
   .objectRef<CellarBottleOwner>('CellarBottleOwner')
