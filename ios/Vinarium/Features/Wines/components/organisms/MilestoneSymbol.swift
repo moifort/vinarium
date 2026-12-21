@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The symbol on a disc of the history, with a gesture that tells its step
 /// (`MilestoneGesture`: a bottle into the bag, the arrow into the tray or out of it, the
-/// arrows sliding past, a heart out of the gift, the pin landing), or a native symbol
+/// arrows sliding past, a heart out of the gift, a bottle lighting up in its cellar), or a native symbol
 /// effect for the steps without one (the drinking window, attachments). It plays once when the
 /// disc is the present one and comes on screen (or its layout takes over), and on each
 /// `replay`. It never loops, and stays still with Reduce Motion. Pure.

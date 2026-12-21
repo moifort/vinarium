@@ -4,7 +4,8 @@ import SwiftUI
 /// disc's 38 pt square (origin at its centre, one unit a point) so each piece moves on
 /// its own: a bottle slides into the bag for a purchase, the arrow drops into the tray
 /// for an entry, the two arrows slide past each other for a move, the arrow springs out
-/// of the tray for an exit, the gift's lid lets a heart out, the pin lands for today.
+/// of the tray for an exit, the gift's lid lets a heart out, a bottle lights up in its
+/// cellar rack for today.
 /// `frame(at:)` draws the gesture `ms` milliseconds in; at rest the disc shows its plain
 /// symbol. Pure.
 enum MilestoneGesture {
@@ -17,7 +18,7 @@ enum MilestoneGesture {
         case "arrow.left.arrow.right": self = .move
         case "tray.and.arrow.up": self = .exit
         case "gift": self = .gift
-        case "place.fill": self = .today
+        case "wine.cellar": self = .today
         default: return nil
         }
     }
@@ -159,25 +160,48 @@ enum MilestoneGesture {
             .posed(box)
     }
 
-    /// The pin lands on its spot; a ripple spreads round its tip.
+    /// The bottle's niche lights up inside the 2×3 cellar rack while its neighbours soften.
     @MainActor @ViewBuilder private func today(_ t: Timing) -> some View {
-        let lift = t.ease(0, 220) - t.fall(220, 376)
-        let impact = t.rise(376, 435) - t.ease(435, 580)
-        let recover = t.pulse(465, 578, 578, 761)
-        let ring = 1 - pow(1 - t.phase(376, 880), 2)
-        Ellipse()
-            .stroke(lineWidth: 1.15)
-            .frame(width: 2 * (1 + 11.5 * ring), height: 2 * (0.42 + 3.26 * ring))
-            .offset(y: 8)
-            .opacity(t.pulse(376, 427, 469, 880))
-        Image("place.fill")
-            .frame(width: 38, height: 38)
-            .posed(Pose(
-                y: -5.75 * lift,
-                sx: 1 + 0.13 * impact - 0.05 * recover,
-                sy: 1 - 0.15 * impact + 0.058 * recover,
-                pivot: CGPoint(x: 0, y: 7.92)
-            ))
+        let breath = t.pulse(0, 260, 440, 820)
+        let focus = t.pulse(60, 240, 500, 820)
+        let pop = t.rise(140, 310) - t.ease(310, 620)
+        let settle = t.pulse(560, 680, 680, 880)
+        let ring = 1 - pow(1 - t.phase(180, 740), 2)
+        let ringOpacity = t.pulse(180, 250, 360, 740)
+        let spotlight = CGPoint(x: 2.1, y: 0)
+        let others: [CGPoint] = [
+            CGPoint(x: -2.1, y: -4.95),
+            CGPoint(x: 2.1, y: -4.95),
+            CGPoint(x: -2.1, y: 0),
+            CGPoint(x: -2.1, y: 4.95),
+            CGPoint(x: 2.1, y: 4.95),
+        ]
+
+        ZStack {
+            RoundedRectangle(cornerRadius: 2.0, style: .continuous)
+                .stroke(style: StrokeStyle(lineWidth: 1.55, lineCap: .round, lineJoin: .round))
+                .frame(width: 11.0, height: 15.2)
+            Glyphs.cellarShelves
+                .stroke(style: StrokeStyle(lineWidth: 1.15, lineCap: .round, lineJoin: .round))
+                .frame(width: 38, height: 38)
+            ForEach(Array(others.enumerated()), id: \.offset) { _, point in
+                Circle()
+                    .frame(width: 2.15, height: 2.15)
+                    .offset(x: point.x, y: point.y)
+                    .opacity(1 - 0.55 * focus)
+            }
+            Circle()
+                .stroke(lineWidth: 1.0)
+                .frame(width: 2.2 + 4.4 * ring, height: 2.2 + 4.4 * ring)
+                .offset(x: spotlight.x, y: spotlight.y)
+                .opacity(ringOpacity)
+            Circle()
+                .frame(width: 2.15, height: 2.15)
+                .scaleEffect(1 + 0.36 * pop - 0.08 * settle)
+                .offset(x: spotlight.x, y: spotlight.y)
+        }
+        .frame(width: 38, height: 38)
+        .posed(Pose(sx: 1 + 0.045 * breath, sy: 1 + 0.045 * breath))
     }
 }
 
@@ -248,6 +272,7 @@ private enum Glyphs {
     static let giftBox = Glyph("M-5.95 -.35H5.95M-5.95 -.35V5.8Q-5.95 7 -4.7 7H4.7Q5.95 7 5.95 5.8V-.35M0 -.35V7")
     static let giftLid = Glyph("M-6.3 -.35Q-7.1 -.35 -7.1 -1.15V-2.82Q-7.1 -3.65 -6.3 -3.65H6.3Q7.1 -3.65 7.1 -2.82V-1.15Q7.1 -.35 6.3 -.35ZM0 -.35V-3.65M0 -3.65C-1 -8.7 -6.6 -8.15 -4.25 -4.95Q-3.35 -3.65 0 -3.65C1 -8.7 6.6 -8.15 4.25 -4.95Q3.35 -3.65 0 -3.65")
     static let heart = Glyph("M0 3.65C-1 2.95 -4 .7 -4 -1.55C-4 -3.85 -1.25 -4.35 0 -2.5C1.25 -4.35 4 -3.85 4 -1.55C4 .7 1 2.95 0 3.65Z")
+    static let cellarShelves = Glyph("M-5.2 -2.53H5.2M-5.2 2.53H5.2")
 }
 
 /// An SVG path (M, L, H, V, Q, C, Z and their relative forms) centred on the disc.
@@ -357,7 +382,7 @@ private struct Glyph: Shape {
     @Previewable @State var replay = 0
     ScrollView {
         HStack(spacing: 14) {
-            ForEach(["bag", "tray.and.arrow.down", "arrow.left.arrow.right", "tray.and.arrow.up", "gift", "place.fill"], id: \.self) { symbol in
+            ForEach(["bag", "tray.and.arrow.down", "arrow.left.arrow.right", "tray.and.arrow.up", "gift", "wine.cellar"], id: \.self) { symbol in
                 MilestoneSymbol(
                     image: UIImage(systemName: symbol) == nil ? Image(symbol) : Image(systemName: symbol),
                     symbol: symbol,

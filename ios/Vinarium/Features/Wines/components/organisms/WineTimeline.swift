@@ -585,7 +585,7 @@ struct WineTimeline: View {
 
     /// `inStory` says which layout draws it: the unfolded story or the strip.
     @ViewBuilder private func jewel(_ step: Step, inStory: Bool) -> some View {
-        // A custom symbol of the catalogue (place.fill) is not a system symbol.
+        // A custom symbol of the catalogue (wine.cellar) is not a system symbol.
         let icon = MilestoneSymbol(
             image: UIImage(systemName: step.symbol) == nil ? Image(step.symbol) : Image(systemName: step.symbol),
             symbol: step.symbol,
@@ -688,7 +688,7 @@ extension WineTimeline.Step {
         .init(id: "acquired", symbol: "gift", title: "Offerte par Julien", short: "Reçue", date: "12 sept. 2026", shortDate: "12 sept.", detail: "Valeur 250 €"),
         .init(id: "in-0", symbol: "tray.and.arrow.down", title: "Entrée en cave", short: "Entrée", date: "4 oct. 2026", shortDate: "4 oct.", slot: .single("B3")),
         .init(id: "move-1", symbol: "arrow.left.arrow.right", title: "Déplacée par Marie", short: "Déplacée", date: "2 nov. 2026", shortDate: "2 nov.", slot: .move(from: "B3", to: "A1")),
-        .init(id: "today", symbol: "place.fill", title: "Aujourd’hui", date: "15 déc. 2026", shortDate: "15 déc.", detail: "En cave depuis 2 mois", state: .current),
+        .init(id: "today", symbol: "wine.cellar", title: "Aujourd’hui", date: "15 déc. 2026", shortDate: "15 déc.", detail: "En cave depuis 2 mois", state: .current),
         .init(id: "window", symbol: "wineglass", title: "Dégustation", date: "Encore 8 ans de garde", shortDate: "2021 – 2034", state: .window(progress: 5.0 / 13)),
     ]
 

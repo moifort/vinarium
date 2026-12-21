@@ -149,7 +149,7 @@ extension WineDetailView {
             let since = detail.cellar.map { timeInCellar(since: $0.dateIn, now: now) }
             steps.append(.init(
                 id: "today",
-                symbol: "place.fill",
+                symbol: "wine.cellar",
                 title: String(localized: "Aujourd’hui"),
                 occurredAt: now,
                 date: day(now),
