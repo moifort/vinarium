@@ -745,32 +745,39 @@ struct WineDetailView: View {
         let inCellar = detail.cellar.map { $0.dateOut == nil } ?? false
 
         var facts: [WineFactList.Fact] = []
-        func fact(_ title: String, _ value: String?, size: WineFactList.Size = .half, _ id: String) {
+        func fact(_ title: String, _ value: String?, size: WineFactList.Size = .half, startsRow: Bool = false, _ id: String) {
             guard let value, !value.isEmpty else { return }
-            facts.append(.init(title: title, value: value, size: size, id: id))
+            facts.append(.init(title: title, value: value, size: size, startsRow: startsRow, id: id))
         }
-        // Short figures share the compact band, long names take a row each, the rest pair up.
+        // Key figures share the top band (up to 3), identity & origin pair up cleanly,
+        // grapes span full width, and cellar/ownership facts close on their own rows.
         // Written in the reader's decimal style, "13,5 %" in French, and "13 %" for a round degree.
         fact(String(localized: "Millésime"), detail.vintage.map(String.init), size: .compact, "vintage")
         fact(String(localized: "Alcool"), detail.alcoholContent.map {
             "\($0.formatted(.number.precision(.fractionLength(0...1)))) %"
         }, size: .compact, "alcohol")
         fact(String(localized: "Prix"), detail.purchasePrice.map { Money.formattedFromEur($0, fractionLength: 0) }, size: .compact, "price")
-        fact(String(localized: "Pays"), detail.country, size: .compact, "country")
-        fact(String(localized: "Appellation"), detail.appellation, size: .wide, "appellation")
-        fact(detail.beverageType.producerLabel, detail.domain, size: .wide, "producer")
-        fact(String(localized: "Cuvée"), detail.cuvee, size: .wide, "cuvee")
-        fact(String(localized: "Classification"), detail.classification, size: .wide, "classification")
-        fact(String(localized: "Cépages"), detail.grapeVarieties.isEmpty ? nil : detail.grapeVarieties.joined(separator: ", "), size: .wide, "grapes")
+        fact(detail.beverageType.producerLabel, detail.domain, "producer")
+        fact(String(localized: "Cuvée"), detail.cuvee, "cuvee")
+        fact(String(localized: "Appellation"), detail.appellation, "appellation")
+        fact(String(localized: "Classification"), detail.classification, "classification")
         fact(String(localized: "Région"), detail.region, "region")
-        fact(String(localized: "Propriétaire"), detail.ownerName, "owner")
+        fact(String(localized: "Pays"), detail.country, "country")
+        fact(String(localized: "Cépages"), detail.grapeVarieties.isEmpty ? nil : detail.grapeVarieties.joined(separator: ", "), size: .wide, "grapes")
         // A gift's inferred receipt day belongs only in history. Keep a purchase
         // date in the facts if one was actually entered.
         let acquisition = detail.acquisition
         let portraits = peoplePhotos.matching(giver: acquisition?.giver, recommender: detail.recommendation?.recommenderName)
         let purchased = acquisition?.giver == nil ? acquisition?.date : detail.recordedPurchaseDate
-        fact(String(localized: "Date d'achat"), purchased.map(day), "purchaseDate")
-        fact(String(localized: "Entrée le"), detail.cellar.map { day($0.dateIn) }, "dateIn")
+        var startsCellarRow = true
+        func cellarFact(_ title: String, _ value: String?, _ id: String) {
+            guard let value, !value.isEmpty else { return }
+            facts.append(.init(title: title, value: value, startsRow: startsCellarRow, id: id))
+            startsCellarRow = false
+        }
+        cellarFact(String(localized: "Propriétaire"), detail.ownerName, "owner")
+        cellarFact(String(localized: "Date d'achat"), purchased.map(day), "purchaseDate")
+        cellarFact(String(localized: "Entrée le"), detail.cellar.map { day($0.dateIn) }, "dateIn")
 
         return WineDetailPage.Content(
             hero: hero(
@@ -876,27 +883,33 @@ struct WineDetailView: View {
         }
         let day: (Date) -> String = { $0.formatted(date: .abbreviated, time: .omitted) }
         var facts: [WineFactList.Fact] = []
-        func fact(_ title: String, _ value: String?, size: WineFactList.Size = .half, _ id: String) {
+        func fact(_ title: String, _ value: String?, size: WineFactList.Size = .half, startsRow: Bool = false, _ id: String) {
             guard let value, !value.isEmpty else { return }
-            facts.append(.init(title: title, value: value, size: size, id: id))
+            facts.append(.init(title: title, value: value, size: size, startsRow: startsRow, id: id))
         }
         fact(String(localized: "Millésime"), preview.vintage.map(String.init), size: .compact, "vintage")
         fact(String(localized: "Alcool"), preview.alcoholContent.map {
             "\($0.formatted(.number.precision(.fractionLength(0...1)))) %"
         }, size: .compact, "alcohol")
         fact(String(localized: "Prix"), preview.purchasePrice.map { Money.formattedFromEur($0, fractionLength: 0) }, size: .compact, "price")
-        fact(String(localized: "Pays"), preview.country, size: .compact, "country")
-        fact(String(localized: "Appellation"), preview.appellation, size: .wide, "appellation")
-        fact(preview.beverageType.producerLabel, preview.producer, size: .wide, "producer")
-        fact(String(localized: "Classification"), preview.classification, size: .wide, "classification")
-        fact(String(localized: "Cépages"), preview.grapeVarieties.isEmpty ? nil : preview.grapeVarieties.joined(separator: ", "), size: .wide, "grapes")
+        fact(preview.beverageType.producerLabel, preview.producer, "producer")
+        fact(String(localized: "Appellation"), preview.appellation, "appellation")
+        fact(String(localized: "Classification"), preview.classification, "classification")
         fact(String(localized: "Région"), preview.region, "region")
-        fact(String(localized: "Propriétaire"), preview.ownerName, "owner")
+        fact(String(localized: "Pays"), preview.country, "country")
+        fact(String(localized: "Cépages"), preview.grapeVarieties.isEmpty ? nil : preview.grapeVarieties.joined(separator: ", "), size: .wide, "grapes")
+        var startsCellarRow = true
+        func cellarFact(_ title: String, _ value: String?, _ id: String) {
+            guard let value, !value.isEmpty else { return }
+            facts.append(.init(title: title, value: value, startsRow: startsCellarRow, id: id))
+            startsCellarRow = false
+        }
+        cellarFact(String(localized: "Propriétaire"), preview.ownerName, "owner")
         if preview.giftedBy == nil, let rawDate = preview.purchaseDate,
            let parsed = GraphQLHelpers.parseISO8601(rawDate) ?? GraphQLHelpers.parseISODate(rawDate) {
-            fact(String(localized: "Date d'achat"), day(parsed), "purchaseDate")
+            cellarFact(String(localized: "Date d'achat"), day(parsed), "purchaseDate")
         }
-        fact(String(localized: "Entrée le"), preview.slotDateIn.map(day), "dateIn")
+        cellarFact(String(localized: "Entrée le"), preview.slotDateIn.map(day), "dateIn")
 
         var slot: WineDetailPage.Content.Slot?
         if preview.isInCellar, let position = preview.slotPosition {

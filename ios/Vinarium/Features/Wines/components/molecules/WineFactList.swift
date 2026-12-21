@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// What a wine is, as one grid of tiles with a divider between columns and a rounded edge,
-/// each a small caption over its value. A tile is sized by what it holds: short figures
-/// (vintage, alcohol, price, country) share one compact band, long names (appellation,
-/// producer, grapes) take a row of their own and wrap instead of truncating, the rest go two
-/// to a row and a last odd one runs across the width, so the grid never ends on a hole.
+/// each a small caption over its value. Short figures (vintage, alcohol, price) share a
+/// three-column top band, the rest pair up two to a row, and long lists (grapes) take a
+/// row of their own. When a run of paired tiles is odd, its first tile spans the row so
+/// trailing pairs (such as region and country, or purchase and cellar dates) stay together.
 /// Only the facts given are drawn. A long press copies a value.
 struct WineFactList: View {
     let facts: [Fact]
@@ -14,11 +14,13 @@ struct WineFactList: View {
         let title: String
         let value: String
         var size: Size = .half
+        /// Forces a new row before this tile so unrelated themes never pair up.
+        var startsRow = false
         let id: String
     }
 
     enum Size {
-        /// A short figure, up to four side by side in one band.
+        /// A short figure: up to three side by side in one row.
         case compact
         /// Two to a row.
         case half
@@ -38,7 +40,7 @@ struct WineFactList: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                 HStack(spacing: 0) {
                     ForEach(Array(row.enumerated()), id: \.element.id) { column, fact in
-                        tile(fact, isLone: row.count == 1)
+                        tile(fact)
                             .overlay(alignment: .leading) {
                                 if column > 0 {
                                     Rectangle().fill(Color(.separator)).frame(width: hairline)
@@ -62,78 +64,78 @@ struct WineFactList: View {
         }
     }
 
-    /// The compact facts in bands of four, each wide one alone, the halves two at a time.
-    /// The size a fact is drawn at. Two compact facts or fewer make no band: they are drawn as
-    /// halves, so they line up with the pairs below instead of standing centred on their own.
-    private func size(of fact: Fact) -> Size {
-        guard fact.size == .compact else { return fact.size }
-        return facts.count(where: { $0.size == .compact }) > 2 ? .compact : .half
-    }
-
+    /// Compact figures up to three across, wide values alone, and paired tiles two at a time.
     private var rows: [[Fact]] {
         var rows: [[Fact]] = []
         var compact: [Fact] = []
         var half: [Fact] = []
+
+        func flushCompact() {
+            guard !compact.isEmpty else { return }
+            rows.append(compact)
+            compact = []
+        }
+
+        func flushHalf() {
+            guard !half.isEmpty else { return }
+            var index = 0
+            // An odd run gives the full row to its first tile (producer, owner) instead of
+            // leaving a short trailing fact (country, date) alone at the foot of the block.
+            if half.count % 2 == 1 {
+                rows.append([half[0]])
+                index = 1
+            }
+            while index < half.count {
+                rows.append(Array(half[index..<min(index + 2, half.count)]))
+                index += 2
+            }
+            half = []
+        }
+
         for fact in facts {
-            switch size(of: fact) {
+            if fact.startsRow {
+                flushCompact()
+                flushHalf()
+            }
+            switch fact.size {
             case .compact:
-                if !half.isEmpty { rows.append(half); half = [] }
+                flushHalf()
                 compact.append(fact)
-                if compact.count == 4 { rows.append(compact); compact = [] }
+                if compact.count == 3 { flushCompact() }
             case .half:
-                if !compact.isEmpty { rows.append(compact); compact = [] }
+                if compact.count == 1 {
+                    half.append(compact.removeFirst())
+                } else {
+                    flushCompact()
+                }
                 half.append(fact)
-                if half.count == 2 { rows.append(half); half = [] }
             case .wide:
-                if !compact.isEmpty { rows.append(compact); compact = [] }
-                if !half.isEmpty { rows.append(half); half = [] }
+                flushCompact()
+                flushHalf()
                 rows.append([fact])
             }
         }
-        if !compact.isEmpty { rows.append(compact) }
-        if !half.isEmpty { rows.append(half) }
+        flushCompact()
+        flushHalf()
         return rows
     }
 
-    @ViewBuilder
-    private func tile(_ fact: Fact, isLone: Bool) -> some View {
-        Group {
-            if size(of: fact) == .compact {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: fact.title)
-                        .font(.caption2)
-                        .textCase(.uppercase)
-                        .tracking(0.3)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Text(verbatim: fact.value)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
-                        .multilineTextAlignment(.leading)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-            } else {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(verbatim: fact.title)
-                        .font(.footnote)
-                        .textCase(.uppercase)
-                        .tracking(0.3)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                    Text(verbatim: fact.value)
-                        .font(.body.weight(.semibold))
-                        .lineLimit(isLone ? nil : 2)
-                        .multilineTextAlignment(.leading)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-            }
+    private func tile(_ fact: Fact) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(verbatim: fact.title)
+                .font(.footnote)
+                .textCase(.uppercase)
+                .tracking(0.3)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+            Text(verbatim: fact.value)
+                .font(.body.weight(.semibold))
+                .multilineTextAlignment(.leading)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
         .contentShape(.rect)
         .contextMenu {
             Button("Copier", systemImage: "doc.on.doc") {
@@ -145,13 +147,15 @@ struct WineFactList: View {
     }
 }
 
-#Preview("Two short facts") {
+#Preview("Few facts") {
     WineFactList(facts: [
-        .init(title: "Prix", value: "4 €", size: .compact, id: "price"),
-        .init(title: "Pays", value: "Portugal", size: .compact, id: "country"),
-        .init(title: "Appellation", value: "Alentejo", size: .wide, id: "appellation"),
-        .init(title: "Région", value: "Alentejo", id: "region"),
-        .init(title: "Date d'achat", value: "26 févr. 2026", id: "purchaseDate"),
+        .init(title: "Millésime", value: "2021", size: .compact, id: "vintage"),
+        .init(title: "Prix", value: "18 €", size: .compact, id: "price"),
+        .init(title: "Domaine", value: "Weingut Dr. Loosen", id: "producer"),
+        .init(title: "Appellation", value: "Mosel", id: "appellation"),
+        .init(title: "Région", value: "Mosel", id: "region"),
+        .init(title: "Pays", value: "Allemagne", id: "country"),
+        .init(title: "Date d'achat", value: "26 févr. 2026", startsRow: true, id: "purchaseDate"),
     ])
     .padding(24)
 }
@@ -161,13 +165,14 @@ struct WineFactList: View {
         .init(title: "Millésime", value: "2015", size: .compact, id: "vintage"),
         .init(title: "Alcool", value: "13,5 %", size: .compact, id: "alcohol"),
         .init(title: "Prix", value: "250 €", size: .compact, id: "price"),
-        .init(title: "Pays", value: "Nouvelle-Zélande", size: .compact, id: "country"),
-        .init(title: "Appellation", value: "Margaux", size: .wide, id: "appellation"),
-        .init(title: "Domaine", value: "Château Margaux", size: .wide, id: "producer"),
-        .init(title: "Cuvée", value: "Pavillon Rouge", size: .wide, id: "cuvee"),
-        .init(title: "Cépages", value: "Cabernet Sauvignon, Merlot", size: .wide, id: "grapes"),
+        .init(title: "Domaine", value: "Château Margaux", id: "producer"),
+        .init(title: "Cuvée", value: "Pavillon Rouge", id: "cuvee"),
+        .init(title: "Appellation", value: "Margaux", id: "appellation"),
+        .init(title: "Classification", value: "Premier Grand Cru Classé", id: "classification"),
         .init(title: "Région", value: "Bordeaux", id: "region"),
-        .init(title: "Date d'achat", value: "12 sept. 2026", id: "purchaseDate"),
+        .init(title: "Pays", value: "France", id: "country"),
+        .init(title: "Cépages", value: "Cabernet Sauvignon, Merlot", size: .wide, id: "grapes"),
+        .init(title: "Date d'achat", value: "12 sept. 2026", startsRow: true, id: "purchaseDate"),
         .init(title: "Entrée le", value: "4 oct. 2026", id: "dateIn"),
     ])
     .padding(24)
