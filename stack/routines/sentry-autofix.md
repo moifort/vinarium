@@ -1,76 +1,119 @@
 ---
 id: sentry-autofix
 scope: machine
-runtime: cloud
-cadence: "0 */6 * * *"
-title: Sentry autofix (every 6 hours)
+runtime: server
+cadence: "0 1 * * *"
+title: Sentry autofix (nightly)
 ---
 
-Fix the unresolved Sentry errors of every project of the organisation, push each fix to main, check
-CI, and write a report in the person's language. This routine runs every six hours.
+Fix the unresolved Sentry errors of every project of the organisation, each through a pull request
+that CI validates, merge it once every check is green, watch `main` to the end of its deploy, and
+write a report in the person's language. This routine runs every night on a server (a Docker host
+with Claude Code and Remote Control, no Xcode, no Android SDK): **CI is the only build of an app**,
+so backend and app fixes take the same road, a pull request. Work inline, never a subagent.
 
 ## Standing authorisation
-The person authorised this routine to commit AND push its fixes directly to `main` without asking.
+The person authorised this routine to push branches named `claude/sentry-<short-id>`, to open pull
+requests from them, to **merge such a pull request once every one of its checks is green**, and to
+watch `main` after. Nothing else: never push to `main` directly, never merge a red, pending or
+partial pull request, never tag, never release, never deploy by hand, never terraform or migrate.
 Every other rule of each project's `CLAUDE.md` and of the stack rules still applies: language,
 commit style, changelog never touched, verification before commit, deprecate rather than remove an
-API field, deploy only through CI, never terraform or migrate from the machine.
+API field.
+
+## Merge only what CI really checked
+A pull request is merged only when its checks **build or test the code it changes**: a backend fix
+needs the test workflows on the pull request; an iOS fix needs `Build / 📱 iOS` on the pull request
+(`12-ci`); a macOS or other app fix needs that app's build on the pull request. When the repository
+runs no such check on pull requests, the pull request stays open, labelled `sentry`, for the person
+to build and merge; the report says so. Never call a fix verified when nothing built it.
+
+## State between nights
+`<data dir>/state.md` (persistent across runs) lists the pull requests opened with their issue and
+outcome, and the issues left "to investigate" with the leads. Read it first; rewrite it last.
 
 ## Overlap guard (first)
-A run starts on a fresh machine, so there is no lock file: before touching an issue, check that no
-open pull request and no commit of the last 14 days on `main` carries `Fixes <SHORT-ID>`; if one
-does, the issue is being handled, skip it.
+- A `<data dir>/lock` younger than 5 hours means a previous night is still running: stop and report
+  "previous pass still running". Otherwise write the lock; remove it at the end, also when stopping
+  early.
+- An issue is being handled when an open pull request or a commit of the last 14 days on `main`
+  carries `Fixes <SHORT-ID>`: skip it, apart from the pull requests of step 1.
+- Remove the worktrees and clones earlier nights left behind (`git worktree prune`).
 
 ## Sentry access
-- Org `polyforms`, API `https://sentry.io/api/0/`.
-- In the cloud, the token is a **network secret** of the cloud environment for the host
-  `sentry.io`: the proxy adds the `Authorization` header to every request to that host, so call
-  the API with `curl` **without** an authorization header and never look for a token in a file or
-  a variable. On a desktop run, the token is `SENTRY_AUTH_TOKEN` in the project's `.env`. Never
-  print it, never write it into a file or a commit.
+- Org `polyforms`, API `https://sentry.io/api/0/`. Token: `SENTRY_AUTH_TOKEN` in
+  `<data dir>/sentry.env` (mode 600; it resolves issues on every project). Never print it, never
+  write it into a file of a repository, a commit, a pull request or the report.
 - Logger extras appear under `.context` in the event JSON.
 
-## Projects
-The task's repositories are cloned at the start of the run: work in them. A Sentry project
-`<name>-<platform>` maps to the repository `moifort/<name>`; a Sentry project whose
-repository is not among the task's repositories is listed as unmapped in the report and skipped.
-Add it to the task to cover it.
+## Projects (every project of the organisation, no list by hand)
+1. `GET /organizations/polyforms/projects/` gives the slugs `<name>-<platform>`; the repository is
+   `moifort/<name>`.
+2. Local checkout: the directory under `/Users/thibaut/Code` whose `origin` points at `moifort/<name>`.
+   None, but `gh repo view moifort/<name>` succeeds: clone it fresh into `<data dir>/clones/<name>`
+   and remove it at the end. Neither: list it as unmapped and skip it.
+3. The local checkouts are shared with other sessions: never commit, stash, reset or switch branch
+   there; work only in a worktree.
 
-## Steps
+## 1. Earlier nights' pull requests
+`gh pr list --repo moifort/<name> --label sentry --state open` for each project. All green and
+checked as above: merge (`gh pr merge <n> --squash --delete-branch`), then step 4. Red: one more
+fix round as in step 3, or close it with the reason if the cause is not clear. Waiting for the
+person (no check builds it): leave it, list it in the report.
+
+## 2. Issues
 1. Per project: `GET /projects/polyforms/{slug}/issues/?query=is:unresolved&statsPeriod=14d&sort=freq`.
    Keep issues with events in the last 7 days. Skip external or transient causes (timeouts,
-   third-party 5xx, user cancellations) unless the code handles them wrongly.
-2. Skip issues already fixed: after `git fetch origin`,
-   `git log origin/main --since="14 days ago" --grep="Fixes <SHORT-ID>"`; if found, retry the
-   resolve step only. A regression (`isRegression`) means the fix was wrong: investigate again.
-3. Fetch the latest event (stack, message, `.context`, tags, release). Find the root cause in the
-   code. Without a confident root cause, do not guess: report "to investigate" with findings.
-4. In the repository's clone (already on `main`), install dependencies, follow that project's
-   `CLAUDE.md` and the stack rules.
-5. Fix with a regression test where the code is testable (test first). One commit per issue or
-   shared root cause, minimal.
-6. Verify as the rules prescribe (typecheck, the three test families separately, linter, schema
-   check if the schema changed, an app build for app changes). Never commit a failing fix.
-7. Commit: conventional commit, English, body with the root cause, trailer `Fixes <SHORT-ID>`,
-   then the `Co-Authored-By` trailer. Never touch the changelogs.
-8. Push **to `main`**, not to a `claude/` branch: `git fetch origin && git rebase origin/main`,
-   then `git push origin HEAD:main`. A conflicting rebase is aborted and reported, never forced.
-   An **app (iOS) fix cannot be built here** (no Xcode): push it as a branch `claude/sentry-<id>`,
-   open a pull request with `gh pr create`, and let CI build it; the next pass merges it when CI
-   is green.
-9. Watch CI for the pushed commit (`gh run list --json databaseId,headSha,name,status,conclusion`
-   filtered on `headSha`, then `gh run watch <id> --exit-status`). On failure, fix forward if the
-   cause is clear, otherwise revert, push the revert, report.
-10. Once CI is green, Deploy included: `PUT /organizations/polyforms/issues/{id}/` with
-    `{"status":"resolvedInNextRelease"}`, never plain `resolved`.
-11. Merge the pull requests opened by earlier passes whose CI is green (`gh pr list --author @me
-    --label sentry`), then resolve their issues as in step 10.
+   third-party 5xx, user cancellations) unless the code handles them wrongly (an `error` logged for
+   an expected case, for instance).
+2. A regression (`isRegression`, substatus `regressed`) of an issue resolved in a release means the
+   fix was wrong or incomplete: investigate again and say so.
+3. Fetch the latest event (`/organizations/polyforms/issues/{id}/events/latest/`): stack, message,
+   `.context`, tags, release. Find the root cause in the code. Without a confident root cause, do
+   not guess: report "to investigate" with the findings.
+4. Look for the same cause elsewhere before the fix is done (the same mechanism in the other
+   features, both sides of one piece of data) and fix every place found in the same pull request.
+
+## 3. Fix
+1. Worktree on a new branch from `origin/main`:
+   `git -C <checkout> worktree add build/wt-sentry-<short-id> -b claude/sentry-<short-id> origin/main`.
+   Install dependencies as the project requires.
+2. A regression test first where the code is testable (see it fail, then fix). Minimal and focused;
+   one pull request per issue or shared root cause.
+3. Verify what runs here, as the rules prescribe: typecheck, the three test families separately,
+   linter, schema check if the schema changed. App code cannot be built here: read it twice, keep
+   the change small, let CI build it. Never push a fix that fails a check run here.
+4. Commit: conventional commit, English, body with the root cause, trailer `Fixes <SHORT-ID>`, then
+   the `Co-Authored-By` trailer. Never touch the changelogs.
+5. Push the branch, open the pull request (`gh pr create --label sentry`, title the commit's, body
+   with the Sentry link, the root cause, the test and where else the cause was looked for).
+
+## 4. CI, merge, main
+1. `gh pr checks <n> --watch`. A red check: `gh run view <id> --log-failed` (beware stale cached
+   logs in `~/.cache/gh`), fix the cause, commit, push, watch again. At most **4 rounds**; still
+   red, leave the pull request open with the last error in a comment and move on.
+2. All green, and checked as above: `main` moved meanwhile, rebase on `origin/main`, push
+   (`--force-with-lease`, this branch only), watch again; a conflicting rebase is aborted and
+   reported, never forced. Then `gh pr merge <n> --squash --delete-branch`.
+3. **Watch `main` to the end**: the runs of the merge commit (by `headSha` in `gh run list --branch
+   main --json databaseId,headSha,name,status,conclusion`; `--commit` returns nothing), Deploy
+   included. A red caused by the fix is fixed forward through a `claude/sentry-<short-id>-fix` pull
+   request, or reverted by a pull request if not green within 2 rounds. A red unrelated to the fix
+   is reported, not touched.
+4. Once `main` is green, Deploy included (a backend fix counts only once deployed):
+   `PUT /organizations/polyforms/issues/{id}/` with `{"status":"resolvedInNextRelease"}`, never plain
+   `resolved`, never `ignored`. An app fix is resolved the same way: it reaches readers with the
+   next build.
+5. Remove the worktree.
 
 ## Limits
-- At most 3 fixes per pass, prioritised by event count times users affected.
-- Never change infrastructure, secrets, CI workflows or migrations to silence an error; never
-  lower a log level to hide a bug; never delete data; never ignore an issue.
+- At most 3 new pull requests per night across all projects, prioritised by event count times users
+  affected; at most 3 open `sentry` pull requests per repository.
+- Never change infrastructure, secrets, CI workflows or migrations to silence an error; never lower
+  a log level to hide a bug; never delete data; never ignore an issue.
 
 ## Report (short, scannable)
 Nothing found and nothing fixed: one line, plus any access problem. Otherwise per project: issues
-examined, fixed (short id, root cause in one sentence, SHA, CI status, resolved or not), skipped
-(reason), to investigate (leads). Access problems at the end.
+examined, fixed (short id, root cause in one sentence, pull request, CI and `main` status, merged,
+resolved), waiting for the person (pull requests no check builds), skipped (reason), to investigate
+(leads). Access problems at the end.

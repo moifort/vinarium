@@ -17,7 +17,9 @@ language.
    hand; list those in the report.
 3. Set the minimum supported build to the floor the script proposes. Never a higher value.
 4. Verify as the rules prescribe (typecheck, the three test families separately, linter, schema
-   check), commit `refactor(api): remove deprecated fields no build on sale asks for`, push to
-   main (authorised for this routine), watch CI and Deploy to the end, fix forward on failure.
+   check), commit `refactor(api): remove deprecated fields no build on sale asks for` on a
+   `claude/deprecations-<date>` branch, push it, open a pull request, merge it once every check
+   is green, then watch CI and Deploy on main to the end, fix forward the same way on failure.
+   Never push to main directly.
 5. Report: what was removed, the new floor, what stays in grace and until when, anything to
    check by hand.

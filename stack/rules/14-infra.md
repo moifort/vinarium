@@ -9,10 +9,11 @@ Firestore `eur3`. Templates in the package, under `templates/backend/infra/` (`i
 | `main.tf`, `project.tf`, `versions.tf`, `state.tf`, `backend.tf` | The providers, the project, the remote state bucket |
 | `firebase.tf`, `auth.tf` | The Firebase app, Sign in with Apple |
 | `firestore.tf` | The database with delete protection and point-in-time recovery, the indexes |
-| `function.tf` | The Cloud Function gen 2 (Node 22) serving the Nitro build, scale to zero |
+| `function.tf` | The Cloud Run service running the server image (Nitro's build on Bun), scale to zero |
 | `secrets.tf`, `variables.tf` | Secret Manager entries fed by Terraform variables from GitHub secrets |
 | `cicd.tf` | Workload Identity Federation for the GitHub workflows |
 | `scheduler.tf` | Cloud Scheduler jobs calling the backend's scheduled routes |
+| `admin-callers.tf` | The invoker account the jobs sign with, the accounts and audience `/admin/*` admits |
 | `storage.tf` | Buckets for uploads, signed URLs. Added by the project that needs them: no template |
 | `ios.tf` | Resources the app needs (APNs key, bundle configuration) |
 | `observer.tf` | A read-only service account for unattended production reads |

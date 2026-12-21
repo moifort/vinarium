@@ -3,14 +3,45 @@
 A push never starts on its own: only when the person asks for it explicitly. Then this checklist
 applies in order, then the push, then the watch, then the cleanup.
 
+## Who pushes to main
+
+**Only the person's own development sessions, on their own computer, push to `main` directly.**
+Every scheduled routine, on a server, in the cloud or on the desktop, reaches `main` through a
+pull request: it pushes a `claude/<routine>-*` branch, opens the pull request so every check
+runs (tests, typecheck, linter, schema, the app builds), merges it once every check is green, then
+watches `main` to the end of its deploy. A direct push only runs what `main` runs, and on a
+project whose `main` deploys, it ships before anything checked it. The aim, later, is pull
+requests for everyone and no direct push to `main` at all.
+
+A pull request is only worth its checks: every guard `main` runs before it deploys runs on the
+pull request too (typecheck, linter, the three test families, the production build, the schema
+check, the app builds in the configuration the release compiles), so green on the pull request
+means green on `main`. A check list still empty is not green: wait until every workflow the
+change triggers has reported (`gh pr checks <n> --watch`), then merge.
+
+## A linear main
+
+`main` has no merge commit. Work lands by rebase or fast-forward; a pull request is merged by
+squash (`gh pr merge <n> --squash`), and dependency bots use the squash strategy too. GitHub
+enforces it: the repository disables merge commits (`allow_merge_commit=false`) and a ruleset
+« main: linear history » (`required_linear_history` on the default branch) refuses a push that
+carries one. A push refused for a merge commit is rebased on `origin/main` and pushed again,
+never forced. Merge commits already in the history stay: the history is never rewritten.
+
 ## Before
 
 1. **Generated code.** If an API contract moved, regenerate and commit the produced files, so the
    typed clients match what is deployed.
 2. **Linter in write mode.** `bun run lint:fix`, commit what it fixed. CI is not a linter: a
    lint error is never discovered from a red pipeline.
-3. **Preflight.** `bun run preflight` green, the test families run separately
-   ([01-workflow.md](01-workflow.md#verification-before-a-commit)).
+3. **Every check, in one verdict.** `scripts/pre-push.sh`, started in the background so the
+   build output never enters the conversation: the typecheck, the three test families run
+   separately ([01-workflow.md](01-workflow.md#verification-before-a-commit)), the linter, the
+   schema check when the schema moved, and, when the commits waiting touch the app, its full test
+   suite and its Release compile. Everything goes to `build/pre-push.log`; the last line is
+   `✓ pre-push: …` or `✗ pre-push: <step> failed`. A tree that passed is remembered (prose left
+   out), so a push of docs alone answers at once. A ticket runs no app test suite: the suite
+   runs once per batch, here.
 4. **Nothing else moves.** No changelog (written at release only), no README, no screenshots:
    captures are regenerated at release, not at push.
 
@@ -48,8 +79,8 @@ again until green. Never force-push, never amend a pushed commit. If the cause i
 
 A successful push closes the session's working set:
 
-- the `shutdown-simulators-after-push` hook shuts every booted simulator and quits Simulator.app
-  (they otherwise hold 50 to 70 % of the CPU); do not relaunch them unless asked;
+- the `shutdown-simulators-after-push` hook shuts every booted simulator (they otherwise hold 50
+  to 70 % of the CPU) and leaves DeviceHub open; do not relaunch them unless asked;
 - stop every process started for the task that is no longer useful: dev server, watcher,
   preview, background build;
 - delete what the session generated and that is not meant to be kept: capture files, scratch

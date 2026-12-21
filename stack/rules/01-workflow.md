@@ -4,10 +4,11 @@
 
 1. **Framing.** Understand the intent before coding. If two readings of the request lead to two
    different pieces of work, ask now, not at the end.
-2. **No spec, no plan mode by default.** A design document
-   (`docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`) or a written plan is produced only when
-   the person asks for one. Without that, the plain explanation below is given in the conversation
-   and the work starts. A paid API call states its cost either way, see [13-ai.md](13-ai.md).
+2. **No spec, no plan, no backlog in the repository: the code is the source of truth.** A
+   design is discussed in the conversation (the plain explanation below) and the work starts;
+   what is decided goes into the code, the guide it changes and the commit message. A plan
+   asked for by the person stays in the conversation. Specs and plans written into the
+   repository are never kept up and end up contradicting the code. A paid API call states its cost either way, see [13-ai.md](13-ai.md).
 3. **Implementation**, inline, to the final result, without checkpoints.
 4. **Verification**, below.
 5. **Review** before commit, see [03-code-review.md](03-code-review.md).
@@ -36,11 +37,29 @@ A claim of success without the command output behind it has no value. Before eve
 | Backend | `bun run typecheck` (after `bun run prepare` if routes changed), the three test families **separately** (see below), `bun run lint` |
 | The API schema | `bun run schema:check`: a removal not preceded by a deprecation is refused, see [11-ops.md](11-ops.md#api-evolution) |
 | What `sync` writes (`stack/`, `.claude/skills/`, `.claude/hooks/`) | Never edited by hand: `bun run stack:check`, the last step of `bun run preflight`, fails on any difference, see [12-ci.md](12-ci.md#stack-checks) |
-| The app | `bun run ios:build`; and after any on-screen text change, `bun run ios:strings` until it reports every string translated, see [08-copy.md](08-copy.md#localisation) |
+| The Android app | `./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug` in `android/` and `bun scripts/check-android-components.ts`: Android Lint fails on any error, see [19-android.md](19-android.md#lint) |
+| The app | `bun run ios:build`, then `bun run ios:release-check` (Release, unsigned: the only local build that sees a symbol used outside its `#if DEBUG`, see [10-ios.md](10-ios.md#build-and-capture)); and after any on-screen text change, `bun run ios:strings` until it reports every string translated, see [08-copy.md](08-copy.md#localisation) |
 
 The three test families run **separately** (`bun run test:unit`, `bun run test:int`,
 `bun run test:feat`): a module mock declared in one test file serves every file of the same
 run, so a single combined run passes while CI, which runs them apart, goes red.
+
+## Fixing a bug: look for it elsewhere
+
+A bug is rarely alone. Once its cause is found, and before calling the fix done, look for the
+same cause wherever else it can live, then fix every place found in the same piece of work:
+
+- **The same mechanism in other features.** The pattern that failed (a fallback missing, a key
+  computed twice, a field read from a different place) is searched across the code, not only in
+  the screen reported. Every list, page or job built the same way is checked.
+- **What the feature uses, and what uses it.** The shared component, query, resolver or helper
+  the bug passes through serves other features: each one is checked for the same symptom.
+- **The two sides of one piece of data.** When a list and the page it opens, or a client and its
+  server, show the same thing differently, the data has two sources: the fix makes it one, on the
+  server, rather than patching one of the two readers.
+
+The report says where else the cause was looked for, what was found and fixed, and what was
+checked and found clean. A place that has the bug and is left for later is named, never silent.
 
 ## Mockups before a complex screen
 
@@ -77,15 +96,13 @@ validated twice, in this order, as two separate asks:
 
 A change in the board's prototyping zone stops after step 1. Never both steps in one ask.
 
-## Ideas and decisions
+## Docs
 
-- **Ideas** that come up and are not built now go into the project's `docs/ideas.md`, one line
-  each with the date, so nothing said in passing is lost. Claude adds to it without being asked.
-- **Architecture choices** get an ADR (architecture decision record) in `docs/adr/`, numbered
-  (`0007-flat-collections.md`): context, decision, alternatives rejected, consequences. Written
-  when the choice is made, proposed to the person before the code that depends on it.
-
-(Shape to refine later; the rule is that both exist in every project.)
+The project's docs are technical: how the code is built, run, checked and repaired, never what a
+feature is for. A rule is written in the present, one idea per rule, without a date, a quote or
+the story of the incident behind it: the commits keep the history. An architecture choice is
+explained in the commit that makes it and, when it constrains later work, in the guide it
+changes.
 
 ## Skills and tooling
 

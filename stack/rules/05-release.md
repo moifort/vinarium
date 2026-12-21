@@ -1,7 +1,9 @@
 # Release
 
-A release is a git tag `ios-v<version>`. The tag does everything: build, upload,
-TestFlight, submission.
+A release is one git tag `v<version>`, for every app of the project. The tag does everything:
+build, upload, TestFlight and submission for iOS, the App Bundle on Google Play's internal track
+for Android, both with the same version and the same notes. `ios-v<version>` and
+`android-v<version>` rerun one platform alone, when its run failed and the other one shipped.
 
 ## The order
 

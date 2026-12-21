@@ -48,9 +48,9 @@ Features/{Domain}/
   added to the page and forgotten in the screen does not compile. A page with a dozen optional
   closures compiles with one left unwired. An organism with one or two actions takes plain
   closures.
-- An action the page waits on is `async`, awaited through `AsyncButton` / `AsyncToolbarButton`,
-  which draw the progress and disable the control. A page whose actions only open or switch takes
-  a plain closure.
+- An action whose next step waits on the server is `async`, awaited through `AsyncButton` /
+  `AsyncToolbarButton`, which draw the shared working state (see "Buttons" below). An action
+  that needs no answer, and a page action that only opens or switches, takes a plain closure.
 - Navigation state (which sheet, which destination) lives in the screen; the page only says what
   was tapped.
 - Leaves take primitives (`String`, `Int?`, `Date?`, `Bool`, a logic-free enum, closures), never a
@@ -72,7 +72,13 @@ Features/{Domain}/
 
 Every network call shows that it runs, except a refresh over content already on screen. A list
 with nothing yet shows a `ProgressView` in its body, never full screen over the chrome. A button
-that triggers a mutation shows its progress and is disabled while it runs.
+that triggers a mutation follows "Buttons" below: it acts at once, or it shows the shared
+working state when its next step waits on the answer.
+
+**A tap navigates at once.** Tapping a cover, a row or a link pushes the page in the same frame,
+with what the list already knows (cover, title) and a loader for the rest. The page loads
+itself; nothing is awaited before the push. A tap that seems to do nothing while a request
+runs is a bug, wherever it happens.
 
 - Over content already on screen, a failure says nothing: the rows stay. Replacing a good list
   with an empty one reads as data loss. The error still goes to Sentry.
@@ -144,6 +150,26 @@ hand at any time ([12-ci.md](12-ci.md#rules)).
   row over a neighbouring button is dropped and nothing fires. Test a menu row with a
   `touch_path` drifting 4 to 5 pt over about 120 ms, never a plain `tap`, which hides the bug.
 
+## Buttons: act at once, or the ring
+
+Two kinds of button, never mixed (rule stated 2026-12-08):
+
+- **A button that needs no answer acts at once.** Adding to a list, marking read, a favourite, a
+  follow, a suggestion taken: the done state is drawn on the tap (after a menu has folded, about
+  450 ms), the request leaves behind it, and a refusal puts the old state back with a shake and
+  an error haptic. No ring, never a wait. It is a plain `Button` updating local state
+  optimistically, or `AsyncToolbarButton(showsRing: false)` in a bar.
+- **The ring is only for a button whose next step waits on the server**: it verifies something
+  (a save in a sheet, a sign-in, a connection, a payment) or opens a page with what comes back
+  (a scan, an import). There, one working state for every button of the app, as the App
+  Store's "Get": `AsyncButton` / `AsyncToolbarButton`, or `.actionWorking(isWorking)` on the
+  button with its label in `WorkingLabel` (a list row: `WorkingAccessory` trailing). Never greyed
+  and never `.disabled` while it works: taps are ignored, the look stays. Nothing shows for a
+  call shorter than 300 ms; once shown, the ring stays 0.5 s at least. A capsule may contract
+  into a circle around the ring; a round button, a bar button or a row keeps its size and only
+  swaps its icon or accessory for the ring.
+- **Never the system `ProgressView` inside a button.** Page and list loaders keep theirs.
+
 ## Scrolling performance
 
 Scrolling holds on the oldest supported iPhones, as Apple's own apps do: GPU and main-thread cost
@@ -161,7 +187,8 @@ that asks something) are described once, in the `ios-feature` skill, and built f
 
 The pure atoms, molecules and styles that carry no business meaning are seeded by the template
 into the app's `Shared/Components/`, each with its preview: `AsyncButton`,
-`AsyncToolbarButton`, `ToolbarIconButton`, `EmptyState`, `LabeledInfoRow`, the row and caption
+`AsyncToolbarButton`, the working state (`WorkingRing`, `WorkingLabel`, `WorkingAccessory`,
+`.actionWorking`), `ToolbarIconButton`, `EmptyState`, `LabeledInfoRow`, the row and caption
 label styles, `Copyable`, the edge-to-edge separator. A fix to one of them, or a component that
 turns out generic, goes into the template in the same task, so the next app starts with it.
 Organisms (a book row, a cover tile) stay in their app: they carry the product.
@@ -176,6 +203,15 @@ exists, no app depends on it and the template is the shared copy.
 bun run ios:build
 ```
 
+- Before a commit that touches `ios/`, `bun run ios:release-check` compiles Release for a
+  generic device, unsigned, and prints only the error lines. Every other build (Debug, the
+  simulator, the pull request build) compiles Debug, so code that uses a `#if DEBUG` symbol
+  outside its block passes them all and breaks the nightly archive. It reuses the usual derived
+  data and waits for the shared build slot (`build/build-slot-1.lock`).
+- In CI, every `xcodebuild` step tees its log and, on failure, turns the error lines into
+  `::error` annotations with `scripts/xcode-errors.sh <log> --annotate`: they show at the top of
+  the failed run, where a truncated log view cannot hide them. The same script without
+  `--annotate` reads a downloaded job log locally.
 - Never clear the build cache to unblock a broken build; diagnose the cause.
 - A build into a fresh derived data path needs `SWIFT_ENABLE_EXPLICIT_MODULES=NO` when Sentry's
   import fails on CoreTelephony. Screenshot builds reuse the default derived data, or the
@@ -196,6 +232,11 @@ change is approved, never before:
   not changed.
 - **Backend and app**: install after the push, once the Deploy workflow is green. Installing
   earlier ships an app against a server that does not have its changes yet.
+
+A build behind `origin/main` never goes on the phone: the install scripts run
+`scripts/require-current-main.sh` first, which refuses while the checkout lacks a commit of
+`origin/main`. Rebase, then install; the phone keeps the last build installed, and an older one
+takes back what main has shipped.
 
 Clean tree: run the install script in place. Dirty tree with another session's work: build HEAD
 from a worktree. Run the API codegen first after a schema change. Relay the raw build and install

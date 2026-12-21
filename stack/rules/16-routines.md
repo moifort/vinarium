@@ -16,9 +16,9 @@ sessions. So:
 - a cloud routine gets its credentials as environment variables of its cloud environment (the
   Sentry token, the store API key), never from a file in a
   repository;
-- a change a cloud routine cannot verify itself (an app fix needs Xcode) is pushed as a branch
-  with a pull request, and merged by the next pass once CI built it, instead of going to
-  `main` directly;
+- every change a routine makes, whatever it touches and wherever it runs, is pushed as a branch
+  with a pull request, and merged once every check is green and a check built the code it
+  changes ([04-push.md](04-push.md#who-pushes-to-main)), never pushed to `main` directly;
 - a routine that needs the machine (a simulator, the keychain, a capture, the observer `gcloud`
   configuration the daily health pass reads production through) is a **desktop**
   scheduled task, which runs only while the app is open and the Mac awake, and catches up one
@@ -40,9 +40,10 @@ Remote Control connected and is not reliable from a scheduled run.
 
 | Routine | Cadence, runtime | Does | Never |
 |---|---|---|---|
-| Sentry triage | Every six hours, cloud, every app | Reads unresolved issues, fixes the cause with a verified commit, pushes to `main`, watches CI, marks `resolvedInNextRelease` | Marks plain `resolved`; touches an issue it did not fix |
+| Sentry triage | Every night at 1:00, server, every app | Reads unresolved issues, fixes the cause in a `claude/sentry-*` pull request, merges it once CI is green and a check built the changed code (iOS included), watches `main` and Deploy, marks `resolvedInNextRelease` | Pushes to `main` directly; merges a fix nothing built; marks plain `resolved`; touches an issue it did not fix |
+| CI and pull requests | Once a day at 11:00, behind a shell gate; server, every repository checked out there | Any workflow red on `main` or a release tag, whatever started it (push, schedule, by hand): diagnoses the log, reruns a transient failure once, fixes it through a `claude/ci-*` pull request merged once every check is green and a branch run exercised the failed job, then runs the failed workflow again until green. Daily: every remote branch and every pull request, whatever its checks say: merges every green dependency pull request (majors included, each summarised from its changelog), repairs the red ones, reruns a cancelled or missing check, opens the pull request a routine branch was left without, deletes a merged routine branch, lists a person's branches, closes any pull request and deletes any branch idle for 7 days, Renovate's apart (an unmerged one archived under a tag `archive/<branch>` first, the tag deleted after 30 days). An infrastructure or account failure becomes a `decision` issue | Weakens a check to get green; pushes to `main` directly; pushes to or merges a person's branch; closes a pull request or deletes a branch with a commit in the last 7 days; moves or creates a release tag; touches a secret or infrastructure |
 | Daily health | Noon, desktop, per app | Through the observer account: spend from the billing export, performance, monitoring; fixes and pushes what is code; reports cold starts as a figure | Proposes a warm instance; reads errors (Sentry's job) |
-| Upgrades | Every morning after Renovate, cloud | Stack pull requests (label `stack`): the `stack-upgrade` skill, sync, migrations with their checks, merge when every migration is safe and CI is green. Major dependency pull requests: reads the changelog and migration guide, applies the code changes, deploys to staging, merges when CI and staging are green, otherwise comments and leaves open | Force-merges; edits rules; touches a pull request without one of those labels |
+| Upgrades | Every morning after Renovate, cloud | Stack pull requests (label `stack`): the `stack-upgrade` skill, sync, migrations with their checks, merge when every migration is safe and CI is green | Force-merges; edits rules; touches a pull request without the `stack` label |
 | Deprecations | Monthly, cloud, per app | Runs the deprecations script, removes what is removable, raises the build floor, pushes, watches CI and Deploy | Removes anything in grace or still asked; raises the floor by hand |
 | iOS disk cleanup | Weekly, desktop, the machine | Trims old derived data, unavailable simulators, stale Swift package caches, Xcode caches; reports runtimes and `/tmp` to clean by hand | Deletes a runtime, an archive, a project or anything under `/tmp`; downloads a runtime |
 
@@ -59,12 +60,15 @@ and project at the next version.
 
 ## Rules
 
-- A routine verifies before committing and watches CI after pushing like any session; what it
-  cannot verify where it runs goes through a pull request and CI.
+- A routine verifies before committing, then goes through a pull request: it never pushes to
+  `main` directly, it merges once every check is green, and it watches `main` after.
 - A routine pushes at most three commits per pass (Sentry) or one (the others), and a report
   that says "pushed" always carries the CI result per workflow.
 - A routine never asks the person in its session; a decision becomes a `decision` issue.
 - A routine reads production through the observer account, never through the person's login.
+- No workflow stays red on `main`: the session that pushed follows its CI and fixes forward, the
+  CI and pull requests routine (`ci-autofix`) takes, once a day, every red run left, whatever
+  started it, and the daily health routine reports one still red after that round.
 - The daily health routine checks the last run of every other routine and reports one that
   missed two cadences: nothing else watches the routines.
 - The routine's prompt lives in the machine's scheduled tasks; the skills it follows are shipped

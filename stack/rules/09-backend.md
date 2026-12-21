@@ -1,6 +1,6 @@
 # Backend
 
-A TypeScript backend on Bun and Nitro, Firebase preset, GraphQL through Apollo Server and Pothos,
+A TypeScript backend on Bun and Nitro (`bun` preset, served by Bun on Cloud Run), GraphQL through Apollo Server and Pothos,
 native Firestore, Zod and branded types. Long form in the `domain` and `graphql` skills.
 
 ## Architecture
@@ -19,11 +19,30 @@ domains, no business logic of its own), and `infrastructure/{repository.ts, grap
   `namespace-to-module-imports` migration of this package.
 - The repository is bare exported functions (`import * as repository`), private to its domain. A
   domain that needs another goes through that domain's `Query` or `Command`, never its storage.
+- Imports go through the `~/` alias (`~/domain/book/types`), never a relative `../` or `./` path:
+  a file reads the same wherever it moves, and a search for a module finds every user of it.
 - A function's name carries the business concept, never the technical pattern: `versionToOpen`,
   not `computeVersion` or `handleX`. One concept, one word, at every layer: domain, schema, app,
   tests.
 - Functional style: no class, no object interface. Polymorphism is a discriminated union on a
   literal field; on the API side a union, never an interface.
+
+### External APIs and shared helpers
+
+- **An external API has one client**, under `server/system/<name>/`: its endpoint, key, headers,
+  error handling and logging written once. Each caller keeps its own request, its parsing, its
+  timeout and its retries. A free API is asked under the server's name, `USER_AGENT` of
+  `server/utils/fetch.ts`, through `fetchJson`.
+- **Secrets kept for a user** (device credentials, refresh tokens) are sealed by a vault built
+  with `credentialsVault` of `server/system/secret-box.ts`, one key per integration, so each can
+  rotate or lose its key without the others.
+- **A nightly pass over the users** goes through `server/utils/nightly-pass.ts`
+  (`passOverReaders`, `syncEveryConnectedReader`, `NIGHTLY_BUDGET_MS`), never a loop of its own.
+- **Accents are ignored** through `withoutAccents` or `foldedText` of `server/utils/slug.ts`,
+  never a hand-written `normalize('NFD')`: two foldings that differ by one character make two
+  keys for one thing.
+- **A page size** asked by a GraphQL list is clamped by `pageSizeOf` of
+  `server/domain/shared/graphql/pagination.ts`, with the list's own default and ceiling.
 
 ## Types
 
@@ -47,8 +66,22 @@ an absence, it is an inconsistent state, throw; if it is a normal scenario, retu
 ## Storage
 
 Native Firestore through `db()`, only inside `infrastructure/repository.ts`, with the shared
-helpers (converter, transactional read-modify-write, bulk save, delete in batches, per-request
-memoisation).
+helpers of `server/utils/firestore.ts` (converter, `withoutAbsentFields`, transactional
+read-modify-write, `findDocuments` and `findDocumentsPerRequest` for documents read by id,
+`setInBatches`, `deleteInBatches`, `deleteAllOwnedBy` for an account deletion, `compositeId`) and of
+`server/system/request-cache.ts` (per-request memoisation). A document per user, or per user and
+key, is built from the two factories of `server/utils/user-documents.ts`, the repository keeping
+its collection (opened in its own file) and its exported names. A helper is written once there,
+never copied into a second repository.
+
+- **Absence is `undefined`.** A repository answers `undefined` for a document that does not exist,
+  which is what Firestore's `.data()` gives, and the commands, queries and use cases pass it on
+  as such. `null` appears only at the GraphQL boundary.
+- **Names say the operation**: `find…` reads, `save…` writes, `remove…` deletes, unless the name
+  carries a business concept (`consume`, `markNotified`, `revise`).
+- **A document id made of several parts** (a user and what they hold, a resource and its
+  language) is built by `compositeId`, which joins the parts with `~`, never by hand. Its parts
+  are ones that cannot hold a `~`: generated ids, hashes, months, slugs.
 
 - **Collections are flat.** Never a subcollection: every document sits in a top-level collection
   and names its owner in a `userId` field. Accounts live in `users/{userId}`. Every query filters
@@ -111,12 +144,22 @@ model**, one document per reader (and per variant: a format, a language), and re
 A route called by Cloud Scheduler is **idempotent**: the scheduler retries on failure and a
 replayed pass must neither pay a call twice nor notify twice. The route records what it did (a
 document per pass or per item, keyed deterministically) and skips what is already done; a
-notification carries an id that makes a second send a no-op. The route is protected by a token and
-answers quickly, doing the work in bounded batches.
+notification carries an id that makes a second send a no-op. The route answers quickly, doing the
+work in bounded batches.
+
+Every `/admin/*` route admits only a **Google-signed ID token**, minted for one of the accounts in
+`NITRO_ADMIN_CALLERS` (the scheduler's invoker account and the deploy account, named by
+`infra/admin-callers.tf`), with the function's own URL, `NITRO_SELF_URL`, as audience. The
+middleware has `google-auth-library`'s `OAuth2Client.verifyIdToken` check the signature, issuer,
+audience and times, then asks for a verified email on the list: no Firestore read, no shared
+secret anywhere. Cloud Scheduler jobs and Cloud Tasks queues sign with an `oidc_token` block, the
+Deploy workflow mints a token through the IAM Credentials API. A static bearer in a job's headers
+is readable by every viewer of the project: never one. A dev server sets neither variable, so its
+admin routes refuse everybody.
 
 ## Observability
 
-Never `console.*` (Biome's `noConsole` refuses it under `server/`, tests excepted). One logger per
+Never `console.*` (`bun lint`'s `no-console` refuses it under `server/`, tests excepted). One logger per
 component, `createLogger(tag)`. Three levels with a meaning:
 
 | Level | Meaning | Goes to Sentry |

@@ -6,16 +6,16 @@ cadence: "0 7 * * *"
 title: Upgrades (daily, after Renovate)
 ---
 
-Apply the stack package upgrades and the major dependency upgrades Renovate opened overnight, on
-every project of the organisation. Report in the person's language.
+Apply the stack package upgrades Renovate opened overnight, on every project of the organisation.
+Report in the person's language. The other dependency pull requests, minor and major, belong to
+the [ci-autofix](ci-autofix.md) routine, which merges them once their checks are green.
 
 ## Discovery
 The task's repositories are cloned at the start of the run: work in them. For each one, list the
-open pull requests under each of the two labels Renovate sets:
-`gh pr list --repo <owner>/<name> --label stack --state open --json number,title,headRefName`,
-then the same with `--label major`. A pull request bumping `@moifort/stack` follows "Stack pull
-request"; one labelled `major` follows "Major dependency"; anything else is reported, not
-touched.
+open pull requests labelled `stack`:
+`gh pr list --repo <owner>/<name> --label stack --state open --json number,title,headRefName`.
+A pull request bumping `@moifort/stack` follows "Stack pull request"; anything else is left to
+ci-autofix.
 
 ## Stack pull request
 1. Check out the pull request's branch in the repository's clone, install dependencies, and
@@ -26,21 +26,9 @@ touched.
    open.
 2. Put the clone back on `main`.
 
-## Major dependency
-1. Check out the branch in the repository's clone, install. Read the dependency's release notes and migration
-   guide for every major between the old and the new version (`gh api` on the repository's
-   releases, or the package's CHANGELOG).
-2. Apply the code changes the new major requires, in one commit per dependency, verified as the
-   rules prescribe. Respect the project's `allowedVersions` bounds: a pull request Renovate
-   should not have opened is closed with the reason.
-3. Add the `staging` label so the Deploy workflow deploys the branch to staging; wait for it.
-4. Merge when CI and the staging deploy are green. Otherwise comment with what blocks (the
-   failing job, the breaking change, the bound to add) and leave it open.
-
 ## Limits
 - Never edit the package's rules from a consumer project; a rule that is wrong is reported.
-- Never force-merge, never force-push, never touch a pull request that carries neither the `stack`
-  nor the `major` label.
+- Never force-merge, never force-push, never touch a pull request without the `stack` label.
 - At most one pull request per project per pass.
 
 ## Report

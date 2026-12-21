@@ -61,7 +61,11 @@ struct OrdersScreen: View {
   Failure over rows: keep the rows, `reportError` only.
 - Every mutation through `GraphQLHelpers.perform` (it posts `.dataDidChange`); a mutation
   that changes nothing a list shows passes `changesData: false`.
-- A button that waits: `AsyncButton` / `AsyncToolbarButton`.
+- A button that needs no answer (add, mark, favourite): its done state on the tap, the request
+  behind, the old state back with a shake if refused. No ring.
+- A button whose next step waits on the server (save, sign-in, payment): `AsyncButton` /
+  `AsyncToolbarButton` or `.actionWorking` + `WorkingLabel`. Never `.disabled` while working,
+  never `ProgressView` in a button.
 - Lists: `CursorPage`, a `LoadMoreRow`-style closer, a generation token in the ViewModel.
 
 ## Screen patterns

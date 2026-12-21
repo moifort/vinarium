@@ -71,6 +71,18 @@ What is worked on instead is the cold start itself, **measured before it is chan
 locally on the built bundle before it is pushed. What the template already does and how to
 measure: the `cold-start` skill.
 
+**Nothing external loads before the port binds.** The entry bundle (`.output/server/index.mjs`)
+imports Node builtins only: Firebase, Sentry, the App Store library, the GraphQL schema and
+Apollo load on the first request that needs them (`ensureFirebase()`, `ensureSentry()`,
+`getApollo()`), and the image is one executable compiled by `bun build --compile --bytecode`,
+with no `node_modules`. A static import of an external package from a plugin, a middleware or a
+module they reach puts it back on every cold start.
+
+**The server waits as long as Cloud Run.** `Bun.serve()` closes a request that sends nothing for
+10 s unless told otherwise, and a scheduled job or an AI call is often silent longer. The image
+sets `NITRO_BUN_IDLE_TIMEOUT` to the service's `timeout` in `infra/function.tf` (Bun accepts
+at most 255 s); changing one changes the other.
+
 ## Monitoring and Sentry
 
 One Sentry project per side (`<app>-node`, `<app>-ios`), org `polyforms`. Triage of an issue:
@@ -119,10 +131,15 @@ dependency pull request. Renovate's token must read the alerts: a classic token 
 fine-grained token or the GitHub App with **Dependabot alerts: read**; without it Renovate
 skips them silently.
 
-**Majors are never automerged.** The upgrade routine ([16-routines.md](16-routines.md)) takes
-every open major pull request each morning: it reads the dependency's changelog and migration
-guide, applies the code changes the new major requires, deploys the branch to the project's
-staging environment ([14-infra.md](14-infra.md#staging)) to prove the build and the deploy, and
-merges when CI and the staging deploy are green; otherwise it leaves the pull request open with a
-comment saying what blocks. The package of this stack follows the same path with its own label,
-`stack`.
+**Every update merges itself once its checks are green, majors included.** Renovate opens one
+pull request per major and one grouped pull request for the rest, and merges each as soon as every
+check is green (`automerge`, `automergeType: pr`). It rebases a branch only when it conflicts
+(`rebaseWhen: conflicted`): rebasing every night restarted the checks after each Renovate run,
+which then never found them green, and updates waited for weeks. GitHub's own auto-merge is off
+(`platformAutomerge: false`): without required checks on the default branch it would merge before
+any check ran. The [ci-autofix](../routines/ci-autofix.md) routine is the backstop: once a day it
+merges any dependency pull request left green, repairs a red one (the code a new major requires),
+and reports for each major what it brings. When the project has a staging environment
+([14-infra.md](14-infra.md#staging)), a major also carries the `staging` label and merges once its
+staging deploy is green too. The package of this stack keeps its own path, label `stack`, through
+the upgrade routine.
