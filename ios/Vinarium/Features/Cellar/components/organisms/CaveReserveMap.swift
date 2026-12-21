@@ -125,7 +125,7 @@ struct CaveReserveMap: View {
                             let on = lit.contains(row * reserve.cols + col)
                             context.fill(
                                 Path(on ? rect.insetBy(dx: -dot * 0.4, dy: -dot * 0.4) : rect),
-                                with: on ? .color(.wine) : .color(.primary.opacity(0.13))
+                                with: on ? .color(.winePlanLit) : .color(.planSlot)
                             )
                         }
                     }
@@ -135,8 +135,8 @@ struct CaveReserveMap: View {
                             width: CGFloat(last.col - first.col + 1) * cell, height: cell
                         ).insetBy(dx: -max(6, cell * 2), dy: -max(5, cell * 1.6))
                         let shape = Path(roundedRect: frame, cornerRadius: 5)
-                        context.fill(shape, with: .color(.wine.opacity(0.1)))
-                        context.stroke(shape, with: .color(.wine), lineWidth: 1.2)
+                        context.fill(shape, with: .color(.winePlanLit.opacity(0.12)))
+                        context.stroke(shape, with: .color(.winePlanLit), lineWidth: 1.2)
                     }
                 }
                 .aspectRatio(CGFloat(max(reserve.cols, 1)) / CGFloat(max(reserve.rows, 1)), contentMode: .fit)

@@ -19,7 +19,7 @@ struct CellarPlan: View {
         case .pin:
             Image("place.fill")
                 .font(.system(size: size == .tile ? 20 : 15))
-                .foregroundStyle(Color.wine)
+                .foregroundStyle(Color.winePlanLit)
                 .accessibilityHidden(true)
         }
     }
@@ -33,11 +33,11 @@ struct CellarPlan: View {
                     ForEach(0..<cols, id: \.self) { col in
                         let on = lit.contains(row * cols + col)
                         Circle()
-                            .fill(on ? Color.wine : Color(.separator))
+                            .fill(on ? Color.winePlanLit : Color.planSlot)
                             .frame(width: dot, height: dot)
                             .overlay {
                                 if on && size == .tile {
-                                    Circle().strokeBorder(Color.wine, lineWidth: 1).padding(-2)
+                                    Circle().strokeBorder(Color.winePlanLit, lineWidth: 1).padding(-2)
                                 }
                             }
                     }
@@ -58,7 +58,7 @@ struct CellarPlan: View {
                 GridRow {
                     ForEach(0..<cols, id: \.self) { col in
                         RoundedRectangle(cornerRadius: size == .tile ? 2 : 1)
-                            .fill(lit.contains(row * cols + col) ? AnyShapeStyle(Color.wine) : AnyShapeStyle(.primary.opacity(0.14)))
+                            .fill(lit.contains(row * cols + col) ? Color.winePlanLit : Color.planSlot)
                             .frame(maxWidth: size == .tile ? .infinity : 5)
                             .frame(height: height)
                     }
