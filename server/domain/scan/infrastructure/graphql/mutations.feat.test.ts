@@ -14,6 +14,7 @@ const scanned = {
   calls: 0,
   description: undefined as string | undefined,
   enrich: undefined as boolean | undefined,
+  webSearch: undefined as boolean | undefined,
   enrichCalls: 0,
   detections: 0,
 }
@@ -36,6 +37,7 @@ const aShelf = [
   },
 ]
 
+const aStep = { promptTokens: 1, outputTokens: 1, thinkingTokens: 0 }
 const aScanResult = { recognized: true, name: 'Château Margaux', beverageType: 'wine' }
 const anEnrichment = {
   estimatedPrice: 650,
@@ -52,19 +54,24 @@ mock.module('~/domain/scan', () => ({
       _image: Buffer,
       _language: string,
       description?: string,
-      options?: { enrich?: boolean },
+      options?: { enrich?: boolean; webSearch?: boolean },
     ) => {
       scanned.calls += 1
       scanned.description = description
       scanned.enrich = options?.enrich
       if (scanFails) throw scanFails
-      return { result: aScanResult as unknown as ScanResult, cacheHit }
+      scanned.webSearch = options?.webSearch
+      return {
+        result: aScanResult as unknown as ScanResult,
+        cacheHit,
+        usage: options?.webSearch && !cacheHit ? { enrichment: aStep } : {},
+      }
     },
     identifyWithCache: async (description: string) => {
       scanned.calls += 1
       scanned.description = description
       if (scanFails) throw scanFails
-      return { result: aScanResult as unknown as ScanResult, cacheHit }
+      return { result: aScanResult as unknown as ScanResult, cacheHit, usage: {} }
     },
     enrichBeverage: async () => {
       scanned.enrichCalls += 1
@@ -90,8 +97,7 @@ mock.module('~/system/config/index', () => ({
 
 const { schema } = await import('~/domain/shared/graphql/schema')
 const { beverageSatelliteLoaders } = await import('~/domain/shared/graphql/loaders')
-const { FREE_MONTHLY_SCANS, PREMIUM_MONTHLY_SCANS, WELCOME_SCANS, monthOf } =
-  await import('~/domain/quota/business-rules')
+const { PREMIUM_MONTHLY_SCANS, monthOf } = await import('~/domain/quota/business-rules')
 const { QuotaCommand } = await import('~/domain/quota/command')
 const { EntitlementQuery } = await import('~/domain/entitlement/query')
 
@@ -108,6 +114,8 @@ beforeEach(() => {
   scanned.enrichCalls = 0
   scanned.detections = 0
   compedUserIds = []
+  // There is no free plan: a caller is a subscriber unless a test says otherwise.
+  subscribe()
 })
 
 const execute = (source: string) =>
@@ -125,13 +133,20 @@ const identify = (description = 'Château Margaux 2015') =>
 const errorCodeOf = (result: Awaited<ReturnType<typeof execute>>) =>
   result.errors?.[0]?.extensions?.code
 
-// Spend the whole free allowance the way a real month would.
-const spendFreeAllowance = async () => {
-  for (let i = 0; i < FREE_MONTHLY_SCANS; i++) await QuotaCommand.record(userId, 'free')
-}
+// The month's counter, seeded rather than spent through the command: spending it would read
+// the same counters first, and a request-memoized read is not billed twice.
+const spentThisMonth = (scans: number) =>
+  fake.seed('ai-quotas', `${userId}~${monthOf(new Date())}`, {
+    userId,
+    month: monthOf(new Date()),
+    scans,
+  })
+
+// Scans granted outside the month, as onboarding handed them until 2026-12-22.
+const granted = (scans: number) => fake.seed('ai-credits', userId, { userId, scans })
 
 // Make this account Premium the way a verified purchase does.
-const subscribe = async (expiresAt = new Date('2099-01-01T00:00:00.000Z')) => {
+const subscribe = (expiresAt = new Date('2099-01-01T00:00:00.000Z')) => {
   fake.seed('entitlements', userId, {
     userId,
     productId: 'com.polyforms.vinarium.app.premium.yearly',
@@ -142,7 +157,10 @@ const subscribe = async (expiresAt = new Date('2099-01-01T00:00:00.000Z')) => {
   })
 }
 
-describe('scanning within the free allowance', () => {
+// The subscription, or the free month, ran out.
+const lapse = () => subscribe(new Date('2026-01-01T00:00:00.000Z'))
+
+describe('scanning as a subscriber', () => {
   test('returns the label and spends one scan', async () => {
     const result = await scan()
 
@@ -152,96 +170,82 @@ describe('scanning within the free allowance', () => {
     const quota = await execute(`query { quota { used remaining limit plan } }`)
     expect(quota.data?.quota).toMatchObject({
       used: 1,
-      remaining: FREE_MONTHLY_SCANS - 1,
-      limit: FREE_MONTHLY_SCANS,
-      plan: 'FREE',
+      remaining: PREMIUM_MONTHLY_SCANS - 1,
+      limit: PREMIUM_MONTHLY_SCANS,
+      plan: 'PREMIUM',
     })
   })
 
-  test('lets the last scan of the allowance through', async () => {
-    for (let i = 0; i < FREE_MONTHLY_SCANS - 1; i++) await QuotaCommand.record(userId, 'free')
+  test('lets the last scan of the month through, and refuses the next', async () => {
+    spentThisMonth(PREMIUM_MONTHLY_SCANS - 1)
 
     expect((await scan()).errors).toBeUndefined()
+    expect(errorCodeOf(await scan())).toBe('QUOTA_EXHAUSTED')
   })
-})
 
-describe('scanning on the scans granted at onboarding', () => {
-  test('goes through once the month is spent', async () => {
-    await QuotaCommand.grantWelcomeCredit(userId)
-    await spendFreeAllowance()
+  test('draws on the granted scans once the month is spent', async () => {
+    granted(2)
+    spentThisMonth(PREMIUM_MONTHLY_SCANS)
 
     expect((await scan()).errors).toBeUndefined()
-  })
-
-  test('is what the allowance reports, month and grant apart', async () => {
-    await QuotaCommand.grantWelcomeCredit(userId)
-    await spendFreeAllowance()
-
-    await scan()
 
     const quota = await execute(
       `query { quota { used remaining welcomeRemaining totalRemaining } }`,
     )
     expect(quota.data?.quota).toMatchObject({
-      used: FREE_MONTHLY_SCANS,
+      used: PREMIUM_MONTHLY_SCANS,
       remaining: 0,
-      welcomeRemaining: WELCOME_SCANS - 1,
-      totalRemaining: WELCOME_SCANS - 1,
+      welcomeRemaining: 1,
+      totalRemaining: 1,
     })
-  })
-
-  test('is refused only once the grant is spent too', async () => {
-    await QuotaCommand.grantWelcomeCredit(userId)
-    await spendFreeAllowance()
-    for (let i = 0; i < WELCOME_SCANS; i++) await QuotaCommand.record(userId, 'free')
-
-    expect(errorCodeOf(await scan())).toBe('QUOTA_EXHAUSTED')
   })
 })
 
-describe('scanning once the free allowance is spent', () => {
-  test('is refused with QUOTA_EXHAUSTED', async () => {
-    await spendFreeAllowance()
+describe('scanning without a subscription', () => {
+  test('is refused before the model is reached, so it costs nothing', async () => {
+    lapse()
 
-    const result = await scan()
-
-    expect(errorCodeOf(result)).toBe('QUOTA_EXHAUSTED')
-  })
-
-  test('never reaches the model, so it costs nothing to refuse', async () => {
-    await spendFreeAllowance()
-
-    await scan()
-
+    expect(errorCodeOf(await scan())).toBe('QUOTA_EXHAUSTED')
     expect(scanned.calls).toBe(0)
   })
-})
 
-describe('scanning as a subscriber', () => {
-  test('goes through well past the free allowance', async () => {
-    await subscribe()
-    await spendFreeAllowance()
-
-    const result = await scan()
-
-    expect(result.errors).toBeUndefined()
-    expect((await execute(`query { quota { plan } }`)).data?.quota).toMatchObject({
-      plan: 'PREMIUM',
-    })
-  })
-
-  test('falls back to the free allowance once the subscription has expired', async () => {
-    await subscribe(new Date('2026-01-01T00:00:00.000Z'))
-    await spendFreeAllowance()
+  test('is refused whatever was granted, and the allowance reads as empty', async () => {
+    lapse()
+    granted(20)
 
     expect(errorCodeOf(await scan())).toBe('QUOTA_EXHAUSTED')
+    const quota = await execute(`query { quota { plan limit totalRemaining } }`)
+    expect(quota.data?.quota).toMatchObject({ plan: 'NONE', limit: 0, totalRemaining: 0 })
   })
 
-  test('goes through for a comped account, which never bought anything', async () => {
+  test('goes through for a comped account', async () => {
+    lapse()
     compedUserIds = [userId]
-    await spendFreeAllowance()
 
     expect((await scan()).errors).toBeUndefined()
+  })
+})
+
+describe('once Google bills its searches', () => {
+  beforeEach(() => {
+    const month = monthOf(new Date())
+    fake.seed('ai-usage', month, { month, scans: 900, cacheHits: 0, webLookups: 900 })
+  })
+
+  test('a lookup is taken from the paid ones of the month', async () => {
+    await scan()
+
+    expect(scanned.webSearch).toBe(true)
+    const quota = fake.snapshot('ai-quotas').get(`${userId}~${monthOf(new Date())}`)
+    expect(quota).toMatchObject({ scans: 1, paidSearches: 1 })
+  })
+
+  test('the label is still read, without the web, once they are spent', async () => {
+    const month = monthOf(new Date())
+    fake.seed('ai-quotas', `${userId}~${month}`, { userId, month, scans: 30, paidSearches: 30 })
+
+    expect((await scan()).errors).toBeUndefined()
+    expect(scanned.webSearch).toBe(false)
   })
 })
 
@@ -290,28 +294,23 @@ describe('what a scan actually costs the caller', () => {
 })
 
 describe('the reads a gated scan pays for', () => {
-  // The plan, the month's counter and the granted balance, then the counter
+  // The plan, the month's counter, the granted balance and the project's web
+  // lookups of the month, then the counter
   // again inside the transaction that spends it — that last one is the price of
   // counting two scans that land together as two. All keyed reads: gating a scan
   // must never scan a collection.
   // Until migration 0011 has run, the month's quota is looked up under its legacy
   // id too: one query for the gate, billed like the keyed read it replaces, and
   // one more keyed read when the spend finds no document under the current id.
-  test('costs four keyed document reads and no collection scan', async () => {
+  test('costs five keyed document reads and no collection scan', async () => {
     await scan()
 
-    expect(fake.docReads).toBe(4)
+    expect(fake.docReads).toBe(5)
     expect(fake.queryReads).toBe(1)
   })
 
-  // Seeded rather than spent through the command: spending it would have read
-  // the same counters first, and a request-memoized read is not billed twice.
   test('refusing a scan costs only the three gate reads', async () => {
-    fake.seed('ai-quotas', `${userId}~${monthOf(new Date())}`, {
-      userId,
-      month: monthOf(new Date()),
-      scans: FREE_MONTHLY_SCANS,
-    })
+    spentThisMonth(PREMIUM_MONTHLY_SCANS)
 
     expect(errorCodeOf(await scan())).toBe('QUOTA_EXHAUSTED')
     expect(fake.docReads).toBe(2)
@@ -350,7 +349,7 @@ describe('identifying a beverage from a description', () => {
   })
 
   test('is refused with QUOTA_EXHAUSTED once the allowance is spent, like a scan', async () => {
-    await spendFreeAllowance()
+    spentThisMonth(PREMIUM_MONTHLY_SCANS)
 
     expect(errorCodeOf(await identify())).toBe('QUOTA_EXHAUSTED')
     expect(scanned.calls).toBe(0)
@@ -426,14 +425,14 @@ const madiranTimes = (count: number) =>
 const tempier = `{ name: "Bandol Rosé", beverageType: WINE, color: ROSE, count: 1 }`
 
 describe('detecting the bottles of a photo', () => {
-  test('is refused on the free plan, before the model is called', async () => {
+  test('is refused without a subscription, before the model is called', async () => {
+    lapse()
+
     expect(errorCodeOf(await detect())).toBe('PREMIUM_REQUIRED')
     expect(scanned.detections).toBe(0)
   })
 
   test('gathers the bottles of one wine and keeps the unreadable one apart', async () => {
-    await subscribe()
-
     const result = await detect()
 
     expect(result.errors).toBeUndefined()
@@ -457,15 +456,12 @@ describe('detecting the bottles of a photo', () => {
   })
 
   test('spends no scan', async () => {
-    await subscribe()
-
     await detect()
 
     expect((await execute(`query { quota { used } }`)).data?.quota).toMatchObject({ used: 0 })
   })
 
   test('counts the bottles of that wine already in a cellar', async () => {
-    await subscribe()
     fake.seed('beverages', 'b1', {
       id: 'b1',
       userId,
@@ -484,7 +480,6 @@ describe('detecting the bottles of a photo', () => {
   })
 
   test('stops past twenty photos in a day', async () => {
-    await subscribe()
     for (let i = 0; i < 20; i++) expect((await detect()).errors).toBeUndefined()
 
     expect(errorCodeOf(await detect())).toBe('DAILY_LIMIT_REACHED')
@@ -494,8 +489,6 @@ describe('detecting the bottles of a photo', () => {
 
 describe('adding the wines kept from a photo', () => {
   test('writes one beverage per bottle and spends one scan per wine', async () => {
-    await subscribe()
-
     const result = await addKept(`[${madiranTimes(3)}, ${tempier}]`)
 
     expect(result.errors).toBeUndefined()
@@ -510,8 +503,6 @@ describe('adding the wines kept from a photo', () => {
   })
 
   test('writes what the web lookup found', async () => {
-    await subscribe()
-
     const result = await execute(
       `mutation { addDetectedBeverages(wines: [${madiranTimes(1)}]) { region country } }`,
     )
@@ -522,12 +513,13 @@ describe('adding the wines kept from a photo', () => {
     })
   })
 
-  test('is refused on the free plan', async () => {
+  test('is refused without a subscription', async () => {
+    lapse()
+
     expect(errorCodeOf(await addKept(`[${madiranTimes(1)}]`))).toBe('PREMIUM_REQUIRED')
   })
 
   test('adds nothing when fewer scans are left than wines', async () => {
-    await subscribe()
     for (let i = 0; i < PREMIUM_MONTHLY_SCANS - 1; i++) await QuotaCommand.record(userId, 'premium')
 
     expect(errorCodeOf(await addKept(`[${madiranTimes(2)}, ${tempier}]`))).toBe('QUOTA_EXHAUSTED')
@@ -535,16 +527,12 @@ describe('adding the wines kept from a photo', () => {
   })
 
   test('refuses a wine without its color', async () => {
-    await subscribe()
-
     const result = await addKept(`[{ name: "Madiran", beverageType: WINE, count: 1 }]`)
 
     expect(errorCodeOf(result)).toBe('BAD_USER_INPUT')
   })
 
   test('refuses more than twenty-four bottles at once', async () => {
-    await subscribe()
-
     expect(errorCodeOf(await addKept(`[${madiranTimes(25)}]`))).toBe('BAD_USER_INPUT')
   })
 })

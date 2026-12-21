@@ -5,8 +5,20 @@ import * as repository from '~/domain/user/infrastructure/repository'
 export namespace UserCommand {
   // Persist the profile that marks onboarding done. The cellar dimensions are
   // written separately by UserUseCase.completeOnboarding, in the same batch.
-  export const completeOnboarding = (userId: UserId, firstName: PersonName, batch?: WriteBatch) =>
-    repository.saveProfile({ userId, firstName, onboardingCompletedAt: new Date() }, batch)
+  // A wizard run again keeps the date of the first one: it says when the account
+  // joined, which is what keeps an early account on the free plan. The
+  // rest of the profile is kept too.
+  export const completeOnboarding = async (
+    userId: UserId,
+    firstName: PersonName,
+    batch?: WriteBatch,
+  ) => {
+    const known = await repository.findProfile(userId)
+    return repository.saveProfile(
+      { onboardingCompletedAt: new Date(), ...known, userId, firstName },
+      batch,
+    )
+  }
 
   // Erase the account's profile (account deletion).
   export const deleteProfile = async (userId: UserId) => {

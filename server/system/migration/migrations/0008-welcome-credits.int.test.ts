@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { WELCOME_SCANS } from '~/domain/quota/business-rules'
 import { createFakeFirestore, type FakeFirestore } from '~/test/fake-firestore'
-import { migration0008 } from './0008-welcome-credits'
+import { migration0008, WELCOME_SCANS } from './0008-welcome-credits'
 
 let fake: FakeFirestore
 

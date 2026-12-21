@@ -1,8 +1,13 @@
+import { AdminQuery } from '~/domain/admin/query'
 import type { AiStepUsage } from '~/domain/admin/types'
 import { BeverageName } from '~/domain/beverage/primitives'
 import { BeverageQuery } from '~/domain/beverage/query'
 import type { Beverage } from '~/domain/beverage/types'
 import { BeverageUseCase } from '~/domain/beverage/use-case'
+import { EntitlementQuery } from '~/domain/entitlement/query'
+import { webSearchesFor } from '~/domain/quota/business-rules'
+import { QuotaCommand } from '~/domain/quota/command'
+import { QuotaQuery } from '~/domain/quota/query'
 import { Scan } from '~/domain/scan'
 import { beverageDataOf, bottlesInCellar, gatheredWines } from '~/domain/scan/business-rules'
 import type { DetectedWine, KeptWine, ScanLanguage, ScanResult } from '~/domain/scan/types'
@@ -14,6 +19,27 @@ const logger = createLogger('scan')
 
 // Firestore takes at most thirty terms in one `array-contains-any`.
 const MAX_SEARCH_TERMS = 30
+
+/** The web lookups this reader's request may make, and how one made is written
+ *  down. Google's free searches of the month cost nobody anything; past them
+ *  each lookup comes out of the reader's own allowance, and with none left the
+ *  bottle is read without its price and drinking window, never refused. */
+export const webSearchesOf = async (userId: UserId) => {
+  const [plan, quota, credit, free] = await Promise.all([
+    EntitlementQuery.planOf(userId),
+    QuotaQuery.ofCurrentMonth(userId),
+    QuotaQuery.creditOf(userId),
+    AdminQuery.freeSearchesLeft(),
+  ])
+  const { left, metered } = webSearchesFor(plan, quota, credit, free)
+  return {
+    left,
+    // A lookup that reached Google reports what it consumed; a cached one does not.
+    made: async (usage: AiStepUsage | undefined) => {
+      if (metered && usage) await QuotaCommand.recordPaidSearch(userId, plan)
+    },
+  }
+}
 
 /** The wines of a multi-bottle photo, each with the reader's bottles of it
  *  already in a cellar. One vision call, then one search query for the whole
@@ -65,7 +91,12 @@ export const addKept = async (
   if (kept.some(({ label }) => label.beverageType === 'wine' && !label.color))
     return 'color-required'
 
-  const enriched = await Promise.all(kept.map(({ label }) => enrichedLabel(label, language)))
+  const searches = await webSearchesOf(userId)
+  const enriched = await Promise.all(
+    kept.map(({ label }, index) => enrichedLabel(label, language, index < searches.left)),
+  )
+  // One after the other: each picks its counter from what the last one left.
+  for (const { usage } of enriched) await searches.made(usage)
   const bottles = kept.flatMap(({ count }, index) =>
     Array.from({ length: count }, () => enriched[index].label),
   )
@@ -96,6 +127,7 @@ export const addKept = async (
 const enrichedLabel = async (
   label: ScanResult,
   language: ScanLanguage,
+  webSearch: boolean,
 ): Promise<{ label: ScanResult; usage?: AiStepUsage }> => {
   try {
     const { result, usage } = await Scan.enrichBeverage(
@@ -115,6 +147,7 @@ const enrichedLabel = async (
         grapeVarieties: label.grapeVarieties,
       },
       language,
+      { webSearch },
     )
     return { label: Scan.mergeEnrichment(label, result), usage }
   } catch (error) {

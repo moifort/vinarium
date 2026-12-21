@@ -20,6 +20,8 @@ export namespace EntitlementCommand {
       expiresAt: transaction.expiresAt,
       ...(transaction.revokedAt ? { revokedAt: transaction.revokedAt } : {}),
       ...(transaction.startedAt ? { startedAt: transaction.startedAt } : {}),
+      ...(transaction.freeTrial ? { freeTrial: true } : {}),
+      ...(transaction.sandbox ? { sandbox: true } : {}),
       updatedAt: new Date(),
     })
 

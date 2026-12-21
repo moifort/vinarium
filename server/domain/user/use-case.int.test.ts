@@ -21,9 +21,7 @@ mock.module('~/system/identity', () => ({
 const { UserUseCase } = await import('~/domain/user/use-case')
 const { UserQuery } = await import('~/domain/user/query')
 const { CellarQuery } = await import('~/domain/cellar/query')
-const { QuotaCommand } = await import('~/domain/quota/command')
 const { QuotaQuery } = await import('~/domain/quota/query')
-const { FREE_MONTHLY_SCANS, WELCOME_SCANS } = await import('~/domain/quota/business-rules')
 
 const user = (id: string) => id as UserId
 
@@ -120,11 +118,11 @@ describe('UserUseCase.completeOnboarding', () => {
     })
     expect(fake.batches).toHaveLength(1)
     expect(fake.batches[0].commits).toBe(1)
-    // The cellar config, the granted scans, the profile.
-    expect(fake.batches[0].ops).toHaveLength(3)
+    // The cellar config, the profile.
+    expect(fake.batches[0].ops).toHaveLength(2)
   })
 
-  test('hands the new account the scans it needs to stock its cellar', async () => {
+  test('grants no scans: the free month that follows is Premium', async () => {
     await UserUseCase.completeOnboarding(user('u1'), {
       firstName: 'Thibaut' as PersonName,
       rows: 10 as CellarRows,
@@ -132,10 +130,10 @@ describe('UserUseCase.completeOnboarding', () => {
       zones: 1 as CellarZones,
     })
 
-    expect((await QuotaQuery.creditOf(user('u1'))).scans).toBe(WELCOME_SCANS)
+    expect((await QuotaQuery.creditOf(user('u1'))).scans as number).toBe(0)
   })
 
-  test('never grants them twice, however often the wizard is run again', async () => {
+  test('rewrites only the profile when the wizard is run again', async () => {
     const onboard = () =>
       UserUseCase.completeOnboarding(user('u1'), {
         firstName: 'Thibaut' as PersonName,
@@ -144,15 +142,9 @@ describe('UserUseCase.completeOnboarding', () => {
         zones: 1 as CellarZones,
       })
     await onboard()
-    // Draw the granted balance down, so a re-grant would show up as a balance
-    // back at the full amount rather than where it was left.
-    for (let i = 0; i <= FREE_MONTHLY_SCANS; i++) await QuotaCommand.record(user('u1'), 'free')
-
     await onboard()
 
-    expect((await QuotaQuery.creditOf(user('u1'))).scans as number).toBe(WELCOME_SCANS - 1)
-    // The second run rewrites the profile and nothing else: the grid it already
-    // configured is left alone, and so is the balance.
+    // The grid it already configured is left alone.
     expect(fake.batches[1]?.ops).toHaveLength(1)
   })
 })

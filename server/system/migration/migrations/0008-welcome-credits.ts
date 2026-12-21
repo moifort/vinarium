@@ -1,8 +1,11 @@
-import { WELCOME_SCANS } from '~/domain/quota/business-rules'
 import { MigrationName, MigrationVersion } from '~/system/migration/primitives'
 import type { Migration } from '~/system/migration/types'
 
 const BATCH_LIMIT = 400
+
+// The grant as it was when this migration shipped. Frozen here: onboarding stopped
+// granting scans on 2026-12-22, and a migration never follows the code that moves on.
+export const WELCOME_SCANS = 20
 
 // The scans granted at the end of onboarding are handed by the onboarding
 // itself, so every account that finished it before this shipped would be the

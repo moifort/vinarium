@@ -13,8 +13,7 @@ import {
   PREMIUM_MONTHLY_SCANS,
   renewsOn,
   totalRemaining,
-  WELCOME_SCANS,
-  welcomeCredit,
+  webSearchesFor,
 } from '~/domain/quota/business-rules'
 import { QuotaMonth } from '~/domain/quota/primitives'
 import { Count, UserId } from '~/domain/shared/primitives'
@@ -45,7 +44,11 @@ describe('the month a scan counts against', () => {
 })
 
 describe('what a plan allows in a month', () => {
-  it('meters a free account', () => {
+  it('gives nothing without a plan', () => {
+    expect(limitOf('none')).toBe(Count(0))
+  })
+
+  it('keeps metering an account of the free plan', () => {
     expect(limitOf('free')).toBe(FREE_MONTHLY_SCANS)
   })
 
@@ -57,29 +60,16 @@ describe('what a plan allows in a month', () => {
 
 describe('what is left this month', () => {
   it('starts at the full allowance', () => {
-    expect(monthlyRemaining('free', quotaOf(0))).toBe(FREE_MONTHLY_SCANS)
+    expect(monthlyRemaining('premium', quotaOf(0))).toBe(PREMIUM_MONTHLY_SCANS)
   })
 
   it('goes down with each scan spent', () => {
-    expect(monthlyRemaining('free', quotaOf(2))).toBe(Count(FREE_MONTHLY_SCANS - 2))
+    expect(monthlyRemaining('premium', quotaOf(2))).toBe(Count(PREMIUM_MONTHLY_SCANS - 2))
   })
 
   it('reads as zero rather than as a debt when the limit was lowered under the counter', () => {
-    expect(monthlyRemaining('free', quotaOf(FREE_MONTHLY_SCANS + 10))).toBe(Count(0))
-  })
-
-  it('ignores the granted scans, which are not part of the month', () => {
-    expect(monthlyRemaining('free', quotaOf(0))).toBe(FREE_MONTHLY_SCANS)
-  })
-})
-
-describe('what a new account is granted', () => {
-  it('holds the welcome scans, and nothing else', () => {
-    expect(welcomeCredit(UserId('u1'))).toEqual({ userId: UserId('u1'), scans: WELCOME_SCANS })
-  })
-
-  it('is enough to stock a cellar, which the monthly allowance alone is not', () => {
-    expect(WELCOME_SCANS).toBeGreaterThan(FREE_MONTHLY_SCANS)
+    expect(monthlyRemaining('premium', quotaOf(PREMIUM_MONTHLY_SCANS + 10))).toBe(Count(0))
+    expect(monthlyRemaining('none', quotaOf(3))).toBe(Count(0))
   })
 
   it('reads as nothing left when the account was never granted any', () => {
@@ -89,50 +79,57 @@ describe('what a new account is granted', () => {
 
 describe('everything that can still be scanned', () => {
   it('adds the granted scans to the month', () => {
-    expect(totalRemaining('free', quotaOf(0), creditOf(20))).toBe(Count(FREE_MONTHLY_SCANS + 20))
+    expect(totalRemaining('premium', quotaOf(0), creditOf(20))).toBe(
+      Count(PREMIUM_MONTHLY_SCANS + 20),
+    )
   })
 
   it('is only the grant once the month is spent', () => {
-    expect(totalRemaining('free', quotaOf(FREE_MONTHLY_SCANS), creditOf(20))).toBe(Count(20))
+    expect(totalRemaining('premium', quotaOf(PREMIUM_MONTHLY_SCANS), creditOf(20))).toBe(Count(20))
   })
 
-  it('is only the month for an account holding no grant', () => {
-    expect(totalRemaining('free', quotaOf(0), empty)).toBe(FREE_MONTHLY_SCANS)
+  it('is nothing without a plan, granted scans included: they wait for a subscription', () => {
+    expect(totalRemaining('none', quotaOf(0), creditOf(20))).toBe(Count(0))
   })
 })
 
 describe('which counter the next scan comes out of', () => {
   it('is the month while it still has room, so the one-off grant is not burned', () => {
-    expect(debitFor('free', quotaOf(0), creditOf(20))).toEqual({ on: 'monthly' })
-    expect(debitFor('free', quotaOf(FREE_MONTHLY_SCANS - 1), creditOf(20))).toEqual({
+    expect(debitFor('premium', quotaOf(0), creditOf(20))).toEqual({ on: 'monthly' })
+    expect(debitFor('premium', quotaOf(PREMIUM_MONTHLY_SCANS - 1), creditOf(20))).toEqual({
       on: 'monthly',
     })
   })
 
   it('is the grant once the month is spent', () => {
-    expect(debitFor('free', quotaOf(FREE_MONTHLY_SCANS), creditOf(20))).toEqual({ on: 'credit' })
+    expect(debitFor('premium', quotaOf(PREMIUM_MONTHLY_SCANS), creditOf(20))).toEqual({
+      on: 'credit',
+    })
   })
 
   it('is nothing when both are empty', () => {
-    expect(debitFor('free', quotaOf(FREE_MONTHLY_SCANS), empty)).toEqual({ on: 'nothing' })
+    expect(debitFor('premium', quotaOf(PREMIUM_MONTHLY_SCANS), empty)).toEqual({ on: 'nothing' })
   })
 })
 
-describe('whether the allowance is spent', () => {
-  it('is not while a scan is left in the month', () => {
-    expect(exhausted('free', quotaOf(FREE_MONTHLY_SCANS - 1), empty)).toBe(false)
+describe('whether a scan is refused', () => {
+  it('is always without a plan, whatever was granted', () => {
+    expect(exhausted('none', quotaOf(0), empty)).toBe(true)
+    expect(exhausted('none', quotaOf(0), creditOf(20))).toBe(true)
   })
 
-  it('is once the counter reaches the limit and nothing was granted', () => {
+  it('is for the free plan once the month and the grant are spent', () => {
+    expect(exhausted('free', quotaOf(FREE_MONTHLY_SCANS - 1), empty)).toBe(false)
+    expect(exhausted('free', quotaOf(FREE_MONTHLY_SCANS), creditOf(1))).toBe(false)
     expect(exhausted('free', quotaOf(FREE_MONTHLY_SCANS), empty)).toBe(true)
   })
 
-  it('is not while granted scans are left, however spent the month is', () => {
-    expect(exhausted('free', quotaOf(FREE_MONTHLY_SCANS), creditOf(1))).toBe(false)
+  it('is not while a subscriber has a scan left in the month', () => {
+    expect(exhausted('premium', quotaOf(PREMIUM_MONTHLY_SCANS - 1), empty)).toBe(false)
   })
 
-  it('is not for a subscriber at the free limit', () => {
-    expect(exhausted('premium', quotaOf(FREE_MONTHLY_SCANS), empty)).toBe(false)
+  it('is not while granted scans are left, however spent the month is', () => {
+    expect(exhausted('premium', quotaOf(PREMIUM_MONTHLY_SCANS), creditOf(1))).toBe(false)
   })
 
   it('is for a subscriber past the abuse ceiling', () => {
@@ -155,5 +152,28 @@ describe('spending a scan', () => {
 
   it('never draws the granted balance below zero', () => {
     expect(consumedCredit(creditOf(0))).toEqual({ userId: UserId('u1'), scans: Count(0) })
+  })
+})
+
+describe('the web lookups a request may make', () => {
+  const spent = { ...quotaOf(0), paidSearches: Count(30) }
+
+  it('are not counted while Google bills none', () => {
+    expect(webSearchesFor('premium', spent, empty, true)).toEqual({
+      left: Number.POSITIVE_INFINITY,
+      metered: false,
+    })
+  })
+
+  it('are what the month and the yearly welcome hold once they are billed', () => {
+    expect(webSearchesFor('premium', quotaOf(0), empty, false)).toEqual({ left: 30, metered: true })
+    expect(webSearchesFor('premium', spent, { ...empty, searches: Count(100) }, false).left).toBe(
+      100,
+    )
+    expect(webSearchesFor('premium', spent, empty, false).left).toBe(0)
+  })
+
+  it('are none without a plan, free searches or not', () => {
+    expect(webSearchesFor('none', quotaOf(0), empty, true).left).toBe(0)
   })
 })

@@ -31,6 +31,8 @@ export const recordUsage = async (
         cacheHits: FieldValue.increment(delta.cacheHits),
         vision: stepIncrements(delta.vision),
         enrichment: stepIncrements(delta.enrichment),
+        // The enrichment step is the one that searches the web.
+        webLookups: FieldValue.increment(delta.enrichment ? 1 : 0),
       },
       { merge: true },
     )

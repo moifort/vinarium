@@ -1,4 +1,3 @@
-import type { WriteBatch } from 'firebase-admin/firestore'
 import { freshQuota, noCredit } from '~/domain/quota/business-rules'
 import type { Quota, QuotaMonth, ScanCredit } from '~/domain/quota/types'
 import type { UserId } from '~/domain/shared/types'
@@ -80,9 +79,9 @@ export const findCredit = (userId: UserId): Promise<ScanCredit> =>
     return doc.data() ?? noCredit(userId)
   })
 
-// Draw the balance down, atomically and for the same reason as `consume`: two
+// Change the balance, atomically and for the same reason as `consume`: two
 // scans landing together must spend two granted scans, not one.
-export const consumeCredit = async (
+export const reviseCredit = async (
   userId: UserId,
   spend: (credit: ScanCredit) => ScanCredit,
 ): Promise<ScanCredit> => {
@@ -95,16 +94,6 @@ export const consumeCredit = async (
   })
   evictFromRequestCache(creditCacheKey(userId))
   return spent
-}
-
-// Hand an account its granted scans. Takes the caller's batch so the grant lands
-// with the profile that earns it, or neither does.
-export const saveCredit = async (credit: ScanCredit, batch?: WriteBatch): Promise<ScanCredit> => {
-  const ref = credits().doc(credit.userId)
-  if (batch) batch.set(ref, credit)
-  else await ref.set(credit)
-  evictFromRequestCache(creditCacheKey(credit.userId))
-  return credit
 }
 
 // Delete every monthly quota document the account has accrued, and its granted

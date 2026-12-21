@@ -34,7 +34,7 @@ builder.mutationField('scanBeverage', (t) =>
       'of the image and the description, so scanning the same label twice avoids re-calling the ' +
       'models. Check `recognized` on the result: false means no beverage was identified.\n\n' +
       'Spends one scan of the allowance (see the `quota` query): the month first, then the scans ' +
-      'granted at onboarding. Only a real model call is charged, a cached label is free. Fails ' +
+      'granted to the account. Only a real model call is charged, a cached label is free. Fails ' +
       'with `QUOTA_EXHAUSTED` once nothing is left anywhere, `IMAGE_TOO_LARGE` above the 10 MB ' +
       'limit, or `SCAN_FAILED` when the model call errors.',
     args: {
@@ -59,9 +59,10 @@ builder.mutationField('scanBeverage', (t) =>
       if (!imageWithinSizeLimit(imageBase64.length))
         return domainError('IMAGE_TOO_LARGE', 'Image exceeds the 10 MB size limit')
       const buffer = Buffer.from(imageBase64, 'base64')
-      return meteredScan(context, (language) =>
+      return meteredScan(context, enrich ?? true, (language, webSearch) =>
         Scan.scanWithCache(buffer, language, description ?? undefined, {
           enrich: enrich ?? true,
+          webSearch,
         }),
       )
     },
@@ -88,15 +89,19 @@ builder.mutationField('identifyBeverage', (t) =>
       }),
     },
     resolve: (_root, { description }, context) =>
-      meteredScan(context, (language) => Scan.identifyWithCache(description, language)),
+      meteredScan(context, true, (language, webSearch) =>
+        Scan.identifyWithCache(description, language, { webSearch }),
+      ),
   }),
 )
 
 // The allowance check, the metering and the cost telemetry, the same for a
-// photo and a description: both are one scan to the caller.
+// photo and a description: both are one scan to the caller. `searchesWeb` is false
+// for a label read alone, which then asks nothing about the web allowance.
 const meteredScan = async (
   { userId, event }: GraphQLContext,
-  run: (language: ScanLanguage) => ReturnType<typeof Scan.scanWithCache>,
+  searchesWeb: boolean,
+  run: (language: ScanLanguage, webSearch: boolean) => ReturnType<typeof Scan.scanWithCache>,
 ) => {
   const [plan, quota, credit] = await Promise.all([
     EntitlementQuery.planOf(userId),
@@ -111,13 +116,15 @@ const meteredScan = async (
   const language = scanLanguageFrom(event && getHeader(event, 'accept-language'))
 
   try {
-    const { result, cacheHit, usage } = await run(language)
+    const searches = searchesWeb ? await ScanUseCase.webSearchesOf(userId) : undefined
+    const { result, cacheHit, usage } = await run(language, (searches?.left ?? 0) > 0)
     // Metered after the fact, and only on a real model call: a Gemini failure
     // must not cost the caller a scan, and a cache hit costs us nothing.
     // Quota debit and admin cost telemetry run in parallel so telemetry adds no
     // sequential latency while still finishing before Cloud Run throttles CPU.
     await Promise.all([
       cacheHit ? Promise.resolve() : QuotaCommand.record(userId, plan),
+      searches?.made(usage.enrichment),
       AdminCommand.recordAiUsage({ cacheHit, ...usage }).catch(() => {}),
     ])
     return result
@@ -139,7 +146,7 @@ builder.mutationField('detectBottles', (t) =>
       '`inCellar` says how many of the reader already has in a cellar. Nothing is enriched nor ' +
       'saved: the reader ticks the wines to keep, then calls `addDetectedBeverages`.\n\n' +
       'Premium only. Spends no scan of the allowance, but needs one left: the wines kept are ' +
-      'what is counted. Fails with `PREMIUM_REQUIRED` on the free plan, `QUOTA_EXHAUSTED` once ' +
+      'what is counted. Fails with `PREMIUM_REQUIRED` without Premium, `QUOTA_EXHAUSTED` once ' +
       'nothing is left, `DAILY_LIMIT_REACHED` past twenty photos in a day, `IMAGE_TOO_LARGE` ' +
       'above 10 MB, or `SCAN_FAILED` when the model call errors.',
     args: {
@@ -190,7 +197,7 @@ builder.mutationField('addDetectedBeverages', (t) =>
       'with `count` 6 returns six beverages, in the order the wines were sent. None is placed in ' +
       'a cellar: the app places them one by one afterwards.\n\n' +
       'Premium only. Spends one scan of the allowance per wine, whatever its count. Fails with ' +
-      '`PREMIUM_REQUIRED` on the free plan, `QUOTA_EXHAUSTED` when fewer scans are left than ' +
+      '`PREMIUM_REQUIRED` without Premium, `QUOTA_EXHAUSTED` when fewer scans are left than ' +
       'wines sent (nothing is added), and with a bad-user-input error for an empty list, a count ' +
       'below one, more than 24 bottles, a nameless wine or a wine without its color.',
     args: {

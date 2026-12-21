@@ -1,14 +1,16 @@
-import type { WriteBatch } from 'firebase-admin/firestore'
 import { match } from 'ts-pattern'
 import {
   consumed,
   consumedCredit,
   debitFor,
   monthOf,
-  welcomeCredit,
+  searchDebitFor,
+  searched,
+  searchedOnCredit,
+  withYearlyWelcome,
 } from '~/domain/quota/business-rules'
 import * as repository from '~/domain/quota/infrastructure/repository'
-import type { ScanCredit, ScanDebit } from '~/domain/quota/types'
+import type { ScanDebit } from '~/domain/quota/types'
 import type { Plan, UserId } from '~/domain/shared/types'
 
 export namespace QuotaCommand {
@@ -33,7 +35,7 @@ export namespace QuotaCommand {
           return debit
         })
         .with({ on: 'credit' }, async (debit) => {
-          await repository.consumeCredit(userId, consumedCredit)
+          await repository.reviseCredit(userId, consumedCredit)
           return debit
         })
         // Nothing left to debit. Unreachable through the scan gate, which refuses
@@ -44,10 +46,27 @@ export namespace QuotaCommand {
     )
   }
 
-  // Hand a brand-new account the scans it needs to stock its cellar. Called once,
-  // from the onboarding that creates the profile, in that same batch.
-  export const grantWelcomeCredit = (userId: UserId, batch?: WriteBatch): Promise<ScanCredit> =>
-    repository.saveCredit(welcomeCredit(userId), batch)
+  // Write down one web lookup Google billed, once it was made. Same counters and
+  // same order as a scan: the month, then the balance.
+  export const recordPaidSearch = async (userId: UserId, plan: Plan): Promise<ScanDebit> => {
+    const month = monthOf(new Date())
+    const [quota, credit] = await Promise.all([
+      repository.findBy(userId, month),
+      repository.findCredit(userId),
+    ])
+    const debit = searchDebitFor(plan, quota, credit)
+    if (debit.on === 'monthly') await repository.consume(userId, month, searched)
+    if (debit.on === 'credit') await repository.reviseCredit(userId, searchedOnCredit)
+    return debit
+  }
+
+  // Hand an account paying its first year the lookups to stock its cellar. Safe
+  // to call on every sync: only the first one lands.
+  export const grantYearlyWelcome = async (userId: UserId): Promise<void> => {
+    const { yearlyWelcomedAt } = await repository.findCredit(userId)
+    if (yearlyWelcomedAt) return
+    await repository.reviseCredit(userId, (credit) => withYearlyWelcome(credit, new Date()))
+  }
 
   // Erase the account's monthly scan counters and its granted balance (account
   // deletion).

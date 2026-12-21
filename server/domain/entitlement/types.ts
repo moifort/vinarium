@@ -28,5 +28,9 @@ export type Entitlement = {
   expiresAt: Date
   revokedAt?: Date
   startedAt?: Date
+  /** The current period is the free month: Premium, nothing paid yet. */
+  freeTrial?: boolean
+  /** Bought in Apple's Sandbox (TestFlight, App Review): Premium, never paid. */
+  sandbox?: boolean
   updatedAt: Date
 }

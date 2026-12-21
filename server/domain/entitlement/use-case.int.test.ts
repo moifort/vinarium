@@ -105,6 +105,20 @@ describe('syncing a purchase the app hands over', () => {
   })
 })
 
+describe('the yearly welcome', () => {
+  test('waits for the renewal that ends the free month, then lands once', async () => {
+    verifiedTransaction = aTransaction({ freeTrial: true })
+    await EntitlementUseCase.sync(user('u1'), 'signed-jws')
+    expect(fake.snapshot('ai-credits').size).toBe(0)
+
+    verifiedNotification = { type: 'DID_RENEW', transaction: aTransaction() }
+    await EntitlementUseCase.applyNotification('signed-payload')
+    await EntitlementUseCase.applyNotification('signed-payload')
+
+    expect(fake.snapshot('ai-credits').get('u1')).toMatchObject({ searches: 100 })
+  })
+})
+
 describe('applying what Apple pushed to the webhook', () => {
   test('renews the entitlement of the account the token names', async () => {
     verifiedTransaction = aTransaction({ expiresAt: new Date('2027-01-01T00:00:00.000Z') })
@@ -131,7 +145,7 @@ describe('applying what Apple pushed to the webhook', () => {
     }
     await EntitlementUseCase.applyNotification('signed-payload')
 
-    expect(await EntitlementQuery.planOf(user('u1'))).toBe('free')
+    expect(await EntitlementQuery.planOf(user('u1'))).toBe('none')
   })
 
   test('acknowledges and drops a notification for an account we never recorded', async () => {
@@ -149,15 +163,15 @@ describe('applying what Apple pushed to the webhook', () => {
 })
 
 describe('reading the plan', () => {
-  test('is free for an account that never bought anything', async () => {
-    expect(await EntitlementQuery.planOf(user('u1'))).toBe('free')
+  test('is none for an account that never bought anything', async () => {
+    expect(await EntitlementQuery.planOf(user('u1'))).toBe('none')
   })
 
   test('is premium for a comped account, which never bought anything', async () => {
     compedUserIds = ['u1']
 
     expect(await EntitlementQuery.planOf(user('u1'))).toBe('premium')
-    expect(await EntitlementQuery.planOf(user('u2'))).toBe('free')
+    expect(await EntitlementQuery.planOf(user('u2'))).toBe('none')
   })
 
   test('costs one document read, however many times it is asked in a request', async () => {
@@ -170,5 +184,54 @@ describe('reading the plan', () => {
 
     expect(fake.docReads - before).toBe(1)
     expect(fake.queryReads).toBe(0)
+  })
+
+  test('stays free for an account opened before the free plan closed', async () => {
+    const profile = { userId: 'u1', firstName: 'Marie' }
+    fake.seed('user-profiles', 'u1', { ...profile, onboardingCompletedAt: new Date('2026-10-01') })
+    fake.seed('user-profiles', 'u2', { ...profile, onboardingCompletedAt: new Date('2027-01-10') })
+
+    expect(await EntitlementQuery.planOf(user('u1'))).toBe('free')
+    expect(await EntitlementQuery.planOf(user('u2'))).toBe('none')
+  })
+
+  describe('in a household', () => {
+    const member = (id: string) => ({
+      userId: id,
+      householdId: 'h1',
+      displayName: id,
+      role: id === 'u1' ? 'owner' : 'member',
+      joinedAt: new Date('2026-01-01'),
+    })
+
+    beforeEach(() => {
+      fake.seed('household-members', 'u1', member('u1'))
+      fake.seed('household-members', 'u2', member('u2'))
+    })
+
+    test('is premium for every member once one of them subscribed', async () => {
+      verifiedTransaction = aTransaction()
+      await EntitlementUseCase.sync(user('u1'), 'signed-jws')
+
+      expect(await EntitlementQuery.planOf(user('u2'))).toBe('premium')
+    })
+
+    test('is premium for every member of a comped account', async () => {
+      compedUserIds = ['u1']
+
+      expect(await EntitlementQuery.planOf(user('u2'))).toBe('premium')
+    })
+
+    test('is none for every member while nobody subscribed', async () => {
+      expect(await EntitlementQuery.planOf(user('u1'))).toBe('none')
+      expect(await EntitlementQuery.planOf(user('u2'))).toBe('none')
+    })
+
+    test('ends with the subscription that carried it', async () => {
+      verifiedTransaction = aTransaction({ expiresAt: new Date('2020-01-01T00:00:00.000Z') })
+      await EntitlementUseCase.sync(user('u1'), 'signed-jws')
+
+      expect(await EntitlementQuery.planOf(user('u2'))).toBe('none')
+    })
   })
 })

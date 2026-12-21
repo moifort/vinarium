@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test'
-import { appAccountToken, isActive, planOf } from '~/domain/entitlement/business-rules'
+import {
+  appAccountToken,
+  earnsYearlyWelcome,
+  FREE_PLAN_ENDED_AT,
+  isActive,
+  keepsFreePlan,
+} from '~/domain/entitlement/business-rules'
 import { AppAccountToken, OriginalTransactionId, ProductId } from '~/domain/entitlement/primitives'
 import type { Entitlement } from '~/domain/entitlement/types'
 import { UserId } from '~/domain/shared/primitives'
@@ -59,21 +65,26 @@ describe('whether the App Store still owes this account its Premium', () => {
   })
 })
 
-describe('the plan an account is on', () => {
-  const now = new Date('2026-07-21T00:00:00.000Z')
+describe('the yearly welcome', () => {
+  const now = new Date('2026-07-21T12:00:00.000Z')
 
-  it('is free without an entitlement', () => {
-    expect(planOf(undefined, now)).toBe('free')
+  it('is earned by a paid yearly period', () => {
+    expect(earnsYearlyWelcome(anEntitlement(), now)).toBe(true)
   })
 
-  it('is premium while the entitlement is active', () => {
-    expect(planOf(anEntitlement(), now)).toBe('premium')
+  it('is not by a trial, a Sandbox purchase, a monthly plan or one that ended', () => {
+    expect(earnsYearlyWelcome(anEntitlement({ freeTrial: true }), now)).toBe(false)
+    expect(earnsYearlyWelcome(anEntitlement({ sandbox: true }), now)).toBe(false)
+    const monthly = ProductId('com.polyforms.vinarium.app.premium.monthly')
+    expect(earnsYearlyWelcome(anEntitlement({ productId: monthly }), now)).toBe(false)
+    expect(earnsYearlyWelcome(anEntitlement({ revokedAt: now }), now)).toBe(false)
   })
+})
 
-  it('is free once it has expired or been revoked', () => {
-    expect(planOf(anEntitlement({ expiresAt: new Date('2026-01-01T00:00:00.000Z') }), now)).toBe(
-      'free',
-    )
-    expect(planOf(anEntitlement({ revokedAt: now }), now)).toBe('free')
+describe('who keeps the free plan', () => {
+  it('is an account onboarded before it closed, and nobody after', () => {
+    expect(keepsFreePlan(new Date('2026-12-21T23:59:59.000Z'))).toBe(true)
+    expect(keepsFreePlan(FREE_PLAN_ENDED_AT)).toBe(false)
+    expect(keepsFreePlan(undefined)).toBe(false)
   })
 })

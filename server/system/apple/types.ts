@@ -25,6 +25,10 @@ export type AppleTransaction = {
   /** When the chain began, a free trial included: Apple's `originalPurchaseDate`,
    *  the same on every renewal. */
   startedAt?: Date
+  /** The period is a free trial: Premium, and nothing paid yet. */
+  freeTrial?: boolean
+  /** Signed by the Sandbox (TestFlight, App Review): Premium, and never paid. */
+  sandbox?: boolean
 }
 
 /** What Apple tells us happened, from an App Store Server Notification. The

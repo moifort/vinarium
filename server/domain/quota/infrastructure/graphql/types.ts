@@ -12,8 +12,9 @@ export const QuotaType = builder.objectRef<QuotaState>('Quota').implement({
   description:
     'The scan allowance: what the month holds, what was granted on top, what has been spent and ' +
     'when the month renews.\n\n' +
-    'Only the AI scan is metered. Adding a bottle by hand, the cellar, tastings and sharing are ' +
-    'unlimited on every plan, so a spent allowance never stops the app being used.',
+    'An account without a plan has an allowance of `0`, which is what sends an older build ' +
+    'to its offer. A subscriber is not metered in normal use; the month ' +
+    'only caps abuse.',
   fields: (t) => ({
     plan: t.field({
       type: PlanEnum,
@@ -25,7 +26,7 @@ export const QuotaType = builder.objectRef<QuotaState>('Quota').implement({
       resolve: (state) => state.quota.scans,
     }),
     limit: t.int({
-      description: 'How many the plan allows in a month, e.g. `5`',
+      description: 'How many the plan allows in a month, e.g. `300`; `0` without a plan',
       resolve: (state) => limitOf(state.plan),
     }),
     remaining: t.int({
@@ -37,14 +38,16 @@ export const QuotaType = builder.objectRef<QuotaState>('Quota').implement({
     }),
     welcomeRemaining: t.int({
       description:
-        'How many granted scans are left, e.g. `14`. Handed once when onboarding completes, drawn ' +
-        'down only after the month is spent, and never refilled by the calendar.',
+        'How many granted scans are left, e.g. `14`. Handed by onboarding until 2026-12-22, drawn ' +
+        'down only after the month is spent, never refilled by the calendar, and spendable only ' +
+        'on a plan.',
       resolve: (state) => state.credit.scans,
     }),
     totalRemaining: t.int({
       description:
-        'Everything the account can still scan: the month plus what it was granted, e.g. `17`. ' +
-        'This is the number a screen should show — the one the scan gate refuses at `0`.',
+        'Everything the account can still scan: the month plus what it was granted, e.g. `17`, ' +
+        'and `0` without a plan. This is the number a screen should show, the one the scan gate ' +
+        'refuses at `0`.',
       resolve: (state) => totalRemaining(state.plan, state.quota, state.credit),
     }),
     renewsOn: t.field({

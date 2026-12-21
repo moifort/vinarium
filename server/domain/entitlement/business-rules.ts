@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { AppAccountToken as toAppAccountToken } from '~/domain/entitlement/primitives'
 import type { AppAccountToken, Entitlement } from '~/domain/entitlement/types'
-import type { Plan, UserId } from '~/domain/shared/types'
+import type { UserId } from '~/domain/shared/types'
 
 // The namespace the account token is derived in. Arbitrary but frozen forever:
 // change it and every entitlement already sold stops matching its owner.
@@ -36,7 +36,18 @@ export const appAccountToken = (userId: UserId): AppAccountToken => {
 export const isActive = (entitlement: Entitlement, now: Date): boolean =>
   entitlement.revokedAt === undefined && entitlement.expiresAt > now
 
-// The plan an account is on. Absent entitlement, expired entitlement, revoked
-// entitlement: all three are `free`. There is no other way to be Premium.
-export const planOf = (entitlement: Entitlement | undefined, now: Date): Plan =>
-  entitlement && isActive(entitlement, now) ? 'premium' : 'free'
+// Whether an entitlement earns the yearly welcome: a yearly subscription, running, and paid
+// for. A free trial is Premium without a payment and the grant outlives the subscription, so
+// handing it at the trial's start would give it to anyone who cancels; a Sandbox purchase is
+// never paid at all.
+export const earnsYearlyWelcome = (entitlement: Entitlement, now: Date): boolean =>
+  isActive(entitlement, now) &&
+  entitlement.freeTrial !== true &&
+  entitlement.sandbox !== true &&
+  (entitlement.productId as string).endsWith('.yearly')
+
+// When the free plan closed to newcomers. An account onboarded before keeps it.
+export const FREE_PLAN_ENDED_AT = new Date('2026-12-22T00:00:00.000Z')
+
+export const keepsFreePlan = (onboardingCompletedAt: Date | undefined): boolean =>
+  onboardingCompletedAt !== undefined && onboardingCompletedAt < FREE_PLAN_ENDED_AT

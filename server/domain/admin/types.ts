@@ -14,13 +14,16 @@ export type AiStepUsage = {
 /** One month's measured AI consumption — a single document per month whose id
  *  IS the month key (`"2026-07"`), incremented in real time by the scan path.
  *  `scans` counts only the requests that really reached Gemini; a cache hit
- *  lands in `cacheHits` and adds no tokens. */
+ *  lands in `cacheHits` and adds no tokens. `webLookups` counts the calls that
+ *  searched Google, whose first 5,000 searches of the month are free; absent
+ *  before 2026-12-22. */
 export type AiUsage = {
   month: Month
   scans: Count
   cacheHits: Count
   vision: AiStepUsage
   enrichment: AiStepUsage
+  webLookups?: Count
 }
 
 /** Active subscribers right now, split by the billing period their product id

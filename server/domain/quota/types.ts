@@ -8,22 +8,27 @@ export type QuotaMonth = Brand<string, 'QuotaMonth'>
 /** One account's AI consumption for one month. Absent storage means a fresh
  *  month, which reads back as a counter at zero (see the repository).
  *
- *  A scan is the app's only variable cost, so it is the only thing counted. */
+ *  `paidSearches` counts the web lookups made while Google billed them; absent
+ *  in a month whose free searches lasted. */
 export type Quota = {
   userId: UserId
   month: QuotaMonth
   scans: Count
+  paidSearches?: Count
 }
 
 /** Scans granted outside the monthly allowance, as a balance that is drawn down
- *  and never refilled by the calendar. One grant per account, at the end of
- *  onboarding: stocking a cellar is the moment the app is judged, and metering
- *  it at five would have made that judgement about the meter.
+ *  and never refilled by the calendar. Onboarding granted `scans` until
+ *  2026-12-22; the accounts that hold some keep them. `searches` are paid web
+ *  lookups, granted once at the first paid yearly period, and `yearlyWelcomedAt`
+ *  is what keeps that grant from landing twice.
  *
  *  Absent storage means nothing left, the same way an absent quota reads zero. */
 export type ScanCredit = {
   userId: UserId
   scans: Count
+  searches?: Count
+  yearlyWelcomedAt?: Date
 }
 
 /** Which counter the next scan comes out of. The month goes first because it

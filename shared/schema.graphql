@@ -2393,7 +2393,7 @@ type Mutation {
   """
   Add the wines kept from a `detectBottles` checklist: each is looked up on the web (price, drinking window, grapes) and written as one beverage per bottle, so a wine kept with `count` 6 returns six beverages, in the order the wines were sent. None is placed in a cellar: the app places them one by one afterwards.
   
-  Premium only. Spends one scan of the allowance per wine, whatever its count. Fails with `PREMIUM_REQUIRED` on the free plan, `QUOTA_EXHAUSTED` when fewer scans are left than wines sent (nothing is added), and with a bad-user-input error for an empty list, a count below one, more than 24 bottles, a nameless wine or a wine without its color.
+  Premium only. Spends one scan of the allowance per wine, whatever its count. Fails with `PREMIUM_REQUIRED` without Premium, `QUOTA_EXHAUSTED` when fewer scans are left than wines sent (nothing is added), and with a bad-user-input error for an empty list, a count below one, more than 24 bottles, a nameless wine or a wine without its color.
   """
   addDetectedBeverages(
     """The wines kept, with their bottle counts"""
@@ -2503,7 +2503,7 @@ type Mutation {
   
   One vision call (Gemini) reads each front label and says where the bottle stands; bottles of the same wine are gathered into one `DetectedWine` with their `count`, and `inCellar` says how many of the reader already has in a cellar. Nothing is enriched nor saved: the reader ticks the wines to keep, then calls `addDetectedBeverages`.
   
-  Premium only. Spends no scan of the allowance, but needs one left: the wines kept are what is counted. Fails with `PREMIUM_REQUIRED` on the free plan, `QUOTA_EXHAUSTED` once nothing is left, `DAILY_LIMIT_REACHED` past twenty photos in a day, `IMAGE_TOO_LARGE` above 10 MB, or `SCAN_FAILED` when the model call errors.
+  Premium only. Spends no scan of the allowance, but needs one left: the wines kept are what is counted. Fails with `PREMIUM_REQUIRED` without Premium, `QUOTA_EXHAUSTED` once nothing is left, `DAILY_LIMIT_REACHED` past twenty photos in a day, `IMAGE_TOO_LARGE` above 10 MB, or `SCAN_FAILED` when the model call errors.
   """
   detectBottles(
     """
@@ -2723,7 +2723,7 @@ type Mutation {
   
   Reads a base64-encoded JPEG with a vision model (Gemini) and, when a beverage is recognized, enriches it with a web search. A `description` typed alongside is read with the label and settles what it does not show. The result is cached server-side by SHA-256 of the image and the description, so scanning the same label twice avoids re-calling the models. Check `recognized` on the result: false means no beverage was identified.
   
-  Spends one scan of the allowance (see the `quota` query): the month first, then the scans granted at onboarding. Only a real model call is charged, a cached label is free. Fails with `QUOTA_EXHAUSTED` once nothing is left anywhere, `IMAGE_TOO_LARGE` above the 10 MB limit, or `SCAN_FAILED` when the model call errors.
+  Spends one scan of the allowance (see the `quota` query): the month first, then the scans granted to the account. Only a real model call is charged, a cached label is free. Fails with `QUOTA_EXHAUSTED` once nothing is left anywhere, `IMAGE_TOO_LARGE` above the 10 MB limit, or `SCAN_FAILED` when the model call errors.
   """
   scanBeverage(
     """What the label does not show, typed by the photographer (optional)"""
@@ -2898,13 +2898,18 @@ scalar PlaceName
 """
 What an account is entitled to.
 
-Everyone starts on `FREE`, and `PREMIUM` is only ever the result of a purchase the App Store signed: an expired, refunded or cancelled-and-elapsed subscription reads back as `FREE`.
+`PREMIUM` comes from a purchase the App Store signed, made by the account or by a member of its household; an expired, refunded or cancelled-and-elapsed subscription reads back as `NONE`, or as `FREE` for an account that had the free plan.
 """
 enum Plan {
   """
-  The plan every account starts on. The app is fully usable; only the AI scan is metered against a monthly allowance.
+  The plan of the accounts opened before 2026-12-22, which keep it: the whole app, with a monthly allowance of scans. Nobody joins it any more.
   """
   FREE
+
+  """
+  No subscription, never or no longer. The app stands behind its offer, the cellar kept, and nothing is scanned.
+  """
+  NONE
 
   """
   A running subscription. Scanning is unlimited, within a fair-use ceiling.
@@ -3045,7 +3050,7 @@ type Query {
   """
   Enrich an already-identified beverage with web search metadata (estimated market price, drinking window, grape varieties, missing origin or producer details).
   
-  Intended as an asynchronous follow-up right after `scanBeverage(enrich: false)` so the review form opens immediately while slower web lookups complete in the background. Backed by a shared 30-day bottle cache; does not consume an additional scan from the allowance.
+  Intended as an asynchronous follow-up right after `scanBeverage(enrich: false)` so the review form opens immediately while slower web lookups complete in the background. Backed by a shared 30-day bottle cache; does not consume an additional scan from the allowance. Answers from that cache alone, possibly with nothing, once the web lookups the account may make are spent. Fails with `PREMIUM_REQUIRED` for an account without a plan.
   """
   enrichBeverage(
     """Beverage details read from the label"""
@@ -3152,10 +3157,10 @@ type Query {
 """
 The scan allowance: what the month holds, what was granted on top, what has been spent and when the month renews.
 
-Only the AI scan is metered. Adding a bottle by hand, the cellar, tastings and sharing are unlimited on every plan, so a spent allowance never stops the app being used.
+An account without a plan has an allowance of `0`, which is what sends an older build to its offer. A subscriber is not metered in normal use; the month only caps abuse.
 """
 type Quota {
-  """How many the plan allows in a month, e.g. `5`"""
+  """How many the plan allows in a month, e.g. `300`; `0` without a plan"""
   limit: Int!
 
   """The plan the allowance is read for, e.g. `FREE`"""
@@ -3172,7 +3177,7 @@ type Quota {
   renewsOn: DateTime!
 
   """
-  Everything the account can still scan: the month plus what it was granted, e.g. `17`. This is the number a screen should show — the one the scan gate refuses at `0`.
+  Everything the account can still scan: the month plus what it was granted, e.g. `17`, and `0` without a plan. This is the number a screen should show, the one the scan gate refuses at `0`.
   """
   totalRemaining: Int!
 
@@ -3180,7 +3185,7 @@ type Quota {
   used: Int!
 
   """
-  How many granted scans are left, e.g. `14`. Handed once when onboarding completes, drawn down only after the month is spent, and never refilled by the calendar.
+  How many granted scans are left, e.g. `14`. Handed by onboarding until 2026-12-22, drawn down only after the month is spent, never refilled by the calendar, and spendable only on a plan.
   """
   welcomeRemaining: Int!
 }

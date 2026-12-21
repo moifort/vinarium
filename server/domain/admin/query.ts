@@ -1,7 +1,14 @@
-import { monthCostsView, monthOf } from '~/domain/admin/business-rules'
+import {
+  freeSearchesLeft as isSearchFree,
+  monthCostsView,
+  monthOf,
+} from '~/domain/admin/business-rules'
 import * as repository from '~/domain/admin/infrastructure/repository'
 import type { AdminMetricsView } from '~/domain/admin/types'
 import { Count } from '~/domain/shared/primitives'
+import { createLogger } from '~/system/logger'
+
+const logger = createLogger('admin')
 
 export namespace AdminQuery {
   // Everything the admin screen shows: the daily projection joined with the
@@ -31,6 +38,18 @@ export namespace AdminQuery {
       vision: usage.vision,
       enrichment: usage.enrichment,
       refreshedAt: projection?.refreshedAt,
+    }
+  }
+
+  // Whether a web lookup made now still falls in Google's free searches of the
+  // month. One document read. A counter that cannot be read answers no, so the
+  // lookup is metered rather than given away.
+  export const freeSearchesLeft = async (): Promise<boolean> => {
+    try {
+      return isSearchFree(await repository.findUsage(monthOf(new Date())))
+    } catch (error) {
+      logger.warn('web lookups of the month not read', { error })
+      return false
     }
   }
 }

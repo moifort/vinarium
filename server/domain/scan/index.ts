@@ -166,7 +166,7 @@ export namespace Scan {
     imageBuffer: Buffer,
     language: ScanLanguage,
     description?: BottleDescription,
-    options: { enrich?: boolean } = {},
+    options: { enrich?: boolean; webSearch?: boolean } = {},
   ): Promise<{ result: ScanResult; cacheHit: boolean; usage: ScanUsage }> => {
     // End-to-end runs answer with a fixed label instead of calling Gemini: the
     // models cost money, take seconds and never answer twice the same, none of
@@ -197,12 +197,15 @@ export namespace Scan {
     const { result: enriched, usage: enrichment } = await enrichBeverage(
       toEnrichInput(scanResult, description),
       language,
+      options,
     )
     const merged = mergeEnrichment(scanResult, enriched)
-    // Best-effort cache: a failed write only costs a re-scan on the next hit.
-    repository
-      .save({ imageHash: key, language, result: merged, cachedAt: new Date() })
-      .catch(() => {})
+    // Best-effort cache: a failed write only costs a re-scan on the next hit. A
+    // label the web was not asked about is not kept, it would stay incomplete.
+    if (options.webSearch !== false)
+      repository
+        .save({ imageHash: key, language, result: merged, cachedAt: new Date() })
+        .catch(() => {})
     return { result: merged, cacheHit: false, usage: { vision, enrichment } }
   }
 
@@ -215,6 +218,7 @@ export namespace Scan {
   export const identifyWithCache = async (
     description: BottleDescription,
     language: ScanLanguage,
+    { webSearch = true }: { webSearch?: boolean } = {},
   ): Promise<{ result: ScanResult; cacheHit: boolean; usage: ScanUsage }> => {
     if (import.meta.dev && config().scanStub) {
       const stub = stubbed()
@@ -230,7 +234,10 @@ export namespace Scan {
         usage: {},
       }
 
-    const { result, usage: enrichment } = await identifyFromText(description, language)
+    const { result, usage: read } = await identifyFromText(description, language, webSearch)
+    // Without the web it is a plain reading: never kept, and counted as one.
+    if (!webSearch) return { result, cacheHit: false, usage: { vision: read } }
+    const enrichment = read
     if (!result.recognized) return { result, cacheHit: false, usage: { enrichment } }
 
     repository.save({ imageHash: key, language, result, cachedAt: new Date() }).catch(() => {})
@@ -239,10 +246,12 @@ export namespace Scan {
 
   // Web enrichment for an already-identified beverage. Backed by a shared
   // bottle-level cache (normalized identity + language, 30-day TTL) so popular
-  // bottles skip Google Search across users and retakes.
+  // bottles skip Google Search across users and retakes. Without `webSearch`,
+  // the cache alone answers: what it lacks stays blank.
   export const enrichBeverage = async (
     input: EnrichBeverageInput,
     language: ScanLanguage,
+    { webSearch = true }: { webSearch?: boolean } = {},
   ): Promise<{ result: EnrichResult; cacheHit: boolean; usage?: AiStepUsage }> => {
     if (import.meta.dev && config().scanStub) return { result: STUBBED_ENRICHMENT, cacheHit: false }
 
@@ -256,6 +265,7 @@ export namespace Scan {
       }
     }
 
+    if (!webSearch) return { result: {}, cacheHit: false }
     const { result, usage } = await enrichWithSearch(input, language)
     if (!input.description && hasEnrichFields(result)) {
       repository.saveEnrichment({ key, language, result, cachedAt: new Date() }).catch(() => {})
@@ -613,10 +623,11 @@ Dans le même objet labelTraits, relève séparément les détails du contenant.
   const identifyFromText = async (
     description: BottleDescription,
     language: ScanLanguage,
+    webSearch: boolean,
   ): Promise<{ result: ScanResult; usage?: AiStepUsage }> => {
     const prompt = `Identifie et enrichis la boisson alcoolisée désignée par ce texte, écrit par quelqu'un qui décrit une bouteille sans la photographier : « ${description} ».
 
-Utilise la recherche web pour vérifier le producteur, l'appellation, la région, le pays, les cépages, le degré d'alcool, la fenêtre de garde et le prix moyen actuel en euros. Si le texte donne déjà un prix ou un degré, conserve-le.
+${webSearch ? 'Utilise la recherche web' : 'Sers-toi de tes connaissances, sans rien inventer,'} pour vérifier le producteur, l'appellation, la région, le pays, les cépages, le degré d'alcool, la fenêtre de garde et le prix moyen actuel en euros. Si le texte donne déjà un prix ou un degré, conserve-le.
 
 ÉTAPE 0 — Détermine recognized : mets recognized=false et name="" si le texte ne désigne aucune boisson identifiable (texte sans rapport, trop vague pour nommer une bouteille). Sinon mets recognized=true et poursuis.
 
@@ -652,7 +663,7 @@ Réponds UNIQUEMENT avec un objet JSON strict (sans markdown, sans commentaire) 
         SEARCH_API_URL,
         {
           contents: [{ parts: [{ text: prompt }] }],
-          tools: [{ google_search: {} }],
+          ...(webSearch ? { tools: [{ google_search: {} }] } : {}),
           generationConfig: { thinkingConfig: { thinkingLevel: 'LOW' } },
         },
         IDENTIFY_TIMEOUT_MS,

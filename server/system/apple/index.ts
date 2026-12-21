@@ -84,6 +84,21 @@ const verifyAcrossEnvironments = async <T>(
   return 'invalid-signature'
 }
 
+// The offer types and discount Apple writes on a transaction, literal for the same reason
+// as the environments above.
+const OFFER_TYPE_INTRODUCTORY = 1
+const OFFER_DISCOUNT_FREE_TRIAL = 'FREE_TRIAL'
+
+// Whether the period a transaction covers is a free trial. An introductory offer that names
+// no discount (payloads signed before Apple added the field) is read as one too: the only
+// introductory offer sold is the free month, and mistaking a paid period for a trial only
+// delays a grant, while the reverse hands it away.
+export const isFreeTrial = (
+  payload: Pick<JWSTransactionDecodedPayload, 'offerType' | 'offerDiscountType'>,
+): boolean =>
+  payload.offerDiscountType === OFFER_DISCOUNT_FREE_TRIAL ||
+  (payload.offerType === OFFER_TYPE_INTRODUCTORY && payload.offerDiscountType === undefined)
+
 // Apple's payload → the shape the domain acts on. A transaction with no product
 // or no original id is not one we can attach to an account.
 const toTransaction = (payload: JWSTransactionDecodedPayload): AppleTransaction | undefined =>
@@ -97,6 +112,8 @@ const toTransaction = (payload: JWSTransactionDecodedPayload): AppleTransaction 
         ...(payload.originalPurchaseDate
           ? { startedAt: new Date(payload.originalPurchaseDate) }
           : {}),
+        ...(isFreeTrial(payload) ? { freeTrial: true } : {}),
+        ...(payload.environment === ENV_SANDBOX ? { sandbox: true } : {}),
       }
     : undefined
 

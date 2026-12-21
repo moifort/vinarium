@@ -1,7 +1,9 @@
-import { appAccountToken, planOf as planFrom } from '~/domain/entitlement/business-rules'
+import { appAccountToken, isActive, keepsFreePlan } from '~/domain/entitlement/business-rules'
 import * as repository from '~/domain/entitlement/infrastructure/repository'
 import type { AppAccountToken, Entitlement } from '~/domain/entitlement/types'
+import { HouseholdQuery } from '~/domain/household/query'
 import type { Plan, UserId } from '~/domain/shared/types'
+import { UserQuery } from '~/domain/user/query'
 import { config } from '~/system/config/index'
 
 export namespace EntitlementQuery {
@@ -15,16 +17,35 @@ export namespace EntitlementQuery {
   export const byToken = async (token: AppAccountToken): Promise<Entitlement | undefined> =>
     repository.findByAppAccountToken(token)
 
-  // The single answer to "what is this account entitled to". Every scan gate goes
-  // through here.
+  // The single answer to "what is this account entitled to". Every scan gate and
+  // the app's subscription wall go through here.
+  //
+  // One subscription covers a household: the cellar is shared, so a member
+  // invited into it is on the best plan any of its members holds. The account's
+  // own entitlement is read first, so a subscriber's request costs no household
+  // read; otherwise the scope is the memoized one the cellar reads use.
   //
   // `NITRO_PREMIUM_USER_IDS` is a comp list — the accounts granted Premium
   // outright (the maker's own, a reviewer's). It is an override, never the
   // source: a real entitlement is a verified App Store transaction, nothing else.
   export const planOf = async (userId: UserId): Promise<Plan> => {
-    if (config().premiumUserIds.includes(userId)) return 'premium'
-    return planFrom(await of(userId), new Date())
+    if (await holdsPremium(userId)) return 'premium'
+    const { memberIds } = await HouseholdQuery.cellarScope(userId)
+    const others = memberIds.filter((id) => id !== userId)
+    if ((await Promise.all(others.map(holdsPremium))).some(Boolean)) return 'premium'
+    return (await Promise.all([userId, ...others].map(holdsFreePlan))).some(Boolean)
+      ? 'free'
+      : 'none'
   }
+
+  const holdsPremium = async (userId: UserId): Promise<boolean> => {
+    if (config().premiumUserIds.includes(userId)) return true
+    const entitlement = await of(userId)
+    return entitlement !== undefined && isActive(entitlement, new Date())
+  }
+
+  const holdsFreePlan = async (userId: UserId): Promise<boolean> =>
+    keepsFreePlan((await UserQuery.me(userId)).onboardingCompletedAt)
 
   // Entitlements relevant for the admin metrics of the period starting at
   // `since` (every active subscriber and every subscription started since then).

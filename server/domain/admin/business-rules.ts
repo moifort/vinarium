@@ -111,3 +111,12 @@ export const newPremiumIn = (entitlements: Entitlement[], month: MonthType): Cou
     entitlements.filter(({ startedAt }) => startedAt !== undefined && monthOf(startedAt) === month)
       .length,
   )
+
+// Google bills no search until the month's 5,000th. One lookup makes about five, measured on
+// Boukin's bill for the same grounded call, and the margin absorbs that average.
+const FREE_SEARCHES = 5000
+const SEARCHES_PER_LOOKUP = 5
+const FREE_SEARCHES_MARGIN = 500
+
+export const freeSearchesLeft = ({ webLookups = Count(0) }: AiUsage): boolean =>
+  webLookups * SEARCHES_PER_LOOKUP < FREE_SEARCHES - FREE_SEARCHES_MARGIN
