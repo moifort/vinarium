@@ -125,6 +125,81 @@ describe('BottleDescription', () => {
     expect(multi[1].label.labelTraits).not.toHaveProperty('bottleShape')
   })
 
+  test('keeps reliable geometry when the paper is unreadable, even on a group photo', () => {
+    const labelTraits = {
+      bottleShape: 'swingTop',
+      closure: 'swing',
+      unreadableLabel: true,
+      bodyWidth: 31,
+      shoulderStart: 38,
+      shoulderEnd: 57,
+      embossed: true,
+      paper: 'shadow',
+    }
+    const photo = { name: 'Pils', beverageType: 'beer', labelTraits }
+    const single = parseScanResponse(JSON.stringify(photo))
+    expect(single.labelTraits).toMatchObject({ ...labelTraits, paper: '#f5efdf' })
+    const group = parseDetectionResponse(
+      JSON.stringify({
+        bottles: [
+          { ...photo, box_2d: [0, 0, 800, 200] },
+          { ...photo, box_2d: [0, 300, 800, 500], labelTraits: { unreadableLabel: true } },
+        ],
+      }),
+    )
+    expect(group[0].label.labelTraits).toEqual(single.labelTraits)
+    expect(group[1].label.labelTraits).toBeUndefined()
+  })
+
+  test('drops only implausible measurements and keeps legible artwork', () => {
+    const labelTraits = {
+      ...traits,
+      bottleShape: 'taperedRose',
+      directPrint: false,
+      labelTop: 79,
+      labelHeight: 40,
+      labelWidth: 48,
+      shoulderStart: 34,
+      shoulderEnd: 30,
+      bodyWidth: 20,
+      neckWidth: 23,
+      capsuleHeight: 4.8,
+      embossed: 'maybe',
+    }
+    const result = parseScanResponse(JSON.stringify({ name: 'Rosé', labelTraits }))
+    expect(result.labelTraits).toMatchObject({
+      bottleShape: 'taperedRose',
+      directPrint: false,
+      labelWidth: 48,
+      bodyWidth: 20,
+      paper: '#f3ead6',
+    })
+    for (const key of [
+      'labelTop',
+      'labelHeight',
+      'shoulderStart',
+      'shoulderEnd',
+      'neckWidth',
+      'capsuleHeight',
+      'embossed',
+    ]) {
+      expect(result.labelTraits).not.toHaveProperty(key)
+    }
+  })
+
+  test('keeps printed colours and a reliable outline when the smaller motifs are missing', () => {
+    const photo = { name: 'Clos', labelTraits: { paper: '#18191A', ink: '#E8DACB', shape: 'oval' } }
+    const result = parseScanResponse(JSON.stringify(photo))
+    expect(result.labelTraits).toMatchObject({
+      paper: '#18191a',
+      ink: '#e8dacb',
+      shape: 'oval',
+      emblem: 'none',
+      frame: false,
+    })
+    expect(result.labelTraits).not.toHaveProperty('bottleShape')
+  })
+
   // A label described wrong must not cost the scan: the wine stays, drawn with
   // the look its region picks.
   test('drops label traits it cannot read and keeps the rest of the scan', () => {

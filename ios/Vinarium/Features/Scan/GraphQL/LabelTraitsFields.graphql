@@ -17,4 +17,16 @@ fragment LabelTraitsFields on LabelTraits {
   ribbed
   thickBase
   neckBandColor
+  bodyWidth
+  neckWidth
+  shoulderStart
+  shoulderEnd
+  capsuleHeight
+  labelTop
+  labelHeight
+  labelWidth
+  embossed
+  directPrint
+  neckLabel
+  unreadableLabel
 }

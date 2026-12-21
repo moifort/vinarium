@@ -2,6 +2,21 @@ import XCTest
 
 @MainActor
 final class ScannedBottleGalleryTest: XCTestCase {
+    func testDrawnProfilesResolveShapeAndClosureIndependently() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-debugGallery", "-debugScreen", "drawnBottles"]
+        app.launch()
+        for (name, expected) in [
+            ("Château-Chalon", "clavelin/wax"), ("Miraval", "taperedRose/capsule"),
+            ("Rémy Martin XO", "decanter/stopper"), ("Woodford Reserve", "bourbon/wood"),
+            ("Grolsch", "swingTop/swing"), ("Duvel", "belgian/crown"),
+        ] {
+            let item = try app.staticTexts[name].waitOrFail()
+            XCTAssertTrue(app.frame.contains(item.frame))
+            XCTAssertEqual(item.value as? String, expected)
+        }
+    }
+
     func testScannedWineSpiritAndBeerProfilesFitTheGallery() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-debugGallery", "-debugScreen", "scannedBottles"]

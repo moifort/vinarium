@@ -53,6 +53,30 @@ const BottleShapeEnum = builder.enumType('BottleShape', {
     ROUND: { value: 'round', description: 'Round straight-sided flask' },
     SQUARE: { value: 'square', description: 'Square flask with bevelled edges' },
     STUBBY: { value: 'stubby', description: 'Short rounded bottle' },
+    CLAVELIN: { value: 'clavelin', description: 'Short neck with a broad heavy body' },
+    ALSACE: { value: 'alsace', description: 'Very tall Alsatian flute' },
+    MOSEL: { value: 'mosel', description: 'Narrow flute with gradual shoulders' },
+    TAPEREDROSE: {
+      value: 'taperedRose',
+      description: 'Wide curved shoulders tapering to a punted base',
+    },
+    RHONE: { value: 'rhone', description: 'Sloped shoulders and a long tapered neck' },
+    PRESTIGE: { value: 'prestige', description: 'Wide sparkling bottle with a low shoulder' },
+    PORT: { value: 'port', description: 'Short neck and pronounced straight shoulders' },
+    ANTIQUE: { value: 'antique', description: 'Bulbous old wine bottle' },
+    DECANTER: { value: 'decanter', description: 'Round fan-shaped decanter' },
+    BOURBON: { value: 'bourbon', description: 'Flat flask with rounded corners' },
+    APOTHECARY: { value: 'apothecary', description: 'Squat cylindrical apothecary flask' },
+    MALT: { value: 'malt', description: 'Tall cylindrical malt bottle' },
+    VODKA: { value: 'vodka', description: 'Tall straight spirit bottle' },
+    RUM: { value: 'rum', description: 'Squat wide rum bottle' },
+    TEQUILA: { value: 'tequila', description: 'Broad angular tequila bottle' },
+    FACETED: { value: 'faceted', description: 'Cut glass flask with bevels' },
+    BELGIAN: { value: 'belgian', description: 'Short beer bottle with two-stage shoulders' },
+    STEINIE: { value: 'steinie', description: 'Short German beer bottle' },
+    SWINGTOP: { value: 'swingTop', description: 'Tall beer bottle with reinforced neck' },
+    TRAPPIST: { value: 'trappist', description: 'Rounded abbey beer bottle' },
+    LARGEBEER: { value: 'largeBeer', description: 'Large corked beer bottle' },
     LONGNECK: { value: 'longneck', description: 'Slim beer bottle with a long neck' },
   } as const,
 })
@@ -67,6 +91,8 @@ const BottleClosureEnum = builder.enumType('BottleClosure', {
     WOOD: { value: 'wood', description: 'Wooden stopper' },
     CROWN: { value: 'crown', description: 'Crimped crown cap' },
     CAGE: { value: 'cage', description: 'Cork with a wire cage' },
+    SWING: { value: 'swing', description: 'Ceramic swing top with a wire bail' },
+    STOPPER: { value: 'stopper', description: 'Wide decanter stopper' },
     CORK: { value: 'cork', description: 'Exposed cork' },
   } as const,
 })
@@ -117,6 +143,66 @@ export const LabelTraitsType = builder.objectRef<LabelTraits>('LabelTraits').imp
       nullable: true,
       description: 'Main colour of a separate neck label',
     }),
+    bodyWidth: t.expose('bodyWidth', {
+      type: 'Int',
+      nullable: true,
+      description: 'Body diameter as a percentage of the full bottle height',
+    }),
+    neckWidth: t.expose('neckWidth', {
+      type: 'Int',
+      nullable: true,
+      description: 'Neck diameter as a percentage of the full bottle height',
+    }),
+    shoulderStart: t.expose('shoulderStart', {
+      type: 'Int',
+      nullable: true,
+      description: 'Top of shoulder from cap as a percentage of the full bottle height',
+    }),
+    shoulderEnd: t.expose('shoulderEnd', {
+      type: 'Int',
+      nullable: true,
+      description: 'Bottom of shoulder from cap as a percentage of the full bottle height',
+    }),
+    capsuleHeight: t.expose('capsuleHeight', {
+      type: 'Int',
+      nullable: true,
+      description: 'Height of cap or wrap as a percentage of the full bottle height',
+    }),
+    labelTop: t.expose('labelTop', {
+      type: 'Int',
+      nullable: true,
+      description: 'Top of main label from cap as a percentage of the full bottle height',
+    }),
+    labelHeight: t.expose('labelHeight', {
+      type: 'Int',
+      nullable: true,
+      description: 'Height of main label as a percentage of the full bottle height',
+    }),
+    labelWidth: t.expose('labelWidth', {
+      type: 'Int',
+      nullable: true,
+      description: 'Width of main label as a percentage of glass width there',
+    }),
+    embossed: t.expose('embossed', {
+      type: 'Boolean',
+      nullable: true,
+      description: 'Raised decoration on glass',
+    }),
+    directPrint: t.expose('directPrint', {
+      type: 'Boolean',
+      nullable: true,
+      description: 'Main lettering printed directly on glass',
+    }),
+    neckLabel: t.expose('neckLabel', {
+      type: 'Boolean',
+      nullable: true,
+      description: 'Main design on the neck instead of the body',
+    }),
+    unreadableLabel: t.expose('unreadableLabel', {
+      type: 'Boolean',
+      nullable: true,
+      description: 'No reliable paper or lettering in this view',
+    }),
     paper: t.expose('paper', { type: 'HexColor', description: 'Colour of the paper' }),
     ink: t.expose('ink', { type: 'HexColor', description: 'Colour of the main text' }),
     accent: t.expose('accent', {
@@ -156,6 +242,51 @@ export const LabelTraitsInput = builder.inputType('LabelTraitsInput', {
     neckBandColor: t.field({
       type: 'HexColor',
       description: 'Main colour of a separate neck label',
+    }),
+    bodyWidth: t.field({
+      type: 'Int',
+      description: 'Body diameter as a percentage of the full bottle height',
+    }),
+    neckWidth: t.field({
+      type: 'Int',
+      description: 'Neck diameter as a percentage of the full bottle height',
+    }),
+    shoulderStart: t.field({
+      type: 'Int',
+      description: 'Top of shoulder from cap as a percentage of the full bottle height',
+    }),
+    shoulderEnd: t.field({
+      type: 'Int',
+      description: 'Bottom of shoulder from cap as a percentage of the full bottle height',
+    }),
+    capsuleHeight: t.field({
+      type: 'Int',
+      description: 'Height of cap or wrap as a percentage of the full bottle height',
+    }),
+    labelTop: t.field({
+      type: 'Int',
+      description: 'Top of main label from cap as a percentage of the full bottle height',
+    }),
+    labelHeight: t.field({
+      type: 'Int',
+      description: 'Height of main label as a percentage of the full bottle height',
+    }),
+    labelWidth: t.field({
+      type: 'Int',
+      description: 'Width of main label as a percentage of glass width there',
+    }),
+    embossed: t.field({ type: 'Boolean', description: 'Raised decoration on glass' }),
+    directPrint: t.field({
+      type: 'Boolean',
+      description: 'Main lettering printed directly on glass',
+    }),
+    neckLabel: t.field({
+      type: 'Boolean',
+      description: 'Main design on the neck instead of the body',
+    }),
+    unreadableLabel: t.field({
+      type: 'Boolean',
+      description: 'No reliable paper or lettering in this view',
     }),
     paper: t.field({ type: 'HexColor', required: true, description: 'Colour of the paper' }),
     ink: t.field({ type: 'HexColor', required: true, description: 'Colour of the main text' }),

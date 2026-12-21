@@ -454,6 +454,18 @@ export namespace Scan {
             ribbed: { type: 'boolean', nullable: true },
             thickBase: { type: 'boolean', nullable: true },
             neckBandColor: { type: 'string', nullable: true },
+            bodyWidth: { type: 'integer', nullable: true },
+            neckWidth: { type: 'integer', nullable: true },
+            shoulderStart: { type: 'integer', nullable: true },
+            shoulderEnd: { type: 'integer', nullable: true },
+            capsuleHeight: { type: 'integer', nullable: true },
+            labelTop: { type: 'integer', nullable: true },
+            labelHeight: { type: 'integer', nullable: true },
+            labelWidth: { type: 'integer', nullable: true },
+            embossed: { type: 'boolean', nullable: true },
+            directPrint: { type: 'boolean', nullable: true },
+            neckLabel: { type: 'boolean', nullable: true },
+            unreadableLabel: { type: 'boolean', nullable: true },
             paper: { type: 'string', description: 'Couleur du papier, #rrggbb' },
             ink: { type: 'string', description: 'Couleur du texte principal, #rrggbb' },
             accent: {
@@ -477,17 +489,6 @@ export namespace Scan {
               description: "Contour de l'étiquette",
             },
           },
-          required: [
-            'paper',
-            'ink',
-            'metallic',
-            'typeface',
-            'capitals',
-            'frame',
-            'band',
-            'emblem',
-            'shape',
-          ],
           propertyOrdering: [
             'paper',
             'ink',
@@ -507,6 +508,18 @@ export namespace Scan {
             'ribbed',
             'thickBase',
             'neckBandColor',
+            'bodyWidth',
+            'neckWidth',
+            'shoulderStart',
+            'shoulderEnd',
+            'capsuleHeight',
+            'labelTop',
+            'labelHeight',
+            'labelWidth',
+            'embossed',
+            'directPrint',
+            'neckLabel',
+            'unreadableLabel',
           ],
         },
       },
@@ -549,11 +562,16 @@ export namespace Scan {
   // Step 5, for a photo only: describe the label and each visible part of
   // the bottle separately. Colours are the printed ones, corrected for
   // the light of the photo: a white paper under a warm bulb is still white.
-  const LABEL_STEP = `ÉTAPE 5 — Décris l'allure de l'étiquette principale dans labelTraits, sans tenir compte de la bouteille, de la capsule ni du fond de la photo :\n- paper : couleur dominante du papier, en #rrggbb, telle qu'imprimée (corrige la lumière de la photo : un papier blanc sous une lampe chaude reste blanc).\n- ink : couleur du texte principal (le nom), en #rrggbb. accent : seconde couleur nette du texte ou des ornements, sinon null. metallic : true si l'or, l'argent ou une dorure à chaud domine.\n- typeface : police du nom. didone (Didot, Bodoni, fort contraste), garalde (Garamond, Baskerville, empattements classiques, capitales romaines gravées comprises), script (anglaise, calligraphie liée), geometric-sans (Futura, Avenir), humanist-sans (Gill Sans, Optima), slab (empattements carrés), blackletter (gothique), hand (lettrage dessiné à la main). capitals : true si le nom est en capitales.\n- frame : true si un cadre ou un filet entoure le texte. band : true si un bandeau de couleur traverse l'étiquette.\n- emblem : castle (château, bâtiment), crest (blason, écusson, monogramme), keys (clés croisées), grapes (grappe, feuilles de vigne), mountains, sun, stars, illustration (tout autre dessin : animal, personnage), none (texte seul).\n- shape : portrait, landscape, square, oval, shield (écusson ou haut cintré), irregular (découpe libre).\nSi aucune étiquette n'est visible, mets labelTraits à null.
+  const LABEL_STEP = `ÉTAPE 5 — Décris l'allure de l'étiquette principale dans labelTraits, sans tenir compte de la bouteille, de la capsule ni du fond de la photo :\n- paper : couleur dominante du papier, en #rrggbb, telle qu'imprimée (corrige la lumière de la photo : un papier blanc sous une lampe chaude reste blanc).\n- ink : couleur du texte principal (le nom), en #rrggbb. accent : seconde couleur nette du texte ou des ornements, sinon null. metallic : true si l'or, l'argent ou une dorure à chaud domine.\n- typeface : police du nom. didone (Didot, Bodoni, fort contraste), garalde (Garamond, Baskerville, empattements classiques, capitales romaines gravées comprises), script (anglaise, calligraphie liée), geometric-sans (Futura, Avenir), humanist-sans (Gill Sans, Optima), slab (empattements carrés), blackletter (gothique), hand (lettrage dessiné à la main). capitals : true si le nom est en capitales.\n- frame : true si un cadre ou un filet entoure le texte. band : true si un bandeau de couleur traverse l'étiquette.\n- emblem : castle (château, bâtiment), crest (blason, écusson, monogramme), keys (clés croisées), grapes (grappe, feuilles de vigne), mountains, sun, stars, illustration (tout autre dessin : animal, personnage), none (texte seul).\n- shape : portrait, landscape, square, oval, shield (écusson ou haut cintré), irregular (découpe libre).\nQuand le décor est lisible, renseigne tous ses champs, même les booléens faux. Si ni étiquette ni contenant reconnaissable, mets labelTraits à null. Si le contenant est net mais le décor illisible, mets unreadableLabel à true et laisse les champs graphiques inconnus absents, sinon false. Un marquage sur verre compte comme décor.
 Dans le même objet labelTraits, relève séparément les détails du contenant. Pour chaque champ masqué, hors cadre ou incertain, mets null. Ne déduis rien de la marque, du type ni de la région.
-- bottleShape : bordeaux (épaules hautes, flancs droits), burgundy (épaules tombantes), flute (haute et fine), provence (cintrée), champagne (large et épaisse), round (flacon cylindrique), square (carré), stubby (trapue), longneck (bière à long col).
+- bottleShape : bordeaux (épaules hautes, flancs droits), burgundy (épaules tombantes), flute (haute et fine), provence (cintrée), champagne (large et épaisse), round (flacon cylindrique), square (carré), stubby (trapue), longneck (bière à long col). Si le contour est distinctif, préfère le profil précis :
+  vins : clavelin (corps large, col court), alsace (flûte très haute), mosel (flûte à pente douce), taperedRose (ventre large rétréci au pied), rhone (col long et épaules obliques), prestige (champenoise large à épaules basses), port (épaulement marqué), antique (ventrue).
+  spiritueux : decanter (carafe en éventail), bourbon (flasque plate à coins ronds), apothecary (cylindre trapu), malt (cylindre élancé), vodka (haute et droite), rum (large et basse), tequila (évasée anguleuse), faceted (pans coupés).
+  bières : belgian (double épaulement), steinie (allemande courte), swingTop (col renforcé pour étrier), trappist (abbaye arrondie), largeBeer (grand format champenois).
+- Uniquement si la bouteille entière est visible de face, donne pour chaque mesure fiable un pourcentage entier de la HAUTEUR TOTALE, sinon null. bodyWidth et neckWidth : diamètres du corps et du col. shoulderStart, shoulderEnd : distances depuis le sommet jusqu'au début puis à la fin de l'élargissement. capsuleHeight : hauteur de la fermeture visible. labelTop, labelHeight : distance du sommet au bord haut du décor principal et hauteur du décor. Seul labelWidth est en % de la largeur du verre à cet endroit.
+- directPrint : texte imprimé sur verre (paper = couleur sous le texte). embossed : motifs moulés dans le verre. neckLabel : décor principal placé sur le col, pas une simple collerette secondaire.
 - glassColor : teinte du verre seul (#ffffff si incolore), liquidColor : couleur du liquide uniquement s'il se distingue du verre. Couleurs en #rrggbb.
-- closure : capsule, wax (cire), foil (coiffe longue), screw (vis), wood (bois), crown (couronne), cage (muselet), cork (liège apparent). closureColor : couleur de la fermeture. neckBandColor : couleur de la collerette si présente.
+- closure : capsule, wax (cire), foil (coiffe longue), screw (vis), wood (bois), crown (couronne), cage (muselet), cork (liège apparent), swing (étrier mécanique), stopper (bouchon de carafe). closureColor : couleur de la fermeture. neckBandColor : couleur de la collerette si présente.
 - ribbed : cannelures verticales du verre. thickBase : fond de verre épais.`
 
   const scanLabel = async (

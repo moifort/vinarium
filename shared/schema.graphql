@@ -775,6 +775,12 @@ enum BottleClosure {
   """Screw cap"""
   SCREW
 
+  """Wide decanter stopper"""
+  STOPPER
+
+  """Ceramic swing top with a wire bail"""
+  SWING
+
   """Wax seal"""
   WAX
 
@@ -791,8 +797,23 @@ scalar BottleDescription
 
 """Silhouette observed in the photo"""
 enum BottleShape {
+  """Very tall Alsatian flute"""
+  ALSACE
+
+  """Bulbous old wine bottle"""
+  ANTIQUE
+
+  """Squat cylindrical apothecary flask"""
+  APOTHECARY
+
+  """Short beer bottle with two-stage shoulders"""
+  BELGIAN
+
   """High shoulders and straight sides"""
   BORDEAUX
+
+  """Flat flask with rounded corners"""
+  BOURBON
 
   """Sloping shoulders and wide body"""
   BURGUNDY
@@ -800,23 +821,71 @@ enum BottleShape {
   """Heavy sparkling wine bottle"""
   CHAMPAGNE
 
+  """Short neck with a broad heavy body"""
+  CLAVELIN
+
+  """Round fan-shaped decanter"""
+  DECANTER
+
+  """Cut glass flask with bevels"""
+  FACETED
+
   """Long narrow bottle"""
   FLUTE
+
+  """Large corked beer bottle"""
+  LARGEBEER
 
   """Slim beer bottle with a long neck"""
   LONGNECK
 
+  """Tall cylindrical malt bottle"""
+  MALT
+
+  """Narrow flute with gradual shoulders"""
+  MOSEL
+
+  """Short neck and pronounced straight shoulders"""
+  PORT
+
+  """Wide sparkling bottle with a low shoulder"""
+  PRESTIGE
+
   """Waisted bottle"""
   PROVENCE
+
+  """Sloped shoulders and a long tapered neck"""
+  RHONE
 
   """Round straight-sided flask"""
   ROUND
 
+  """Squat wide rum bottle"""
+  RUM
+
   """Square flask with bevelled edges"""
   SQUARE
 
+  """Short German beer bottle"""
+  STEINIE
+
   """Short rounded bottle"""
   STUBBY
+
+  """Tall beer bottle with reinforced neck"""
+  SWINGTOP
+
+  """Wide curved shoulders tapering to a punted base"""
+  TAPEREDROSE
+
+  """Broad angular tequila bottle"""
+  TEQUILA
+
+  """Rounded abbey beer bottle"""
+  TRAPPIST
+
+  """Tall straight spirit bottle"""
+  VODKA
 }
 
 """
@@ -2016,11 +2085,17 @@ type LabelTraits {
   """A coloured band across the label"""
   band: Boolean!
 
+  """Body diameter as a percentage of the full bottle height"""
+  bodyWidth: Int
+
   """Visible bottle silhouette, independent of the label"""
   bottleShape: BottleShape
 
   """The name set in capitals"""
   capitals: Boolean!
+
+  """Height of cap or wrap as a percentage of the full bottle height"""
+  capsuleHeight: Int
 
   """Visible closure or covering"""
   closure: BottleClosure
@@ -2028,8 +2103,14 @@ type LabelTraits {
   """Main colour of the closure"""
   closureColor: HexColor
 
+  """Main lettering printed directly on glass"""
+  directPrint: Boolean
+
   """Main picture"""
   emblem: LabelEmblem!
+
+  """Raised decoration on glass"""
+  embossed: Boolean
 
   """A drawn frame or border"""
   frame: Boolean!
@@ -2040,6 +2121,15 @@ type LabelTraits {
   """Colour of the main text"""
   ink: HexColor!
 
+  """Height of main label as a percentage of the full bottle height"""
+  labelHeight: Int
+
+  """Top of main label from cap as a percentage of the full bottle height"""
+  labelTop: Int
+
+  """Width of main label as a percentage of glass width there"""
+  labelWidth: Int
+
   """Colour of the visible contents"""
   liquidColor: HexColor
 
@@ -2048,6 +2138,12 @@ type LabelTraits {
 
   """Main colour of a separate neck label"""
   neckBandColor: HexColor
+
+  """Main design on the neck instead of the body"""
+  neckLabel: Boolean
+
+  """Neck diameter as a percentage of the full bottle height"""
+  neckWidth: Int
 
   """Colour of the paper"""
   paper: HexColor!
@@ -2058,11 +2154,20 @@ type LabelTraits {
   """Outline of the label"""
   shape: LabelShape!
 
+  """Bottom of shoulder from cap as a percentage of the full bottle height"""
+  shoulderEnd: Int
+
+  """Top of shoulder from cap as a percentage of the full bottle height"""
+  shoulderStart: Int
+
   """Visibly thick glass bottom"""
   thickBase: Boolean
 
   """Type of the name"""
   typeface: LabelTypeface!
+
+  """No reliable paper or lettering in this view"""
+  unreadableLabel: Boolean
 }
 
 """What the label looks like, passed on from the scan result as it came."""
@@ -2073,11 +2178,17 @@ input LabelTraitsInput {
   """A coloured band across the label"""
   band: Boolean!
 
+  """Body diameter as a percentage of the full bottle height"""
+  bodyWidth: Int
+
   """Visible bottle silhouette, independent of the label"""
   bottleShape: BottleShape
 
   """The name set in capitals"""
   capitals: Boolean!
+
+  """Height of cap or wrap as a percentage of the full bottle height"""
+  capsuleHeight: Int
 
   """Visible closure or covering"""
   closure: BottleClosure
@@ -2085,8 +2196,14 @@ input LabelTraitsInput {
   """Main colour of the closure"""
   closureColor: HexColor
 
+  """Main lettering printed directly on glass"""
+  directPrint: Boolean
+
   """Main picture"""
   emblem: LabelEmblem!
+
+  """Raised decoration on glass"""
+  embossed: Boolean
 
   """A drawn frame or border"""
   frame: Boolean!
@@ -2097,6 +2214,15 @@ input LabelTraitsInput {
   """Colour of the main text"""
   ink: HexColor!
 
+  """Height of main label as a percentage of the full bottle height"""
+  labelHeight: Int
+
+  """Top of main label from cap as a percentage of the full bottle height"""
+  labelTop: Int
+
+  """Width of main label as a percentage of glass width there"""
+  labelWidth: Int
+
   """Colour of the visible contents"""
   liquidColor: HexColor
 
@@ -2105,6 +2231,12 @@ input LabelTraitsInput {
 
   """Main colour of a separate neck label"""
   neckBandColor: HexColor
+
+  """Main design on the neck instead of the body"""
+  neckLabel: Boolean
+
+  """Neck diameter as a percentage of the full bottle height"""
+  neckWidth: Int
 
   """Colour of the paper"""
   paper: HexColor!
@@ -2115,11 +2247,20 @@ input LabelTraitsInput {
   """Outline of the label"""
   shape: LabelShape!
 
+  """Bottom of shoulder from cap as a percentage of the full bottle height"""
+  shoulderEnd: Int
+
+  """Top of shoulder from cap as a percentage of the full bottle height"""
+  shoulderStart: Int
+
   """Visibly thick glass bottom"""
   thickBase: Boolean
 
   """Type of the name"""
   typeface: LabelTypeface!
+
+  """No reliable paper or lettering in this view"""
+  unreadableLabel: Boolean
 }
 
 """The family of type the name on a label is set in."""

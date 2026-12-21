@@ -285,7 +285,7 @@ extension BottleArtwork {
             var style = Style(shape: shape, glass: glass, capsule: look.capsule, look: look, kind: kind)
             if let traits, [.wine, .beer, .spirit].contains(beverageType) {
                 style.scan = ScannedBottle(
-                    traits: traits, type: beverageType, subtype: subtype, color: color, fallback: style
+                    traits: traits, type: beverageType, subtype: subtype, color: color, family: family, fallback: style
                 )
             } else if beverageType == .beer || beverageType == .spirit {
                 let key = BeverageArtwork.key(for: beverageType, subtype: subtype)

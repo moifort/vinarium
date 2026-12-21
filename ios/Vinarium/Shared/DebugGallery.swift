@@ -75,6 +75,8 @@ struct DebugGallery: View {
             NavigationStack { DashboardPage(content: .deepCellar) }
         case "dashboardCellars":
             NavigationStack { DashboardPage(content: .mixedCellars) }
+        case "drawnBottles":
+            DebugScannedBottles(detailed: true)
         case "scannedBottles":
             DebugScannedBottles()
         case "bottleLabels":

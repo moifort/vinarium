@@ -68,9 +68,20 @@ Resolve the container separately from the printed label. A label's outline or ty
 cannot identify a bottle's shoulders. Use the observed silhouette, glass tint, visible
 liquid, closure, closure colour, neck band, fluting and base thickness independently.
 `#ffffff` means clear glass. An absent value means unknown, including on older records.
-For missing details, use the regional wine family or the drink subtype. Keep the resolved
-geometry and appearance in the artwork cache key and use the same label centre when
-cropping the bottle for a card. In Debug, `-debugScreen scannedBottles` draws nine
+For missing details, use the regional wine family or the drink subtype. All 30 silhouettes
+are drawn locally. The renderer never needs pixels from the scan. Use a value only when
+the feature is visible with confidence. For a frontal, complete bottle, widths, shoulder
+positions, closure height and label placement are integer percentages of the visible
+height from cap to base. Label width alone is relative to the glass width at the label.
+Leave measurements absent for partial views. A blurred label can retain a reliable
+silhouette with `unreadableLabel` and use the regional paper and ink. A close-up can
+retain the type and colours while leaving the container unknown. An existing photo
+request reads these attributes. This increases token usage without adding calls,
+background jobs or a backfill.
+
+Keep the resolved geometry and appearance in the artwork cache key and use the same
+label centre when cropping the bottle for a card. In Debug, `-debugScreen drawnBottles`
+shows six distinctive profiles and `-debugScreen scannedBottles` draws nine
 fixtures through the same renderer and cache. Use `-debugScreen labelMatch` to check
 the fallback when only the printed label was visible.
 

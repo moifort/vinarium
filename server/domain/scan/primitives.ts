@@ -45,16 +45,39 @@ const lenientSubtype = z
   .catch(undefined)
   .transform((v) => v ?? undefined)
 
-// A label described wrong (a colour that is no hex, a typeface out of the list)
-// is dropped whole: the bottle then falls back to the look its region picks,
-// and the rest of the scan still stands.
+// A blurred label can accompany an excellent outline. Older clients need a
+// complete printable label. New clients replace this neutral paper with the
+// regional palette. No visible container detail means no custom artwork.
+const neutralPrint = {
+  metallic: false,
+  typeface: 'garalde',
+  capitals: false,
+  frame: false,
+  band: false,
+  emblem: 'none',
+  shape: 'portrait',
+}
+const unreadablePrint = {
+  ...neutralPrint,
+  paper: '#f5efdf',
+  ink: '#372b20',
+  accent: undefined,
+  unreadableLabel: true,
+}
 const lenientLabelTraits = z.unknown().transform((v) => {
-  if (v === null || v === undefined) return undefined
-  try {
-    return LabelTraits(v)
-  } catch {
-    return undefined
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined
+  if (!('unreadableLabel' in v && v.unreadableLabel === true)) {
+    try {
+      return LabelTraits({ ...neutralPrint, ...v })
+    } catch {
+      // Retain independently validated container observations below.
+    }
   }
+  const fallback = LabelTraits({ ...v, ...unreadablePrint })
+  const observed = Object.entries(fallback).some(
+    ([key, value]) => !Object.hasOwn(unreadablePrint, key) && value !== false,
+  )
+  return observed ? fallback : undefined
 })
 
 // Gemini's structured output marks absent fields as explicit null (the prompt

@@ -334,6 +334,41 @@ describe('the label traits of a scanned wine', () => {
     bottleShape: BORDEAUX, glassColor: "#111A14", closure: WAX, closureColor: "#BA2A20", ribbed: false
   }`
 
+  test('stores the drawn bottle proportions and independent printing details', async () => {
+    const result = await execute(`
+      mutation {
+        addBeverage(input: { name: "Pils", beverageType: BEER, labelTraits: {
+          paper: "#ffffff", ink: "#154612", metallic: false, typeface: SCRIPT, capitals: false,
+          frame: false, band: false, emblem: CREST, shape: OVAL, bottleShape: SWINGTOP, closure: SWING,
+          neckWidth: 12, bodyWidth: 31, shoulderStart: 39, shoulderEnd: 55, capsuleHeight: 6,
+          labelTop: 24, labelWidth: 97, labelHeight: 16, embossed: true, neckLabel: true, directPrint: false
+        } }) {
+          labelTraits { bottleShape closure neckWidth bodyWidth shoulderStart shoulderEnd capsuleHeight
+            labelTop labelWidth labelHeight embossed neckLabel directPrint unreadableLabel }
+        }
+      }
+    `)
+    expect(result.errors).toBeUndefined()
+    expect(result.data?.addBeverage).toEqual({
+      labelTraits: {
+        bottleShape: 'SWINGTOP',
+        closure: 'SWING',
+        neckWidth: 12,
+        bodyWidth: 31,
+        shoulderStart: 39,
+        shoulderEnd: 55,
+        capsuleHeight: 6,
+        labelTop: 24,
+        labelWidth: 97,
+        labelHeight: 16,
+        embossed: true,
+        neckLabel: true,
+        directPrint: false,
+        unreadableLabel: null,
+      },
+    })
+  })
+
   test('are stored with the wine and read back', async () => {
     const result = await execute(`
       mutation {

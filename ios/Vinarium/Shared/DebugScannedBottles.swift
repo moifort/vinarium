@@ -1,9 +1,11 @@
 #if DEBUG
 import SwiftUI
 
-/// The nine visual references for full-bottle scans. Each fixture goes through
+/// Visual references for full-bottle scans. Each fixture goes through
 /// the production style resolver and bitmap cache. No account or camera needed.
 struct DebugScannedBottles: View {
+    var detailed = false
+
     private struct Sample {
         let name: String
         var type: BeverageType = .wine
@@ -48,11 +50,43 @@ struct DebugScannedBottles: View {
             shape: .shield, bottleShape: .champagne, glassColor: 0x461C02, closure: .cage, neckBandColor: 0x861315)),
     ]
 
+    // Each pair exercises a different combination of visible evidence and
+    // defaults. The wine subtype alone supplies the Clavelin silhouette.
+    private static let detailedSamples: [Sample] = [
+        Sample(name: "Château-Chalon", subtype: .vinJaune, color: .white, vineyard: "Jura", traits: .init(
+            paper: 0xF5E9CC, ink: 0x845221, typeface: .garalde, capitals: true, emblem: .castle, shape: .irregular,
+            glassColor: 0x43260C, closureColor: 0xF4E8C9, capsuleHeight: 23, labelTop: 57, labelHeight: 35,
+            labelWidth: 93, embossed: true)),
+        Sample(name: "Miraval", color: .rosé, family: .provence, vineyard: "Provence", traits: .init(
+            paper: 0x261B19, ink: 0xFFF9E5, accent: 0xDDAD6C, typeface: .garalde, capitals: true,
+            frame: true, emblem: .illustration, shape: .oval, bottleShape: .taperedRose, glassColor: 0xFFFFFF,
+            liquidColor: 0xFFD8BC, closure: .capsule, closureColor: 0xC19B54, bodyWidth: 39, neckWidth: 10,
+            shoulderStart: 34, shoulderEnd: 62, capsuleHeight: 25, labelTop: 65, labelHeight: 17, labelWidth: 43)),
+        Sample(name: "Rémy Martin XO", type: .spirit, subtype: .cognac, traits: .init(
+            paper: 0xE2C799, ink: 0x39211B, accent: 0xAA121A, typeface: .garalde, capitals: true,
+            frame: true, emblem: .crest, shape: .oval, bottleShape: .decanter, liquidColor: 0xAB3D04,
+            closure: .stopper, labelTop: 51, labelHeight: 29, labelWidth: 38)),
+        Sample(name: "Woodford Reserve", type: .spirit, subtype: .whisky, traits: .init(
+            paper: 0xF5DDBC, ink: 0xFFF9DD, accent: 0x67321B, typeface: .garalde, capitals: true,
+            band: true, shape: .landscape, bottleShape: .bourbon, liquidColor: 0xB44304,
+            closure: .wood, closureColor: 0x593322, neckBandColor: 0x593322, labelTop: 50, labelHeight: 36,
+            labelWidth: 95, directPrint: true)),
+        Sample(name: "Grolsch", type: .beer, subtype: .pils, traits: .init(
+            paper: 0xFEFEFA, ink: 0x005736, accent: 0xBC1621, typeface: .script, emblem: .crest, shape: .oval,
+            bottleShape: .swingTop, glassColor: 0x557A09, closure: .swing, labelTop: 24, labelHeight: 16,
+            labelWidth: 100, embossed: true, neckLabel: true)),
+        Sample(name: "Duvel", type: .beer, subtype: .blonde, traits: .init(
+            paper: 0xFAFAFA, ink: 0xBA041B, accent: 0xB98D54, typeface: .blackletter,
+            emblem: .crest, shape: .square, bottleShape: .belgian, glassColor: 0x722A04,
+            closureColor: 0xD4B779, labelTop: 53, labelHeight: 37, labelWidth: 99)),
+    ]
+
     var body: some View {
         GeometryReader { proxy in
-            let height = min(224, (proxy.size.height - 96) / 3)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 16) {
-                ForEach(Self.samples, id: \.name) { sample in
+            let count = detailed ? 2 : 3
+            let height = min(detailed ? 237 : 224, (proxy.size.height - 96) / 3, proxy.size.width / CGFloat(count) * 1.28)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: count), spacing: 16) {
+                ForEach(detailed ? Self.detailedSamples : Self.samples, id: \.name) { sample in
                     let style = BottleArtwork.Style.of(
                         id: sample.name, beverageType: sample.type, subtype: sample.subtype, color: sample.color,
                         family: sample.family, traits: sample.traits, vintage: sample.year

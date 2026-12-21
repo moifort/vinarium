@@ -116,6 +116,27 @@ export const BOTTLE_SHAPES = [
   'square',
   'stubby',
   'longneck',
+  'clavelin',
+  'alsace',
+  'mosel',
+  'taperedRose',
+  'rhone',
+  'prestige',
+  'port',
+  'antique',
+  'decanter',
+  'bourbon',
+  'apothecary',
+  'malt',
+  'vodka',
+  'rum',
+  'tequila',
+  'faceted',
+  'belgian',
+  'steinie',
+  'swingTop',
+  'trappist',
+  'largeBeer',
 ] as const
 export const BOTTLE_CLOSURES = [
   'capsule',
@@ -126,7 +147,12 @@ export const BOTTLE_CLOSURES = [
   'crown',
   'cage',
   'cork',
+  'swing',
+  'stopper',
 ] as const
+
+const percentage = (min: number, max: number) =>
+  z.number().int().min(min).max(max).optional().catch(undefined)
 
 export const LabelTraitsSchema = z.object({
   paper: hexColor,
@@ -148,10 +174,45 @@ export const LabelTraitsSchema = z.object({
   ribbed: z.boolean().optional().catch(undefined),
   thickBase: z.boolean().optional().catch(undefined),
   neckBandColor: hexColor.optional().catch(undefined),
+  bodyWidth: percentage(12, 76),
+  neckWidth: percentage(3, 24),
+  shoulderStart: percentage(10, 49),
+  shoulderEnd: percentage(22, 72),
+  capsuleHeight: percentage(2, 38),
+  labelTop: percentage(10, 87),
+  labelHeight: percentage(6, 66),
+  labelWidth: percentage(20, 100),
+  embossed: z.boolean().optional().catch(undefined),
+  directPrint: z.boolean().optional().catch(undefined),
+  neckLabel: z.boolean().optional().catch(undefined),
+  unreadableLabel: z.boolean().optional().catch(undefined),
 })
 
 export const LabelTraits = (value: unknown): LabelTraitsType => {
   const traits = LabelTraitsSchema.parse(value)
+  if (
+    traits.shoulderStart !== undefined &&
+    traits.shoulderEnd !== undefined &&
+    traits.shoulderEnd < traits.shoulderStart + 4
+  ) {
+    delete traits.shoulderStart
+    delete traits.shoulderEnd
+  }
+  if (
+    traits.bodyWidth !== undefined &&
+    traits.neckWidth !== undefined &&
+    traits.neckWidth >= traits.bodyWidth
+  ) {
+    delete traits.neckWidth
+  }
+  if (
+    traits.labelTop !== undefined &&
+    traits.labelHeight !== undefined &&
+    traits.labelTop + traits.labelHeight > 99
+  ) {
+    delete traits.labelTop
+    delete traits.labelHeight
+  }
   // Never send undefined fields to Firestore.
   for (const key of Object.keys(traits) as (keyof typeof traits)[]) {
     if (traits[key] === undefined) delete traits[key]

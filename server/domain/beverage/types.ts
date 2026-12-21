@@ -161,8 +161,29 @@ export type BottleShape =
   | 'square'
   | 'stubby'
   | 'longneck'
+  | 'clavelin'
+  | 'alsace'
+  | 'mosel'
+  | 'taperedRose'
+  | 'rhone'
+  | 'prestige'
+  | 'port'
+  | 'antique'
+  | 'decanter'
+  | 'bourbon'
+  | 'apothecary'
+  | 'malt'
+  | 'vodka'
+  | 'rum'
+  | 'tequila'
+  | 'faceted'
+  | 'belgian'
+  | 'steinie'
+  | 'swingTop'
+  | 'trappist'
+  | 'largeBeer'
 export type BottleClosure =
-  'capsule' | 'wax' | 'foil' | 'screw' | 'wood' | 'crown' | 'cage' | 'cork'
+  'capsule' | 'wax' | 'foil' | 'screw' | 'wood' | 'crown' | 'cage' | 'cork' | 'swing' | 'stopper'
 export type LabelTraits = {
   bottleShape?: BottleShape
   glassColor?: HexColor
@@ -172,6 +193,18 @@ export type LabelTraits = {
   ribbed?: boolean
   thickBase?: boolean
   neckBandColor?: HexColor
+  bodyWidth?: number
+  neckWidth?: number
+  shoulderStart?: number
+  shoulderEnd?: number
+  capsuleHeight?: number
+  labelTop?: number
+  labelHeight?: number
+  labelWidth?: number
+  embossed?: boolean
+  directPrint?: boolean
+  neckLabel?: boolean
+  unreadableLabel?: boolean
   paper: HexColor
   ink: HexColor
   accent?: HexColor

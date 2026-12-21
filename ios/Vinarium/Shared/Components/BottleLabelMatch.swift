@@ -32,12 +32,15 @@ extension BottleArtwork {
         var emblem: Emblem = .none
         var shape: Shape = .portrait
 
-        enum Silhouette: String, Codable, Sendable {
+        enum Silhouette: String, Codable, Sendable, CaseIterable {
             case bordeaux, burgundy, flute, provence, champagne, round, square, stubby, longneck
+            case clavelin, alsace, mosel, taperedRose, rhone, prestige, port, antique
+            case decanter, bourbon, apothecary, malt, vodka, rum, tequila, faceted
+            case belgian, steinie, swingTop, trappist, largeBeer
         }
 
         enum Closure: String, Codable, Sendable {
-            case capsule, wax, foil, screw, wood, crown, cage, cork
+            case capsule, wax, foil, screw, wood, crown, cage, cork, swing, stopper
         }
 
         var bottleShape: Silhouette?
@@ -48,6 +51,18 @@ extension BottleArtwork {
         var ribbed: Bool?
         var thickBase: Bool?
         var neckBandColor: UInt32?
+        var bodyWidth: Int?
+        var neckWidth: Int?
+        var shoulderStart: Int?
+        var shoulderEnd: Int?
+        var capsuleHeight: Int?
+        var labelTop: Int?
+        var labelHeight: Int?
+        var labelWidth: Int?
+        var embossed: Bool?
+        var directPrint: Bool?
+        var neckLabel: Bool?
+        var unreadableLabel: Bool?
     }
 }
 
@@ -63,13 +78,25 @@ extension BottleArtwork.LabelTraits {
             typeface: typeface, capitals: f.capitals, frame: f.frame, band: f.band,
             emblem: f.emblem.value.flatMap { Emblem(graphql: $0) } ?? .none,
             shape: f.shape.value.flatMap { Shape(graphql: $0) } ?? .portrait,
-            bottleShape: f.bottleShape.flatMap { Silhouette(rawValue: $0.rawValue.lowercased()) },
+            bottleShape: f.bottleShape.flatMap { value in Silhouette.allCases.first { $0.rawValue.uppercased() == value.rawValue } },
             glassColor: f.glassColor.flatMap(Self.hex),
             liquidColor: f.liquidColor.flatMap(Self.hex),
             closure: f.closure.flatMap { Closure(rawValue: $0.rawValue.lowercased()) },
             closureColor: f.closureColor.flatMap(Self.hex),
             ribbed: f.ribbed, thickBase: f.thickBase,
-            neckBandColor: f.neckBandColor.flatMap(Self.hex)
+            neckBandColor: f.neckBandColor.flatMap(Self.hex),
+            bodyWidth: f.bodyWidth,
+            neckWidth: f.neckWidth,
+            shoulderStart: f.shoulderStart,
+            shoulderEnd: f.shoulderEnd,
+            capsuleHeight: f.capsuleHeight,
+            labelTop: f.labelTop,
+            labelHeight: f.labelHeight,
+            labelWidth: f.labelWidth,
+            embossed: f.embossed,
+            directPrint: f.directPrint,
+            neckLabel: f.neckLabel,
+            unreadableLabel: f.unreadableLabel
         )
     }
 
@@ -78,22 +105,34 @@ extension BottleArtwork.LabelTraits {
         VinariumGraphQL.LabelTraitsInput(
             accent: accent.map { .some(Self.hexString($0)) } ?? .none,
             band: band,
+            bodyWidth: bodyWidth.map { .some(Int32($0)) } ?? .none,
             bottleShape: bottleShape.map { .some(GraphQLEnum(rawValue: $0.rawValue.uppercased())) } ?? .none,
             capitals: capitals,
+            capsuleHeight: capsuleHeight.map { .some(Int32($0)) } ?? .none,
             closure: closure.map { .some(GraphQLEnum(rawValue: $0.rawValue.uppercased())) } ?? .none,
             closureColor: closureColor.map { .some(Self.hexString($0)) } ?? .none,
+            directPrint: directPrint.map { .some($0) } ?? .none,
             emblem: .case(emblem.graphql),
+            embossed: embossed.map { .some($0) } ?? .none,
             frame: frame,
             glassColor: glassColor.map { .some(Self.hexString($0)) } ?? .none,
             ink: Self.hexString(ink),
+            labelHeight: labelHeight.map { .some(Int32($0)) } ?? .none,
+            labelTop: labelTop.map { .some(Int32($0)) } ?? .none,
+            labelWidth: labelWidth.map { .some(Int32($0)) } ?? .none,
             liquidColor: liquidColor.map { .some(Self.hexString($0)) } ?? .none,
             metallic: metallic,
             neckBandColor: neckBandColor.map { .some(Self.hexString($0)) } ?? .none,
+            neckLabel: neckLabel.map { .some($0) } ?? .none,
+            neckWidth: neckWidth.map { .some(Int32($0)) } ?? .none,
             paper: Self.hexString(paper),
             ribbed: ribbed.map { .some($0) } ?? .none,
             shape: .case(shape.graphql),
+            shoulderEnd: shoulderEnd.map { .some(Int32($0)) } ?? .none,
+            shoulderStart: shoulderStart.map { .some(Int32($0)) } ?? .none,
             thickBase: thickBase.map { .some($0) } ?? .none,
-            typeface: .case(typeface.graphql)
+            typeface: .case(typeface.graphql),
+            unreadableLabel: unreadableLabel.map { .some($0) } ?? .none
         )
     }
 

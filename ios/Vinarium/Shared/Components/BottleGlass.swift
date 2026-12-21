@@ -138,8 +138,8 @@ enum BottleGlass {
         /// Rects covering `top`…`bottom`, each as wide as the glass at its height;
         /// rows of nearly the same width share one rect. Each overlaps the next a
         /// little, so no seam shows between them.
-        func slices(from top: CGFloat, to bottom: CGFloat) -> [CGRect] {
-            Self.computeSlices(rows: rows, top: self.top, bottom: self.bottom, from: top, to: bottom)
+        func slices(from top: CGFloat, to bottom: CGFloat, tolerance: CGFloat = 1.2) -> [CGRect] {
+            Self.computeSlices(rows: rows, top: self.top, bottom: self.bottom, from: top, to: bottom, tolerance: tolerance)
         }
 
         private static func computeSlices(
@@ -147,7 +147,8 @@ enum BottleGlass {
             top profileTop: CGFloat,
             bottom profileBottom: CGFloat,
             from top: CGFloat,
-            to bottom: CGFloat
+            to bottom: CGFloat,
+            tolerance: CGFloat = 1.2
         ) -> [CGRect] {
             var result: [CGRect] = []
             var y = max(top, profileTop)
@@ -157,7 +158,7 @@ enum BottleGlass {
                 var height: CGFloat = 0.5
                 while y + height < end - 0.01 {
                     let (l, r) = rows[rowIndex(y + height + 0.25, top: profileTop, count: rows.count)]
-                    if abs((r - l) - (right - left)) > 1.2 { break }
+                    if abs((r - l) - (right - left)) > tolerance { break }
                     height += 0.5
                 }
                 height = min(height, end - y)
