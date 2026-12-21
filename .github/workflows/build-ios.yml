@@ -1,12 +1,22 @@
 name: Build
 
-# Runs at release only: the iOS release workflow calls it before anything is
-# archived, and a failure there stops the release (no upload, no submission). A push
-# to main builds no app, so the backend ships without waiting on a macOS runner. A
+# Runs on every pull request that touches the app, and at release: the iOS release
+# workflow calls it before anything is archived, and a failure there stops the
+# release (no upload, no submission). A pull request proves the app compiles before
+# it reaches main, so main is never the place a compile error is found. A push to
+# main builds no app, so the backend ships without waiting on a macOS runner. A
 # manual run checks the app at any time.
 on:
   workflow_call:
   workflow_dispatch:
+  pull_request:
+    paths: ['ios/**', 'shared/schema.graphql', '.github/workflows/build-ios.yml', 'scripts/ci-cache.sh']
+
+# A newer push to the same pull request cancels the build of the previous one. A
+# release or a manual run gets its own group and is never cancelled.
+concurrency:
+  group: build-ios-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -122,7 +132,7 @@ jobs:
           # every compile unit whose inputs did not change. The prefix mappings strip
           # the runner's paths from those inputs, so a cache made by one run serves
           # the next. arm64 only: the check is that the app compiles.
-          mkdir -p "$RUNNER_TEMP/CompilationCache"
+          mkdir -p "$RUNNER_TEMP/logs" "$RUNNER_TEMP/CompilationCache"
           xcodebuild -project ios/Vinarium.xcodeproj -scheme Vinarium \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
@@ -142,7 +152,10 @@ jobs:
             CLANG_ENABLE_PROJECT_PREFIX_MAPPING=YES \
             "SWIFT_OTHER_PREFIX_MAPPINGS=$RUNNER_TEMP/DerivedData=/^dd $GITHUB_WORKSPACE=/^wt $RUNNER_TEMP/SourcePackages=/^sp" \
             "CLANG_OTHER_PREFIX_MAPPINGS=$RUNNER_TEMP/DerivedData=/^dd $GITHUB_WORKSPACE=/^wt $RUNNER_TEMP/SourcePackages=/^sp" \
-            build
+            build 2>&1 | tee "$RUNNER_TEMP/logs/build.log" || {
+            scripts/xcode-errors.sh "$RUNNER_TEMP/logs/build.log" --annotate
+            exit 1
+          }
 
       - name: Save the compilation cache
         if: steps.gcs-auth.outputs.access_token != ''
@@ -154,6 +167,146 @@ jobs:
           after_kb=$(du -sk "$RUNNER_TEMP/CompilationCache" | awk '{print $1}')
           delta_kb=$((after_kb - BEFORE_KB))
           echo "Compilation cache: $((after_kb / 1024)) MB (+$((delta_kb / 1024)) MB)"
+          if [ "$BEFORE_KB" -eq 0 ] || [ "$delta_kb" -gt 5120 ]; then
+            scripts/ci-cache.sh save "$CI_CACHE_BUCKET" "$CAS_KEY" "$RUNNER_TEMP/CompilationCache" 2500
+          fi
+
+  # A symbol that exists only under #if DEBUG and is used outside it passes every
+  # Debug build and breaks the archive: a pull request also compiles Release, beside
+  # the Debug build rather than after it. arm64 only and without dSYMs, which the
+  # archive alone needs; its own compilation cache.
+  ios-release:
+    name: 📱 iOS Release
+    if: github.event_name == 'pull_request'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      # Secrets cannot appear in a step's `if`: the job says whether one is set.
+      HAS_GCP_WIF: ${{ secrets.GCP_WIF_PROVIDER != '' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select the latest final Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Materialize gitignored build files
+        run: |
+          set -euo pipefail
+          printf '%s' "${{ secrets.IOS_GOOGLE_SERVICE_INFO_PLIST }}" \
+            | openssl base64 -d -A > ios/Vinarium/GoogleService-Info.plist
+          cp ios/Vinarium/Shared/Secrets.swift.example ios/Vinarium/Shared/Secrets.swift
+
+      - name: Compute cache keys
+        run: |
+          set -euo pipefail
+          resolved=ios/Vinarium.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          spm_hash=$(shasum -a 256 "$resolved" | cut -c1-16)
+          xcode=$(basename "$MD_APPLE_SDK_ROOT" .app)
+          echo "SPM_KEY=spm-sim-v2-${spm_hash}" >> "$GITHUB_ENV"
+          echo "CAS_KEY=cas-ios-rel-v1-${xcode}-${spm_hash}" >> "$GITHUB_ENV"
+          echo "CI_CACHE_BUCKET=${{ vars.GCP_PROJECT_ID }}-ci-cache" >> "$GITHUB_ENV"
+
+      - name: Authenticate to the CI cache
+        id: gcs-auth
+        if: ${{ vars.GCP_PROJECT_ID != '' && env.HAS_GCP_WIF == 'true' }}
+        continue-on-error: true
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: vinarium-ci-cache@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 3600s
+
+      - name: Restore the Swift packages & generate the Apollo code
+        env:
+          GCS_ACCESS_TOKEN: ${{ steps.gcs-auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          CLI_DIR="$RUNNER_TEMP/SourcePackages/checkouts/apollo-ios/CLI"
+          if scripts/ci-cache.sh restore "$CI_CACHE_BUCKET" "$SPM_KEY" "" "$RUNNER_TEMP/SourcePackages" \
+            && [ -f "$RUNNER_TEMP/SourcePackages/workspace-state.json" ] && [ -d "$CLI_DIR" ]; then
+            echo "Swift packages restored ($SPM_KEY)"
+          else
+            xcodebuild -resolvePackageDependencies \
+              -project ios/Vinarium.xcodeproj -scheme Vinarium \
+              -derivedDataPath "$RUNNER_TEMP/DerivedDataRelease" \
+              -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+              -onlyUsePackageVersionsFromResolvedFile
+            # Only the simulator slice of each binary xcframework is linked here.
+            find "$RUNNER_TEMP/SourcePackages/artifacts" -type d -name '*.xcframework' -prune \
+              | while read -r framework; do
+                for entry in "$framework"/*/ "$framework"/_CodeSignature; do
+                  [ -e "$entry" ] || continue
+                  case "$(basename "$entry")" in
+                    ios-*simulator*) ;;
+                    *) rm -rf "$entry" ;;
+                  esac
+                done
+              done
+            rm -rf "$RUNNER_TEMP/SourcePackages/repositories"
+          fi
+          if [ ! -x "$CLI_DIR/apollo-ios-cli" ]; then
+            tar -xzf "$CLI_DIR/apollo-ios-cli.tar.gz" -C "$CLI_DIR"
+            chmod +x "$CLI_DIR/apollo-ios-cli"
+          fi
+          (cd ios && "$CLI_DIR/apollo-ios-cli" generate)
+
+      - name: Restore the Release compilation cache
+        id: cas-restore
+        if: steps.gcs-auth.outputs.access_token != ''
+        env:
+          GCS_ACCESS_TOKEN: ${{ steps.gcs-auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          if scripts/ci-cache.sh restore "$CI_CACHE_BUCKET" "$CAS_KEY" "" "$RUNNER_TEMP/CompilationCache"; then
+            echo "before_kb=$(du -sk "$RUNNER_TEMP/CompilationCache" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+          else
+            echo "before_kb=0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Compile in Release (arm64 simulator)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/logs" "$RUNNER_TEMP/CompilationCache"
+          xcodebuild -project ios/Vinarium.xcodeproj -scheme Vinarium \
+            -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedDataRelease" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+            -disableAutomaticPackageResolution \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -showBuildTimingSummary \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=YES \
+            DEBUG_INFORMATION_FORMAT=dwarf \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
+            "COMPILATION_CACHE_CAS_PATH=$RUNNER_TEMP/CompilationCache" \
+            SWIFT_ENABLE_PREFIX_MAPPING=YES \
+            SWIFT_ENABLE_PROJECT_PREFIX_MAPPING=YES \
+            CLANG_ENABLE_PREFIX_MAPPING=YES \
+            CLANG_ENABLE_PROJECT_PREFIX_MAPPING=YES \
+            "SWIFT_OTHER_PREFIX_MAPPINGS=$RUNNER_TEMP/DerivedDataRelease=/^dd $GITHUB_WORKSPACE=/^wt $RUNNER_TEMP/SourcePackages=/^sp" \
+            "CLANG_OTHER_PREFIX_MAPPINGS=$RUNNER_TEMP/DerivedDataRelease=/^dd $GITHUB_WORKSPACE=/^wt $RUNNER_TEMP/SourcePackages=/^sp" \
+            build >"$RUNNER_TEMP/logs/release.log" 2>&1 || {
+            scripts/xcode-errors.sh "$RUNNER_TEMP/logs/release.log" --annotate
+            exit 1
+          }
+          echo "Release compile green"
+
+      - name: Save the Release compilation cache
+        if: steps.gcs-auth.outputs.access_token != ''
+        env:
+          GCS_ACCESS_TOKEN: ${{ steps.gcs-auth.outputs.access_token }}
+          BEFORE_KB: ${{ steps.cas-restore.outputs.before_kb || '0' }}
+        run: |
+          set -euo pipefail
+          after_kb=$(du -sk "$RUNNER_TEMP/CompilationCache" | awk '{print $1}')
+          delta_kb=$((after_kb - BEFORE_KB))
+          echo "Release compilation cache: $((after_kb / 1024)) MB (+$((delta_kb / 1024)) MB)"
           if [ "$BEFORE_KB" -eq 0 ] || [ "$delta_kb" -gt 5120 ]; then
             scripts/ci-cache.sh save "$CI_CACHE_BUCKET" "$CAS_KEY" "$RUNNER_TEMP/CompilationCache" 2500
           fi

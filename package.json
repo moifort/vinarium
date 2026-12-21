@@ -24,7 +24,8 @@
     "infra:plan": "bun run infra:build && cd infra && ../scripts/tf plan",
     "infra:apply": "bun run infra:build && cd infra && ../scripts/tf apply",
     "rules:check": "bun scripts/check-rules.ts",
-    "stack:check": "bunx stack check"
+    "stack:check": "bunx stack check",
+    "ios:release-check": "scripts/check-ios-release.sh"
   },
   "devDependencies": {
     "@moifort/stack": "0.40.2",

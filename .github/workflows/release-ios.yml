@@ -281,7 +281,7 @@ jobs:
           # The compilation cache replays what an earlier archive compiled. No prefix
           # mapping here: the runner's paths are the same from one run to the next, and
           # the dSYMs keep the real source paths sentry-cli --include-sources reads.
-          mkdir -p "$RUNNER_TEMP/CompilationCache"
+          mkdir -p build/logs "$RUNNER_TEMP/CompilationCache"
           xcodebuild -project ios/Vinarium.xcodeproj -scheme Vinarium \
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
@@ -294,7 +294,10 @@ jobs:
             COMPILER_INDEX_STORE_ENABLE=NO \
             COMPILATION_CACHE_ENABLE_CACHING=YES \
             "COMPILATION_CACHE_CAS_PATH=$RUNNER_TEMP/CompilationCache" \
-            archive
+            archive 2>&1 | tee build/logs/archive.log || {
+            scripts/xcode-errors.sh build/logs/archive.log --annotate
+            exit 1
+          }
 
       - name: Save the compilation cache
         if: steps.gcs-auth.outputs.access_token != ''
@@ -353,10 +356,14 @@ jobs:
       - name: Export a signed .ipa (manual signing)
         run: |
           set -euo pipefail
+          mkdir -p build/logs
           xcodebuild -exportArchive \
             -archivePath build/Vinarium.xcarchive \
             -exportOptionsPlist ios/ExportOptions.plist \
-            -exportPath build/export
+            -exportPath build/export 2>&1 | tee build/logs/export.log || {
+            scripts/xcode-errors.sh build/logs/export.log --annotate
+            exit 1
+          }
 
       # Lets a manual run prove the archive and the Sentry symbol upload without
       # spending a build number on App Store Connect. A tag push never sets this.
