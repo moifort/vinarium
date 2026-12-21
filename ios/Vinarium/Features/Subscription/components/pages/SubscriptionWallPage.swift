@@ -25,6 +25,8 @@ struct SubscriptionWallPage: View {
     /// The account filled a cellar under a former plan, which stays open even when the Apple ID
     /// may still start the free month.
     var keepsCellar = false
+    /// False while the launch curtain still covers the page.
+    var isRevealed = true
     var isLoading = false
     var isPurchasing = false
     let onAction: (Action) -> Void
@@ -71,10 +73,7 @@ struct SubscriptionWallPage: View {
 
     private func header(_ kind: Kind) -> some View {
         VStack(spacing: 12) {
-            Image(systemName: "wineglass.fill")
-                .font(.system(size: 44))
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
+            WelcomeGlass(isRevealed: isRevealed)
             Text(kind == .trial ? "Un mois offert" : "La cave est toujours là")
                 .font(.title.bold())
             Text(

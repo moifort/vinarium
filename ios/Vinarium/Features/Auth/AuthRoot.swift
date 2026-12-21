@@ -96,7 +96,7 @@ struct AuthRoot: View {
             OnboardingView(onCompleted: { gate.markCompleted(uid: session.user?.uid) })
         case .ready:
             if subscriptions.isWalled {
-                SubscriptionWallScreen(joinRequest: $joinRequest)
+                SubscriptionWallScreen(joinRequest: $joinRequest, isRevealed: curtain != .holding)
             } else {
                 ContentView(joinRequest: $joinRequest)
                     .onReceive(NotificationCenter.default.publisher(for: .vinariumSubscriptionNeeded)) { _ in

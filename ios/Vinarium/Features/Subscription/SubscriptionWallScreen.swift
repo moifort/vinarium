@@ -8,6 +8,8 @@ import SwiftUI
 struct SubscriptionWallScreen: View {
     /// An invitation opened while the wall stands: joining a subscribed household lifts it.
     @Binding var joinRequest: HouseholdJoinRequest?
+    /// False while the launch curtain still covers the wall.
+    var isRevealed = true
 
     @Environment(SubscriptionStore.self) private var store
     @State private var kind: SubscriptionWallPage.Kind?
@@ -24,6 +26,7 @@ struct SubscriptionWallScreen: View {
             offers: store.offers,
             savings: store.yearlySavings,
             keepsCellar: store.hasHeldPlan,
+            isRevealed: isRevealed,
             isLoading: store.isLoading || kind == nil,
             isPurchasing: store.isPurchasing,
             onAction: act
