@@ -258,9 +258,8 @@ private struct FeaturedWineCard: View {
 
     /// Room kept on the trailing edge for the bottle, so the words run up to it.
     private var bottleRoom: CGFloat {
-        guard let template = item.style.template else { return 108 }
         // The bottle's axis stays 68 points from the trailing edge even on a wide decanter.
-        return max(108, 68 + template.glassWidth * 0.4 + 8)
+        return max(108, 68 + item.style.outline.width * 0.4 + 8)
     }
     /// The gap between the slot and the state's tag under it.
     private static let tagTop: CGFloat = 11

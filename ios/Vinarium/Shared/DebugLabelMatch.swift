@@ -77,6 +77,7 @@ struct DebugLabelMatch: View {
     }
 
     private func lookName(_ style: BottleArtwork.Style) -> String {
+        if let scan = style.scan { return scan.silhouette.rawValue }
         let family = style.look.family
         let index = BottleArtwork.LabelLook.looks(of: family).firstIndex { $0.paper == style.look.paper && $0.ink == style.look.ink && $0.emblem == style.look.emblem && $0.banded == style.look.banded } ?? 0
         return "\(family.rawValue) · \(index + 1)"

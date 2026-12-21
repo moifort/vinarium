@@ -331,13 +331,15 @@ describe('the label traits of a scanned wine', () => {
   const traits = `{
     paper: "#18181A", ink: "#d4b25c", metallic: true, typeface: DIDONE, capitals: true,
     frame: true, band: false, emblem: NONE, shape: PORTRAIT
+    bottleShape: BORDEAUX, glassColor: "#111A14", closure: WAX, closureColor: "#BA2A20", ribbed: false
   }`
 
   test('are stored with the wine and read back', async () => {
     const result = await execute(`
       mutation {
         addBeverage(input: { name: "Château Varenne", color: RED, labelTraits: ${traits} }) {
-          labelTraits { paper ink accent metallic typeface capitals frame band emblem shape }
+          labelTraits { paper ink accent metallic typeface capitals frame band emblem shape
+            bottleShape glassColor liquidColor closure closureColor ribbed neckBandColor thickBase }
         }
       }
     `)
@@ -355,6 +357,14 @@ describe('the label traits of a scanned wine', () => {
         band: false,
         emblem: 'NONE',
         shape: 'PORTRAIT',
+        bottleShape: 'BORDEAUX',
+        glassColor: '#111a14',
+        liquidColor: null,
+        closure: 'WAX',
+        closureColor: '#ba2a20',
+        ribbed: false,
+        neckBandColor: null,
+        thickBase: null,
       },
     })
   })

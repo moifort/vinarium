@@ -69,14 +69,12 @@ export const Celsius = (value: unknown) => {
   return make<CelsiusType>()(v)
 }
 
-export const HexColor = (value: unknown) => {
-  const v = z
-    .string()
-    .regex(/^#[0-9a-fA-F]{6}$/)
-    .transform((hex) => hex.toLowerCase())
-    .parse(value)
-  return make<HexColorType>()(v)
-}
+const hexColor = z
+  .string()
+  .regex(/^#[0-9a-fA-F]{6}$/)
+  .transform((hex) => make<HexColorType>()(hex.toLowerCase()))
+
+export const HexColor = (value: unknown) => hexColor.parse(value)
 
 export const LABEL_TYPEFACES = [
   'didone',
@@ -108,7 +106,27 @@ export const LABEL_SHAPES = [
   'irregular',
 ] as const
 
-const hexColor = z.string().transform((v) => HexColor(v))
+export const BOTTLE_SHAPES = [
+  'bordeaux',
+  'burgundy',
+  'flute',
+  'provence',
+  'champagne',
+  'round',
+  'square',
+  'stubby',
+  'longneck',
+] as const
+export const BOTTLE_CLOSURES = [
+  'capsule',
+  'wax',
+  'foil',
+  'screw',
+  'wood',
+  'crown',
+  'cage',
+  'cork',
+] as const
 
 export const LabelTraitsSchema = z.object({
   paper: hexColor,
@@ -121,11 +139,24 @@ export const LabelTraitsSchema = z.object({
   band: z.boolean(),
   emblem: z.enum(LABEL_EMBLEMS),
   shape: z.enum(LABEL_SHAPES),
+  // An unreadable bottle detail must not discard the rest of the scan.
+  bottleShape: z.enum(BOTTLE_SHAPES).optional().catch(undefined),
+  glassColor: hexColor.optional().catch(undefined),
+  liquidColor: hexColor.optional().catch(undefined),
+  closure: z.enum(BOTTLE_CLOSURES).optional().catch(undefined),
+  closureColor: hexColor.optional().catch(undefined),
+  ribbed: z.boolean().optional().catch(undefined),
+  thickBase: z.boolean().optional().catch(undefined),
+  neckBandColor: hexColor.optional().catch(undefined),
 })
 
 export const LabelTraits = (value: unknown): LabelTraitsType => {
-  const { accent, ...rest } = LabelTraitsSchema.parse(value)
-  return accent ? { ...rest, accent } : rest
+  const traits = LabelTraitsSchema.parse(value)
+  // Never send undefined fields to Firestore.
+  for (const key of Object.keys(traits) as (keyof typeof traits)[]) {
+    if (traits[key] === undefined) delete traits[key]
+  }
+  return traits
 }
 
 export const WineColor = (value: unknown) =>

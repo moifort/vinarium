@@ -137,7 +137,23 @@ describe('identifyWithCache', () => {
     fake.seed('scan-cache', `${key}~fr`, {
       imageHash: key,
       language: 'fr',
-      result: { name: 'Grange des Pères', beverageType: 'wine', vintage: 2016 },
+      result: {
+        name: 'Grange des Pères',
+        beverageType: 'wine',
+        vintage: 2016,
+        labelTraits: {
+          paper: '#ffffff',
+          ink: '#000000',
+          metallic: false,
+          typeface: 'garalde',
+          capitals: false,
+          frame: true,
+          band: false,
+          emblem: 'castle',
+          shape: 'portrait',
+          closure: 'wax',
+        },
+      },
       cachedAt: new Date('2026-01-01'),
     })
 
@@ -146,6 +162,7 @@ describe('identifyWithCache', () => {
       'fr',
     )
 
+    expect(result).not.toHaveProperty('labelTraits')
     expect(result.name).toBe('Grange des Pères')
     expect(result.vintage).toBe(2016)
     expect(cacheHit).toBe(true)

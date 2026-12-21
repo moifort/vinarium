@@ -755,12 +755,69 @@ type BottleBox {
   y: Float!
 }
 
+"""Visible bottle closure"""
+enum BottleClosure {
+  """Cork with a wire cage"""
+  CAGE
+
+  """Short wine capsule"""
+  CAPSULE
+
+  """Exposed cork"""
+  CORK
+
+  """Crimped crown cap"""
+  CROWN
+
+  """Long foil hood"""
+  FOIL
+
+  """Screw cap"""
+  SCREW
+
+  """Wax seal"""
+  WAX
+
+  """Wooden stopper"""
+  WOOD
+}
+
 """
 What someone types about a bottle, 1 to 300 characters once trimmed.
 
 On its own it names the beverage for the AI to identify (example: "Grange des Pères 2016 rouge"); sent with a label photo it adds what the label does not show (example: "magnum, bought at the estate").
 """
 scalar BottleDescription
+
+"""Silhouette observed in the photo"""
+enum BottleShape {
+  """High shoulders and straight sides"""
+  BORDEAUX
+
+  """Sloping shoulders and wide body"""
+  BURGUNDY
+
+  """Heavy sparkling wine bottle"""
+  CHAMPAGNE
+
+  """Long narrow bottle"""
+  FLUTE
+
+  """Slim beer bottle with a long neck"""
+  LONGNECK
+
+  """Waisted bottle"""
+  PROVENCE
+
+  """Round straight-sided flask"""
+  ROUND
+
+  """Square flask with bevelled edges"""
+  SQUARE
+
+  """Short rounded bottle"""
+  STUBBY
+}
 
 """
 A size in bytes, a non-negative integer.
@@ -1950,7 +2007,7 @@ enum LabelShape {
 """
 What a bottle's label looks like, as the scan reads it off the photo.
 
-The app draws the bottle with the closest of its label looks. Absent on a beverage added by hand, named in words, or scanned before the scan read it.
+The app draws visible details and falls back to the regional or beverage style. Absent on a beverage added by hand, named in words, or scanned before the scan read it.
 """
 type LabelTraits {
   """Second colour of the type or ornaments, when there is one"""
@@ -1959,8 +2016,17 @@ type LabelTraits {
   """A coloured band across the label"""
   band: Boolean!
 
+  """Visible bottle silhouette, independent of the label"""
+  bottleShape: BottleShape
+
   """The name set in capitals"""
   capitals: Boolean!
+
+  """Visible closure or covering"""
+  closure: BottleClosure
+
+  """Main colour of the closure"""
+  closureColor: HexColor
 
   """Main picture"""
   emblem: LabelEmblem!
@@ -1968,17 +2034,32 @@ type LabelTraits {
   """A drawn frame or border"""
   frame: Boolean!
 
+  """Tint of the glass itself, #ffffff for clear glass"""
+  glassColor: HexColor
+
   """Colour of the main text"""
   ink: HexColor!
+
+  """Colour of the visible contents"""
+  liquidColor: HexColor
 
   """Gold, silver or foil printing"""
   metallic: Boolean!
 
+  """Main colour of a separate neck label"""
+  neckBandColor: HexColor
+
   """Colour of the paper"""
   paper: HexColor!
 
+  """Visible vertical fluting on the glass"""
+  ribbed: Boolean
+
   """Outline of the label"""
   shape: LabelShape!
+
+  """Visibly thick glass bottom"""
+  thickBase: Boolean
 
   """Type of the name"""
   typeface: LabelTypeface!
@@ -1992,8 +2073,17 @@ input LabelTraitsInput {
   """A coloured band across the label"""
   band: Boolean!
 
+  """Visible bottle silhouette, independent of the label"""
+  bottleShape: BottleShape
+
   """The name set in capitals"""
   capitals: Boolean!
+
+  """Visible closure or covering"""
+  closure: BottleClosure
+
+  """Main colour of the closure"""
+  closureColor: HexColor
 
   """Main picture"""
   emblem: LabelEmblem!
@@ -2001,17 +2091,32 @@ input LabelTraitsInput {
   """A drawn frame or border"""
   frame: Boolean!
 
+  """Tint of the glass itself, #ffffff for clear glass"""
+  glassColor: HexColor
+
   """Colour of the main text"""
   ink: HexColor!
+
+  """Colour of the visible contents"""
+  liquidColor: HexColor
 
   """Gold, silver or foil printing"""
   metallic: Boolean!
 
+  """Main colour of a separate neck label"""
+  neckBandColor: HexColor
+
   """Colour of the paper"""
   paper: HexColor!
 
+  """Visible vertical fluting on the glass"""
+  ribbed: Boolean
+
   """Outline of the label"""
   shape: LabelShape!
+
+  """Visibly thick glass bottom"""
+  thickBase: Boolean
 
   """Type of the name"""
   typeface: LabelTypeface!

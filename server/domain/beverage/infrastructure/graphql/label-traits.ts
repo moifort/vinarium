@@ -42,12 +42,81 @@ export const LabelShapeEnum = builder.enumType('LabelShape', {
   } as const,
 })
 
+const BottleShapeEnum = builder.enumType('BottleShape', {
+  description: 'Silhouette observed in the photo',
+  values: {
+    BORDEAUX: { value: 'bordeaux', description: 'High shoulders and straight sides' },
+    BURGUNDY: { value: 'burgundy', description: 'Sloping shoulders and wide body' },
+    FLUTE: { value: 'flute', description: 'Long narrow bottle' },
+    PROVENCE: { value: 'provence', description: 'Waisted bottle' },
+    CHAMPAGNE: { value: 'champagne', description: 'Heavy sparkling wine bottle' },
+    ROUND: { value: 'round', description: 'Round straight-sided flask' },
+    SQUARE: { value: 'square', description: 'Square flask with bevelled edges' },
+    STUBBY: { value: 'stubby', description: 'Short rounded bottle' },
+    LONGNECK: { value: 'longneck', description: 'Slim beer bottle with a long neck' },
+  } as const,
+})
+
+const BottleClosureEnum = builder.enumType('BottleClosure', {
+  description: 'Visible bottle closure',
+  values: {
+    CAPSULE: { value: 'capsule', description: 'Short wine capsule' },
+    WAX: { value: 'wax', description: 'Wax seal' },
+    FOIL: { value: 'foil', description: 'Long foil hood' },
+    SCREW: { value: 'screw', description: 'Screw cap' },
+    WOOD: { value: 'wood', description: 'Wooden stopper' },
+    CROWN: { value: 'crown', description: 'Crimped crown cap' },
+    CAGE: { value: 'cage', description: 'Cork with a wire cage' },
+    CORK: { value: 'cork', description: 'Exposed cork' },
+  } as const,
+})
+
 export const LabelTraitsType = builder.objectRef<LabelTraits>('LabelTraits').implement({
   description:
     "What a bottle's label looks like, as the scan reads it off the photo.\n\n" +
-    'The app draws the bottle with the closest of its label looks. Absent on a beverage ' +
+    'The app draws visible details and falls back to the regional or beverage style. Absent on a beverage ' +
     'added by hand, named in words, or scanned before the scan read it.',
   fields: (t) => ({
+    bottleShape: t.expose('bottleShape', {
+      type: BottleShapeEnum,
+      nullable: true,
+      description: 'Visible bottle silhouette, independent of the label',
+    }),
+    glassColor: t.expose('glassColor', {
+      type: 'HexColor',
+      nullable: true,
+      description: 'Tint of the glass itself, #ffffff for clear glass',
+    }),
+    liquidColor: t.expose('liquidColor', {
+      type: 'HexColor',
+      nullable: true,
+      description: 'Colour of the visible contents',
+    }),
+    closure: t.expose('closure', {
+      type: BottleClosureEnum,
+      nullable: true,
+      description: 'Visible closure or covering',
+    }),
+    closureColor: t.expose('closureColor', {
+      type: 'HexColor',
+      nullable: true,
+      description: 'Main colour of the closure',
+    }),
+    ribbed: t.expose('ribbed', {
+      type: 'Boolean',
+      nullable: true,
+      description: 'Visible vertical fluting on the glass',
+    }),
+    thickBase: t.expose('thickBase', {
+      type: 'Boolean',
+      nullable: true,
+      description: 'Visibly thick glass bottom',
+    }),
+    neckBandColor: t.expose('neckBandColor', {
+      type: 'HexColor',
+      nullable: true,
+      description: 'Main colour of a separate neck label',
+    }),
     paper: t.expose('paper', { type: 'HexColor', description: 'Colour of the paper' }),
     ink: t.expose('ink', { type: 'HexColor', description: 'Colour of the main text' }),
     accent: t.expose('accent', {
@@ -71,6 +140,23 @@ export const LabelTraitsType = builder.objectRef<LabelTraits>('LabelTraits').imp
 export const LabelTraitsInput = builder.inputType('LabelTraitsInput', {
   description: 'What the label looks like, passed on from the scan result as it came.',
   fields: (t) => ({
+    bottleShape: t.field({
+      type: BottleShapeEnum,
+      description: 'Visible bottle silhouette, independent of the label',
+    }),
+    glassColor: t.field({
+      type: 'HexColor',
+      description: 'Tint of the glass itself, #ffffff for clear glass',
+    }),
+    liquidColor: t.field({ type: 'HexColor', description: 'Colour of the visible contents' }),
+    closure: t.field({ type: BottleClosureEnum, description: 'Visible closure or covering' }),
+    closureColor: t.field({ type: 'HexColor', description: 'Main colour of the closure' }),
+    ribbed: t.field({ type: 'Boolean', description: 'Visible vertical fluting on the glass' }),
+    thickBase: t.field({ type: 'Boolean', description: 'Visibly thick glass bottom' }),
+    neckBandColor: t.field({
+      type: 'HexColor',
+      description: 'Main colour of a separate neck label',
+    }),
     paper: t.field({ type: 'HexColor', required: true, description: 'Colour of the paper' }),
     ink: t.field({ type: 'HexColor', required: true, description: 'Colour of the main text' }),
     accent: t.field({ type: 'HexColor', description: 'Second colour, when there is one' }),

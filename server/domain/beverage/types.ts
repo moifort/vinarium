@@ -151,7 +151,27 @@ export type LabelTypeface =
 export type LabelEmblem =
   'castle' | 'crest' | 'keys' | 'grapes' | 'mountains' | 'sun' | 'stars' | 'illustration' | 'none'
 export type LabelShape = 'portrait' | 'landscape' | 'square' | 'oval' | 'shield' | 'irregular'
+export type BottleShape =
+  | 'bordeaux'
+  | 'burgundy'
+  | 'flute'
+  | 'provence'
+  | 'champagne'
+  | 'round'
+  | 'square'
+  | 'stubby'
+  | 'longneck'
+export type BottleClosure =
+  'capsule' | 'wax' | 'foil' | 'screw' | 'wood' | 'crown' | 'cage' | 'cork'
 export type LabelTraits = {
+  bottleShape?: BottleShape
+  glassColor?: HexColor
+  liquidColor?: HexColor
+  closure?: BottleClosure
+  closureColor?: HexColor
+  ribbed?: boolean
+  thickBase?: boolean
+  neckBandColor?: HexColor
   paper: HexColor
   ink: HexColor
   accent?: HexColor

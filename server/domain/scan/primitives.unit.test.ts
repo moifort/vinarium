@@ -90,6 +90,41 @@ describe('BottleDescription', () => {
     })
   })
 
+  test('retains observed bottle details independently of an unreadable closure or tint', () => {
+    const labelTraits = {
+      ...traits,
+      bottleShape: 'square',
+      glassColor: 'clear',
+      liquidColor: '#AD6714',
+      closure: 'unknown',
+      closureColor: null,
+      thickBase: true,
+      ribbed: false,
+    }
+    const photo = { name: 'Cairn', beverageType: 'spirit', labelTraits }
+    const single = parseScanResponse(JSON.stringify(photo))
+    expect(single.labelTraits).toMatchObject({
+      bottleShape: 'square',
+      liquidColor: '#ad6714',
+      thickBase: true,
+      ribbed: false,
+      paper: '#f3ead6',
+    })
+    for (const key of ['glassColor', 'closure', 'closureColor']) {
+      expect(single.labelTraits).not.toHaveProperty(key)
+    }
+    const multi = parseDetectionResponse(
+      JSON.stringify({
+        bottles: [
+          { ...photo, box_2d: [0, 0, 800, 200] },
+          { ...photo, box_2d: [0, 300, 800, 500], labelTraits: traits },
+        ],
+      }),
+    )
+    expect(multi[0].label.labelTraits).toEqual(single.labelTraits)
+    expect(multi[1].label.labelTraits).not.toHaveProperty('bottleShape')
+  })
+
   // A label described wrong must not cost the scan: the wine stays, drawn with
   // the look its region picks.
   test('drops label traits it cannot read and keeps the rest of the scan', () => {

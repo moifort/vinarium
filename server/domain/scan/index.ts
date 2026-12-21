@@ -3,6 +3,8 @@ import type { AiStepUsage } from '~/domain/admin/types'
 import { retainedSubtype, SUBTYPES_BY_BEVERAGE } from '~/domain/beverage/business-rules'
 import {
   BEVERAGE_SUBTYPE_VALUES,
+  BOTTLE_CLOSURES,
+  BOTTLE_SHAPES,
   LABEL_EMBLEMS,
   LABEL_SHAPES,
   LABEL_TYPEFACES,
@@ -204,6 +206,9 @@ export namespace Scan {
     return { result: merged, cacheHit: false, usage: { vision, enrichment } }
   }
 
+  // A text lookup, including old cached answers, has no photographic evidence.
+  const withoutPhoto = ({ labelTraits: _traits, ...result }: ScanResult): ScanResult => result
+
   // A beverage named in words rather than photographed: one grounded Gemini
   // call identifies and enriches it in a single round-trip instead of two
   // sequential calls. Metered and cached like a photo scan.
@@ -211,11 +216,19 @@ export namespace Scan {
     description: BottleDescription,
     language: ScanLanguage,
   ): Promise<{ result: ScanResult; cacheHit: boolean; usage: ScanUsage }> => {
-    if (import.meta.dev && config().scanStub) return stubbed()
+    if (import.meta.dev && config().scanStub) {
+      const stub = stubbed()
+      return { ...stub, result: withoutPhoto(stub.result) }
+    }
     const normalized = description.toLocaleLowerCase('fr').replace(/\s+/g, ' ')
     const key = hashInput([TEXT_KEY_PREFIX, normalized])
     const cached = await repository.findBy(key, language)
-    if (cached) return { result: ScanResultSchema.parse(cached.result), cacheHit: true, usage: {} }
+    if (cached)
+      return {
+        result: withoutPhoto(ScanResultSchema.parse(cached.result)),
+        cacheHit: true,
+        usage: {},
+      }
 
     const { result, usage: enrichment } = await identifyFromText(description, language)
     if (!result.recognized) return { result, cacheHit: false, usage: { enrichment } }
@@ -433,6 +446,14 @@ export namespace Scan {
           description:
             "Allure de l'étiquette photographiée (couleurs, police, ornements) ; null sans photo d'étiquette",
           properties: {
+            bottleShape: { type: 'string', nullable: true, enum: [...BOTTLE_SHAPES] },
+            glassColor: { type: 'string', nullable: true },
+            liquidColor: { type: 'string', nullable: true },
+            closure: { type: 'string', nullable: true, enum: [...BOTTLE_CLOSURES] },
+            closureColor: { type: 'string', nullable: true },
+            ribbed: { type: 'boolean', nullable: true },
+            thickBase: { type: 'boolean', nullable: true },
+            neckBandColor: { type: 'string', nullable: true },
             paper: { type: 'string', description: 'Couleur du papier, #rrggbb' },
             ink: { type: 'string', description: 'Couleur du texte principal, #rrggbb' },
             accent: {
@@ -478,6 +499,14 @@ export namespace Scan {
             'band',
             'emblem',
             'shape',
+            'bottleShape',
+            'glassColor',
+            'liquidColor',
+            'closure',
+            'closureColor',
+            'ribbed',
+            'thickBase',
+            'neckBandColor',
           ],
         },
       },
@@ -517,10 +546,15 @@ export namespace Scan {
         : "Pour estimatedPrice, mets null sauf si un prix figure sur l'étiquette ou dans la note utilisateur."
     } Toutes les valeurs textuelles (nom, producteur, cuvée, région, pays, cépages, appellation, classification) doivent être en ${LANGUAGE_NAMES[language]}. Si une information n'est pas visible ou connue, mets la valeur à null (ou un tableau vide pour grapeVarieties).`
 
-  // Step 5, for a photo only: what the label looks like, so the app draws the
-  // bottle with its closest look. Colours are the printed ones, corrected for
+  // Step 5, for a photo only: describe the label and each visible part of
+  // the bottle separately. Colours are the printed ones, corrected for
   // the light of the photo: a white paper under a warm bulb is still white.
-  const LABEL_STEP = `ÉTAPE 5 — Décris l'allure de l'étiquette principale dans labelTraits, sans tenir compte de la bouteille, de la capsule ni du fond de la photo :\n- paper : couleur dominante du papier, en #rrggbb, telle qu'imprimée (corrige la lumière de la photo : un papier blanc sous une lampe chaude reste blanc).\n- ink : couleur du texte principal (le nom), en #rrggbb. accent : seconde couleur nette du texte ou des ornements, sinon null. metallic : true si l'or, l'argent ou une dorure à chaud domine.\n- typeface : police du nom. didone (Didot, Bodoni, fort contraste), garalde (Garamond, Baskerville, empattements classiques, capitales romaines gravées comprises), script (anglaise, calligraphie liée), geometric-sans (Futura, Avenir), humanist-sans (Gill Sans, Optima), slab (empattements carrés), blackletter (gothique), hand (lettrage dessiné à la main). capitals : true si le nom est en capitales.\n- frame : true si un cadre ou un filet entoure le texte. band : true si un bandeau de couleur traverse l'étiquette.\n- emblem : castle (château, bâtiment), crest (blason, écusson, monogramme), keys (clés croisées), grapes (grappe, feuilles de vigne), mountains, sun, stars, illustration (tout autre dessin : animal, personnage), none (texte seul).\n- shape : portrait, landscape, square, oval, shield (écusson ou haut cintré), irregular (découpe libre).\nSi aucune étiquette n'est visible, mets labelTraits à null.`
+  const LABEL_STEP = `ÉTAPE 5 — Décris l'allure de l'étiquette principale dans labelTraits, sans tenir compte de la bouteille, de la capsule ni du fond de la photo :\n- paper : couleur dominante du papier, en #rrggbb, telle qu'imprimée (corrige la lumière de la photo : un papier blanc sous une lampe chaude reste blanc).\n- ink : couleur du texte principal (le nom), en #rrggbb. accent : seconde couleur nette du texte ou des ornements, sinon null. metallic : true si l'or, l'argent ou une dorure à chaud domine.\n- typeface : police du nom. didone (Didot, Bodoni, fort contraste), garalde (Garamond, Baskerville, empattements classiques, capitales romaines gravées comprises), script (anglaise, calligraphie liée), geometric-sans (Futura, Avenir), humanist-sans (Gill Sans, Optima), slab (empattements carrés), blackletter (gothique), hand (lettrage dessiné à la main). capitals : true si le nom est en capitales.\n- frame : true si un cadre ou un filet entoure le texte. band : true si un bandeau de couleur traverse l'étiquette.\n- emblem : castle (château, bâtiment), crest (blason, écusson, monogramme), keys (clés croisées), grapes (grappe, feuilles de vigne), mountains, sun, stars, illustration (tout autre dessin : animal, personnage), none (texte seul).\n- shape : portrait, landscape, square, oval, shield (écusson ou haut cintré), irregular (découpe libre).\nSi aucune étiquette n'est visible, mets labelTraits à null.
+Dans le même objet labelTraits, relève séparément les détails du contenant. Pour chaque champ masqué, hors cadre ou incertain, mets null. Ne déduis rien de la marque, du type ni de la région.
+- bottleShape : bordeaux (épaules hautes, flancs droits), burgundy (épaules tombantes), flute (haute et fine), provence (cintrée), champagne (large et épaisse), round (flacon cylindrique), square (carré), stubby (trapue), longneck (bière à long col).
+- glassColor : teinte du verre seul (#ffffff si incolore), liquidColor : couleur du liquide uniquement s'il se distingue du verre. Couleurs en #rrggbb.
+- closure : capsule, wax (cire), foil (coiffe longue), screw (vis), wood (bois), crown (couronne), cage (muselet), cork (liège apparent). closureColor : couleur de la fermeture. neckBandColor : couleur de la collerette si présente.
+- ribbed : cannelures verticales du verre. thickBase : fond de verre épais.`
 
   const scanLabel = async (
     imageBuffer: Buffer,
@@ -609,7 +643,7 @@ Réponds UNIQUEMENT avec un objet JSON strict (sans markdown, sans commentaire) 
       const text = responseTextOf(response)
       if (!text) continue
       try {
-        return { result: parseScanResponse(text), usage: lastUsage }
+        return { result: withoutPhoto(parseScanResponse(text)), usage: lastUsage }
       } catch (error) {
         if (attempt === 0) {
           logger.warn('identify response unparseable, retrying', { error })

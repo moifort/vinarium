@@ -9,4 +9,12 @@ fragment LabelTraitsFields on LabelTraits {
   band
   emblem
   shape
+  bottleShape
+  glassColor
+  liquidColor
+  closure
+  closureColor
+  ribbed
+  thickBase
+  neckBandColor
 }

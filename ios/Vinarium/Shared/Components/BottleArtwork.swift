@@ -4,7 +4,8 @@ import UIKit
 /// A whole bottle drawn with its label written on it, in the house style of the
 /// wine's family (see `BottleLabel.swift`): a framed château label on a Bordeaux
 /// bottle, a domaine label on a Burgundy one, a shield on a Champagne, a veil on a
-/// Provence flute. Beer and spirits use wider templates with blank labels.
+/// Provence flute. Scans use the observed label and bottle. Unscanned beers
+/// and spirits use the shipped templates for their subtype.
 /// Drawn in a 300-unit-tall space scaled to `height`, then cached as a rasterized image so
 /// scrolling, tab switching and pushing detail pages never redraw the glass
 /// slices, five blur filters or custom-font label layout.
@@ -133,6 +134,10 @@ struct BottleArtwork: View {
     }
 
     private static func draw(style: Style, text: LabelText, legible: Bool, in context: inout GraphicsContext) {
+        if let scan = style.scan {
+            scan.draw(text: text, legible: legible, context: context)
+            return
+        }
         if let template = style.template {
             if let image = UIImage(named: template.file) {
                 let canvas = CGRect(x: 0, y: 0, width: style.canvasWidth, height: 300)
@@ -215,11 +220,14 @@ extension BottleArtwork {
         var kind: String? = nil
         var template: BeverageArtwork.Bottle? = nil
 
-        var canvasWidth: CGFloat { template == nil ? 100 : 160 }
+        var scan: ScannedBottle?
+
+        var canvasWidth: CGFloat { scan?.geometry.width ?? (template == nil ? 100 : 160) }
 
         /// The middle of the label, in the drawing space: a home card frames the bottle on
         /// it, and each shape carries its paper at its own height (low on a Provence flute).
         var labelCenter: CGPoint {
+            if let scan { return CGPoint(x: scan.label.midX, y: scan.label.midY) }
             guard let template else { return CGPoint(x: shape.label.midX, y: shape.label.midY) }
             return CGPoint(x: canvasWidth / 2, y: template.baseY * 0.62)
         }
@@ -227,6 +235,7 @@ extension BottleArtwork {
         /// Width of the actual glass and position of its foot, excluding transparent
         /// margins. Used by the portrait tiles to keep the facts clear of the glass.
         var outline: CGRect {
+            if let scan { return scan.geometry.bounds }
             guard let template else { return shape.path.boundingRect }
             return CGRect(
                 x: (canvasWidth - template.glassWidth) / 2, y: 0,
@@ -234,13 +243,8 @@ extension BottleArtwork {
             )
         }
 
-        /// The bottle a wine is drawn in. The family picks the shape, the glass and
-        /// the label's layout; the wine's id picks one of the family's nine looks,
-        /// so a wine always wears the same label; a vintage twenty-five years old
-        /// yellows the paper. Without a family from the API, the broad one is
-        /// guessed from the type and the colour. A label read by the scan overrides
-        /// the id: the closest look of the catalogue is drawn, in another family
-        /// when the region's has nothing like it (`LabelTraits.closestLook`).
+        /// Region and subtype supply a stable fallback, independently of the
+        /// paper. A close-up of the label cannot change the shape of the glass.
         static func of(
             id: String,
             beverageType: BeverageType,
@@ -252,8 +256,8 @@ extension BottleArtwork {
             year: Int = Calendar.current.component(.year, from: .now)
         ) -> Style {
             let pick = abs(id.unicodeScalars.reduce(0) { ($0 &* 31) &+ Int($1.value) })
-            let regional = family ?? .guess(beverageType: beverageType, subtype: subtype, color: color)
-            let (family, index) = traits?.closestLook(regional: regional) ?? (regional, pick / 7)
+            let family = family ?? .guess(beverageType: beverageType, subtype: subtype, color: color)
+            let index = pick / 7
             let looks = LabelLook.looks(of: family)
             var look = looks[index % looks.count]
             let aged = vintage.map { $0 <= year - 25 } ?? false
@@ -279,7 +283,11 @@ extension BottleArtwork {
             case .sparkling: (.champagne, .green)
             }
             var style = Style(shape: shape, glass: glass, capsule: look.capsule, look: look, kind: kind)
-            if beverageType == .beer || beverageType == .spirit {
+            if let traits, [.wine, .beer, .spirit].contains(beverageType) {
+                style.scan = ScannedBottle(
+                    traits: traits, type: beverageType, subtype: subtype, color: color, fallback: style
+                )
+            } else if beverageType == .beer || beverageType == .spirit {
                 let key = BeverageArtwork.key(for: beverageType, subtype: subtype)
                 style.template = BeverageArtwork.shipped?.bottles[key]
             }

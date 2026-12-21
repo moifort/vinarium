@@ -35,7 +35,10 @@ enum BottleGlass {
     /// reflection, a finer one beside it and a glint along the far edge. Quieter on
     /// dark glass, where it would read as stripes, and less shadow on clear glass.
     static func light(shape: BottleArtwork.Shape, clear: Bool, in context: GraphicsContext) {
-        let profile = shape.profile
+        light(profile: shape.profile, clear: clear, in: context)
+    }
+
+    static func light(profile: Profile, clear: Bool, in context: GraphicsContext) {
         var inside = context
         inside.clip(to: profile.outline)
 

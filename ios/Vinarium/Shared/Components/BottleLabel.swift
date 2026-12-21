@@ -988,6 +988,7 @@ struct LabelPen {
         case didotBold, didotItalic, didotBoldItalic, baskervilleBold, baskervilleItalic, snellRoundhand
         case copperplateBold, futuraMedium, futuraBold, futuraHeavy
         case systemRegular, systemSemibold, systemBold
+        case blackletter, slab, hand
         case optima, optimaBold, avenirMedium, avenirHeavy, gillSans, cochinBold, cochinItalic
 
         func font(_ size: CGFloat) -> Font {
@@ -1002,6 +1003,9 @@ struct LabelPen {
             case .futuraMedium: .custom("Futura-Medium", fixedSize: size)
             case .futuraBold: .custom("Futura-Bold", fixedSize: size)
             case .futuraHeavy: .custom("Futura-CondensedExtraBold", fixedSize: size)
+            case .blackletter: .custom("AmericanTypewriter-Bold", fixedSize: size)
+            case .slab: .custom("Rockwell-Bold", fixedSize: size)
+            case .hand: .custom("MarkerFelt-Wide", fixedSize: size)
             case .systemRegular: .system(size: size)
             case .systemSemibold: .system(size: size, weight: .semibold)
             case .systemBold: .system(size: size, weight: .bold)

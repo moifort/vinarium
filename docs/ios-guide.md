@@ -59,8 +59,24 @@ Each landscape has a 1206 × 1206 WebP and two colours for the sky and ground on
 screen. Several entries can share a file, including the Savoie and South West France
 landscapes in the wine atlas. Resource names must be unique in the app bundle.
 
-Beer and spirit bottle templates are transparent 480 × 900 WebPs. Keep names, subtypes,
-ages and grades out of the images. The app supplies the name and localized kind at runtime.
+For wine, spirits and beer, the single and multi-bottle scans share `LabelTraitsFields`.
+The app sends those observations back with the beverage. It draws the bottle locally
+from the saved values, without another vision request. A typed description has no
+photographic evidence and supplies no traits.
+
+Resolve the container separately from the printed label. A label's outline or typeface
+cannot identify a bottle's shoulders. Use the observed silhouette, glass tint, visible
+liquid, closure, closure colour, neck band, fluting and base thickness independently.
+`#ffffff` means clear glass. An absent value means unknown, including on older records.
+For missing details, use the regional wine family or the drink subtype. Keep the resolved
+geometry and appearance in the artwork cache key and use the same label centre when
+cropping the bottle for a card. In Debug, `-debugScreen scannedBottles` draws nine
+fixtures through the same renderer and cache. Use `-debugScreen labelMatch` to check
+the fallback when only the printed label was visible.
+
+For beers and spirits without scan traits, use the transparent 480 × 900 WebP templates.
+Keep names, subtypes, ages and grades out of the images. The app supplies the name and
+localized kind at runtime.
 Measure the two line centres (`nameY`, `kindY`), available text width and font sizes in a
 160 × 300 coordinate space. Measure `glassWidth` and `baseY` on the visible silhouette so
 cropped tiles keep the same alignment across shapes.
