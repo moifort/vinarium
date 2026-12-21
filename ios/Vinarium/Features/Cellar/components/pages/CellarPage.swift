@@ -173,11 +173,6 @@ struct CellarPage: View {
                                 .font(.title3.bold())
                                 .tracking(-0.4)
                                 .foregroundStyle(.primary)
-                            (section.bottleCount == 1
-                                ? Text("1 bouteille")
-                                : Text("\(section.bottleCount) bouteilles"))
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
                             Image(systemName: "chevron.right")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
@@ -353,7 +348,6 @@ struct CellarPage: View {
 
     private struct CellarRail: Identifiable {
         let cellar: CellarSummary
-        let bottleCount: Int
         let entries: [RailEntry]
         var id: String { cellar.id }
         var twoLines: Bool {
@@ -443,8 +437,7 @@ struct CellarPage: View {
                 )
             }
             .sorted { ($0.sortRow, $0.sortCol, $0.item.title) < ($1.sortRow, $1.sortCol, $1.item.title) }
-            let totalBottles = max(cellar.placedCount, pairs.reduce(0) { $0 + $1.slots.count })
-            return CellarRail(cellar: cellar, bottleCount: totalBottles, entries: entries)
+            return CellarRail(cellar: cellar, entries: entries)
         }
     }
 
