@@ -41,12 +41,30 @@ its current entitlements on every launch. Either is enough; both is belt and bra
 notification for an account we have never recorded is acknowledged and dropped: the token is
 one-way, so there is nobody to attach it to until the app syncs the purchase itself.
 
+## Who holds which plan
+
+`EntitlementQuery.planOf` answers one of three plans, for the whole household: a member is on the
+best plan any member holds.
+
+| Plan      | Who                                                                             | In the app                                       |
+| --------- | ------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `PREMIUM` | A running subscription, its free month included, or a comped account            | Everything                                       |
+| `FREE`    | Accounts onboarded before `FREE_PLAN_ENDED_AT`, which keep the plan they joined | Everything, scans metered, one cellar            |
+| `NONE`    | Everyone else                                                                   | The subscription wall, once onboarding is done   |
+
+The wall offers the free month when the App Store says the Apple ID may still start it, the two
+plans otherwise. An account that once held a plan can still look at its cellar and export it. That
+read-only mode is enforced by the app (`ReadOnlyCellar`, checked by the one helper every mutation
+goes through), not by the server, which refuses only what costs money: scans and enrichment.
+
 ## What is metered
 
-Only the AI scan, which is the only thing that costs money to serve. Free accounts get
-`FREE_MONTHLY_SCANS` a month (`server/domain/quota/business-rules.ts`); subscribers get
-`PREMIUM_MONTHLY_SCANS`, a fair-use ceiling high enough never to meet in normal use, so that no
-single account can cost more than it pays.
+Only the AI, which is the only thing that costs money to serve. The figures live in
+`server/domain/quota/business-rules.ts`:
+
+- **scans** a month: `FREE_MONTHLY_SCANS`, or `PREMIUM_MONTHLY_SCANS`, an anti-abuse ceiling;
+- **web lookups** (price and drinking window), counted only once the project's free Google
+  searches of the month are spent. Past the allowance the label is still read, without them.
 
 A cache hit and a failed Gemini call both leave the counter untouched: the quota is spent after
 the model answered, never before.
@@ -58,11 +76,15 @@ them:
 
 | Product id                                   | Duration | Price   | Introductory offer |
 | -------------------------------------------- | -------- | ------- | ------------------ |
-| `com.polyforms.vinarium.app.premium.monthly` | 1 month  | 2,99 €  | —                  |
-| `com.polyforms.vinarium.app.premium.yearly`  | 1 year   | 24,99 € | 7 days free        |
+| `com.polyforms.vinarium.app.premium.monthly` | 1 month  | 4,99 €  | —                  |
+| `com.polyforms.vinarium.app.premium.yearly`  | 1 year   | 34,99 € | 1 month free       |
 
 The ids are declared in `ios/Vinarium/Features/Subscription/SubscriptionProducts.swift` and in
 `ios/Vinarium/Vinarium.storekit`; they must match App Store Connect exactly.
+
+`bun scripts/appstore-prices.ts` compares the store with these prices and that free month, and
+writes nothing without `--apply`. Those already subscribed keep the price they pay. Apply it the
+day the version carrying the wall goes on sale: an older build announces the free week.
 
 ## Local testing (no App Store Connect needed)
 
@@ -85,12 +107,12 @@ Credential-gated; none of it is scriptable.
 
 1. **App Store Connect → Vinarium → Subscriptions** → create a subscription group
    `Vinarium Premium`.
-2. Add **`com.polyforms.vinarium.app.premium.yearly`**, duration 1 year, price 24,99 € (France;
+2. Add **`com.polyforms.vinarium.app.premium.yearly`**, duration 1 year, price 34,99 € (France;
    Apple fills the other storefronts). Add a **localized display name and description** in French:
    both are shown on Apple's payment sheet.
-3. Add **`com.polyforms.vinarium.app.premium.monthly`**, duration 1 month, price 2,99 €, same
+3. Add **`com.polyforms.vinarium.app.premium.monthly`**, duration 1 month, price 4,99 €, same
    localization.
-4. On the yearly product → **Introductory Offer** → Free trial, 7 days, all territories.
+4. On the yearly product → **Introductory Offer** → Free trial, 1 month, all territories.
 5. **Agreements, Tax and Banking** must be complete (Paid Apps agreement signed, bank and tax
    details filled) or the products stay in `Missing Metadata` and never load in the app.
 6. Apply to the **Small Business Program** (App Store Connect → Business): 15 % commission instead
