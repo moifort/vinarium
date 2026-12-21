@@ -313,6 +313,7 @@ private func wine(_ w: VinariumGraphQL.CellarWineFields) -> Wine {
         purchasePrice: w.purchase?.price,
         drinkFrom: details?.drinkWindow?.from,
         drinkUntil: details?.drinkWindow?.until,
+        isFavorite: w.consumption?.favorite ?? false,
         isInCellar: true,
         labelFamily: BottleArtwork.LabelFamily(graphql: w.labelFamily),
         labelTraits: BottleArtwork.LabelTraits(w.labelTraits?.fragments.labelTraitsFields),

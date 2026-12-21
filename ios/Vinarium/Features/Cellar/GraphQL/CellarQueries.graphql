@@ -26,6 +26,9 @@ fragment CellarWineFields on Beverage {
       }
     }
   }
+  consumption {
+    favorite
+  }
 }
 
 fragment CellarBottleFields on CellarBottleWithWine {

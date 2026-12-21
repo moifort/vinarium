@@ -169,10 +169,18 @@ struct CaveRailCard: View {
 
     private var caption: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: item.title)
-                .font(.subheadline.weight(.semibold))
-                .tracking(-0.4)
-                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+            HStack(spacing: 4) {
+                Text(verbatim: item.title)
+                    .font(.subheadline.weight(.semibold))
+                    .tracking(-0.4)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                if item.isFavorite {
+                    Image(systemName: "heart.fill")
+                        .font(.caption2)
+                        .foregroundStyle(.red)
+                        .accessibilityLabel(Text("Favori"))
+                }
+            }
             if let subtitle = item.subtitle {
                 Text(verbatim: subtitle)
                     .font(.caption)
@@ -220,7 +228,10 @@ struct CaveRailCard: View {
 
     private var accessibilityText: String {
         let slotText = positions.joined(separator: ", ")
-        return [item.title, item.subtitle, slotText.isEmpty ? nil : slotText]
+        return [
+            item.title, item.isFavorite ? String(localized: "Favori") : nil, item.subtitle,
+            slotText.isEmpty ? nil : slotText,
+        ]
             .compactMap(\.self)
             .joined(separator: ", ")
     }

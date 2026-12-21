@@ -25,6 +25,7 @@ struct CaveCuveeCard: View {
         let stocks: [CellarStock]
         /// The bottles of each large reserve, by cellar id, for its unfolded map.
         let reserves: [String: CaveReserveMap.Reserve]
+        var isFavorite = false
     }
 
     var body: some View {
@@ -152,7 +153,8 @@ extension CaveCuveeCard.Item {
             count: cuvee.slots.count,
             slots: cuvee.slots,
             stocks: stocks,
-            reserves: reserves
+            reserves: reserves,
+            isFavorite: wine.isFavorite
         )
     }
 }

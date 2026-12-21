@@ -13,7 +13,7 @@ extension CellarSummary {
 extension CellarCuvee {
     /// Wines spread over the preview cellars.
     static let previews: [CellarCuvee] = [
-        make("pavillon", "Pavillon Rouge", producer: "Château Margaux", vintage: 2015, color: .red, family: .chateau, slots: [
+        make("pavillon", "Pavillon Rouge", producer: "Château Margaux", vintage: 2015, color: .red, family: .chateau, favorite: true, slots: [
             ("bas", 0, 0), ("bas", 0, 4), ("bas", 1, 1), ("garage", 0, 5),
             ("large", 0, 0), ("large", 0, 1), ("large", 0, 2),
             ("reserve", 2, 7), ("reserve", 2, 8), ("reserve", 2, 9),
@@ -36,7 +36,7 @@ extension CellarCuvee {
             ("bas", 0, 5), ("bas", 1, 5), ("large", 0, 7), ("large", 0, 8),
             ("reserve", 2, 13),
         ]),
-        make("tache", "La Tâche", producer: "Domaine de la Romanée-Conti", vintage: 2018, color: .red, family: .burgundy, slots: [
+        make("tache", "La Tâche", producer: "Domaine de la Romanée-Conti", vintage: 2018, color: .red, family: .burgundy, favorite: true, slots: [
             ("bas", 1, 2), ("bas", 2, 5), ("large", 0, 12), ("large", 1, 1), ("large", 1, 2),
         ]),
         make("hune", "Clos Sainte Hune", producer: "Trimbach", vintage: 2019, color: .white, family: .alsace, slots: [
@@ -52,12 +52,14 @@ extension CellarCuvee {
 
     private static func make(
         _ key: String, _ name: String, producer: String, vintage: Int, color: WineColor,
-        family: BottleArtwork.LabelFamily?, slots: [(String, Int, Int)]
+        family: BottleArtwork.LabelFamily?, favorite: Bool = false,
+        slots: [(String, Int, Int)]
     ) -> CellarCuvee {
         CellarCuvee(
             key: key,
             wine: Wine(
                 id: "\(key)-1", name: name, color: color, domain: producer, vintage: vintage,
+                isFavorite: favorite,
                 isInCellar: true, labelFamily: family, createdAt: .now, updatedAt: .now
             ),
             slots: slots.enumerated().map { index, slot in
