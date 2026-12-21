@@ -1,7 +1,7 @@
 # Refreshes the admin metrics projection (user counts, subscribers, App Store
 # revenue, GCP bill) once a day, before anyone in France is awake. The endpoint
-# is idempotent and admin-token gated, so the scheduler authenticates exactly
-# like the CI migration step does.
+# is idempotent and admits only a Google ID token of an allowed account: the job
+# signs as the invoker account (admin-callers.tf), so no secret sits in its headers.
 resource "google_cloud_scheduler_job" "refresh_admin_metrics" {
   project   = google_project.this.project_id
   region    = var.region
@@ -20,10 +20,14 @@ resource "google_cloud_scheduler_job" "refresh_admin_metrics" {
   http_target {
     http_method = "POST"
     uri         = "${google_cloud_run_v2_service.server.uri}/admin/refresh-metrics"
-    headers = {
-      Authorization = "Bearer ${local.admin_token_value}"
+    oidc_token {
+      service_account_email = google_service_account.admin_invoker.email
+      audience              = local.self_url
     }
   }
 
-  depends_on = [google_project_service.apis]
+  depends_on = [
+    google_project_service.apis,
+    google_service_account_iam_member.admin_invoker_token_minters,
+  ]
 }

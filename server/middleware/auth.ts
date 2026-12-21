@@ -1,18 +1,39 @@
+import { createError, defineEventHandler, getHeader } from 'h3'
 import { UserId } from '~/domain/shared/primitives'
+import { admitAdminCaller } from '~/system/auth/google-id-token'
 import { config } from '~/system/config'
 import * as firebase from '~/system/firebase'
+import { createLogger } from '~/system/logger'
 import { ensureDomainsInstrumented } from '~/system/sentry/runtime'
 import { warmApollo } from '~/utils/apollo'
+
+const logger = createLogger('auth')
 
 export default defineEventHandler(async (event) => {
   const path = event.path ?? ''
 
-  // Admin endpoints (separate token, never a Firebase user)
+  // Admin endpoints: a Google ID token minted for one of the allowed service
+  // accounts (Cloud Scheduler, the Deploy workflow), never a Firebase user. The
+  // static token is still accepted until every caller has moved to ID tokens.
   if (path.startsWith('/admin/')) {
-    const auth = getHeader(event, 'authorization')
-    const adminToken = config().adminToken
-    if (!adminToken || auth !== `Bearer ${adminToken}`)
-      throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
+    const authorization = getHeader(event, 'authorization')
+    const { adminToken, adminCallers, selfUrl } = config()
+    if (!(adminToken && authorization === `Bearer ${adminToken}`)) {
+      const verdict = await admitAdminCaller({
+        authorization,
+        audience: selfUrl,
+        callers: adminCallers,
+      })
+      if (typeof verdict === 'string') {
+        // Google's certificates unreachable is ours to see; a wrong token is the
+        // internet knocking, logged without reaching Sentry.
+        if (verdict === 'certificates-unavailable')
+          logger.warn('admin caller not verifiable', { path, verdict })
+        else logger.info('admin caller refused', { path, verdict })
+        throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
+      }
+    }
+    // (`?.`: the tests mock ~/system/firebase with `db` alone.)
     await Promise.all([firebase.ensureFirebase?.(), ensureDomainsInstrumented()])
     return
   }

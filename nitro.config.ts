@@ -41,6 +41,10 @@ export default defineNitroConfig({
   runtimeConfig: {
     googleApiKey: '',
     adminToken: '',
+    // Who may call /admin/* (Google ID tokens of these accounts, for selfUrl),
+    // set by Terraform. Blank on a dev server: its admin routes refuse everybody.
+    adminCallers: '',
+    selfUrl: '',
     sentryDsn: '',
     // Baked in at build time by the deploy workflow (the git SHA), so Sentry can
     // tell which deploy an error comes from and pick the matching source maps.

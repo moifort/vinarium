@@ -38,6 +38,9 @@ resource "google_secret_manager_secret_iam_member" "function" {
 locals {
   server_env = {
     NITRO_FIREBASE_PROJECT_ID = google_project.this.project_id
+    # Who may call /admin/*, and the audience their ID tokens name (admin-callers.tf).
+    NITRO_SELF_URL      = local.self_url
+    NITRO_ADMIN_CALLERS = join(",", local.admin_callers)
     # Public, not credentials: the app's App Store id is printed on its store
     # page, and a Firebase uid names an account without opening it. Plain
     # environment variables, so Secret Manager holds only real secrets.
