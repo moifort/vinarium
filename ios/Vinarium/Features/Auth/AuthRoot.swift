@@ -4,7 +4,8 @@ import SwiftUI
 /// Top-level gate: shows the blocking update screen when the backend no longer
 /// supports this build; otherwise LoginView when no Firebase user is signed in; once signed
 /// in, reads the onboarding state and shows the wizard until it is completed,
-/// otherwise the main TabView (`ContentView`). Also catches invitation links, both
+/// then the subscription wall for an account without a plan, otherwise the main
+/// TabView (`ContentView`). Also catches invitation links, both
 /// the universal link (`https://vinarium-prod.web.app/rejoindre/<CODE>`) and the
 /// custom scheme (`vinarium://rejoindre/<CODE>`), and presents the join sheet.
 struct AuthRoot: View {
@@ -72,6 +73,7 @@ struct AuthRoot: View {
                 await launch()
             } else {
                 gate.reset()
+                subscriptions.reset()
             }
         }
         .task(id: isSettled) { await settleCurtain() }
@@ -93,7 +95,14 @@ struct AuthRoot: View {
         case .required:
             OnboardingView(onCompleted: { gate.markCompleted(uid: session.user?.uid) })
         case .ready:
-            ContentView(joinRequest: $joinRequest)
+            if subscriptions.isWalled {
+                SubscriptionWallScreen(joinRequest: $joinRequest)
+            } else {
+                ContentView(joinRequest: $joinRequest)
+                    .onReceive(NotificationCenter.default.publisher(for: .vinariumSubscriptionNeeded)) { _ in
+                        subscriptions.stopBrowsing()
+                    }
+            }
         case .failed:
             // Nothing shows: a pull runs the launch query again, behind the curtain.
             PullToRefreshSpace()

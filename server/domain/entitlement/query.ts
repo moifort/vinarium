@@ -29,6 +29,9 @@ export namespace EntitlementQuery {
   // outright (the maker's own, a reviewer's). It is an override, never the
   // source: a real entitlement is a verified App Store transaction, nothing else.
   export const planOf = async (userId: UserId): Promise<Plan> => {
+    // The end-to-end scenarios walk the app a subscriber gets: the simulator has no
+    // App Store to buy from. Compile-time gate, tree-shaken out of a built bundle.
+    if (import.meta.dev && config().scanStub) return 'premium'
     if (await holdsPremium(userId)) return 'premium'
     const { memberIds } = await HouseholdQuery.cellarScope(userId)
     const others = memberIds.filter((id) => id !== userId)

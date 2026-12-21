@@ -32,7 +32,8 @@ enum HouseholdAPI {
     static func join(code: String, displayName: String) async throws -> Household {
         let data = try await GraphQLHelpers.perform(
             GraphQLClient.shared.apollo,
-            mutation: VinariumGraphQL.JoinHouseholdMutation(code: code, displayName: displayName)
+            mutation: VinariumGraphQL.JoinHouseholdMutation(code: code, displayName: displayName),
+            allowedWithoutPlan: true
         )
         return map(data.joinHousehold.fragments.householdFields)
     }
@@ -40,7 +41,8 @@ enum HouseholdAPI {
     static func removeMember(userId: String) async throws -> Household {
         let data = try await GraphQLHelpers.perform(
             GraphQLClient.shared.apollo,
-            mutation: VinariumGraphQL.RemoveHouseholdMemberMutation(userId: userId)
+            mutation: VinariumGraphQL.RemoveHouseholdMemberMutation(userId: userId),
+            allowedWithoutPlan: true
         )
         return map(data.removeHouseholdMember.fragments.householdFields)
     }

@@ -78,7 +78,8 @@ enum SettingsAPI {
     static func deleteAccount() async throws {
         _ = try await GraphQLHelpers.perform(
             GraphQLClient.shared.apollo,
-            mutation: VinariumGraphQL.DeleteAccountMutation()
+            mutation: VinariumGraphQL.DeleteAccountMutation(),
+            allowedWithoutPlan: true
         )
     }
 }

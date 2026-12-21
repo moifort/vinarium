@@ -97,7 +97,11 @@ struct ContentView: View {
             // sheet (the camera, and the photos the camera alone would not
             // reach) and hands the selection straight back, so the tab bar
             // never shows a selected "Scanner" with nothing behind it.
-            if newValue == .scan {
+            if newValue == .scan, subscriptions.isBrowsing {
+                // Looking at a cellar without a plan: adding a bottle is the wall's offer.
+                selectedTab = lastContentTab
+                subscriptions.stopBrowsing()
+            } else if newValue == .scan {
                 addDescription = ""
                 showAddSheet = true
                 selectedTab = lastContentTab

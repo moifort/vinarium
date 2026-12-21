@@ -2,6 +2,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ImportExportSettingsView: View {
+    /// False from the subscription wall: the cellar leaves, nothing comes in.
+    var allowsImport = true
     @State private var isExporting = false
     @State private var isImporting = false
     @State private var pendingExport: ExportDocument?
@@ -26,7 +28,7 @@ struct ImportExportSettingsView: View {
                 Text("Génère un fichier JSON contenant l'ensemble de tes vins, placements en cave, dégustations, recommandations, cadeaux et historique.")
             }
 
-            Section {
+            if allowsImport { Section {
                 Button {
                     isImporting = true
                 } label: {
@@ -37,7 +39,7 @@ struct ImportExportSettingsView: View {
                 Text("Importer")
             } footer: {
                 Text("Remplace l'intégralité de tes données par celles du fichier sélectionné. Cette action est irréversible.")
-            }
+            } }
 
             if let status {
                 Section { Text(status).foregroundStyle(.green) }

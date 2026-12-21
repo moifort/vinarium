@@ -41,9 +41,19 @@ enum GraphQLHelpers {
     static func perform<M: GraphQLMutation>(
         _ client: ApolloClient,
         mutation: M,
-        changesData: Bool = true
+        changesData: Bool = true,
+        allowedWithoutPlan: Bool = false
     ) async throws -> M.Data
     where M.ResponseFormat == SingleResponseFormat {
+        if ReadOnlyCellar.isOn, !allowedWithoutPlan {
+            await MainActor.run {
+                NotificationCenter.default.post(name: .vinariumSubscriptionNeeded, object: nil)
+            }
+            throw APIError.domain(
+                code: "PREMIUM_REQUIRED",
+                messages: [String(localized: "Un abonnement est nécessaire pour modifier la cave.")]
+            )
+        }
         let response = try await client.perform(mutation: mutation)
         let data = try unwrap(response)
         if changesData {

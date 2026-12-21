@@ -9,7 +9,18 @@ import StoreKit
 @Observable
 final class SubscriptionStore {
     /// The plan in force, as the server last told us. `nil` until it has.
-    private(set) var isPremium: Bool?
+    private(set) var plan: SubscriptionPlan? {
+        didSet {
+            UserDefaults.standard.set(plan?.rawValue, forKey: Self.lastPlanKey)
+            if let plan, plan != .none { hasHeldPlan = true }
+        }
+    }
+    /// Whether the account once had a plan, its own or its household's: it has a cellar to look
+    /// at and to export, whatever the App Store offers it next.
+    private(set) var hasHeldPlan = UserDefaults.standard.bool(forKey: "vinarium.hasHeldPlan") {
+        didSet { UserDefaults.standard.set(hasHeldPlan, forKey: "vinarium.hasHeldPlan") }
+    }
+    var isPremium: Bool? { plan.map { $0 == .premium } }
     /// This month's allowance, as the server counts it. `nil` until read.
     private(set) var quota: QuotaState?
     /// The offers, App Store prices and all. Empty while loading, and when the
@@ -17,6 +28,9 @@ final class SubscriptionStore {
     private(set) var products: [Product] = []
     private(set) var isLoading = false
     private(set) var isPurchasing = false
+    /// An account whose subscription ended looks at its cellar without changing it. Set from
+    /// the wall, and dropped by the first change it attempts, which brings the wall back.
+    private(set) var isBrowsing = false
     /// Set when a purchase or a restore failed in a way worth telling about — a
     /// cancelled purchase is not one.
     var errorMessage: String?
@@ -29,7 +43,12 @@ final class SubscriptionStore {
     /// when the store goes away, never concurrently.
     private nonisolated(unsafe) var updates: Task<Void, Never>?
 
+    /// The plan of the last launch, drawn until the server answers: an account behind the
+    /// wall does not see the app for a moment first. Forgotten at sign-out.
+    private static let lastPlanKey = "vinarium.lastPlan"
+
     init() {
+        plan = UserDefaults.standard.string(forKey: Self.lastPlanKey).flatMap(SubscriptionPlan.init)
         // Renewals and revocations can land while the app is running — Apple
         // pushes them through this sequence, which must be listened to for the
         // whole lifetime of the app.
@@ -59,9 +78,33 @@ final class SubscriptionStore {
     /// Take the plan and the allowance the launch query already read, so the
     /// opening of the app asks the server for them only once.
     func adopt(entitlement: EntitlementState, quota: QuotaState) {
-        isPremium = entitlement.isPremium
+        plan = entitlement.plan
+        if entitlement.productId != nil { hasHeldPlan = true }
+        if entitlement.plan != .none { stopBrowsing() }
         appAccountToken = entitlement.appAccountToken
         self.quota = quota
+    }
+
+    /// The wall stands in for the app: no plan, and not looking around its cellar.
+    var isWalled: Bool { plan == SubscriptionPlan.none && !isBrowsing }
+
+    func browse() {
+        isBrowsing = true
+        ReadOnlyCellar.isOn = true
+    }
+
+    func stopBrowsing() {
+        isBrowsing = false
+        ReadOnlyCellar.isOn = false
+    }
+
+    /// Forget the account that signed out.
+    func reset() {
+        plan = nil
+        hasHeldPlan = false
+        quota = nil
+        appAccountToken = nil
+        stopBrowsing()
     }
 
     /// Load the offers and report whatever the App Store already considers ours.
@@ -166,7 +209,8 @@ final class SubscriptionStore {
         guard case .verified = result else { return false }
         guard let state = try? await SubscriptionAPI.sync(signedTransaction: result.jwsRepresentation)
         else { return false }
-        isPremium = state.isPremium
+        plan = state.plan
+        if state.plan != .none { stopBrowsing() }
         appAccountToken = state.appAccountToken ?? appAccountToken
         return state.isPremium
     }

@@ -127,6 +127,10 @@ struct DebugGallery: View {
             SettingsHomeView(cellarCount: 1, sharedWithCount: 0)
                 .environment(AuthSession())
                 .environment(freeAccountStore)
+        case "wallTrial":
+            SubscriptionWallPage(kind: .trial, offers: PremiumOffer.preview, savings: 0.42, onAction: { _ in })
+        case "wallLapsed":
+            SubscriptionWallPage(kind: .lapsed, offers: PremiumOffer.preview, savings: 0.42, onAction: { _ in })
         case "premiumPage":
             NavigationStack { PremiumView(trigger: .discover) }
                 .environment(SubscriptionStore())
@@ -174,7 +178,7 @@ struct DebugGallery: View {
     private var freeAccountStore: SubscriptionStore {
         let store = SubscriptionStore()
         store.adopt(
-            entitlement: EntitlementState(isPremium: false, appAccountToken: nil, productId: nil, expiresOn: nil),
+            entitlement: EntitlementState(plan: .free, appAccountToken: nil, productId: nil, expiresOn: nil),
             quota: QuotaState(
                 isPremium: false, used: 2, limit: 5, remaining: 3,
                 welcomeRemaining: 0, totalRemaining: 3, renewsOn: nil

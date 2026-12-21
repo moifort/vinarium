@@ -1,13 +1,24 @@
 import Apollo
 import Foundation
 
+/// What the account is on, as the server decided it.
+enum SubscriptionPlan: String, Sendable {
+    /// No subscription, never or no longer: the wall stands in for the app.
+    case none
+    /// The free plan of the accounts opened before it closed to newcomers.
+    case free
+    case premium
+}
+
 /// What the server says the account is entitled to. `appAccountToken` is the UUID
 /// a purchase must carry to be recognised — the app never derives it, it asks.
 struct EntitlementState: Sendable {
-    let isPremium: Bool
+    let plan: SubscriptionPlan
     let appAccountToken: UUID?
     let productId: String?
     let expiresOn: Date?
+
+    var isPremium: Bool { plan == .premium }
 }
 
 /// The scan allowance, as the server counts it: the month on one side, the scans
@@ -52,18 +63,28 @@ enum SubscriptionAPI {
         let data = try await GraphQLHelpers.perform(
             GraphQLClient.shared.apollo,
             mutation: VinariumGraphQL.SyncEntitlementMutation(signedTransaction: signedTransaction),
-            changesData: false
+            changesData: false,
+            allowedWithoutPlan: true
         )
         return state(data.syncEntitlement.fragments.entitlementFields)
     }
 
     static func state(_ entitlement: VinariumGraphQL.EntitlementFields) -> EntitlementState {
         EntitlementState(
-            isPremium: entitlement.plan.value == .premium,
+            plan: plan(entitlement.plan),
             appAccountToken: UUID(uuidString: entitlement.appAccountToken),
             productId: entitlement.productId,
             expiresOn: entitlement.expiresOn.flatMap { GraphQLHelpers.parseISO8601($0) }
         )
+    }
+
+    /// A plan this build does not know is taken for the free one: the app stays usable.
+    private static func plan(_ plan: GraphQLEnum<VinariumGraphQL.Plan>) -> SubscriptionPlan {
+        switch plan {
+        case .case(.premium): .premium
+        case .case(.none): .none
+        case .case(.free), .unknown: .free
+        }
     }
 
     static func quotaState(_ quota: VinariumGraphQL.QuotaFields) -> QuotaState {

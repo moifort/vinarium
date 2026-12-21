@@ -115,13 +115,12 @@ struct PremiumView: View {
     }
 
     /// What the free allowance stands at right now, so the offer below argues
-    /// from the account's own numbers rather than in the abstract. Nothing is
-    /// shown to a subscriber, whose scanning is sold as unlimited, and nothing
-    /// when the reading failed: the sheet must still sell without it.
+    /// from the account's own numbers rather than in the abstract. Only the free
+    /// plan has an allowance to show.
     @ViewBuilder
     private var allowance: some View {
-        if let quota = store.quota {
-            if !quota.isPremium {
+        if store.plan == .free {
+            if let quota = store.quota {
                 QuotaGauge(
                     used: quota.used,
                     limit: quota.limit,
@@ -129,11 +128,6 @@ struct PremiumView: View {
                     renewsOn: quota.renewsOn
                 )
             }
-        } else if store.isLoading {
-            // Placeholder numbers, redacted: the network read is visible and the
-            // layout does not jump once the real ones land.
-            QuotaGauge(used: 0, limit: 5, renewsOn: Date())
-                .redacted(reason: .placeholder)
         }
     }
 
@@ -166,7 +160,7 @@ struct PremiumView: View {
                 ForEach(sortedProducts, id: \.id) { product in
                     OfferButton(
                         product: product,
-                        savings: product.id == SubscriptionProducts.yearly ? yearlySavings : nil,
+                        savings: product.id == SubscriptionProducts.yearly ? store.yearlySavings : nil,
                         isPurchasing: store.isPurchasing
                     ) {
                         if await store.purchase(product) { dismiss() }
@@ -179,21 +173,6 @@ struct PremiumView: View {
     /// The order the products are declared in, not whatever the App Store returns.
     private var sortedProducts: [Product] {
         SubscriptionProducts.all.compactMap { id in store.products.first { $0.id == id } }
-    }
-
-    /// What the yearly plan saves against twelve months of the monthly plan,
-    /// computed from the store's own prices so the label can never contradict
-    /// them. Nil while either product is missing, or if the yearly plan does
-    /// not actually save anything.
-    private var yearlySavings: Decimal? {
-        guard
-            let yearly = store.products.first(where: { $0.id == SubscriptionProducts.yearly }),
-            let monthly = store.products.first(where: { $0.id == SubscriptionProducts.monthly }),
-            monthly.price > 0
-        else { return nil }
-        let twelveMonths = monthly.price * 12
-        let savings = (twelveMonths - yearly.price) / twelveMonths
-        return savings > 0 ? savings : nil
     }
 
     private var legal: some View {
@@ -290,7 +269,7 @@ private struct OfferButton: View {
                 if isBuying {
                     ProgressView()
                 } else {
-                    Text(product.displayPrice)
+                    Text(product.id == SubscriptionProducts.yearly ? "\(product.displayPrice) / an" : "\(product.displayPrice) / mois")
                         .font(.headline)
                 }
             }

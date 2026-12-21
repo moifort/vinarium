@@ -125,6 +125,9 @@ struct SettingsHomeView: View {
                 ? String(localized: "Scans illimités")
                 : String(localized: "Scans illimités et plusieurs caves")
         }
+        if subscriptions.plan == SubscriptionPlan.none {
+            return String(localized: "Aucun abonnement")
+        }
         if quota.isPremium {
             return String(localized: "Scans illimités")
         }
