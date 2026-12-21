@@ -1,14 +1,13 @@
-// Generates the 4 custom SF Symbol templates (Vins and Scanner tabs, each in
-// outline/fill) into
+// Generates the custom SF Symbol templates (Accueil, Cave, Vins, Scanner and Add tabs) into
 // ios/Vinarium/Assets.xcassets/<name>.symbolset/.
 // Run from the repo root: swift scripts/generate-tab-symbols.swift
 //
 // Glyphs are drawn in SVG coordinate space (y down), centered on (0,0), in a
 // 380-unit-tall design box. The symbol renderer only fills paths (stroke
 // styles are ignored), so stroked geometry is expanded to filled outlines with
-// CGPath.copy(strokingWithWidth:). Holes are cut belt-and-suspenders: wound
-// opposite to their outer path (for nonzero winding, which the renderer was
-// observed to use) and also emitted with fill-rule="evenodd".
+// CGPath.copy(strokingWithWidth:). Knockouts are resolved into clean filled
+// paths with CGPath.subtracting(_:) so every weight renders without masks or
+// overlapping strokes.
 
 import AppKit
 
@@ -23,10 +22,21 @@ let strokes: [String: CGFloat] = ["Ultralight": 8, "Regular": 18, "Black": 34]
 
 let k: CGFloat = 0.5522847498 // cubic approximation of a quarter circle
 
-func bottlePath(sx: CGFloat, sy: CGFloat, dx: CGFloat = 0, dy: CGFloat = 0) -> CGPath {
+func bottlePath(
+  sx: CGFloat,
+  sy: CGFloat,
+  dx: CGFloat = 0,
+  dy: CGFloat = 0,
+  neckCorner: CGFloat = 0
+) -> CGPath {
   let p = CGMutablePath()
   func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * sx + dx, y: y * sy + dy) }
-  p.move(to: pt(-28, -190))
+  if neckCorner > 0 {
+    p.move(to: pt(-28 + neckCorner, -190))
+    p.addQuadCurve(to: pt(-28, -190 + neckCorner), control: pt(-28, -190))
+  } else {
+    p.move(to: pt(-28, -190))
+  }
   p.addLine(to: pt(-28, -75))
   p.addCurve(to: pt(-70, -5), control1: pt(-28, -45), control2: pt(-70, -38))
   p.addLine(to: pt(-70, 166))
@@ -35,9 +45,35 @@ func bottlePath(sx: CGFloat, sy: CGFloat, dx: CGFloat = 0, dy: CGFloat = 0) -> C
   p.addQuadCurve(to: pt(70, 166), control: pt(70, 190))
   p.addLine(to: pt(70, -5))
   p.addCurve(to: pt(28, -75), control1: pt(70, -38), control2: pt(28, -45))
-  p.addLine(to: pt(28, -190))
+  if neckCorner > 0 {
+    p.addLine(to: pt(28, -190 + neckCorner))
+    p.addQuadCurve(to: pt(28 - neckCorner, -190), control: pt(28, -190))
+  } else {
+    p.addLine(to: pt(28, -190))
+  }
   p.closeSubpath()
   return p
+}
+
+/// Rounded cross centered at (cx, cy), unioned into a single closed contour so
+/// there is no internal overlap at the intersection.
+func plusPath(cx: CGFloat, cy: CGFloat, arm: CGFloat, thickness: CGFloat) -> CGPath {
+  let h = CGMutablePath()
+  h.move(to: CGPoint(x: cx - arm, y: cy))
+  h.addLine(to: CGPoint(x: cx + arm, y: cy))
+  let v = CGMutablePath()
+  v.move(to: CGPoint(x: cx, y: cy - arm))
+  v.addLine(to: CGPoint(x: cx, y: cy + arm))
+  let hs = h.copy(strokingWithWidth: thickness, lineCap: .round, lineJoin: .round, miterLimit: 10)
+  let vs = v.copy(strokingWithWidth: thickness, lineCap: .round, lineJoin: .round, miterLimit: 10)
+  return hs.union(vs)
+}
+
+/// Expands a closed silhouette outward by `gap` so it can cleanly knock out an
+/// overlapping layer behind it (Apple SF Symbols badge/depth separation).
+func expandedHalo(_ path: CGPath, gap: CGFloat) -> CGPath {
+  let ring = path.copy(strokingWithWidth: gap * 2, lineCap: .round, lineJoin: .round, miterLimit: 10)
+  return path.union(ring)
 }
 
 func viewfinderCorners() -> [CGPath] {
@@ -57,6 +93,189 @@ func viewfinderCorners() -> [CGPath] {
   return [corner(-1, -1), corner(1, -1), corner(-1, 1), corner(1, 1)]
 }
 
+func burgundyBottlePath(
+  sx: CGFloat,
+  sy: CGFloat,
+  dx: CGFloat = 0,
+  dy: CGFloat = 0,
+  neckCorner: CGFloat = 7
+) -> CGPath {
+  let p = CGMutablePath()
+  func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * sx + dx, y: y * sy + dy) }
+  p.move(to: pt(-26 + neckCorner, -170))
+  p.addQuadCurve(to: pt(-26, -170 + neckCorner), control: pt(-26, -170))
+  p.addLine(to: pt(-26, -110))
+  p.addCurve(to: pt(-81, 30), control1: pt(-26, -56), control2: pt(-81, -28))
+  p.addLine(to: pt(-81, 134))
+  p.addQuadCurve(to: pt(-53, 162), control: pt(-81, 162))
+  p.addLine(to: pt(53, 162))
+  p.addQuadCurve(to: pt(81, 134), control: pt(81, 162))
+  p.addLine(to: pt(81, 30))
+  p.addCurve(to: pt(26, -110), control1: pt(81, -28), control2: pt(26, -56))
+  p.addLine(to: pt(26, -170 + neckCorner))
+  p.addQuadCurve(to: pt(26 - neckCorner, -170), control: pt(26, -170))
+  p.closeSubpath()
+  return p
+}
+
+/// Accueil (`tab.home.fill`): detached SF chevron roof with a clean depth
+/// cutout above a soft rounded house body and vaulted cellar-arch doorway.
+func homeElements(for weight: String) -> [Element] {
+  let (roofStroke, haloGap, archRadius): (CGFloat, CGFloat, CGFloat) =
+    switch weight {
+    case "Ultralight": (24, 22, 48)
+    case "Black": (58, 23, 38)
+    default: (44, 22, 44)
+    }
+
+  let roofCenterline = CGMutablePath()
+  roofCenterline.move(to: CGPoint(x: -166, y: -18))
+  roofCenterline.addLine(to: CGPoint(x: 0, y: -162))
+  roofCenterline.addLine(to: CGPoint(x: 166, y: -18))
+
+  let roofFilled = roofCenterline.copy(
+    strokingWithWidth: roofStroke, lineCap: .round, lineJoin: .round, miterLimit: 10)
+  let roofHalo = roofCenterline.copy(
+    strokingWithWidth: roofStroke + haloGap * 2, lineCap: .round, lineJoin: .round, miterLimit: 10)
+
+  let body = CGMutablePath()
+  body.move(to: CGPoint(x: 0, y: -124))
+  body.addLine(to: CGPoint(x: 130, y: -12))
+  body.addLine(to: CGPoint(x: 130, y: 130))
+  body.addQuadCurve(to: CGPoint(x: 94, y: 166), control: CGPoint(x: 130, y: 166))
+  body.addLine(to: CGPoint(x: -94, y: 166))
+  body.addQuadCurve(to: CGPoint(x: -130, y: 130), control: CGPoint(x: -130, y: 166))
+  body.addLine(to: CGPoint(x: -130, y: -12))
+  body.closeSubpath()
+
+  let archY: CGFloat = 76
+  let r = archRadius
+  let arch = CGMutablePath()
+  arch.move(to: CGPoint(x: -r, y: 174))
+  arch.addLine(to: CGPoint(x: -r, y: archY))
+  arch.addCurve(
+    to: CGPoint(x: 0, y: archY - r),
+    control1: CGPoint(x: -r, y: archY - r * k),
+    control2: CGPoint(x: -r * k, y: archY - r))
+  arch.addCurve(
+    to: CGPoint(x: r, y: archY),
+    control1: CGPoint(x: r * k, y: archY - r),
+    control2: CGPoint(x: r, y: archY - r * k))
+  arch.addLine(to: CGPoint(x: r, y: 174))
+  arch.closeSubpath()
+
+  let bodyTrimmed = body.subtracting(roofHalo).subtracting(arch)
+  return [
+    .filled(bodyTrimmed, evenOdd: false),
+    .filled(roofFilled, evenOdd: false),
+  ]
+}
+
+/// Cave (`tab.cellar.fill`): tall rounded 2×3 wine cabinet ("Armoire 2×3") with
+/// two horizontal shelf dividers and six solid bottle-end circles.
+func cellarElements(for weight: String) -> [Element] {
+  let (frameStroke, shelfStroke, circleR): (CGFloat, CGFloat, CGFloat) =
+    switch weight {
+    case "Ultralight": (16, 13, 23)
+    case "Black": (40, 28, 25)
+    default: (32, 22, 26)
+    }
+
+  let frameCenter = CGPath(
+    roundedRect: CGRect(x: -116, y: -156, width: 232, height: 312),
+    cornerWidth: 42, cornerHeight: 42, transform: nil)
+  let frameFilled = frameCenter.copy(
+    strokingWithWidth: frameStroke, lineCap: .round, lineJoin: .round, miterLimit: 10)
+
+  let shelf1 = CGMutablePath()
+  shelf1.move(to: CGPoint(x: -116, y: -50))
+  shelf1.addLine(to: CGPoint(x: 116, y: -50))
+  let shelf1Filled = shelf1.copy(
+    strokingWithWidth: shelfStroke, lineCap: .butt, lineJoin: .miter, miterLimit: 10)
+
+  let shelf2 = CGMutablePath()
+  shelf2.move(to: CGPoint(x: -116, y: 50))
+  shelf2.addLine(to: CGPoint(x: 116, y: 50))
+  let shelf2Filled = shelf2.copy(
+    strokingWithWidth: shelfStroke, lineCap: .butt, lineJoin: .miter, miterLimit: 10)
+
+  let cabinet = frameFilled.union(shelf1Filled).union(shelf2Filled)
+
+  var elements: [Element] = [.filled(cabinet, evenOdd: false)]
+  for cy in [-100.0, 0.0, 100.0] {
+    for cx in [-43.0, 43.0] {
+      let circle = CGPath(
+        ellipseIn: CGRect(x: cx - circleR, y: cy - circleR, width: circleR * 2, height: circleR * 2),
+        transform: nil)
+      elements.append(.filled(circle, evenOdd: false))
+    }
+  }
+  return elements
+}
+
+/// Vins (`tab.wines.fill`): contrasting Burgundy and Bordeaux bottle duo with a
+/// clean SF depth cutout and a negative-space wine label on the front bottle.
+func winesElements(for weight: String) -> [Element] {
+  let (widthScale, bottleGap, labelWidth, labelHeight): (CGFloat, CGFloat, CGFloat, CGFloat) =
+    switch weight {
+    case "Ultralight": (0.93, 21, 90, 110)
+    case "Black": (1.06, 24, 82, 100)
+    default: (1.00, 22, 88, 106)
+    }
+
+  let backBurgundy = burgundyBottlePath(
+    sx: 1.00 * widthScale, sy: 1.00, dx: -57, dy: 14, neckCorner: 7)
+  let frontBordeaux = bottlePath(
+    sx: 1.01 * widthScale, sy: 0.97, dx: 45, dy: 0, neckCorner: 7)
+
+  let labelRect = CGRect(
+    x: 45 - labelWidth / 2,
+    y: 59 - labelHeight / 2,
+    width: labelWidth,
+    height: labelHeight)
+  let labelCutout = CGPath(
+    roundedRect: labelRect, cornerWidth: 14, cornerHeight: 14, transform: nil)
+
+  let frontHalo = expandedHalo(frontBordeaux, gap: bottleGap)
+  let backTrimmed = backBurgundy.subtracting(frontHalo)
+  let frontLabeled = frontBordeaux.subtracting(labelCutout)
+
+  return [
+    .filled(backTrimmed, evenOdd: false),
+    .filled(frontLabeled, evenOdd: false),
+  ]
+}
+
+/// Option 2 (`tab.add.fill`): staggered pair of Bordeaux bottles with a clean
+/// depth cutout between them and a knocked-out SF `+` badge in the lower right.
+func addBottlesElements(for weight: String) -> [Element] {
+  let (bottleWidthScale, plusStroke, plusGap, bottleGap): (CGFloat, CGFloat, CGFloat, CGFloat) =
+    switch weight {
+    case "Ultralight": (0.93, 20, 24, 21)
+    case "Black": (1.06, 54, 26, 23)
+    default: (1.00, 38, 25, 22)
+    }
+
+  let backBottle = bottlePath(
+    sx: 0.80 * bottleWidthScale, sy: 0.86, dx: -102, dy: 18, neckCorner: 7)
+  let frontBottle = bottlePath(
+    sx: 0.95 * bottleWidthScale, sy: 1.00, dx: -18, dy: 0, neckCorner: 7)
+
+  let plusArm: CGFloat = weight == "Black" ? 60 : 62
+  let plus = plusPath(cx: 90, cy: 104, arm: plusArm, thickness: plusStroke)
+  let plusHalo = plusPath(cx: 90, cy: 104, arm: plusArm, thickness: plusStroke + plusGap * 2)
+
+  let frontHalo = expandedHalo(frontBottle, gap: bottleGap)
+  let backTrimmed = backBottle.subtracting(frontHalo)
+  let frontTrimmed = frontBottle.subtracting(plusHalo)
+
+  return [
+    .filled(backTrimmed, evenOdd: false),
+    .filled(frontTrimmed, evenOdd: false),
+    .filled(plus, evenOdd: false),
+  ]
+}
+
 // MARK: - Glyph definitions
 
 enum Element {
@@ -67,26 +286,34 @@ enum Element {
 struct Glyph {
   let name: String
   let halfWidth: CGFloat
-  let elements: [Element]
-  /// Extra per-glyph scale on top of glyphScale. The scan symbol sits in the
-  /// tab bar's compact trailing circle, so it gets a boost to read at the same
-  /// optical size as the regular tabs.
+  let elementsForWeight: (String) -> [Element]
+  /// Extra per-glyph scale on top of glyphScale. The trailing detached tab
+  /// circle renders slightly smaller than regular tabs, so symbols living
+  /// inside it get a tailored optical boost.
   var extraScale: CGFloat = 1
 }
 
-// Vins: three identical bottles side by side, filled in both tab states (the
-// tab label always references tab.wines.fill).
-let winesBottles = [-122, 0, 122].map { bottlePath(sx: 0.72, sy: 1, dx: CGFloat($0)) }
-
 let glyphs: [Glyph] = [
   Glyph(
-    name: "tab.wines.fill", halfWidth: 173,
-    elements: winesBottles.map { .filled($0, evenOdd: false) }),
+    name: "tab.home.fill", halfWidth: 188,
+    elementsForWeight: homeElements(for:)),
+  Glyph(
+    name: "tab.cellar.fill", halfWidth: 138,
+    elementsForWeight: cellarElements(for:)),
+  Glyph(
+    name: "tab.wines.fill", halfWidth: 145,
+    elementsForWeight: winesElements(for:)),
   Glyph(
     name: "tab.scan.fill", halfWidth: 197,
-    elements: viewfinderCorners().map { .stroked($0) }
-      + [.filled(bottlePath(sx: 0.66, sy: 0.66), evenOdd: false)],
+    elementsForWeight: { _ in
+      viewfinderCorners().map { .stroked($0) }
+        + [.filled(bottlePath(sx: 0.66, sy: 0.66), evenOdd: false)]
+    },
     extraScale: 1.44),
+  Glyph(
+    name: "tab.add.fill", halfWidth: 175,
+    elementsForWeight: addBottlesElements(for:),
+    extraScale: 1.24),
 ]
 
 // MARK: - SVG emission
@@ -121,10 +348,10 @@ func svgPathData(_ path: CGPath) -> String {
 /// stroke widths, matches the system symbols' optical size and line weight.
 let glyphScale: CGFloat = 1.70
 
-func variantBody(_ g: Glyph, strokeWidth: CGFloat) -> String {
+func variantBody(_ g: Glyph, weight: String, strokeWidth: CGFloat) -> String {
   let total = glyphScale * g.extraScale
   var scale = CGAffineTransform(scaleX: total, y: total)
-  return g.elements.map { element in
+  return g.elementsForWeight(weight).map { element in
     switch element {
     case .stroked(let path):
       let outlined = path.copy(using: &scale)!.copy(
@@ -141,7 +368,7 @@ func template(_ g: Glyph) -> String {
   let variants = centers.map { center in
     """
       <g id="\(center.name)-M" transform="matrix(1 0 0 1 \(center.x) \(cy))">
-    \(variantBody(g, strokeWidth: strokes[center.name]!))
+    \(variantBody(g, weight: center.name, strokeWidth: strokes[center.name]!))
       </g>
     """
   }.joined(separator: "\n")

@@ -9,7 +9,7 @@ enum TabSelection: Int, CaseIterable, Identifiable {
         case .home: String(localized: "Accueil")
         case .cellar: String(localized: "Cave")
         case .wines: String(localized: "Vins")
-        case .scan: String(localized: "Scanner")
+        case .scan: String(localized: "Ajouter")
         }
     }
 }
@@ -170,21 +170,20 @@ struct ContentView: View {
     }
 
     /// Tab bar label with a pinned Dynamic Type size, so the symbols keep a
-    /// fixed size whatever the user's text size setting. Accueil and Cave use
-    /// native symbols; Vins and Scanner use the custom wine-themed symbols,
-    /// always in their filled form.
+    /// fixed size whatever the user's text size setting. Every tab uses a custom
+    /// wine-themed SF Symbol, always in its filled form.
     @ViewBuilder
     private func tabLabel(for tab: TabSelection) -> some View {
         Group {
             switch tab {
             case .home:
-                Label(tab.label, systemImage: "house")
+                Label(tab.label, image: "tab.home.fill")
             case .cellar:
-                Label(tab.label, systemImage: "square.grid.3x3")
+                Label(tab.label, image: "tab.cellar.fill")
             case .wines:
                 Label(tab.label, image: "tab.wines.fill")
             case .scan:
-                Label(tab.label, image: "tab.scan.fill")
+                Label(tab.label, image: "tab.add.fill")
             }
         }
         .dynamicTypeSize(.large)
