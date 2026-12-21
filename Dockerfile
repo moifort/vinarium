@@ -18,10 +18,15 @@ COPY .output/server ./
 # `--sourcemap=external` embeds a compressed map inside the executable so runtime
 # stack traces still point at `index.mjs:line:col` (and lazy chunks), matching the
 # debug IDs and source maps `sentry-cli` uploaded before this image build.
+# `--keep-names`: dependencies recognise values by their class name. Firestore over
+# REST encodes an integer only when `value.constructor.name === 'Long'`
+# (proto3-json-serializer); minified, the class is `o` and every query filtering on
+# an integer fails with "toProto3JSON: don't know how to convert value 2026".
 RUN bun build index.mjs \
     --compile \
     --bytecode \
     --minify \
+    --keep-names \
     --sourcemap=external \
     --outfile /app/server
 
