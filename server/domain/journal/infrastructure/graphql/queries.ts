@@ -1,7 +1,7 @@
 import { JournalEventsType } from '~/domain/journal/infrastructure/graphql/types'
 import { JournalQuery } from '~/domain/journal/query'
 import { builder } from '~/domain/shared/graphql/builder'
-import { pageLimit } from '~/utils/input'
+import { pageSizeOf } from '~/domain/shared/graphql/pagination'
 
 builder.queryField('journalEvents', (t) =>
   t.field({
@@ -25,7 +25,7 @@ builder.queryField('journalEvents', (t) =>
     },
     resolve: (_root, args, { userId }) =>
       JournalQuery.page(userId, {
-        limit: pageLimit(args.limit, 15, 100),
+        limit: pageSizeOf(args.limit, { fallback: 15, ceiling: 100 }),
         offset: args.offset ?? 0,
         after: args.after ?? undefined,
       }),

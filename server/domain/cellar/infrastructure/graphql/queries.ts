@@ -8,7 +8,7 @@ import {
 import { CellarQuery } from '~/domain/cellar/query'
 import { builder } from '~/domain/shared/graphql/builder'
 import { notFound } from '~/domain/shared/graphql/errors'
-import { pageLimit } from '~/utils/input'
+import { pageSizeOf } from '~/domain/shared/graphql/pagination'
 
 const cellarNotFound = () => notFound('Cellar not found')
 
@@ -54,7 +54,7 @@ builder.queryField('cellarBottles', (t) =>
     resolve: async (_root, args, { userId }) => {
       const page = await CellarQuery.bottlesPage(userId, {
         // The full grid is read in one page to place or move a bottle.
-        limit: pageLimit(args.limit, 15, 1000),
+        limit: pageSizeOf(args.limit, { fallback: 15, ceiling: 1000 }),
         after: args.after ?? undefined,
         cellarId: args.cellarId ?? undefined,
       })
@@ -103,7 +103,7 @@ builder.queryField('cellarCuvees', (t) =>
       const page = await CellarQuery.cuvees(userId, {
         cellarId: args.cellarId ?? undefined,
         search: args.search?.trim() || undefined,
-        limit: pageLimit(args.limit, 30, 200),
+        limit: pageSizeOf(args.limit, { fallback: 30, ceiling: 200 }),
         after: args.after ?? undefined,
       })
       return page === 'not-found' ? cellarNotFound() : page

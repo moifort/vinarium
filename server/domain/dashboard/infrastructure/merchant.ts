@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { RebuyOffer, RebuyWine } from '~/domain/dashboard/types'
+import { withoutAccents } from '~/utils/slug'
 
 const origin = 'https://lacompagniedesbonnesbouteilles.fr'
 const merchant = 'La Compagnie des Bonnes Bouteilles'
@@ -31,9 +32,7 @@ const product = z.object({
 })
 
 const normalize = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
+  withoutAccents(text)
     .toLowerCase()
     .replace(/&(?:rsquo|lsquo|apos|#0*(?:39|8216|8217)|#x(?:27|2018|2019));/g, ' ')
     .replace(/&(?:amp|#0*38|#x26);/g, ' et ')

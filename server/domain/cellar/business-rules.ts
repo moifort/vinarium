@@ -8,6 +8,7 @@ import type {
   CellarRow,
   PlacedBottleWithWine,
 } from '~/domain/cellar/types'
+import { withoutAccents } from '~/utils/slug'
 
 // The cellar a bottle actually stands in. A bottle names its cellar, but that
 // name only holds within the household that owns the cellar: a bottle placed
@@ -86,11 +87,7 @@ export const cuveeMatches = (
   search: string,
   cellarNames: ReadonlyMap<CellarId, string>,
 ) => {
-  const fold = (text: string) =>
-    text
-      .normalize('NFD')
-      .replace(/\p{Diacritic}/gu, '')
-      .toLowerCase()
+  const fold = (text: string) => withoutAccents(text).toLowerCase()
   const words = fold(search).split(/\s+/).filter(Boolean)
   if (words.length === 0) return true
   const { wine } = cuvee

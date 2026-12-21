@@ -30,6 +30,7 @@ import type { JournalEventView } from '~/domain/journal/types'
 import type { UserId, Year } from '~/domain/shared/types'
 import { TastingQuery } from '~/domain/tasting/query'
 import type { TastingNote } from '~/domain/tasting/types'
+import { withoutAccents } from '~/utils/slug'
 
 // Dashboard sections are a glanceable preview, not a full list — cap each one.
 const DASHBOARD_SECTION_LIMIT = 5
@@ -349,13 +350,7 @@ export namespace DashboardQuery {
 // Separate them and their colors without changing the existing stock counters.
 const rebuyKey = (wine: Beverage) => {
   const details = wineDetails(wine)
-  const normalize = (text: string) =>
-    text
-      .normalize('NFD')
-      .replace(/\p{Diacritic}/gu, '')
-      .toLowerCase()
-      .replace(/\s+/g, ' ')
-      .trim()
+  const normalize = (text: string) => withoutAccents(text).toLowerCase().replace(/\s+/g, ' ').trim()
   const label = normalize(details?.cuvee ?? '')
   const cuvee = label && !` ${normalize(wine.name)} `.includes(` ${label} `) ? label : undefined
   return JSON.stringify([sameWineKey(wine), details?.color, cuvee, wine.subtype === 'sparkling'])

@@ -15,6 +15,7 @@ import type {
   LabelFamily,
   WineDetails,
 } from '~/domain/beverage/types'
+import { withoutAccents } from '~/utils/slug'
 
 // Years as plain numbers: the drink-window rules are pure arithmetic, decoupled
 // from the branded Year of the aggregate (a Year is assignable to number).
@@ -105,9 +106,7 @@ export const urgentToDrink = (window: YearRange, year: number) => {
 // Case, accents and spacing are ignored, the vintage is not.
 export const sameWineKey = (beverage: Beverage): string => {
   const normalize = (text?: string) =>
-    (text ?? '')
-      .normalize('NFD')
-      .replace(/\p{Diacritic}/gu, '')
+    withoutAccents(text ?? '')
       .toLowerCase()
       .replace(/\s+/g, ' ')
       .trim()
@@ -156,9 +155,7 @@ export const retainedSubtype = (
 // "rhone" and "RHÔNE" read the same. Only Latin accents go: the voicing marks of
 // kana ("スペイン", "ブルゴーニュ") are part of the word and stay.
 const folded = (text?: string) =>
-  (text ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+  withoutAccents(text ?? '')
     .normalize('NFC')
     .toLowerCase()
 

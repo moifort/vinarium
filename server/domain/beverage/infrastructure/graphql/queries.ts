@@ -11,7 +11,7 @@ import {
 import { BeveragesType, BeverageType } from '~/domain/beverage/infrastructure/graphql/types'
 import { BeverageQuery } from '~/domain/beverage/query'
 import { builder } from '~/domain/shared/graphql/builder'
-import { pageLimit } from '~/utils/input'
+import { pageSizeOf } from '~/domain/shared/graphql/pagination'
 
 // Collect the top-level field names selected on the current GraphQL field,
 // expanding fragments so `beverage(id)` can start loading selected satellites
@@ -84,7 +84,7 @@ builder.queryField('beverages', (t) =>
         status: args.status ?? 'all',
         sort: args.sort ?? 'updatedAt',
         order: args.order ?? 'desc',
-        limit: pageLimit(args.limit, 40, 100),
+        limit: pageSizeOf(args.limit, { fallback: 40, ceiling: 100 }),
         after: args.after ?? undefined,
         color: args.color ?? undefined,
         beverageType: args.beverageType ?? undefined,

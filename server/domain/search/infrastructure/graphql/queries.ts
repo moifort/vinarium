@@ -4,6 +4,7 @@ import { SearchResultsType } from '~/domain/search/infrastructure/graphql/types'
 import { SearchQuery } from '~/domain/search/query'
 import type { SearchFilters } from '~/domain/search/types'
 import { builder } from '~/domain/shared/graphql/builder'
+import { pageSizeOf } from '~/domain/shared/graphql/pagination'
 
 builder.queryField('searchBeverages', (t) =>
   t.field({
@@ -43,7 +44,7 @@ builder.queryField('searchBeverages', (t) =>
       return SearchQuery.acrossCollections(userId, {
         query: args.query ?? '',
         filters,
-        limit: args.limit ?? 20,
+        limit: pageSizeOf(args.limit, { fallback: 20, ceiling: 100 }),
       })
     },
   }),
