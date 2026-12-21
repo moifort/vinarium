@@ -112,7 +112,7 @@ struct DebugGallery: View {
             }
         case "addWineSheet":
             Color(.systemGroupedBackground)
-                .sheet(isPresented: .constant(true)) { AddWineSheet(description: .constant("")) }
+                .sheet(isPresented: .constant(true)) { AddWineSheet(description: .constant(""), showsCameraTiles: true) }
         case "dashboardEmpty":
             NavigationStack { DashboardPage(content: .empty) }
         case "settings":

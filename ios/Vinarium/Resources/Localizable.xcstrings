@@ -6597,46 +6597,6 @@
         }
       }
     },
-    "Choisir une photo": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Foto auswählen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose a photo"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elegir una foto"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scegli una foto"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "写真を選ぶ"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escolher uma fotografia"
-          }
-        }
-      }
-    },
     "Choisissez un modèle du commerce ou ajustez les dimensions.": {
       "localizations": {
         "de": {
@@ -19262,46 +19222,6 @@
         }
       }
     },
-    "Scanner l'étiquette": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etikett scannen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scan the label"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escanear la etiqueta"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scansiona l'etichetta"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ラベルをスキャン"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Digitalizar o rótulo"
-          }
-        }
-      }
-    },
     "Scanner une étiquette": {
       "localizations": {
         "de": {
@@ -21679,46 +21599,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uma fotografia da prateleira e cada garrafa é reconhecida. Mude para Premium para adicionar vários vinhos de uma vez."
-          }
-        }
-      }
-    },
-    "Une photo du lot": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ein Foto von allen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "One photo of the batch"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una foto del lote"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una foto del lotto"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "まとめて1枚撮影"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uma fotografia do lote"
           }
         }
       }
