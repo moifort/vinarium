@@ -4,6 +4,7 @@ struct CellarView: View {
     var refreshTrigger: UUID = UUID()
 
     @Environment(SubscriptionStore.self) private var subscriptions
+    @Environment(\.displayScale) private var displayScale
     @State private var viewModel = CellarGridViewModel()
     @State private var cellarCreationShown = false
     @State private var premiumShown = false
@@ -75,6 +76,17 @@ struct CellarView: View {
                 await viewModel.load()
                 // Left before the answer (a sheet pushed at once): ask again next time.
                 if Task.isCancelled { loadedTrigger = nil }
+            }
+            // Draw the rail bottles ahead, one per frame, so a swipe along a row never
+            // stops to rasterize the cards it brings in.
+            .task(id: viewModel.cards.map(\.id)) {
+                await BottleArtwork.prewarm(
+                    viewModel.cards.map {
+                        let art = $0.artwork
+                        return (art.style, art.producer, art.name, art.vintage, art.appellation)
+                    },
+                    height: CaveRailCard.bottleHeight, legible: true, displayScale: displayScale
+                )
             }
             .sheet(isPresented: $cellarCreationShown) {
                 NewCellarView(

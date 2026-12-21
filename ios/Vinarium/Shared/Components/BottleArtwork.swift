@@ -88,10 +88,33 @@ struct BottleArtwork: View {
 
     @MainActor private static let imageCache: NSCache<CacheKey, UIImage> = {
         let cache = NSCache<CacheKey, UIImage>()
-        cache.countLimit = 120
-        cache.totalCostLimit = 24 * 1024 * 1024
+        // A whole cave of rail cards must fit: at 24 MB only about fifteen 300pt
+        // bitmaps stayed, and every card scrolled into view rasterized again on the
+        // main thread. NSCache still evicts under memory pressure.
+        cache.countLimit = 300
+        cache.totalCostLimit = 128 * 1024 * 1024
         return cache
     }()
+
+    /// Rasterizes the bottles a screen is about to show, one per frame, so scrolling
+    /// onto them later finds them cached instead of rendering mid-gesture.
+    @MainActor
+    static func prewarm(
+        _ bottles: [(style: Style, producer: String?, name: String, vintage: Int?, appellation: String?)],
+        height: CGFloat, legible: Bool, displayScale: CGFloat
+    ) async {
+        for bottle in bottles {
+            if Task.isCancelled { return }
+            let text = LabelText(
+                producer: bottle.producer, name: bottle.name, vintage: bottle.vintage,
+                appellation: bottle.appellation, classification: nil, kind: bottle.style.kind
+            )
+            _ = cachedImage(
+                style: bottle.style, text: text, height: height, legible: legible, displayScale: displayScale
+            )
+            await Task.yield()
+        }
+    }
 
     @MainActor
     private static func cachedImage(
@@ -101,8 +124,12 @@ struct BottleArtwork: View {
         // Bucket standard display sizes so Home (240pt) and WineDetailPage (292pt)
         // share one rasterized 300pt bitmap instead of re-running ImageRenderer
         // synchronously on the main thread during the push transition.
+        // Cave rail cards (204pt) get their own smaller bucket: half the pixels of a
+        // 300pt bitmap, so twice as many fit in the cache.
         let renderHeight: CGFloat = if height <= 120 {
             120
+        } else if height <= 210 {
+            210
         } else if height <= 300 {
             300
         } else {

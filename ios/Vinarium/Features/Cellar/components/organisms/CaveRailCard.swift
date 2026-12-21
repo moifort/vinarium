@@ -20,6 +20,8 @@ struct CaveRailCard: View {
 
     static let width: CGFloat = 166
     static let height: CGFloat = 110
+    /// The bottle's drawn height, cropped by the card to its label.
+    static let bottleHeight: CGFloat = 204
 
     var body: some View {
         Button { onOpen(bottleId) } label: {
@@ -54,7 +56,7 @@ struct CaveRailCard: View {
     private var illustration: some View {
         GeometryReader { geometry in
             let size = geometry.size
-            let height: CGFloat = 204
+            let height = Self.bottleHeight
             let scale = height / 300
             let style = item.artwork.style
             let label = style.labelCenter
