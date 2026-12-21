@@ -38,6 +38,13 @@ When a mission arrives, read CLAUDE.md (Board rules) and docs/board.md, then:
   change is made. Handle new comments on your theme and no other: the rest goes to the parent.
   Keep no auto-replying board watch: turn it off after each publish (`ArtifactComments`,
   `watch`, `on: false`).
+- **The brief is prepared, not a truth.** The parent hands you a prepared brief (request, need,
+  seen and expected, where, lead, rules, done): a head start to verify in the code, not a
+  conclusion. A brief missing what you need goes back to the parent with what is missing.
+- **Give your honest opinion.** Every question to the person carries your recommendation and any
+  objection you have to the brief. This covers features as much as technique, and it means
+  contradicting the person when you think they are wrong: say it plainly, say what you would do
+  instead, then do what they decide.
 - **A bug is looked for elsewhere** before its fix is done: the same mechanism in the other
   screens, and between the two sides of one piece of data (the app and the server).
 - **Never**: touch the changelogs, push without the user's "push", launch a subagent, use

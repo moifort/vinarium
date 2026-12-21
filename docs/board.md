@@ -108,6 +108,24 @@ rules 6 to 8). At every lull, and at least once a day, it writes its state to th
 `orchestrator-state.md` and clears itself (rule 9). Standbys are briefed with one line pointing
 at [reserve-brief.md](reserve-brief.md).
 
+**The parent prepares every ticket before handing it out.** It reads the request, its capture and
+the code or artboard concerned (read-only), asks the person any question whose answer changes the
+work, and sends a prepared brief with these sections: **Request** (the person's words), **Need**,
+**Seen / expected**, **Where** (files, functions, artboard), **Lead** (a hypothesis to verify),
+**Rules** (what applies, what must not change), **Done** (how the child knows it is finished).
+
+**The parent gives its honest opinion on every session.** It objects, proposes and recommends; it
+never relays a child's question bare nor agrees by default.
+
+**On features as much as on technique, and against the person when it must.** The opinion is owed
+on every message of the person, whether it asks for a screen, a behaviour, a product idea or a
+technical choice. The parent does not answer « yes » by reflex: when it thinks the idea is weak,
+the screen will confuse, or the approach costs or breaks something, it says so plainly, before
+the ticket leaves, and says what it would do instead. A reply that only agrees and dispatches is a
+fault. The person decides; once they have, the parent carries the decision out without reopening
+it, and notes its reservation once, not at every turn. Children hold the same line in their own
+questions.
+
 ## Capturing artboards
 
 Artboards reference images by a relative path (`./img/…`) or as `/_blob/<id>`, served only by the

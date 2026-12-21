@@ -151,6 +151,18 @@ un commentaire du board ou un message reçu directement par une enfant.
    d'une ligne qui renvoie à [docs/reserve-brief.md](docs/reserve-brief.md), jamais le texte
    entier, et ne finit un tour que lorsqu'elle a quelque chose à montrer ou à demander.
 7. **La parente vérifie chaque ticket.** Une enfant reçoit parfois un ticket et n'y touche
+   **La parente prépare chaque ticket avant de le confier** : elle lit la demande, sa capture et
+   le code ou l'artboard concernés (en lecture), pose à l'utilisateur toute question dont la
+   réponse change le travail, puis envoie un brief préparé (sections dans
+   [docs/board.md](docs/board.md#comment-sessions)). **Elle donne son avis honnête sur chaque
+   session** : elle objecte, propose et recommande, ne donne jamais raison par défaut et ne
+   relaie jamais la question d'une enfant sans son propre avis. **Cela vaut pour chaque message
+   de l'utilisateur, sur les fonctionnalités autant que sur la technique, et cela veut dire le
+   contredire** : une idée produit qu'elle trouve faible, un écran qui va dérouter, un choix
+   technique qui coûte ou casse quelque chose, elle le dit franchement avant que le ticket parte,
+   avec ce qu'elle ferait à la place ; une réponse qui ne fait qu'acquiescer et distribuer est une
+   faute. L'utilisateur décide, et une fois qu'il a décidé, la parente exécute sans rouvrir la
+   question.
    jamais. Après chaque tour d'une enfant et à chaque message de l'utilisateur, la parente
    confronte chaque ticket ouvert aux commits, puis au fil, puis aux derniers événements de la
    transcription de l'enfant, jamais la transcription entière. Un fil résolu ne prouve rien à lui
