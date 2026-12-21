@@ -7,62 +7,8 @@ struct WineQuickActions: View {
     var placement: Placement = .shortcuts
     let content: WineDetailPage.Content
     var onAction: (WineDetailPage.Action) -> Void
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .footnote) private var namesSize: CGFloat = 13
-
-    private enum Tile: String, Identifiable {
-        case giver, recommendation, company, attachment
-        var id: String { rawValue }
-
-        var label: LocalizedStringKey {
-            switch self {
-            case .giver: "Offert par"
-            case .recommendation: "Conseillé par"
-            case .company: WinePeopleSheet.Target.company.title
-            case .attachment: "Pièce jointe"
-            }
-        }
-
-        var symbol: String {
-            switch self {
-            case .giver: "gift"
-            case .recommendation: "person.badge.plus"
-            case .company: "person.2"
-            case .attachment: "paperclip"
-            }
-        }
-
-        var action: WineDetailPage.Action {
-            switch self {
-            case .giver: .addPeople(.giver)
-            case .recommendation: .editRecommendation
-            case .company: .addPeople(.company)
-            case .attachment: .addAttachment
-            }
-        }
-
-        var colors: (ink: Color, icon: Color, start: Color, end: Color, darkEdge: Color) {
-            switch self {
-            case .giver:
-                (Color(light: 0x681C39, dark: 0xFFD7E0), Color(light: 0xA1224D, dark: 0xED829E),
-                 Color(light: 0xFFD3DF, dark: 0x542432), Color(light: 0xFFF0F4, dark: 0x1D161A),
-                 Color(hex: 0x562735))
-            case .recommendation:
-                (Color(light: 0x713509, dark: 0xFFDFAE), Color(light: 0x92450A, dark: 0xFFB75A),
-                 Color(light: 0xFFE0AE, dark: 0x573718), Color(light: 0xFFF6E7, dark: 0x201B16),
-                 Color(hex: 0x523C23))
-            case .company:
-                (Color(light: 0x155346, dark: 0xBCF1E3), Color(light: 0x086A56, dark: 0x76DFC5),
-                 Color(light: 0xBFEADE, dark: 0x184D42), Color(light: 0xEDF9F5, dark: 0x142320),
-                 Color(hex: 0x265347))
-            case .attachment:
-                (Color(light: 0x432773, dark: 0xE3D3FF), Color(light: 0x6B3EB0, dark: 0xC7A6FD),
-                 Color(light: 0xE3D6FF, dark: 0x413063), Color(light: 0xF6F1FF, dark: 0x201A2A),
-                 Color(hex: 0x45365A))
-            }
-        }
-    }
+    private typealias Tile = WineActionTile.Kind
 
     private var people: [Tile] {
         [.company, .giver, .recommendation].filter { !contacts(for: $0).isEmpty }
@@ -170,96 +116,22 @@ struct WineQuickActions: View {
     }
 
     private func button(_ tile: Tile, compact: Bool) -> some View {
-        let colors = tile.colors
-        let uploading = tile == .attachment && content.isUploadingAttachment
-        let shape = RoundedRectangle(cornerRadius: 17, style: .continuous)
         let contacts = contacts(for: tile)
+        let uploading = tile == .attachment && content.isUploadingAttachment
         let readOnly = !contacts.isEmpty && tile != .company && !content.canEdit
-        return Button { onAction(tile.action) } label: {
-            Group {
-                if contacts.isEmpty {
-                    shortcutLabel(tile, uploading: uploading)
-                } else {
-                    peopleLabel(tile, contacts: contacts, compact: compact)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: stacked ? nil : .infinity, alignment: .leading)
-            .foregroundStyle(colors.ink)
-            .background(EllipticalGradient(colors: [colors.start, colors.end], center: .topLeading, endRadiusFraction: 0.9), in: shape)
-            .overlay {
-                if colorScheme == .dark {
-                    shape.strokeBorder(colors.darkEdge, lineWidth: 1)
-                }
-            }
-            .contentShape(shape)
+        return WineActionTile(kind: tile, people: contacts, compact: compact, isWorking: uploading) {
+            onAction(action(of: tile))
         }
-        .buttonStyle(.plain)
         .disabled(uploading || readOnly)
-        .accessibilityIdentifier(tile == .attachment ? "add-attachment-button" : "wine-add-\(tile.rawValue)")
     }
 
-    private func peopleLabel(_ tile: Tile, contacts: [TastingCompanion], compact: Bool) -> some View {
-        let colors = tile.colors
-        let count = String(localized: "\(contacts.count) personnes")
-        return VStack(alignment: .leading, spacing: 8) {
-            CompanionAvatars(
-                people: contacts, size: compact ? (contacts.count > 2 ? 26 : 33) : 36,
-                border: colors.end, overflowInk: colors.end, overflowFill: colors.ink
-            )
-            VStack(alignment: .leading, spacing: 2) {
-                Text(tile.label)
-                    .font(.subheadline.weight(.semibold))
-                    .tracking(-0.4)
-                    .lineLimit(stacked ? nil : 1)
-                    .minimumScaleFactor(0.74)
-                ViewThatFits(in: .horizontal) {
-                    if contacts.count <= 2 {
-                        Text(verbatim: contacts.firstNames).fixedSize()
-                    }
-                    Text(verbatim: contacts.count == 1 ? contacts.firstNames : count)
-                        .lineLimit(stacked ? nil : 1)
-                }
-                .font(.system(size: namesSize))
-                .foregroundStyle(colors.ink.opacity(0.85))
-                .accessibilityLabel(Text(verbatim: contacts.names.formatted(.list(type: .and))))
-            }
+    private func action(of tile: Tile) -> WineDetailPage.Action {
+        switch tile {
+        case .giver: .addPeople(.giver)
+        case .recommendation: .editRecommendation
+        case .company: .addPeople(.company)
+        case .attachment: .addAttachment
         }
-        .padding(.horizontal, compact ? 9 : 13)
-        .padding(.vertical, 11)
-        .frame(minHeight: 94)
-    }
-
-    private func shortcutLabel(_ tile: Tile, uploading: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 15) {
-            HStack(alignment: .top) {
-                Image(systemName: tile.symbol)
-                    .font(.system(size: 21, weight: .medium))
-                    .frame(width: 25, height: 25)
-                    .foregroundStyle(tile.colors.icon)
-                Spacer(minLength: 0)
-                if uploading {
-                    ProgressView().controlSize(.small)
-                } else {
-                    plus
-                }
-            }
-            .accessibilityHidden(true)
-            Text(tile.label)
-                .font(.subheadline.weight(.semibold))
-                .tracking(-0.4)
-                .lineLimit(stacked ? nil : 1)
-                .minimumScaleFactor(0.74)
-        }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 12)
-    }
-
-    private var plus: some View {
-        Image(systemName: "plus")
-            .font(.system(size: 11, weight: .medium))
-            .frame(width: 19, height: 19)
-            .background(ForegroundStyle().opacity(0.09), in: .circle)
-            .accessibilityHidden(true)
     }
 }
 

@@ -6,13 +6,25 @@ import SwiftUI
 /// row of their own. When a run of paired tiles is odd, its first tile spans the row so
 /// trailing pairs (such as region and country, or purchase and cellar dates) stay together.
 /// Only the facts given are drawn. A long press copies a value.
+/// On a page where they can be corrected, each tile is a button and a fact still unknown
+/// keeps its tile, asking to be filled in.
 struct WineFactList: View {
     let facts: [Fact]
+    /// Opens a fact to correct it; nil where the grid is only read.
+    var onEdit: ((Fact) -> Void)?
+    /// The grid's last row, unfolding the facts left out.
+    var disclosure: Disclosure?
+
+    struct Disclosure {
+        let isExpanded: Bool
+        let toggle: () -> Void
+    }
 
     struct Fact: Identifiable {
         /// Already localised: the screen words it, the producer's title by beverage.
         let title: String
-        let value: String
+        /// Nil for a fact still unknown.
+        let value: String?
         var size: Size = .half
         /// Forces a new row before this tile so unrelated themes never pair up.
         var startsRow = false
@@ -53,6 +65,26 @@ struct WineFactList: View {
                     if index > 0 {
                         Rectangle().fill(Color(.separator)).frame(height: hairline)
                     }
+                }
+            }
+            if let disclosure {
+                Button(action: disclosure.toggle) {
+                    HStack(spacing: 6) {
+                        Text(disclosure.isExpanded ? "Voir moins" : "Voir tous les détails")
+                        Image(systemName: "chevron.down")
+                            .font(.caption.weight(.semibold))
+                            .rotationEffect(.degrees(disclosure.isExpanded ? 180 : 0))
+                            .accessibilityHidden(true)
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(Color.wineInk)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("wine-facts-disclosure")
+                .overlay(alignment: .top) {
+                    Rectangle().fill(Color(.separator)).frame(height: hairline)
                 }
             }
         }
@@ -120,7 +152,27 @@ struct WineFactList: View {
         return rows
     }
 
-    private func tile(_ fact: Fact) -> some View {
+    @ViewBuilder private func tile(_ fact: Fact) -> some View {
+        Group {
+            if let onEdit {
+                Button { onEdit(fact) } label: { words(fact) }
+                    .buttonStyle(.plain)
+            } else {
+                words(fact)
+            }
+        }
+        .contextMenu {
+            if let value = fact.value {
+                Button("Copier", systemImage: "doc.on.doc") {
+                    UIPasteboard.general.string = value
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("wine-fact-\(fact.id)")
+    }
+
+    private func words(_ fact: Fact) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(verbatim: fact.title)
                 .font(.footnote)
@@ -129,21 +181,19 @@ struct WineFactList: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
-            Text(verbatim: fact.value)
-                .font(.body.weight(.semibold))
-                .multilineTextAlignment(.leading)
+            if let value = fact.value {
+                Text(verbatim: value)
+                    .font(.body.weight(.semibold))
+                    .multilineTextAlignment(.leading)
+            } else {
+                Text("Ajouter")
+                    .foregroundStyle(Color.wineInk)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .contentShape(.rect)
-        .contextMenu {
-            Button("Copier", systemImage: "doc.on.doc") {
-                UIPasteboard.general.string = fact.value
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("wine-fact-\(fact.id)")
     }
 }
 
@@ -175,5 +225,18 @@ struct WineFactList: View {
         .init(title: "Date d'achat", value: "12 sept. 2026", startsRow: true, id: "purchaseDate"),
         .init(title: "Entrée le", value: "4 oct. 2026", id: "dateIn"),
     ])
+    .padding(24)
+}
+
+#Preview("To correct") {
+    WineFactList(
+        facts: [
+            .init(title: "Millésime", value: "2016", size: .compact, id: "vintage"),
+            .init(title: "Alcool", value: nil, size: .compact, id: "alcohol"),
+            .init(title: "Prix", value: "180 €", size: .compact, id: "price"),
+        ],
+        onEdit: { _ in },
+        disclosure: .init(isExpanded: false, toggle: {})
+    )
     .padding(24)
 }

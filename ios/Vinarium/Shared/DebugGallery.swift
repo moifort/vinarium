@@ -158,6 +158,12 @@ struct DebugGallery: View {
             WinePageHost(content: Self.makeWine(missingDetails: false, stock: .reserve))
         case "wineDetailForeign":
             WinePageHost(content: Self.foreignWine)
+        case "scanReview":
+            scanReview(.preview)
+        case "scanReviewTasted":
+            scanReview(.preview, draft: .previewTasted)
+        case "scanReviewBeer":
+            scanReview(.previewBeer)
         case "scanAnalyzing":
             Color(.systemBackground)
                 .ignoresSafeArea()
@@ -266,6 +272,19 @@ struct DebugGallery: View {
 }
 
 extension DebugGallery {
+    /// The review page on its sheet, as the scanner presents it, over the bundled label.
+    private func scanReview(_ result: ScanResult, draft: ScanReviewDraft? = nil) -> some View {
+        let photo = result.beverageType == .wine
+            ? Bundle.main.url(forResource: "etiquette", withExtension: "jpg").flatMap { try? Data(contentsOf: $0) }
+            : nil
+        return Color.black.ignoresSafeArea()
+            .sheet(isPresented: .constant(true)) {
+                NavigationStack {
+                    ScanReviewPage(scanResult: result, imageData: photo, draft: draft, onSubmit: { _ in })
+                }
+            }
+    }
+
     /// The producer above the name, and left out where the name already says it
     /// (Château Margaux, Domaine Tempier).
     private var wineList: some View {

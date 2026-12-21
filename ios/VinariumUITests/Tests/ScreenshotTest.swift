@@ -124,9 +124,9 @@ final class ScreenshotTest: XCTestCase {
         save("scan")
 
         try app.buttons["scan-capture-button"].tapOrFail()
-        // The stubbed scan still goes to the server and back; the review form is
-        // there once its name field is.
-        try app.textFields["review-name-field"].waitOrFail(timeout: 60)
+        // The stubbed scan still goes to the server and back; the review page is
+        // there once its title is.
+        try app.buttons["review-identity"].waitOrFail(timeout: 60)
         save("scan-review")
     }
 

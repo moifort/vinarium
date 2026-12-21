@@ -132,45 +132,8 @@ struct WineDetailPage: View {
 
     // MARK: - Hero
 
-    /// The vineyard, stretched when the page is pulled down, and the bottle standing
-    /// in it.
     private var hero: some View {
-        ZStack(alignment: .top) {
-            landscape
-                .visualEffect { view, proxy in
-                    let pull = max(proxy.frame(in: .scrollView).minY, 0)
-                    return view.scaleEffect(1 + pull / Self.heroHeight, anchor: .bottom)
-                }
-            BottleArtwork(
-                style: content.hero.bottle.style,
-                producer: content.hero.bottle.text.producer,
-                name: content.hero.bottle.text.name,
-                vintage: content.hero.bottle.text.vintage,
-                appellation: content.hero.bottle.text.appellation,
-                classification: content.hero.bottle.text.classification,
-                height: 292
-            )
-            .background(alignment: .bottom) {
-                Ellipse()
-                    .fill(Color(hex: 0x180716).opacity(0.8))
-                    .frame(width: 150, height: 13)
-                    .blur(radius: 5)
-                    .offset(y: 4)
-            }
-            .padding(.top, 68)
-        }
-        .frame(height: Self.heroHeight)
-        .frame(maxWidth: .infinity)
-    }
-
-    /// The same landscape as on the home, with a painting if the catalogue is unavailable.
-    @ViewBuilder
-    private var landscape: some View {
-        if content.hero.photo != nil || content.hero.awaitsOrigin {
-            VineyardPhoto(entry: content.hero.photo, layout: .sheet)
-        } else {
-            VineyardLandscape(scene: content.hero.scene, layout: .page)
-        }
+        WineHeroScene(hero: content.hero, height: Self.heroHeight, bottleHeight: 292, bottleTop: 68)
     }
 
     private var title: some View {

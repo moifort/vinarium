@@ -12,8 +12,8 @@ final class FavoriteFlowTest: BaseUITest {
         let scanner = try tabBar.openScanner()
         try scanner.verify()
 
-        // 2. REVIEW: land directly on the editable form, set name, toggle the inline
-        // favorite then save — the popup no longer offers a "Favori" destination
+        // 2. REVIEW: land directly on the review page, set name, tap the heart
+        // then save — the popup no longer offers a "Favori" destination
         let review = try scanner.captureLabel()
         try review.verify()
 

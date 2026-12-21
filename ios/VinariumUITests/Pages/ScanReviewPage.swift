@@ -10,7 +10,9 @@ struct ScanReviewPage {
         return self
     }
 
+    /// The name is corrected on a sheet the title opens.
     func clearAndTypeName(_ name: String) throws -> Self {
+        try app.buttons["review-identity"].tapOrFail()
         let nameField = try app.textFields["review-name-field"].waitOrFail()
         // Deleting character by character rather than triple-tapping to select:
         // the selection sometimes does not take, and the new name then lands
@@ -28,7 +30,10 @@ struct ScanReviewPage {
                 )
             }
             nameField.typeText(name)
-            if (nameField.value as? String) == name { return self }
+            if (nameField.value as? String) == name {
+                try app.buttons["review-details-confirm"].tapOrFail()
+                return self
+            }
             if attempt == 2 {
                 let actual = (nameField.value as? String) ?? "<nil>"
                 let message = "Name field holds '\(actual)' instead of '\(name)'"
@@ -39,39 +44,19 @@ struct ScanReviewPage {
         return self
     }
 
-    func selectColor(_ color: String) throws -> Self {
-        try app.buttons["Color"].tapOrFail()
-        try app.buttons[color].tapOrFail()
-        return self
-    }
-
-    func typeVintage(_ vintage: String) throws -> Self {
-        let vintageField = try app.textFields["Year"].waitOrFail()
-        vintageField.tap(withNumberOfTaps: 3, numberOfTouches: 1)
-        vintageField.typeText(vintage)
-        return self
-    }
-
-    func typePrice(_ price: String) throws -> Self {
-        app.swipeUp()
-        let priceField = try app.textFields["review-price-field"].waitOrFail()
-        priceField.tap(withNumberOfTaps: 3, numberOfTouches: 1)
-        priceField.typeText(price)
-        return self
-    }
-
     func typeRecommenderName(_ name: String) throws -> Self {
-        let field = app.textFields["review-recommender-field"].firstMatch
-        app.scrollTo(field)
-        try field.waitOrFail("'Recommended by' field not reachable")
+        let tile = app.buttons["wine-add-recommendation"].firstMatch
+        app.scrollTo(tile)
+        try tile.tapOrFail()
+        let field = try app.textFields["recommendation-name-field"].waitOrFail()
         field.tap()
         field.typeText(name)
+        try app.buttons["confirm-recommendation-button"].tapOrFail()
         return self
     }
 
-    /// Opens the destination popup (the plus button) then taps the requested choice.
+    /// Opens the destination popup ("Add the bottle") then taps the requested choice.
     private func chooseDestination(_ identifier: String) throws {
-        app.swipeUp()
         try app.buttons["review-save-button"].tapOrFail()
         // A confirmationDialog surfaces each button twice in the accessibility
         // tree, so an exact subscript query is ambiguous — same reason the
@@ -85,12 +70,9 @@ struct ScanReviewPage {
         return PlacementPage(app: app)
     }
 
-    /// Turns on the form's inline favorite toggle (tasting section).
+    /// Marks the bottle as a favorite with the heart in the bar.
     func markAsFavorite() throws -> Self {
-        let toggle = app.switches["review-favorite-toggle"].firstMatch
-        app.scrollTo(toggle)
-        try toggle.waitOrFail("Favorite toggle not reachable")
-        toggle.switches.firstMatch.tap()
+        try app.buttons["toolbar-favorite-button"].firstMatch.tapOrFail()
         return self
     }
 

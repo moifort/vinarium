@@ -29,6 +29,7 @@ struct RecommendationSheet: View {
                         TextField("Nom", text: $recommenderName)
                             .textInputAutocapitalization(.words)
                             .focused($focusedField, equals: .name)
+                            .accessibilityIdentifier("recommendation-name-field")
                             .multilineTextAlignment(.trailing)
                         Button {
                             showContactPicker = true

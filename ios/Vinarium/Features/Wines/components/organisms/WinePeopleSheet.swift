@@ -9,6 +9,8 @@ struct WinePeopleSheet: View {
     }
 
     let target: Target
+    /// Whether confirming an empty name takes the giver away.
+    private let canClearGiver: Bool
     private let initialPeople: [TastingCompanion]
     let onConfirm: ([TastingCompanion]) async -> Void
     @Environment(\.dismiss) private var dismiss
@@ -18,8 +20,9 @@ struct WinePeopleSheet: View {
     @State private var showPicker = false
     @FocusState private var focused: Bool
 
-    init(target: Target, contacts: [TastingCompanion] = [], onConfirm: @escaping ([TastingCompanion]) async -> Void) {
+    init(target: Target, contacts: [TastingCompanion] = [], canClearGiver: Bool = false, onConfirm: @escaping ([TastingCompanion]) async -> Void) {
         self.target = target
+        self.canClearGiver = canClearGiver
         self.onConfirm = onConfirm
         let initial = target == .company ? contacts : []
         initialPeople = contacts
@@ -87,7 +90,7 @@ struct WinePeopleSheet: View {
                     AsyncToolbarButton(title: "Confirmer", systemImage: "checkmark") {
                         await onConfirm(names)
                     }
-                    .disabled(names == initialPeople || (target == .giver && names.isEmpty))
+                    .disabled(names == initialPeople || (target == .giver && names.isEmpty && !canClearGiver))
                     .accessibilityIdentifier("wine-people-confirm")
                 }
             }

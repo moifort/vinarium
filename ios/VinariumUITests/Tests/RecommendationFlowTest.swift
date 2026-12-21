@@ -12,7 +12,7 @@ final class RecommendationFlowTest: BaseUITest {
         let scanner = try tabBar.openScanner()
         try scanner.verify()
 
-        // 2. REVIEW: land directly on the editable form, fill the inline recommender
+        // 2. REVIEW: land directly on the review page, name the recommender
         // then save — the popup no longer offers a "Conseillé" destination
         let review = try scanner.captureLabel()
         try review.verify()
