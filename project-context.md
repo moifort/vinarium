@@ -112,6 +112,15 @@ ont un `.example` à côté. `SENTRY_AUTH_TOKEN` vit dans `.env`, jamais affich�
 
 - Écran Admin : le flag `admin: true` se pose à la main sur `user-profiles/<uid>` en console
   Firestore.
+- **Abonnement obligatoire, à livrer avec la prochaine release (celle qui suit la 1.9).** Les
+  commits `39b8e11f` à `a358f861` ne partent pas avant : pousser `main` publie les nouveaux tarifs
+  sur le site et ferme le plan gratuit sur le serveur, alors que l'app en vente n'a pas l'écran
+  d'abonnement. Le jour de la release, sur accord de Thibaut, dans cet ordre :
+  1. mettre `FREE_PLAN_ENDED_AT` (serveur) à la date de la release ;
+  2. notes de version françaises validées, push de `main`, tag ;
+  3. recopier dans App Store Connect la note de validation de `ios/APP_STORE_LISTING.md` ;
+  4. dès que la version est en vente, `scripts/appstore-prices.ts --apply` (4,99 €/mois,
+     34,99 €/an, mois gratuit sur l'annuel ; les abonnés actuels gardent leur prix).
 
 ## Facturation
 
