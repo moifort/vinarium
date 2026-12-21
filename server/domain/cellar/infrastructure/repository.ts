@@ -1,5 +1,5 @@
-import { FieldPath, type WriteBatch } from 'firebase-admin/firestore'
-import { chunk, uniqBy } from 'lodash-es'
+import type { QueryDocumentSnapshot, WriteBatch } from 'firebase-admin/firestore'
+import { uniqBy } from 'lodash-es'
 import type { BeverageId } from '~/domain/beverage/types'
 import type { CellarBottle, CellarId, OwnedBeverage, StoredCellar } from '~/domain/cellar/types'
 import type { UserId } from '~/domain/shared/types'
@@ -10,9 +10,12 @@ import {
   isInRequestCache,
   memoizedPerRequest,
 } from '~/system/request-cache'
-import { deleteAllOwnedBy, findDocuments, genericDataConverter } from '~/utils/firestore'
-
-const IN_QUERY_LIMIT = 30
+import {
+  compositeId,
+  deleteAllOwnedBy,
+  findUnderIdOrLegacy,
+  genericDataConverter,
+} from '~/utils/firestore'
 
 const cellar = () => db().collection('cellar').withConverter(genericDataConverter<CellarBottle>())
 
@@ -62,7 +65,26 @@ export const removeConfig = async (id: string, scopeKey?: string): Promise<void>
   if (scopeKey) evictFromRequestCache(secondaryCacheKey(scopeKey))
 }
 
-const docId = (userId: UserId, beverageId: BeverageId) => `${userId}_${beverageId}`
+const docId = (userId: UserId, beverageId: BeverageId) => compositeId(userId, beverageId)
+// Read where the current id holds nothing, and removed with it, until the
+// migration that moves the bottles has run in production.
+const legacyDocId = (userId: UserId, beverageId: BeverageId) => `${userId}_${beverageId}`
+const pairOf = (userId: UserId, beverageId: BeverageId) => ({
+  id: docId(userId, beverageId),
+  legacyId: legacyDocId(userId, beverageId),
+})
+
+// A bottle placed again before the migration moved it answers once, as placed
+// last: under its current id.
+const latestPerBottle = (docs: QueryDocumentSnapshot<CellarBottle>[]): CellarBottle[] => {
+  const byKey = new Map<string, CellarBottle>()
+  for (const doc of docs) {
+    const bottle = doc.data()
+    const key = docId(bottle.userId, bottle.beverageId)
+    if (!byKey.has(key) || doc.id === key) byKey.set(key, bottle)
+  }
+  return [...byKey.values()]
+}
 const allCacheKey = (userId: UserId) => `cellar:all:${userId}`
 // A household shares one grid, so its reads are keyed by the whole member set.
 // Sorted so the key is stable regardless of member order; a solo scope ([userId])
@@ -91,7 +113,7 @@ export const isAllLoadedForUsers = (memberIds: UserId[]): boolean =>
 export const findAllByUser = (userId: UserId): Promise<CellarBottle[]> =>
   memoizedPerRequest(allCacheKey(userId), async () => {
     const snap = await cellar().where('userId', '==', userId).orderBy('createdAt', 'desc').get()
-    const bottles = snap.docs.map((doc) => doc.data())
+    const bottles = latestPerBottle(snap.docs)
     rememberBottles(bottles)
     allLoadedUsers().add(userId)
     return bottles
@@ -104,7 +126,7 @@ export const findAllByUser = (userId: UserId): Promise<CellarBottle[]> =>
 export const findAllByUsers = (memberIds: UserId[]): Promise<CellarBottle[]> =>
   memoizedPerRequest(allUsersCacheKey(memberIds), async () => {
     const snap = await cellar().where('userId', 'in', memberIds).get()
-    const bottles = snap.docs.map((doc) => doc.data())
+    const bottles = latestPerBottle(snap.docs)
     rememberBottles(bottles)
     const loaded = allLoadedUsers()
     for (const id of memberIds) loaded.add(id)
@@ -124,7 +146,7 @@ export const findByPositionForUsers = async (
     .where('row', '==', row)
     .where('col', '==', col)
     .get()
-  const bottles = snap.docs.map((doc) => doc.data())
+  const bottles = latestPerBottle(snap.docs)
   rememberBottles(bottles)
   return bottles
 }
@@ -148,13 +170,11 @@ export const countByCellarForUsers = async (
 }
 
 const findCursorSnapshot = async (memberIds: UserId[], after: BeverageId) => {
-  if (memberIds.length === 1) {
-    const snap = await cellar().doc(docId(memberIds[0], after)).get()
-    return snap.exists ? snap : undefined
-  }
-  const refs = memberIds.map((userId) => cellar().doc(docId(userId, after)))
-  const snaps = await db().getAll(...refs)
-  return snaps.find((snap) => snap.exists)
+  const found = await findUnderIdOrLegacy(
+    cellar(),
+    memberIds.map((userId) => pairOf(userId, after)),
+  )
+  return found.values().next().value
 }
 
 // One page of cellar bottles in grid order (row then col) across the household,
@@ -204,19 +224,24 @@ export const findByForUsers = async (
   memberIds: UserId[],
   beverageId: BeverageId,
 ): Promise<CellarBottle | null> => {
-  const [found] = await findDocuments(
-    cellar(),
-    memberIds.map((userId) => docId(userId, beverageId)),
+  const found = (
+    await findUnderIdOrLegacy(
+      cellar(),
+      memberIds.map((userId) => pairOf(userId, beverageId)),
+    )
   )
+    .values()
+    .next()
+    .value?.data()
   if (found) rememberBottles([found])
   return found ?? null
 }
 
 // Bottles for a page of wines read at each wine's owner slot. Reuses the
 // per-request doc cache (so searchBeverages, status: IN_CELLAR, and loaders
-// never read the same placement twice). For a single missing wine uses a keyed
-// doc read; for a batch uses `FieldPath.documentId() in` chunks of 30 so
-// Firestore only bills bottles that are actually placed in the cellar.
+// never read the same placement twice). The missing wines go through
+// `FieldPath.documentId() in` chunks of 30 so Firestore only bills bottles that
+// are actually placed in the cellar.
 export const findManyByExactIds = async (wines: OwnedBeverage[]): Promise<CellarBottle[]> => {
   const unique = uniqBy(wines, (wine) => docId(wine.userId, wine.id))
   if (unique.length === 0) return []
@@ -231,35 +256,16 @@ export const findManyByExactIds = async (wines: OwnedBeverage[]): Promise<Cellar
     }
     return true
   })
-  if (missing.length === 1) {
-    const key = docId(missing[0].userId, missing[0].id)
-    map.set(
-      key,
-      cellar()
-        .doc(key)
-        .get()
-        .then((doc) => doc.data() ?? null),
+  if (missing.length > 0) {
+    const batch = findUnderIdOrLegacy(
+      cellar(),
+      missing.map((wine) => pairOf(wine.userId, wine.id)),
     )
-  } else if (missing.length > 1) {
-    const missingKeys = missing.map((wine) => docId(wine.userId, wine.id))
-    const batch = Promise.all(
-      chunk(missingKeys, IN_QUERY_LIMIT).map((slice) =>
-        cellar().where(FieldPath.documentId(), 'in', slice).get(),
-      ),
-    ).then((snaps) => {
-      const found = new Map<string, CellarBottle>()
-      for (const snap of snaps) {
-        for (const doc of snap.docs) {
-          const data = doc.data()
-          found.set(docId(data.userId, data.beverageId), data)
-        }
-      }
-      return found
-    })
-    for (const key of missingKeys) {
+    for (const wine of missing) {
+      const key = docId(wine.userId, wine.id)
       map.set(
         key,
-        batch.then((found) => found.get(key) ?? null),
+        batch.then((found) => found.get(key)?.data() ?? null),
       )
     }
   }
@@ -293,10 +299,13 @@ export const remove = async (
   beverageId: BeverageId,
   batch?: WriteBatch,
 ): Promise<void> => {
+  // Under the legacy id too, or a bottle the migration had not moved yet would
+  // come back.
   const key = docId(userId, beverageId)
-  const ref = cellar().doc(key)
-  if (batch) batch.delete(ref)
-  else await ref.delete()
+  for (const ref of [cellar().doc(key), cellar().doc(legacyDocId(userId, beverageId))]) {
+    if (batch) batch.delete(ref)
+    else await ref.delete()
+  }
   evictBottleCaches(key)
 }
 

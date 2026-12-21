@@ -15,10 +15,10 @@ const beverageId = 'w1' as BeverageId
 
 const seedWineWithRelatedData = (fake: ReturnType<typeof resetFakeFirestore>) => {
   fake.seed('beverages', 'w1', { id: 'w1', userId, name: 'Château Test', color: 'red' })
-  fake.seed('cellar', `${userId}_w1`, { userId, beverageId: 'w1', row: 0, col: 0 })
-  fake.seed('tasting', `${userId}_w1`, { userId, beverageId: 'w1', rating: 4 })
-  fake.seed('gift', `${userId}_w1`, { userId, beverageId: 'w1', recipient: 'Alice' })
-  fake.seed('recommendation', `${userId}_w1`, { userId, beverageId: 'w1', source: 'Bob' })
+  fake.seed('cellar', `${userId}~w1`, { userId, beverageId: 'w1', row: 0, col: 0 })
+  fake.seed('tasting', `${userId}~w1`, { userId, beverageId: 'w1', rating: 4 })
+  fake.seed('gift', `${userId}~w1`, { userId, beverageId: 'w1', recipient: 'Alice' })
+  fake.seed('recommendation', `${userId}~w1`, { userId, beverageId: 'w1', source: 'Bob' })
   fake.seed('journal', 'j1', { type: 'in', userId, beverageId: 'w1', row: 0, col: 0 })
   fake.seed('journal', 'j2', { type: 'out', userId, beverageId: 'w1', row: 0, col: 0 })
   // The thread goes with the bottle, a housemate's comment included.
@@ -28,7 +28,7 @@ const seedWineWithRelatedData = (fake: ReturnType<typeof resetFakeFirestore>) =>
   // Unrelated data that must survive the removal
   fake.seed('beverages', 'w2', { id: 'w2', userId, name: 'Survivor', color: 'white' })
   fake.seed('journal', 'j3', { type: 'in', userId, beverageId: 'w2', row: 1, col: 1 })
-  fake.seed('tasting', `${userId}_w2`, { userId, beverageId: 'w2', rating: 5 })
+  fake.seed('tasting', `${userId}~w2`, { userId, beverageId: 'w2', rating: 5 })
   // A photo on the wine about to be removed, so the deletion can be watched
   // reaching the bucket — or, on a failed commit, not reaching it.
   fakeStorage.put(`attachments/${userId}/w1/a1`)
@@ -62,9 +62,15 @@ describe('BeverageUseCase.removeCompletely', () => {
     expect(deleted).toEqual(
       [
         'beverages/w1',
+        // Each satellite under its id and its legacy one, until migration 0011
+        // has run in production.
+        `cellar/${userId}~w1`,
         `cellar/${userId}_w1`,
+        `tasting/${userId}~w1`,
         `tasting/${userId}_w1`,
+        `gift/${userId}~w1`,
         `gift/${userId}_w1`,
+        `recommendation/${userId}~w1`,
         `recommendation/${userId}_w1`,
         'journal/j1',
         'journal/j2',
@@ -77,7 +83,7 @@ describe('BeverageUseCase.removeCompletely', () => {
     expect([...fake.snapshot('beverages').keys()]).toEqual(['w2'])
     expect([...fake.snapshot('journal').keys()]).toEqual(['j3'])
     expect([...fake.snapshot('comments').keys()]).toEqual(['c3'])
-    expect([...fake.snapshot('tasting').keys()]).toEqual([`${userId}_w2`])
+    expect([...fake.snapshot('tasting').keys()]).toEqual([`${userId}~w2`])
     expect(fake.snapshot('cellar').size).toBe(0)
     expect(fake.snapshot('gift').size).toBe(0)
     expect(fake.snapshot('recommendation').size).toBe(0)

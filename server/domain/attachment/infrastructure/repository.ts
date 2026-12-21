@@ -6,7 +6,7 @@ import { db } from '~/system/firebase'
 import { deleteAllOwnedBy, deleteInBatches, genericDataConverter } from '~/utils/firestore'
 
 // One document per file, keyed by its own id: a bottle carries several, so the
-// `${userId}_${beverageId}` layout of the other satellites does not apply here.
+// one-per-person-and-bottle layout of the other satellites does not apply here.
 const attachments = () =>
   db().collection('attachments').withConverter(genericDataConverter<Attachment>())
 

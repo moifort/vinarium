@@ -1,6 +1,6 @@
 import type { BeverageId } from '~/domain/beverage/types'
 import * as repository from '~/domain/comment/infrastructure/repository'
-import { legacyCommentId } from '~/domain/comment/primitives'
+import { commentIdOf, legacyCommentId } from '~/domain/comment/primitives'
 import type { Comment, LegacyNote } from '~/domain/comment/types'
 import type { UserId } from '~/domain/shared/types'
 
@@ -20,5 +20,7 @@ const oldestFirst = (comments: Comment[]) =>
 /** The text of the comment a legacy note maps onto, among a bottle's comments. */
 export const legacyNoteIn = (comments: Comment[], note: LegacyNote) => {
   const id = legacyCommentId(note)
-  return comments.find((comment) => comment.id === id)?.text
+  // By author and bottle, not the stored id: a comment the 0011 migration has
+  // not moved yet still carries its former one.
+  return comments.find((comment) => commentIdOf(comment.userId, comment.beverageId) === id)?.text
 }

@@ -1,7 +1,7 @@
 import type { DashboardProjection, DashboardStamp } from '~/domain/dashboard/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
-import { deleteAllOwnedBy, genericDataConverter } from '~/utils/firestore'
+import { compositeId, deleteAllOwnedBy, genericDataConverter } from '~/utils/firestore'
 
 const projections = () =>
   db()
@@ -10,7 +10,9 @@ const projections = () =>
 const stamps = () =>
   db().collection('dashboard-stamps').withConverter(genericDataConverter<DashboardStamp>())
 
-export const projectionId = (scopeKey: string, userId: UserId) => `${scopeKey}_${userId}`
+// No legacy read: a projection is a read model, and one the 0011 migration has
+// not moved yet is worked out again on its next opening.
+export const projectionId = (scopeKey: string, userId: UserId) => compositeId(scopeKey, userId)
 
 // Read the viewer's cached dashboard and its scope's change stamp in one
 // round trip (two keyed doc reads).

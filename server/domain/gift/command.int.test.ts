@@ -19,7 +19,7 @@ beforeEach(() => {
 
 describe('GiftCommand.correct', () => {
   const seedGiven = (given: Record<string, unknown>) =>
-    fake.seed('gift', `${userId}_w1`, { userId, beverageId, given })
+    fake.seed('gift', `${userId}~w1`, { userId, beverageId, given })
 
   test('renames the recipient without moving the date', async () => {
     seedGiven({ recipientName: 'Jean', date: new Date('2026-02-20') })
@@ -29,7 +29,7 @@ describe('GiftCommand.correct', () => {
     })
 
     expect(result).toBeUndefined()
-    expect(fake.snapshot('gift').get(`${userId}_w1`)?.given).toEqual({
+    expect(fake.snapshot('gift').get(`${userId}~w1`)?.given).toEqual({
       recipientName: 'Jeanne',
       date: new Date('2026-02-20'),
     })
@@ -40,13 +40,13 @@ describe('GiftCommand.correct', () => {
 
     await GiftCommand.correct(userId, beverageId, { given: { date: new Date('2026-03-01') } })
 
-    expect(fake.snapshot('gift').get(`${userId}_w1`)?.given).toEqual({
+    expect(fake.snapshot('gift').get(`${userId}~w1`)?.given).toEqual({
       date: new Date('2026-03-01'),
     })
   })
 
   test('keeps the received-from provenance alongside', async () => {
-    fake.seed('gift', `${userId}_w1`, {
+    fake.seed('gift', `${userId}~w1`, {
       userId,
       beverageId,
       given: { date: new Date('2026-02-20') },
@@ -55,18 +55,18 @@ describe('GiftCommand.correct', () => {
 
     await GiftCommand.correct(userId, beverageId, { given: { recipientName: person('Paul') } })
 
-    expect(fake.snapshot('gift').get(`${userId}_w1`)?.received).toEqual({ from: 'Marie' })
+    expect(fake.snapshot('gift').get(`${userId}~w1`)?.received).toEqual({ from: 'Marie' })
   })
 
   // Correcting is not recording: a bottle still in the cellar has no gift to fix.
   test('refuses a bottle that was never given away', async () => {
-    fake.seed('gift', `${userId}_w1`, { userId, beverageId, received: { from: 'Marie' } })
+    fake.seed('gift', `${userId}~w1`, { userId, beverageId, received: { from: 'Marie' } })
 
     const result = await GiftCommand.correct(userId, beverageId, {
       given: { recipientName: person('Paul') },
     })
 
     expect(result).toBe('not-found')
-    expect(fake.snapshot('gift').get(`${userId}_w1`)?.given).toBeUndefined()
+    expect(fake.snapshot('gift').get(`${userId}~w1`)?.given).toBeUndefined()
   })
 })

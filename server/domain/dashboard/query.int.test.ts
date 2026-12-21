@@ -23,8 +23,8 @@ beforeEach(() => {
 
 const seedDashboardData = () => {
   // The owner's note, as the comment it became.
-  fake.seed('comments', `${userId}_w1`, {
-    id: `${userId}_w1`,
+  fake.seed('comments', `${userId}~w1`, {
+    id: `${userId}~w1`,
     beverageId: 'w1',
     userId,
     text: 'À carafer une heure.',
@@ -53,7 +53,7 @@ const seedDashboardData = () => {
     wine: { color: 'white', vintage: 2019 },
     createdAt: new Date('2026-01-05'),
   })
-  fake.seed('cellar', `${userId}_w1`, {
+  fake.seed('cellar', `${userId}~w1`, {
     userId,
     beverageId: 'w1',
     row: 0,
@@ -61,7 +61,7 @@ const seedDashboardData = () => {
     createdAt: new Date('2026-01-10'),
     updatedAt: new Date('2026-01-10'),
   })
-  fake.seed('tasting', `${userId}_w2`, {
+  fake.seed('tasting', `${userId}~w2`, {
     userId,
     beverageId: 'w2',
     favorite: true,
@@ -185,7 +185,7 @@ describe('DashboardQuery.view', () => {
     for (const [col, drink] of drinks.entries()) {
       const id = `drink${col}`
       fake.seed('beverages', id, { id, userId, name: id, ...drink, createdAt: new Date() })
-      fake.seed('cellar', `${userId}_${id}`, {
+      fake.seed('cellar', `${userId}~${id}`, {
         userId,
         beverageId: id,
         row: 1,
@@ -261,7 +261,7 @@ describe('DashboardQuery.view', () => {
 
   test('the ready wine and the movements carry what the home screen draws', async () => {
     seedDashboardData()
-    fake.seed('tasting', `${userId}_w1`, { userId, beverageId: 'w1', favorite: true })
+    fake.seed('tasting', `${userId}~w1`, { userId, beverageId: 'w1', favorite: true })
 
     const view = await DashboardQuery.view(userId)
 
@@ -296,7 +296,7 @@ describe('DashboardQuery.view', () => {
       wine: { color: 'red', vintage: 2018, drinkWindow: { until: currentYear + 5 } },
       createdAt: new Date('2026-01-11'),
     })
-    fake.seed('cellar', `${userId}_w1b`, {
+    fake.seed('cellar', `${userId}~w1b`, {
       userId,
       beverageId: 'w1b',
       row: 0,
@@ -312,7 +312,7 @@ describe('DashboardQuery.view', () => {
       wine: { color: 'white', vintage: 2019, drinkWindow: { until: currentYear + 9 } },
       createdAt: new Date('2026-01-12'),
     })
-    fake.seed('cellar', `${userId}_w2b`, {
+    fake.seed('cellar', `${userId}~w2b`, {
       userId,
       beverageId: 'w2b',
       row: 1,
@@ -372,7 +372,7 @@ describe('DashboardQuery.view', () => {
         wine: { color: 'white', drinkWindow: { from: currentYear - 1 } },
         createdAt: new Date('2026-01-01'),
       })
-      fake.seed('cellar', `${userId}_r${i}`, {
+      fake.seed('cellar', `${userId}~r${i}`, {
         userId,
         beverageId: `r${i}`,
         row: 2,
@@ -380,7 +380,7 @@ describe('DashboardQuery.view', () => {
         createdAt: new Date('2026-01-01'),
         updatedAt: new Date('2026-01-01'),
       })
-      fake.seed('tasting', `${userId}_r${i}`, { userId, beverageId: `r${i}`, favorite: true })
+      fake.seed('tasting', `${userId}~r${i}`, { userId, beverageId: `r${i}`, favorite: true })
     }
 
     const view = await DashboardQuery.view(userId)
@@ -482,7 +482,7 @@ describe('DashboardQuery.view', () => {
         beverageType: 'wine',
         createdAt: new Date('2025-01-01'),
       })
-      fake.seed('tasting', `${userId}_fav-${i}`, {
+      fake.seed('tasting', `${userId}~fav-${i}`, {
         userId,
         beverageId: `fav-${i}`,
         favorite: true,
@@ -495,8 +495,9 @@ describe('DashboardQuery.view', () => {
     expect(view.favoriteCount).toBe(31)
     expect(view.favorites).toHaveLength(5)
     // Cellar (1) + extra cellars empty (1) + journal (2) + lastExit (1) + topFavorites (5)
-    // + latest wines (5) = 15, never 31 favorite documents.
-    expect(fake.queryDocReads - before).toBeLessThanOrEqual(16)
+    // + latest wines (5) = 15, never 31 favorite documents. A record looked up by
+    // id is a query until migration 0011 has run, hence the margin.
+    expect(fake.queryDocReads - before).toBeLessThanOrEqual(17)
   })
 })
 
@@ -526,7 +527,7 @@ describe('DashboardQuery.projected (read model)', () => {
 
   test('rebuilds once the scope is stamped after builtAt', async () => {
     seedDashboardData()
-    fake.seed('tasting', `${userId}_w1`, { userId, beverageId: 'w1', favorite: true })
+    fake.seed('tasting', `${userId}~w1`, { userId, beverageId: 'w1', favorite: true })
     const t0 = new Date(`${currentYear}-06-15T10:00:00.000Z`)
     const first = await DashboardQuery.projected(userId, t0)
     expect(first.bottleCount).toBe(1)
@@ -587,7 +588,7 @@ describe('DashboardQuery rebuy', () => {
       wine: { color: 'red', vintage: 2023, ...details },
       createdAt: new Date(),
     })
-    fake.seed('tasting', `${owner}_${id}`, { userId: owner, beverageId: id, ...note })
+    fake.seed('tasting', `${owner}~${id}`, { userId: owner, beverageId: id, ...note })
   }
   const tasted = { rating: 4, consumedDate: new Date('2026-01-05') }
 
@@ -595,7 +596,7 @@ describe('DashboardQuery rebuy', () => {
     for (let i = 0; i < 100; i++) {
       const id = `a${String(i).padStart(3, '0')}`
       seed(id, id, { favorite: true })
-      fake.seed('cellar', `${userId}_${id}`, {
+      fake.seed('cellar', `${userId}~${id}`, {
         userId,
         beverageId: id,
         row: Math.floor(i / 10),
@@ -644,7 +645,7 @@ describe('DashboardQuery rebuy', () => {
       name: 'Beer',
       createdAt: new Date(),
     })
-    fake.seed('tasting', `${userId}_f`, { userId, beverageId: 'f', favorite: true })
+    fake.seed('tasting', `${userId}~f`, { userId, beverageId: 'f', favorite: true })
     expect((await DashboardQuery.view(userId)).rebuy).toMatchObject([
       { id: 'a' },
       { id: 'c', vintage: 2021 },

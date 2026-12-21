@@ -18,7 +18,7 @@ beforeEach(() => {
 })
 
 const seedBottle = () =>
-  fake.seed('cellar', `${userId}_w1`, {
+  fake.seed('cellar', `${userId}~w1`, {
     userId,
     beverageId,
     row: 0 as CellarRow,
@@ -30,7 +30,7 @@ const seedBottle = () =>
 describe('CellarUseCase.removeBottle', () => {
   test('consuming a favorite bottle keeps it a favorite', async () => {
     seedBottle()
-    fake.seed('tasting', `${userId}_w1`, { userId, beverageId, favorite: true })
+    fake.seed('tasting', `${userId}~w1`, { userId, beverageId, favorite: true })
 
     const result = await CellarUseCase.removeBottle(userId, beverageId, {
       type: 'tasting',
@@ -39,12 +39,12 @@ describe('CellarUseCase.removeBottle', () => {
     })
 
     expect(result).toBeUndefined()
-    const tasting = fake.snapshot('tasting').get(`${userId}_w1`)
+    const tasting = fake.snapshot('tasting').get(`${userId}~w1`)
     expect(tasting?.favorite).toBe(true)
     expect(tasting?.rating).toBe(4)
-    expect(fake.snapshot('comments').get(`${userId}_w1`)?.text).toBe('Dernier verre')
+    expect(fake.snapshot('comments').get(`${userId}~w1`)?.text).toBe('Dernier verre')
     // the bottle left the cellar
-    expect(fake.snapshot('cellar').get(`${userId}_w1`)).toBeUndefined()
+    expect(fake.snapshot('cellar').get(`${userId}~w1`)).toBeUndefined()
   })
 
   test('returns not-in-cellar when the bottle is absent', async () => {
@@ -68,7 +68,7 @@ describe('CellarUseCase.removeBottle (household)', () => {
     })
     fake.seed('household-members', userId, memberDoc(userId, 'owner'))
     fake.seed('household-members', 'marie', memberDoc('marie', 'member'))
-    fake.seed('cellar', `marie_${marieBeverage}`, {
+    fake.seed('cellar', `marie~${marieBeverage}`, {
       userId: 'marie',
       beverageId: marieBeverage,
       row: 0 as CellarRow,
@@ -89,13 +89,13 @@ describe('CellarUseCase.removeBottle (household)', () => {
 
     expect(result).toBeUndefined()
     // The bottle left marie's slot; her journal records the exit.
-    expect(fake.snapshot('cellar').get(`marie_${marieBeverage}`)).toBeUndefined()
+    expect(fake.snapshot('cellar').get(`marie~${marieBeverage}`)).toBeUndefined()
     const journal = [...fake.snapshot('journal').values()]
     expect(journal).toHaveLength(1)
     expect(journal[0]).toMatchObject({ type: 'out', userId: 'marie', beverageId: marieBeverage })
     // The tasting note is the actor's own, keyed under their id — never marie's.
-    expect(fake.snapshot('tasting').get(`${userId}_${marieBeverage}`)).toMatchObject({ rating: 5 })
-    expect(fake.snapshot('tasting').get(`marie_${marieBeverage}`)).toBeUndefined()
+    expect(fake.snapshot('tasting').get(`${userId}~${marieBeverage}`)).toMatchObject({ rating: 5 })
+    expect(fake.snapshot('tasting').get(`marie~${marieBeverage}`)).toBeUndefined()
   })
 
   test('gifting a housemate’s bottle records the gift under the owner', async () => {
@@ -108,9 +108,9 @@ describe('CellarUseCase.removeBottle (household)', () => {
 
     expect(result).toBeUndefined()
     // The owner's wine was given away — the gift record is hers, not the actor's.
-    expect(fake.snapshot('gift').get(`marie_${marieBeverage}`)).toMatchObject({
+    expect(fake.snapshot('gift').get(`marie~${marieBeverage}`)).toMatchObject({
       given: { recipientName: 'Léa' },
     })
-    expect(fake.snapshot('gift').get(`${userId}_${marieBeverage}`)).toBeUndefined()
+    expect(fake.snapshot('gift').get(`${userId}~${marieBeverage}`)).toBeUndefined()
   })
 })

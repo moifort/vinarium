@@ -15,6 +15,7 @@ const {
   deleteAllOwnedBy,
   findDocuments,
   findDocumentsPerRequest,
+  findUnderIdOrLegacy,
   readDocuments,
   setInBatches,
   userBeverageRecordRepository,
@@ -180,5 +181,31 @@ describe('deleteAllOwnedBy', () => {
 
     expect([...fake.snapshot('notes').keys()]).toEqual(['theirs'])
     expect(fake.snapshot('balances').size).toBe(0)
+  })
+})
+
+describe('findUnderIdOrLegacy', () => {
+  test('finds a document under its id, or under its legacy id until it moved', async () => {
+    fake.seed('notes', 'r~a', { userId: 'r', text: 'A' })
+    fake.seed('notes', 'r_b', { userId: 'r', text: 'B' })
+
+    const found = await findUnderIdOrLegacy(notes(), [
+      { id: 'r~a', legacyId: 'r_a' },
+      { id: 'r~b', legacyId: 'r_b' },
+      { id: 'r~c', legacyId: 'r_c' },
+    ])
+
+    expect([...found.keys()].sort()).toEqual(['r~a', 'r~b'])
+    expect(found.get('r~b')?.data().text).toBe('B')
+    expect(fake.queryReads).toBe(1)
+  })
+
+  test('prefers the current id when both hold a document', async () => {
+    fake.seed('notes', 'r_a', { userId: 'r', text: 'old' })
+    fake.seed('notes', 'r~a', { userId: 'r', text: 'new' })
+
+    const found = await findUnderIdOrLegacy(notes(), [{ id: 'r~a', legacyId: 'r_a' }])
+
+    expect(found.get('r~a')?.data().text).toBe('new')
   })
 })

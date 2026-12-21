@@ -10,7 +10,7 @@ const { beverageSatelliteLoaders } = await import('~/domain/shared/graphql/loade
 
 const userId = 'user-1' as UserId
 const wineId = '00000000-0000-4000-8000-000000000001'
-const bottleNoteId = `${userId}_${wineId}`
+const bottleNoteId = `${userId}~${wineId}`
 const bottleNote = () => fake.snapshot('comments').get(bottleNoteId)
 
 let fake = resetFakeFirestore()
@@ -123,10 +123,10 @@ describe('addBeverage', () => {
 })
 
 describe('saveBeverageSheet', () => {
-  const tastingDoc = () => fake.snapshot('tasting').get(`${userId}_${wineId}`)
+  const tastingDoc = () => fake.snapshot('tasting').get(`${userId}~${wineId}`)
 
   test('writes the beverage and its satellites in one go', async () => {
-    fake.seed('tasting', `${userId}_${wineId}`, { userId, beverageId: wineId, favorite: true })
+    fake.seed('tasting', `${userId}~${wineId}`, { userId, beverageId: wineId, favorite: true })
 
     const result = await execute(`
       mutation {
@@ -145,13 +145,13 @@ describe('saveBeverageSheet', () => {
     expect(bottleNote()?.text).toBe('Superbe')
     // The merge still protects what the sheet did not carry.
     expect(tastingDoc()?.favorite).toBe(true)
-    expect(fake.snapshot('recommendation').get(`${userId}_${wineId}`)?.recommenderName).toBe(
+    expect(fake.snapshot('recommendation').get(`${userId}~${wineId}`)?.recommenderName).toBe(
       'Marie',
     )
   })
 
   test('erases the score when the tasting sends a null rating', async () => {
-    fake.seed('tasting', `${userId}_${wineId}`, {
+    fake.seed('tasting', `${userId}~${wineId}`, {
       userId,
       beverageId: wineId,
       rating: 4,
@@ -170,7 +170,7 @@ describe('saveBeverageSheet', () => {
   })
 
   test('keeps the score when the tasting leaves the rating out', async () => {
-    fake.seed('tasting', `${userId}_${wineId}`, { userId, beverageId: wineId, rating: 4 })
+    fake.seed('tasting', `${userId}~${wineId}`, { userId, beverageId: wineId, rating: 4 })
 
     await execute(`
       mutation {
@@ -189,7 +189,7 @@ describe('saveBeverageSheet', () => {
     `)
 
     expect(tastingDoc()).toBeUndefined()
-    expect(fake.snapshot('recommendation').get(`${userId}_${wineId}`)).toBeUndefined()
+    expect(fake.snapshot('recommendation').get(`${userId}~${wineId}`)).toBeUndefined()
   })
 
   // The point of the single mutation: a refused beverage must not leave a tasting
@@ -250,7 +250,7 @@ describe('saveBeverageSheet', () => {
         id: housemateWine,
         consumption: { favorite: true },
       })
-      expect(fake.snapshot('tasting').get(`${userId}_${housemateWine}`)?.favorite).toBe(true)
+      expect(fake.snapshot('tasting').get(`${userId}~${housemateWine}`)?.favorite).toBe(true)
       // The housemate's bottle itself is left as it was.
       expect(fake.snapshot('beverages').get(housemateWine)?.name).toBe('Chez Marie')
     })
@@ -261,7 +261,7 @@ describe('saveBeverageSheet', () => {
       const result = await heart()
 
       expect(result.errors?.[0]?.extensions?.code).toBe('NOT_FOUND')
-      expect(fake.snapshot('tasting').get(`${userId}_${housemateWine}`)).toBeUndefined()
+      expect(fake.snapshot('tasting').get(`${userId}~${housemateWine}`)).toBeUndefined()
     })
   })
 

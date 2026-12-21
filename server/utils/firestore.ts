@@ -150,14 +150,49 @@ export const findDocumentsPerRequest = async <T extends DocumentData>(
 // Firestore caps an `in` clause at 30 values.
 const IN_QUERY_LIMIT = 30
 
+/** The documents stored under each pair's id or, until the migration that moved
+ *  them has run, under its legacy id, keyed by the current id; the current one
+ *  wins when both hold a document. One `in` query per thirty ids, billed for the
+ *  documents found and one read for an empty answer: what the keyed reads it
+ *  replaces cost. */
+export const findUnderIdOrLegacy = async <T extends DocumentData>(
+  collection: CollectionReference<T>,
+  pairs: readonly { id: string; legacyId: string }[],
+): Promise<Map<string, QueryDocumentSnapshot<T>>> => {
+  const currentOf = new Map(
+    pairs.flatMap(({ id, legacyId }) => [
+      [id, id],
+      [legacyId, id],
+    ]),
+  )
+  const snaps = await Promise.all(
+    chunk([...currentOf.keys()], IN_QUERY_LIMIT).map((slice) =>
+      collection.where(FieldPath.documentId(), 'in', slice).get(),
+    ),
+  )
+  const found = new Map<string, QueryDocumentSnapshot<T>>()
+  for (const doc of snaps.flatMap((snap) => snap.docs)) {
+    const id = currentOf.get(doc.id)
+    if (id && (doc.id === id || !found.has(id))) found.set(id, doc)
+  }
+  return found
+}
+
 // Repository for collections holding one record per (user, beverage) pair, stored
-// under the deterministic doc id `${userId}_${beverageId}` — the shared shape of
-// the tasting/gift/recommendation satellite collections.
+// under the deterministic doc id `compositeId(userId, beverageId)`: the shared
+// shape of the tasting/gift/recommendation satellite collections.
 export const userBeverageRecordRepository = <T extends { userId: UserId; beverageId: BeverageId }>(
   collectionName: string,
 ) => {
   const records = () => db().collection(collectionName).withConverter(genericDataConverter<T>())
-  const docId = (userId: UserId, beverageId: BeverageId) => `${userId}_${beverageId}`
+  const docId = (userId: UserId, beverageId: BeverageId) => compositeId(userId, beverageId)
+  // Read where the current id holds nothing, and removed with it, until the
+  // migration that moves the documents has run in production.
+  const legacyDocId = (userId: UserId, beverageId: BeverageId) => `${userId}_${beverageId}`
+  const pairOf = (userId: UserId, beverageId: BeverageId) => ({
+    id: docId(userId, beverageId),
+    legacyId: legacyDocId(userId, beverageId),
+  })
   const allCacheKey = (userId: UserId) => `${collectionName}:all:${userId}`
   const docMapKey = `${collectionName}:docMap`
 
@@ -171,7 +206,15 @@ export const userBeverageRecordRepository = <T extends { userId: UserId; beverag
   const findAllByUser = (userId: UserId): Promise<T[]> =>
     memoizedPerRequest(allCacheKey(userId), async () => {
       const snap = await records().where('userId', '==', userId).get()
-      const items = snap.docs.map((doc) => doc.data())
+      // A record written again before the migration moved it answers once, as
+      // written last: under its current id.
+      const byKey = new Map<string, T>()
+      for (const doc of snap.docs) {
+        const item = doc.data()
+        const key = docId(item.userId, item.beverageId)
+        if (!byKey.has(key) || doc.id === key) byKey.set(key, item)
+      }
+      const items = [...byKey.values()]
       remember(items)
       return items
     })
@@ -184,19 +227,17 @@ export const userBeverageRecordRepository = <T extends { userId: UserId; beverag
       const map = docMap()
       const cached = map.get(key)
       if (cached) return cached
-      const loading = records()
-        .doc(key)
-        .get()
-        .then((doc) => doc.data() ?? null)
+      const loading = findUnderIdOrLegacy(records(), [pairOf(userId, beverageId)]).then(
+        (found) => found.get(key)?.data() ?? null,
+      )
       map.set(key, loading)
       return loading
     },
     // Batch-load the records for a page of beverages. When the full scan already
     // ran in this request, reuse it (0 reads). Otherwise check the per-request
-    // doc map (populated by earlier queries, favorites, search or loaders). A
-    // single missing id uses a keyed doc read (0 query overhead); a page of ids
-    // uses `FieldPath.documentId() in` chunks of 30 so Firestore only bills
-    // documents that actually exist instead of charging 1 read per absent doc.
+    // doc map (populated by earlier queries, favorites, search or loaders). The
+    // missing ids go through `FieldPath.documentId() in` chunks, so Firestore
+    // only bills documents that actually exist instead of 1 read per absent doc.
     findManyByBeverageIds: async (userId: UserId, beverageIds: BeverageId[]): Promise<T[]> => {
       const uniqueIds = uniq(beverageIds)
       if (uniqueIds.length === 0) return []
@@ -206,35 +247,16 @@ export const userBeverageRecordRepository = <T extends { userId: UserId; beverag
       }
       const map = docMap()
       const missing = uniqueIds.filter((beverageId) => !map.has(docId(userId, beverageId)))
-      if (missing.length === 1) {
-        const key = docId(userId, missing[0])
-        map.set(
-          key,
-          records()
-            .doc(key)
-            .get()
-            .then((doc) => doc.data() ?? null),
+      if (missing.length > 0) {
+        const batch = findUnderIdOrLegacy(
+          records(),
+          missing.map((beverageId) => pairOf(userId, beverageId)),
         )
-      } else if (missing.length > 1) {
-        const missingKeys = missing.map((beverageId) => docId(userId, beverageId))
-        const batch = Promise.all(
-          chunk(missingKeys, IN_QUERY_LIMIT).map((slice) =>
-            records().where(FieldPath.documentId(), 'in', slice).get(),
-          ),
-        ).then((snaps) => {
-          const found = new Map<string, T>()
-          for (const snap of snaps) {
-            for (const doc of snap.docs) {
-              const data = doc.data()
-              found.set(docId(data.userId, data.beverageId), data)
-            }
-          }
-          return found
-        })
-        for (const key of missingKeys) {
+        for (const beverageId of missing) {
+          const key = docId(userId, beverageId)
           map.set(
             key,
-            batch.then((found) => found.get(key) ?? null),
+            batch.then((found) => found.get(key)?.data() ?? null),
           )
         }
       }
@@ -255,11 +277,14 @@ export const userBeverageRecordRepository = <T extends { userId: UserId; beverag
       evictFromRequestCache(allCacheKey(record.userId))
       return record
     },
+    // Under the legacy id too, or a record the migration had not moved yet
+    // would come back.
     remove: async (userId: UserId, beverageId: BeverageId, batch?: WriteBatch): Promise<void> => {
       const key = docId(userId, beverageId)
-      const ref = records().doc(key)
-      if (batch) batch.delete(ref)
-      else await ref.delete()
+      for (const ref of [records().doc(key), records().doc(legacyDocId(userId, beverageId))]) {
+        if (batch) batch.delete(ref)
+        else await ref.delete()
+      }
       docMap().delete(key)
       evictFromRequestCache(allCacheKey(userId))
     },

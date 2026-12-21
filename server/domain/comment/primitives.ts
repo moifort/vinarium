@@ -7,20 +7,22 @@ import type {
   LegacyNote,
 } from '~/domain/comment/types'
 import type { UserId } from '~/domain/shared/types'
+import { compositeId } from '~/utils/firestore'
 
-// `<author>_<beverage>`: one comment per person and per bottle.
+// `<author>~<beverage>`: one comment per person and per bottle. Stored before
+// 0011 as `<author>_<beverage>`, which the repository still reads until then.
 export const CommentId = (value: unknown) => {
   const v = z
     .string()
     .min(1)
     .max(200)
-    .regex(/^[A-Za-z0-9_-]+$/)
+    .regex(/^[A-Za-z0-9_~-]+$/)
     .parse(value)
   return make<CommentIdType>()(v)
 }
 
 export const commentIdOf = (userId: UserId, beverageId: BeverageId) =>
-  CommentId(`${userId}_${beverageId}`)
+  CommentId(compositeId(userId, beverageId))
 
 export const CommentText = (value: unknown) => {
   const v = z.string().trim().min(1).max(5000).parse(value)

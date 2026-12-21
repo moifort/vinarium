@@ -46,7 +46,7 @@ const execute = (source: string, userId: UserId = owner) =>
   })
 
 const comment = (userId: UserId, text: string, day: string) => ({
-  id: `${userId}_${wineId}`,
+  id: `${userId}~${wineId}`,
   beverageId: wineId,
   userId,
   text,
@@ -54,7 +54,7 @@ const comment = (userId: UserId, text: string, day: string) => ({
   updatedAt: new Date(day),
 })
 const seedComment = (userId: UserId, text: string, day: string) =>
-  fake.seed('comments', `${userId}_${wineId}`, comment(userId, text, day))
+  fake.seed('comments', `${userId}~${wineId}`, comment(userId, text, day))
 
 const OPINIONS = 'opinions { comment rating favorite isMine authorName saidAt }'
 
@@ -68,7 +68,7 @@ describe('Beverage.opinions', () => {
   test("joins each person's comment with their stars and heart, oldest first", async () => {
     seedComment(guest, 'Encore mieux le lendemain', '2026-03-02')
     seedComment(owner, 'Cassis et cèdre', '2026-03-01')
-    fake.seed('tasting', `guest_${wineId}`, {
+    fake.seed('tasting', `guest~${wineId}`, {
       userId: guest,
       beverageId: wineId,
       rating: 4,
@@ -96,7 +96,7 @@ describe('Beverage.opinions', () => {
   })
 
   test('tells a housemate who only rated the bottle', async () => {
-    fake.seed('tasting', `guest_${wineId}`, {
+    fake.seed('tasting', `guest~${wineId}`, {
       userId: guest,
       beverageId: wineId,
       rating: 3,
@@ -146,7 +146,7 @@ describe('setComment', () => {
 
     await execute(`mutation { setComment(beverageId: "${wineId}", text: "Ouvert") { id } }`)
 
-    const saved = fake.snapshot('comments').get(`owner_${wineId}`)
+    const saved = fake.snapshot('comments').get(`owner~${wineId}`)
     expect(saved?.text).toBe('Ouvert')
     expect(saved?.createdAt).toEqual(new Date('2026-03-01'))
     expect(fake.snapshot('comments').size).toBe(1)
@@ -169,8 +169,8 @@ describe('setComment', () => {
       guest,
     )
 
-    expect(fake.snapshot('comments').get(`owner_${wineId}`)?.text).toBe('Cassis')
-    expect(fake.snapshot('comments').get(`guest_${wineId}`)?.text).toBe('Pour Noël')
+    expect(fake.snapshot('comments').get(`owner~${wineId}`)?.text).toBe('Cassis')
+    expect(fake.snapshot('comments').get(`guest~${wineId}`)?.text).toBe('Pour Noël')
   })
 
   test('refuses a bottle the caller cannot see', async () => {
@@ -197,7 +197,7 @@ describe('setComment', () => {
 describe('the notes of builds released before comments', () => {
   test("read their author's comment", async () => {
     seedComment(owner, 'Superbe', '2026-02-01')
-    fake.seed('tasting', `owner_${wineId}`, { userId: owner, beverageId: wineId, rating: 5 })
+    fake.seed('tasting', `owner~${wineId}`, { userId: owner, beverageId: wineId, rating: 5 })
 
     const result = await execute(
       `{ beverage(id: "${wineId}") { notes consumption { tastingNotes } } }`,
@@ -213,7 +213,7 @@ describe('the notes of builds released before comments', () => {
   test('a housemate reads their own tasting note, not the owner one', async () => {
     seedComment(owner, 'Superbe', '2026-02-01')
     seedComment(guest, 'Trop jeune', '2026-02-02')
-    fake.seed('tasting', `guest_${wineId}`, { userId: guest, beverageId: wineId, rating: 2 })
+    fake.seed('tasting', `guest~${wineId}`, { userId: guest, beverageId: wineId, rating: 2 })
 
     const result = await execute(
       `{ beverage(id: "${wineId}") { consumption { tastingNotes } } }`,

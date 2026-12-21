@@ -9,6 +9,7 @@ import { migration0007 } from './0007-search-index'
 import { migration0008 } from './0008-welcome-credits'
 import { migration0009 } from './0009-firestore-index-fields'
 import { migration0010 } from './0010-notes-to-comments'
+import { migration0011 } from './0011-composite-ids'
 
 export const migrations: Migration[] = [
   migration0001,
@@ -21,4 +22,5 @@ export const migrations: Migration[] = [
   migration0008,
   migration0009,
   migration0010,
+  migration0011,
 ]

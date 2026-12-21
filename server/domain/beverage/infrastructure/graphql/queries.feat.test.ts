@@ -38,16 +38,16 @@ const seedWine = (id: string, over: Record<string, unknown> = {}) =>
     ...over,
   })
 
-// Satellite collections key their single record per (user, wine) as `${userId}_${beverageId}`.
+// Satellite collections key their single record per (user, wine) as `${userId}~${beverageId}`.
 const seedSatellites = (beverageId: string) => {
-  fake.seed('tasting', `${userId}_${beverageId}`, { userId, beverageId, rating: 4, favorite: true })
-  fake.seed('gift', `${userId}_${beverageId}`, {
+  fake.seed('tasting', `${userId}~${beverageId}`, { userId, beverageId, rating: 4, favorite: true })
+  fake.seed('gift', `${userId}~${beverageId}`, {
     userId,
     beverageId,
     given: { date: new Date('2026-02-01'), recipientName: 'Alice' },
   })
-  fake.seed('recommendation', `${userId}_${beverageId}`, { userId, beverageId, comment: 'Superbe' })
-  fake.seed('cellar', `${userId}_${beverageId}`, {
+  fake.seed('recommendation', `${userId}~${beverageId}`, { userId, beverageId, comment: 'Superbe' })
+  fake.seed('cellar', `${userId}~${beverageId}`, {
     userId,
     beverageId,
     row: 2,
@@ -101,12 +101,12 @@ describe('wine(id) detail query', () => {
     const result = await execute(detailQuery(wid(1)))
 
     expect(result.errors).toBeUndefined()
-    // 1 wine + cellar, consumption, gift and recommendation, each a keyed get
-    // on the composed doc id. The viewer owns the wine, so no household scope
-    // is resolved. A page scans gifts and recommendations instead; one wine
-    // reads only its own.
-    expect(fake.docReads - before.docReads).toBe(5)
-    expect(fake.queryReads - before.queryReads).toBe(0)
+    // 1 wine + cellar, consumption, gift and recommendation, each looked up on
+    // the composed doc id (and its legacy one until migration 0011 has run: one
+    // query each, billed like the keyed get it replaces). The viewer owns the
+    // wine, so no household scope is resolved. One wine reads only its own.
+    expect(fake.docReads - before.docReads).toBe(1)
+    expect(fake.queryReads - before.queryReads).toBe(4)
   })
 
   test('resolves absent satellites to null, at the same read budget', async () => {
@@ -124,9 +124,9 @@ describe('wine(id) detail query', () => {
       gift: null,
       recommendation: null,
     })
-    // 1 wine + the four satellite probes, all keyed on the viewer's own docs.
-    expect(fake.docReads - before.docReads).toBe(5)
-    expect(fake.queryReads - before.queryReads).toBe(0)
+    // 1 wine + the four satellite probes, all by id on the viewer's own docs.
+    expect(fake.docReads - before.docReads).toBe(1)
+    expect(fake.queryReads - before.queryReads).toBe(4)
   })
 
   test('names the label family the bottle is drawn with, as the home screen does', async () => {
@@ -236,7 +236,7 @@ describe('the wine sheet, in one request', () => {
     // A busy cellar: 30 placed bottles, every fifth one a gift with its advice.
     for (let i = 1; i <= 30; i++) {
       seedWine(wid(i))
-      fake.seed('cellar', `${userId}_${wid(i)}`, {
+      fake.seed('cellar', `${userId}~${wid(i)}`, {
         userId,
         beverageId: wid(i),
         row: Math.floor(i / 6) % 4,
@@ -245,12 +245,12 @@ describe('the wine sheet, in one request', () => {
         updatedAt: new Date('2026-01-15'),
       })
       if (i % 5 === 0) {
-        fake.seed('gift', `${userId}_${wid(i)}`, {
+        fake.seed('gift', `${userId}~${wid(i)}`, {
           userId,
           beverageId: wid(i),
           received: { from: 'Julien' },
         })
-        fake.seed('recommendation', `${userId}_${wid(i)}`, {
+        fake.seed('recommendation', `${userId}~${wid(i)}`, {
           userId,
           beverageId: wid(i),
           comment: 'x',
@@ -300,12 +300,13 @@ describe('the wine sheet, in one request', () => {
       },
       cellars: [{ id: `usr_${userId}`, name: null, isPrimary: true, rows: 4, cols: 6 }],
     })
-    // The wine and its four keyed satellites, the membership probe, the primary
-    // cellar: never a read per bottle of the cellar.
-    expect(fake.docReads - before.docReads).toBe(7)
-    // The other cellars, the attachments and the journal of this wine.
-    expect(fake.queryReads - before.queryReads).toBe(3)
-    expect(fake.queryDocReads - before.queryDocs).toBe(3)
+    // The wine, the membership probe, the primary cellar: never a read per
+    // bottle of the cellar.
+    expect(fake.docReads - before.docReads).toBe(3)
+    // The four satellites by id (until migration 0011 has run), the other
+    // cellars, the attachments and the journal of this wine.
+    expect(fake.queryReads - before.queryReads).toBe(7)
+    expect(fake.queryDocReads - before.queryDocs).toBe(7)
   })
 })
 

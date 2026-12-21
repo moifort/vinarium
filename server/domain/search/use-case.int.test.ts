@@ -44,8 +44,8 @@ describe('SearchIndexUseCase.refresh', () => {
 
   test('picks up the satellites of the wine', async () => {
     seedWine()
-    fake.seed('cellar', `${userId}_w1`, { userId, beverageId: 'w1', row: 0, col: 0 })
-    fake.seed('tasting', `${userId}_w1`, { userId, beverageId: 'w1', favorite: true })
+    fake.seed('cellar', `${userId}~w1`, { userId, beverageId: 'w1', row: 0, col: 0 })
+    fake.seed('tasting', `${userId}~w1`, { userId, beverageId: 'w1', favorite: true })
 
     await SearchIndexUseCase.refresh(userId, 'w1' as BeverageId)
 
@@ -55,11 +55,11 @@ describe('SearchIndexUseCase.refresh', () => {
 
   test('a term that no longer applies disappears', async () => {
     seedWine()
-    fake.seed('tasting', `${userId}_w1`, { userId, beverageId: 'w1', favorite: true })
+    fake.seed('tasting', `${userId}~w1`, { userId, beverageId: 'w1', favorite: true })
     await SearchIndexUseCase.refresh(userId, 'w1' as BeverageId)
     expect(indexOf('w1')).toContain(`fav:${userId}`)
 
-    fake.seed('tasting', `${userId}_w1`, { userId, beverageId: 'w1', favorite: false })
+    fake.seed('tasting', `${userId}~w1`, { userId, beverageId: 'w1', favorite: false })
     await SearchIndexUseCase.refresh(userId, 'w1' as BeverageId)
 
     expect(indexOf('w1')).not.toContain(`fav:${userId}`)

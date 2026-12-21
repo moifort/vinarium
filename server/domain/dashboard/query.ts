@@ -12,7 +12,7 @@ import { BeverageQuery } from '~/domain/beverage/query'
 import type { Beverage, BeverageId, Notes as NotesType } from '~/domain/beverage/types'
 import { CellarQuery } from '~/domain/cellar/query'
 import type { Cellar, PlacedBottleWithWine } from '~/domain/cellar/types'
-import { legacyCommentId } from '~/domain/comment/primitives'
+import { commentIdOf, legacyCommentId } from '~/domain/comment/primitives'
 import * as CommentQuery from '~/domain/comment/query'
 import { DashboardCommand } from '~/domain/dashboard/command'
 import * as repository from '~/domain/dashboard/infrastructure/repository'
@@ -237,7 +237,7 @@ export namespace DashboardQuery {
     const comments = await CommentQuery.byBeverageIds(wines.map((wine) => wine.id))
     return new Map(
       comments
-        .filter((comment) => noteIds.has(comment.id))
+        .filter((comment) => noteIds.has(commentIdOf(comment.userId, comment.beverageId)))
         .map((comment) => [comment.beverageId, Notes(comment.text)]),
     )
   }

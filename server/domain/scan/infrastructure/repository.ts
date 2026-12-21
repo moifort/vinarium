@@ -7,7 +7,13 @@ import type {
 } from '~/domain/scan/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
-import { deleteAllOwnedBy, genericDataConverter, transactionally } from '~/utils/firestore'
+import {
+  compositeId,
+  deleteAllOwnedBy,
+  findUnderIdOrLegacy,
+  genericDataConverter,
+  transactionally,
+} from '~/utils/firestore'
 
 const cache = () =>
   db().collection('scan-cache').withConverter(genericDataConverter<CachedScanResult>())
@@ -19,14 +25,21 @@ const enrichmentCache = () =>
 // the same label scanned in two languages stays two separate entries. Entries
 // written before multi-language support carry the bare hash (French) and are
 // simply never hit again once callers send a language suffix.
-const cacheId = (imageHash: ImageHash, language: ScanLanguage) => `${imageHash}_${language}`
+const cacheId = (imageHash: ImageHash, language: ScanLanguage) => compositeId(imageHash, language)
+// Read where the current id holds nothing until the migration that moves the
+// entries has run in production: a miss pays the model again.
+const legacyCacheId = (imageHash: ImageHash, language: ScanLanguage) => `${imageHash}_${language}`
+const cachePair = (imageHash: ImageHash, language: ScanLanguage) => ({
+  id: cacheId(imageHash, language),
+  legacyId: legacyCacheId(imageHash, language),
+})
 
 export const findBy = async (
   imageHash: ImageHash,
   language: ScanLanguage,
 ): Promise<CachedScanResult | null> => {
-  const doc = await cache().doc(cacheId(imageHash, language)).get()
-  return doc.data() ?? null
+  const found = await findUnderIdOrLegacy(cache(), [cachePair(imageHash, language)])
+  return found.get(cacheId(imageHash, language))?.data() ?? null
 }
 
 export const save = async (entry: CachedScanResult): Promise<CachedScanResult> => {
@@ -38,8 +51,8 @@ export const findEnrichmentBy = async (
   key: ImageHash,
   language: ScanLanguage,
 ): Promise<CachedEnrichment | null> => {
-  const doc = await enrichmentCache().doc(cacheId(key, language)).get()
-  return doc.data() ?? null
+  const found = await findUnderIdOrLegacy(enrichmentCache(), [cachePair(key, language)])
+  return found.get(cacheId(key, language))?.data() ?? null
 }
 
 export const saveEnrichment = async (entry: CachedEnrichment): Promise<CachedEnrichment> => {
@@ -52,16 +65,22 @@ const detections = () =>
 
 // One document per account and per day, keyed deterministically like the
 // monthly quota: yesterday's document is never read again.
-const detectionDocId = (userId: UserId, day: string) => `${userId}_${day}`
+const detectionDocId = (userId: UserId, day: string) => compositeId(userId, day)
+// Read where the current id holds nothing, and removed with it, until the
+// migration that moves the days has run in production.
+const legacyDetectionDocId = (userId: UserId, day: string) => `${userId}_${day}`
 
 // Counts one more multi-bottle photo on the day, inside a transaction so two
 // photos sent together count two, and returns the day's total.
 export const countDetection = async (userId: UserId, day: string): Promise<number> => {
   const ref = detections().doc(detectionDocId(userId, day))
+  const legacyRef = detections().doc(legacyDetectionDocId(userId, day))
   return transactionally(async (tx) => {
     const doc = await tx.get(ref)
-    const detections = (doc.data()?.detections ?? 0) + 1
+    const legacy = doc.exists ? undefined : await tx.get(legacyRef)
+    const detections = ((doc.data() ?? legacy?.data())?.detections ?? 0) + 1
     tx.set(ref, { userId, day, detections })
+    if (legacy?.exists) tx.delete(legacyRef)
     return detections
   })
 }

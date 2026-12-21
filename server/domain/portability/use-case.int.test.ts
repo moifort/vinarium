@@ -31,7 +31,7 @@ const seedWine = (id: string) =>
 describe('PortabilityUseCase.exportAll', () => {
   test('reads raw records from every domain through their public queries', async () => {
     seedWine(wid(1))
-    fake.seed('cellar', `${userId}_${wid(1)}`, {
+    fake.seed('cellar', `${userId}~${wid(1)}`, {
       userId,
       beverageId: wid(1),
       row: 0,
@@ -39,7 +39,7 @@ describe('PortabilityUseCase.exportAll', () => {
       createdAt: new Date('2026-01-02'),
       updatedAt: new Date('2026-01-02'),
     })
-    fake.seed('tasting', `${userId}_${wid(1)}`, { userId, beverageId: wid(1), favorite: true })
+    fake.seed('tasting', `${userId}~${wid(1)}`, { userId, beverageId: wid(1), favorite: true })
     fake.seed('comments', 'c1', { id: 'c1', userId, beverageId: wid(1), text: 'Cassis' })
     // A housemate's comment on the same bottle is theirs to export, not ours.
     fake.seed('comments', 'c2', { id: 'c2', userId: 'marie', beverageId: wid(1), text: 'Noël' })
@@ -111,14 +111,14 @@ describe('PortabilityUseCase.importAll', () => {
     // An export taken before comments: its notes come back as the owner's comment,
     // the tasting note winning over the bottle note.
     expect(fake.snapshot('beverages').get(wid(1))).not.toHaveProperty('notes')
-    expect(fake.snapshot('tasting').get(`${userId}_${wid(1)}`)).not.toHaveProperty('tastingNotes')
-    const tastingComment = fake.snapshot('comments').get(`${userId}_${wid(1)}`)
+    expect(fake.snapshot('tasting').get(`${userId}~${wid(1)}`)).not.toHaveProperty('tastingNotes')
+    const tastingComment = fake.snapshot('comments').get(`${userId}~${wid(1)}`)
     expect(tastingComment?.text).toBe('Superbe')
     expect(tastingComment?.createdAt).toEqual(new Date('2026-01-20'))
     const wines = fake.snapshot('beverages')
     expect(wines.has(wid(99))).toBe(false) // old data wiped
     expect(wines.get(wid(1))?.userId).toBe(userId) // re-stamped to the importer
-    expect(fake.snapshot('tasting').get(`${userId}_${wid(1)}`)?.userId).toBe(userId)
+    expect(fake.snapshot('tasting').get(`${userId}~${wid(1)}`)?.userId).toBe(userId)
   })
 
   test('rejects invalid json and an unsupported schema version', async () => {

@@ -23,7 +23,7 @@ test('home stays independent from retail lookup, which shares only the producer 
     createdAt: new Date(),
     updatedAt: new Date(),
   })
-  fake.seed('tasting', `${userId}_${id}`, { userId, beverageId: id, favorite: true, rating: 5 })
+  fake.seed('tasting', `${userId}~${id}`, { userId, beverageId: id, favorite: true, rating: 5 })
   const read = (fields: string, viewer = userId) =>
     graphql({
       schema,

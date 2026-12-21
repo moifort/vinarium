@@ -18,7 +18,7 @@ describe('scanWithCache', () => {
     const imageBuffer = Buffer.from('fake-jpeg-bytes')
     const imageHash = createHash('sha256').update(imageBuffer).digest('hex')
     // Cached before multi-beverage support: no beverageType field
-    fake.seed('scan-cache', `${imageHash}_fr`, {
+    fake.seed('scan-cache', `${imageHash}~fr`, {
       imageHash,
       language: 'fr',
       result: { name: 'Château Margaux', color: 'red', vintage: 2018 },
@@ -35,7 +35,7 @@ describe('scanWithCache', () => {
   test('normalizes a legacy cached free-text style to a structured subtype', async () => {
     const imageBuffer = Buffer.from('other-fake-jpeg-bytes')
     const imageHash = createHash('sha256').update(imageBuffer).digest('hex')
-    fake.seed('scan-cache', `${imageHash}_fr`, {
+    fake.seed('scan-cache', `${imageHash}~fr`, {
       imageHash,
       language: 'fr',
       result: { name: 'La Chouffe', beverageType: 'beer', style: 'Blonde forte' },
@@ -51,7 +51,7 @@ describe('scanWithCache', () => {
   test('normalizes a legacy cached sparkling color to white + sparkling subtype', async () => {
     const imageBuffer = Buffer.from('sparkling-fake-jpeg-bytes')
     const imageHash = createHash('sha256').update(imageBuffer).digest('hex')
-    fake.seed('scan-cache', `${imageHash}_fr`, {
+    fake.seed('scan-cache', `${imageHash}~fr`, {
       imageHash,
       language: 'fr',
       result: { name: 'Crémant d’Alsace', beverageType: 'wine', color: 'sparkling' },
@@ -69,13 +69,13 @@ describe('scanWithCache', () => {
     const imageHash = createHash('sha256').update(imageBuffer).digest('hex')
     // The same label, cached once per language: a hit must return the entry
     // written in the caller's language, never the other one's text.
-    fake.seed('scan-cache', `${imageHash}_fr`, {
+    fake.seed('scan-cache', `${imageHash}~fr`, {
       imageHash,
       language: 'fr',
       result: { name: 'Château Margaux', beverageType: 'wine', country: 'France' },
       cachedAt: new Date('2026-01-01'),
     })
-    fake.seed('scan-cache', `${imageHash}_ja`, {
+    fake.seed('scan-cache', `${imageHash}~ja`, {
       imageHash,
       language: 'ja',
       result: { name: 'シャトー・マルゴー', beverageType: 'wine', country: 'フランス' },
@@ -99,13 +99,13 @@ describe('scanWithCache', () => {
       .update('\u0000')
       .update('magnum')
       .digest('hex')
-    fake.seed('scan-cache', `${alone}_fr`, {
+    fake.seed('scan-cache', `${alone}~fr`, {
       imageHash: alone,
       language: 'fr',
       result: { name: 'Château Margaux', beverageType: 'wine' },
       cachedAt: new Date('2026-01-01'),
     })
-    fake.seed('scan-cache', `${withNote}_fr`, {
+    fake.seed('scan-cache', `${withNote}~fr`, {
       imageHash: withNote,
       language: 'fr',
       result: { name: 'Château Margaux (magnum)', beverageType: 'wine' },
@@ -134,7 +134,7 @@ describe('identifyWithCache', () => {
       .update('\u0000')
       .update('grange des pères 2016')
       .digest('hex')
-    fake.seed('scan-cache', `${key}_fr`, {
+    fake.seed('scan-cache', `${key}~fr`, {
       imageHash: key,
       language: 'fr',
       result: { name: 'Grange des Pères', beverageType: 'wine', vintage: 2016 },
@@ -167,7 +167,7 @@ describe('enrichBeverage', () => {
       vintage: 2018,
       appellation: 'Margaux',
     })
-    fake.seed('scan-enrichment-cache', `${key}_fr`, {
+    fake.seed('scan-enrichment-cache', `${key}~fr`, {
       key,
       language: 'fr',
       result: {
@@ -194,8 +194,10 @@ describe('enrichBeverage', () => {
     expect(result.estimatedPrice).toBe(650)
     expect(result.drinkFrom).toBe(2026)
     expect(result.grapeVarieties).toEqual(['Cabernet Sauvignon', 'Merlot'])
-    expect(fake.docReads).toBe(1)
-    expect(fake.queryReads).toBe(0)
+    // One lookup by id, under the id and its legacy one until migration 0011 has
+    // run: a single query billed like the keyed read it replaces.
+    expect(fake.docReads).toBe(0)
+    expect(fake.queryReads).toBe(1)
   })
 
   test('keys red and white wines of the same estate apart in the enrichment cache', () => {

@@ -156,7 +156,7 @@ describe('several cellars', () => {
     }`)
 
     expect(moved.data?.moveBottle).toEqual({ cellarId: garage, row: 2, col: 3 })
-    expect(fake.snapshot('cellar').get(`user-1_${W2}`)).toMatchObject({
+    expect(fake.snapshot('cellar').get(`user-1~${W2}`)).toMatchObject({
       cellarId: 'usr_user-1',
       row: 1,
       col: 1,
@@ -164,7 +164,7 @@ describe('several cellars', () => {
   })
 
   test('a bottle naming a cellar the household does not hold stands in the primary one', async () => {
-    fake.seed('cellar', `user-1_${W1}`, {
+    fake.seed('cellar', `user-1~${W1}`, {
       userId,
       beverageId: W1,
       cellarId: 'hh_a-household-left-behind',
@@ -244,7 +244,7 @@ describe('cellars read budget', () => {
       createdAt: new Date('2026-02-01'),
     })
     const bottle = (beverageId: string, cellarId: string) =>
-      fake.seed('cellar', `${userId}_${beverageId}`, {
+      fake.seed('cellar', `${userId}~${beverageId}`, {
         userId,
         beverageId,
         cellarId,

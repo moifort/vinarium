@@ -104,8 +104,11 @@ describe('reading the allowance', () => {
     await QuotaQuery.creditOf(user('u1'))
     await QuotaQuery.creditOf(user('u1'))
 
-    expect(fake.docReads).toBe(2)
-    expect(fake.queryReads).toBe(0)
+    // The month by id, under the id and its legacy one until migration 0011 has
+    // run (a single query billed like the keyed read it replaces); the balance
+    // by key.
+    expect(fake.docReads).toBe(1)
+    expect(fake.queryReads).toBe(1)
   })
 
   test('sees a scan recorded earlier in the same request', async () => {

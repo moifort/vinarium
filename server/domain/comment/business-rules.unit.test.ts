@@ -7,7 +7,7 @@ import type { Rating, TastingNote } from '~/domain/tasting/types'
 
 const beverageId = 'b1' as BeverageId
 const comment = (userId: string, text: string, at: string): Comment => ({
-  id: `${userId}_b1` as CommentId,
+  id: `${userId}~b1` as CommentId,
   beverageId,
   userId: userId as UserId,
   text: text as CommentText,

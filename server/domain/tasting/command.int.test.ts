@@ -11,7 +11,7 @@ const { TastingCommand } = await import('~/domain/tasting/command')
 const userId = 'user-1' as UserId
 const beverageId = 'w1' as BeverageId
 const rating = (value: number) => value as Rating
-const tastingCommentId = `${userId}_w1`
+const tastingCommentId = `${userId}~w1`
 
 let fake = resetFakeFirestore()
 
@@ -21,7 +21,7 @@ beforeEach(() => {
 
 describe('TastingCommand.create (merge-upsert)', () => {
   test('preserves an existing favorite when later recording a consumption', async () => {
-    fake.seed('tasting', `${userId}_w1`, { userId, beverageId, favorite: true })
+    fake.seed('tasting', `${userId}~w1`, { userId, beverageId, favorite: true })
 
     await TastingCommand.create({
       userId,
@@ -30,7 +30,7 @@ describe('TastingCommand.create (merge-upsert)', () => {
       tastingNotes: 'Belle robe',
     })
 
-    const saved = fake.snapshot('tasting').get(`${userId}_w1`)
+    const saved = fake.snapshot('tasting').get(`${userId}~w1`)
     expect(saved?.favorite).toBe(true)
     expect(saved?.rating).toBe(4)
     expect(saved).not.toHaveProperty('tastingNotes')
@@ -39,7 +39,7 @@ describe('TastingCommand.create (merge-upsert)', () => {
   })
 
   test('preserves an existing rating and notes when only the favorite flag is provided', async () => {
-    fake.seed('tasting', `${userId}_w1`, {
+    fake.seed('tasting', `${userId}~w1`, {
       userId,
       beverageId,
       rating: rating(4),
@@ -53,14 +53,14 @@ describe('TastingCommand.create (merge-upsert)', () => {
 
     await TastingCommand.create({ userId, beverageId, favorite: true })
 
-    const saved = fake.snapshot('tasting').get(`${userId}_w1`)
+    const saved = fake.snapshot('tasting').get(`${userId}~w1`)
     expect(saved?.favorite).toBe(true)
     expect(saved?.rating).toBe(4)
     expect(fake.snapshot('comments').get(tastingCommentId)?.text).toBe('Épicé')
   })
 
   test('raises an existing rating without touching the rest of the note', async () => {
-    fake.seed('tasting', `${userId}_w1`, {
+    fake.seed('tasting', `${userId}~w1`, {
       userId,
       beverageId,
       favorite: true,
@@ -70,14 +70,14 @@ describe('TastingCommand.create (merge-upsert)', () => {
 
     await TastingCommand.create({ userId, beverageId, rating: rating(5) })
 
-    const saved = fake.snapshot('tasting').get(`${userId}_w1`)
+    const saved = fake.snapshot('tasting').get(`${userId}~w1`)
     expect(saved?.rating).toBe(5)
     expect(saved?.favorite).toBe(true)
     expect(saved?.consumedDate).toEqual(new Date('2026-02-20'))
   })
 
   test('erases the rating it is asked to, keeping the rest of the note', async () => {
-    fake.seed('tasting', `${userId}_w1`, {
+    fake.seed('tasting', `${userId}~w1`, {
       userId,
       beverageId,
       favorite: true,
@@ -86,7 +86,7 @@ describe('TastingCommand.create (merge-upsert)', () => {
 
     await TastingCommand.create({ userId, beverageId }, undefined, ['rating'])
 
-    const saved = fake.snapshot('tasting').get(`${userId}_w1`)
+    const saved = fake.snapshot('tasting').get(`${userId}~w1`)
     expect(saved).not.toHaveProperty('rating')
     expect(saved?.favorite).toBe(true)
   })
@@ -94,7 +94,7 @@ describe('TastingCommand.create (merge-upsert)', () => {
   // How a build released before the thread erases its comment: there is no
   // "absent" value to send, so it sends the empty string.
   test('erases the comment when an empty one is recorded', async () => {
-    fake.seed('tasting', `${userId}_w1`, { userId, beverageId, rating: rating(4) })
+    fake.seed('tasting', `${userId}~w1`, { userId, beverageId, rating: rating(4) })
     fake.seed('comments', tastingCommentId, {
       id: tastingCommentId,
       userId,
@@ -105,7 +105,7 @@ describe('TastingCommand.create (merge-upsert)', () => {
     await TastingCommand.create({ userId, beverageId, tastingNotes: '' })
 
     expect(fake.snapshot('comments').get(tastingCommentId)).toBeUndefined()
-    expect(fake.snapshot('tasting').get(`${userId}_w1`)?.rating).toBe(4)
+    expect(fake.snapshot('tasting').get(`${userId}~w1`)?.rating).toBe(4)
   })
 
   test('rewrites the comment in place, keeping its first date', async () => {
@@ -127,24 +127,24 @@ describe('TastingCommand.create (merge-upsert)', () => {
   })
 
   test('drops the text a note stored before the thread still carries', async () => {
-    fake.seed('tasting', `${userId}_w1`, { userId, beverageId, tastingNotes: 'Ancien' })
+    fake.seed('tasting', `${userId}~w1`, { userId, beverageId, tastingNotes: 'Ancien' })
 
     await TastingCommand.create({ userId, beverageId, rating: rating(2) })
 
-    expect(fake.snapshot('tasting').get(`${userId}_w1`)).not.toHaveProperty('tastingNotes')
+    expect(fake.snapshot('tasting').get(`${userId}~w1`)).not.toHaveProperty('tastingNotes')
   })
 
   test('saves a fresh note when none exists', async () => {
     await TastingCommand.create({ userId, beverageId, rating: rating(5) })
 
-    const saved = fake.snapshot('tasting').get(`${userId}_w1`)
+    const saved = fake.snapshot('tasting').get(`${userId}~w1`)
     expect(saved).toEqual({ userId, beverageId, rating: 5 })
   })
 })
 
 describe('TastingCommand.setFavorite', () => {
   test('sets the flag while keeping the existing rating and notes', async () => {
-    fake.seed('tasting', `${userId}_w1`, {
+    fake.seed('tasting', `${userId}~w1`, {
       userId,
       beverageId,
       rating: rating(3),
@@ -153,7 +153,7 @@ describe('TastingCommand.setFavorite', () => {
 
     await TastingCommand.setFavorite(userId, beverageId, true)
 
-    const saved = fake.snapshot('tasting').get(`${userId}_w1`)
+    const saved = fake.snapshot('tasting').get(`${userId}~w1`)
     expect(saved?.favorite).toBe(true)
     expect(saved?.rating).toBe(3)
     expect(saved?.tastingNotes).toBe('Vif')
@@ -162,7 +162,7 @@ describe('TastingCommand.setFavorite', () => {
   test('creates a favorite-only note when none exists', async () => {
     await TastingCommand.setFavorite(userId, beverageId, true)
 
-    expect(fake.snapshot('tasting').get(`${userId}_w1`)).toEqual({
+    expect(fake.snapshot('tasting').get(`${userId}~w1`)).toEqual({
       userId,
       beverageId,
       favorite: true,
@@ -170,7 +170,7 @@ describe('TastingCommand.setFavorite', () => {
   })
 
   test('clears the flag without dropping the rest of the note', async () => {
-    fake.seed('tasting', `${userId}_w1`, {
+    fake.seed('tasting', `${userId}~w1`, {
       userId,
       beverageId,
       favorite: true,
@@ -179,7 +179,7 @@ describe('TastingCommand.setFavorite', () => {
 
     await TastingCommand.setFavorite(userId, beverageId, false)
 
-    const saved = fake.snapshot('tasting').get(`${userId}_w1`)
+    const saved = fake.snapshot('tasting').get(`${userId}~w1`)
     expect(saved?.favorite).toBe(false)
     expect(saved?.rating).toBe(5)
   })

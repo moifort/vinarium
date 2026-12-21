@@ -103,7 +103,7 @@ describe('BeverageQuery.list — filtered views', () => {
     seedWine('w1')
     seedWine('w2')
     seedShelf(20)
-    fake.seed('cellar', `${userId}_w1`, { userId, beverageId: 'w1', row: 0, col: 0 })
+    fake.seed('cellar', `${userId}~w1`, { userId, beverageId: 'w1', row: 0, col: 0 })
 
     let items: string[] = []
     const reads = await readsOf(async () => {
@@ -124,8 +124,8 @@ describe('BeverageQuery.list — filtered views', () => {
     seedWine('w1')
     seedWine('w2')
     seedShelf(20)
-    fake.seed('tasting', `${userId}_w2`, { userId, beverageId: 'w2', favorite: true })
-    fake.seed('tasting', `${userId}_w1`, { userId, beverageId: 'w1', favorite: false })
+    fake.seed('tasting', `${userId}~w2`, { userId, beverageId: 'w2', favorite: true })
+    fake.seed('tasting', `${userId}~w1`, { userId, beverageId: 'w1', favorite: false })
 
     let items: string[] = []
     const reads = await readsOf(async () => {
@@ -140,9 +140,9 @@ describe('BeverageQuery.list — filtered views', () => {
   test('a mode and a status intersect', async () => {
     seedWine('w1')
     seedWine('w2')
-    fake.seed('tasting', `${userId}_w1`, { userId, beverageId: 'w1', favorite: true })
-    fake.seed('tasting', `${userId}_w2`, { userId, beverageId: 'w2', favorite: true })
-    fake.seed('cellar', `${userId}_w2`, { userId, beverageId: 'w2', row: 0, col: 0 })
+    fake.seed('tasting', `${userId}~w1`, { userId, beverageId: 'w1', favorite: true })
+    fake.seed('tasting', `${userId}~w2`, { userId, beverageId: 'w2', favorite: true })
+    fake.seed('cellar', `${userId}~w2`, { userId, beverageId: 'w2', row: 0, col: 0 })
 
     const result = await BeverageQuery.list(userId, {
       ...defaults,
@@ -157,8 +157,8 @@ describe('BeverageQuery.list — filtered views', () => {
   test('the gifted mode lists received gifts only', async () => {
     seedWine('w1')
     seedWine('w2')
-    fake.seed('gift', `${userId}_w1`, { userId, beverageId: 'w1', received: { from: 'Paul' } })
-    fake.seed('gift', `${userId}_w2`, { userId, beverageId: 'w2', given: { recipientName: 'Léa' } })
+    fake.seed('gift', `${userId}~w1`, { userId, beverageId: 'w1', received: { from: 'Paul' } })
+    fake.seed('gift', `${userId}~w2`, { userId, beverageId: 'w2', given: { recipientName: 'Léa' } })
 
     const result = await BeverageQuery.list(userId, { ...defaults, mode: 'gifted', limit: 40 })
 
@@ -167,8 +167,8 @@ describe('BeverageQuery.list — filtered views', () => {
 
   test('a satellite pointing at a deleted wine lists nothing for it', async () => {
     seedWine('w1')
-    fake.seed('recommendation', `${userId}_gone`, { userId, beverageId: 'gone' })
-    fake.seed('recommendation', `${userId}_w1`, { userId, beverageId: 'w1' })
+    fake.seed('recommendation', `${userId}~gone`, { userId, beverageId: 'gone' })
+    fake.seed('recommendation', `${userId}~w1`, { userId, beverageId: 'w1' })
 
     const result = await BeverageQuery.list(userId, { ...defaults, mode: 'recommended', limit: 40 })
 
@@ -246,7 +246,7 @@ describe('BeverageQuery.list — household visibility', () => {
 
   test('favorites includes a housemate’s in-cellar wine once the viewer favorites it', async () => {
     seedHousehold()
-    fake.seed('tasting', `${userId}_m-in`, { userId, beverageId: 'm-in', favorite: true })
+    fake.seed('tasting', `${userId}~m-in`, { userId, beverageId: 'm-in', favorite: true })
     const result = await BeverageQuery.list(userId, { ...defaults, limit: 40, mode: 'favorites' })
     expect(result.items.map(({ id }) => String(id))).toEqual(['m-in'])
   })
@@ -373,14 +373,14 @@ describe('BeverageQuery.list — indexed pagination for facets, sorts, and consu
 
   test('consumed status uses the consumedDate index and skips unconsumed tastings', async () => {
     seedWine('drunk')
-    fake.seed('tasting', `${userId}_drunk`, {
+    fake.seed('tasting', `${userId}~drunk`, {
       userId,
       beverageId: 'drunk',
       consumedDate: new Date('2026-03-01'),
     })
     for (let i = 0; i < 15; i++) {
       seedWine(`fav-${i}`)
-      fake.seed('tasting', `${userId}_fav-${i}`, {
+      fake.seed('tasting', `${userId}~fav-${i}`, {
         userId,
         beverageId: `fav-${i}`,
         favorite: true,

@@ -15,12 +15,12 @@ export const set = async (
   text: CommentText | undefined,
   batch?: WriteBatch,
 ) => {
-  const id = commentIdOf(userId, beverageId)
   if (!text) {
-    await repository.remove(id, batch)
+    await repository.remove(userId, beverageId, batch)
     return undefined
   }
-  const existing = await repository.findBy(id)
+  const id = commentIdOf(userId, beverageId)
+  const existing = await repository.findOwn(userId, beverageId)
   if (existing?.text === text) return existing
   const now = new Date()
   const comment: Comment = {

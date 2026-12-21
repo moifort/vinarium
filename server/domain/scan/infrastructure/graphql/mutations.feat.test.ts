@@ -294,25 +294,28 @@ describe('the reads a gated scan pays for', () => {
   // again inside the transaction that spends it — that last one is the price of
   // counting two scans that land together as two. All keyed reads: gating a scan
   // must never scan a collection.
+  // Until migration 0011 has run, the month's quota is looked up under its legacy
+  // id too: one query for the gate, billed like the keyed read it replaces, and
+  // one more keyed read when the spend finds no document under the current id.
   test('costs four keyed document reads and no collection scan', async () => {
     await scan()
 
     expect(fake.docReads).toBe(4)
-    expect(fake.queryReads).toBe(0)
+    expect(fake.queryReads).toBe(1)
   })
 
   // Seeded rather than spent through the command: spending it would have read
   // the same counters first, and a request-memoized read is not billed twice.
   test('refusing a scan costs only the three gate reads', async () => {
-    fake.seed('ai-quotas', `${userId}_${monthOf(new Date())}`, {
+    fake.seed('ai-quotas', `${userId}~${monthOf(new Date())}`, {
       userId,
       month: monthOf(new Date()),
       scans: FREE_MONTHLY_SCANS,
     })
 
     expect(errorCodeOf(await scan())).toBe('QUOTA_EXHAUSTED')
-    expect(fake.docReads).toBe(3)
-    expect(fake.queryReads).toBe(0)
+    expect(fake.docReads).toBe(2)
+    expect(fake.queryReads).toBe(1)
   })
 })
 

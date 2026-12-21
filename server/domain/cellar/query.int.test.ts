@@ -56,7 +56,7 @@ const seedHousehold = () => {
   fake.seed('household-members', 'owner', member('owner', 'owner'))
   fake.seed('household-members', 'marie', member('marie', 'member'))
   fake.seed('cellar', 'owner_w1', bottle('owner', 'w1', 0, 0))
-  fake.seed('cellar', 'marie_w2', bottle('marie', 'w2', 0, 1))
+  fake.seed('cellar', 'marie~w2', bottle('marie', 'w2', 0, 1))
   fake.seed('beverages', 'w1', beverage('owner', 'w1'))
   fake.seed('beverages', 'w2', beverage('marie', 'w2'))
 }

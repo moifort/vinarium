@@ -4,7 +4,13 @@ import type { Quota, QuotaMonth, ScanCredit } from '~/domain/quota/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
 import { evictFromRequestCache, memoizedPerRequest } from '~/system/request-cache'
-import { deleteAllOwnedBy, genericDataConverter, transactionally } from '~/utils/firestore'
+import {
+  compositeId,
+  deleteAllOwnedBy,
+  findUnderIdOrLegacy,
+  genericDataConverter,
+  transactionally,
+} from '~/utils/firestore'
 
 const quotas = () => db().collection('ai-quotas').withConverter(genericDataConverter<Quota>())
 
@@ -14,7 +20,11 @@ const credits = () =>
 // One document per account and per month, keyed deterministically: the month's
 // quota is read by key, never by query, and last month's document is simply never
 // read again — no purge, no scheduled job.
-const quotaDocId = (userId: UserId, month: QuotaMonth) => `${userId}_${month}`
+const quotaDocId = (userId: UserId, month: QuotaMonth) => compositeId(userId, month)
+// Read where the current id holds nothing, and removed with it, until the
+// migration that moves the quotas has run in production: a month read as fresh
+// would hand out its scans again.
+const legacyQuotaDocId = (userId: UserId, month: QuotaMonth) => `${userId}_${month}`
 
 const cacheKey = (userId: UserId, month: QuotaMonth) => `quota:${userId}:${month}`
 
@@ -26,10 +36,13 @@ const creditCacheKey = (userId: UserId) => `quota:credit:${userId}`
 // records it after, and both must share the same single read.
 export const findBy = (userId: UserId, month: QuotaMonth): Promise<Quota> =>
   memoizedPerRequest(cacheKey(userId, month), async () => {
-    const doc = await quotas().doc(quotaDocId(userId, month)).get()
+    const id = quotaDocId(userId, month)
+    const found = await findUnderIdOrLegacy(quotas(), [
+      { id, legacyId: legacyQuotaDocId(userId, month) },
+    ])
     // An absent document is a month nobody has spent anything in — the storage
     // boundary defaults it rather than making every caller handle absence.
-    return doc.data() ?? freshQuota(userId, month)
+    return found.get(id)?.data() ?? freshQuota(userId, month)
   })
 
 // Spend against the month's counter, atomically. The read has to happen inside
@@ -42,11 +55,14 @@ export const consume = async (
   spend: (quota: Quota) => Quota,
 ): Promise<Quota> => {
   const ref = quotas().doc(quotaDocId(userId, month))
+  const legacyRef = quotas().doc(legacyQuotaDocId(userId, month))
   const spent = await transactionally(async (tx) => {
     const doc = await tx.get(ref)
+    const legacy = doc.exists ? undefined : await tx.get(legacyRef)
     // Same storage boundary as `findBy`: an absent document is a fresh month.
-    const spent = spend(doc.data() ?? freshQuota(userId, month))
+    const spent = spend(doc.data() ?? legacy?.data() ?? freshQuota(userId, month))
     tx.set(ref, spent)
+    if (legacy?.exists) tx.delete(legacyRef)
     return spent
   })
   // Drop the memoized pre-write value so anything reading the quota later in the

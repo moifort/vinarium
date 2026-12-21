@@ -37,7 +37,7 @@ beforeEach(() => {
 
 describe('CellarCommand.moveBottle', () => {
   test('moves a bottle to a free position and journals the movement in a single batch', async () => {
-    fake.seed('cellar', `${userId}_w1`, bottle('w1', 0, 0))
+    fake.seed('cellar', `${userId}~w1`, bottle('w1', 0, 0))
 
     const result = await CellarCommand.moveBottle(userId, wine('w1'), row(2), col(3))
 
@@ -52,7 +52,7 @@ describe('CellarCommand.moveBottle', () => {
     expect(fake.batches[0].ops).toHaveLength(3)
     expect(fake.directWrites).toEqual([])
 
-    const cellarDoc = fake.snapshot('cellar').get(`${userId}_w1`)
+    const cellarDoc = fake.snapshot('cellar').get(`${userId}~w1`)
     expect(cellarDoc?.row).toBe(2)
     expect(cellarDoc?.col).toBe(3)
 
@@ -65,8 +65,8 @@ describe('CellarCommand.moveBottle', () => {
   })
 
   test('swaps with the occupant of the target position in one batch', async () => {
-    fake.seed('cellar', `${userId}_w1`, bottle('w1', 0, 0))
-    fake.seed('cellar', `${userId}_w2`, bottle('w2', 1, 1))
+    fake.seed('cellar', `${userId}~w1`, bottle('w1', 0, 0))
+    fake.seed('cellar', `${userId}~w2`, bottle('w2', 1, 1))
 
     const result = await CellarCommand.moveBottle(userId, wine('w1'), row(1), col(1))
 
@@ -80,8 +80,8 @@ describe('CellarCommand.moveBottle', () => {
     expect(fake.batches[0].ops).toHaveLength(6)
     expect(fake.directWrites).toEqual([])
 
-    expect(fake.snapshot('cellar').get(`${userId}_w1`)).toMatchObject({ row: 1, col: 1 })
-    expect(fake.snapshot('cellar').get(`${userId}_w2`)).toMatchObject({ row: 0, col: 0 })
+    expect(fake.snapshot('cellar').get(`${userId}~w1`)).toMatchObject({ row: 1, col: 1 })
+    expect(fake.snapshot('cellar').get(`${userId}~w2`)).toMatchObject({ row: 0, col: 0 })
 
     const journal = [...fake.snapshot('journal').values()]
     const trail = journal.map(({ type, beverageId, row: r, col: c }) => ({
@@ -98,16 +98,16 @@ describe('CellarCommand.moveBottle', () => {
   })
 
   test('a failing commit leaves the cellar and journal untouched', async () => {
-    fake.seed('cellar', `${userId}_w1`, bottle('w1', 0, 0))
-    fake.seed('cellar', `${userId}_w2`, bottle('w2', 1, 1))
+    fake.seed('cellar', `${userId}~w1`, bottle('w1', 0, 0))
+    fake.seed('cellar', `${userId}~w2`, bottle('w2', 1, 1))
     fake.failCommitsWith(new Error('firestore unavailable'))
 
     await expect(CellarCommand.moveBottle(userId, wine('w1'), row(1), col(1))).rejects.toThrow(
       'firestore unavailable',
     )
 
-    expect(fake.snapshot('cellar').get(`${userId}_w1`)).toMatchObject({ row: 0, col: 0 })
-    expect(fake.snapshot('cellar').get(`${userId}_w2`)).toMatchObject({ row: 1, col: 1 })
+    expect(fake.snapshot('cellar').get(`${userId}~w1`)).toMatchObject({ row: 0, col: 0 })
+    expect(fake.snapshot('cellar').get(`${userId}~w2`)).toMatchObject({ row: 1, col: 1 })
     expect(fake.snapshot('journal').size).toBe(0)
     expect(fake.directWrites).toEqual([])
   })
@@ -121,7 +121,7 @@ describe('CellarCommand.moveBottle', () => {
   })
 
   test('moving to the current position writes nothing', async () => {
-    fake.seed('cellar', `${userId}_w1`, bottle('w1', 2, 3))
+    fake.seed('cellar', `${userId}~w1`, bottle('w1', 2, 3))
 
     const result = await CellarCommand.moveBottle(userId, wine('w1'), row(2), col(3))
 
@@ -171,23 +171,23 @@ describe('CellarCommand.placeBeverage (household)', () => {
   test('rejects a slot occupied by a housemate’s bottle', async () => {
     seedHousehold()
     seedBeverage(userId, 'w1')
-    fake.seed('cellar', 'marie_w2', marieBottle('w2', 0, 0))
+    fake.seed('cellar', 'marie~w2', marieBottle('w2', 0, 0))
 
     const result = await CellarCommand.placeBeverage(userId, wine('w1'), row(0), col(0))
 
     expect(result).toBe('position-occupied')
-    expect(fake.snapshot('cellar').get(`${userId}_w1`)).toBeUndefined()
+    expect(fake.snapshot('cellar').get(`${userId}~w1`)).toBeUndefined()
   })
 
   test('places into a free slot next to a housemate’s bottle', async () => {
     seedHousehold()
     seedBeverage(userId, 'w1')
-    fake.seed('cellar', 'marie_w2', marieBottle('w2', 0, 0))
+    fake.seed('cellar', 'marie~w2', marieBottle('w2', 0, 0))
 
     const result = await CellarCommand.placeBeverage(userId, wine('w1'), row(0), col(1))
 
     expect((result as CellarBottle).userId).toBe(userId)
-    expect(fake.snapshot('cellar').get(`${userId}_w1`)).toMatchObject({ row: 0, col: 1 })
+    expect(fake.snapshot('cellar').get(`${userId}~w1`)).toMatchObject({ row: 0, col: 1 })
   })
 
   test('refuses a slot past the last column of the grid, writing nothing', async () => {
@@ -198,7 +198,7 @@ describe('CellarCommand.placeBeverage (household)', () => {
     const result = await CellarCommand.placeBeverage(userId, wine('w1'), row(0), col(8))
 
     expect(result).toBe('out-of-grid')
-    expect(fake.snapshot('cellar').get(`${userId}_w1`)).toBeUndefined()
+    expect(fake.snapshot('cellar').get(`${userId}~w1`)).toBeUndefined()
   })
 
   test('refuses to place a housemate’s beverage, writing nothing', async () => {
@@ -208,20 +208,20 @@ describe('CellarCommand.placeBeverage (household)', () => {
     const result = await CellarCommand.placeBeverage(userId, wine('w2'), row(3), col(3))
 
     expect(result).toBe('not-your-beverage')
-    expect(fake.snapshot('cellar').get(`${userId}_w2`)).toBeUndefined()
-    expect(fake.snapshot('cellar').get('marie_w2')).toBeUndefined()
+    expect(fake.snapshot('cellar').get(`${userId}~w2`)).toBeUndefined()
+    expect(fake.snapshot('cellar').get('marie~w2')).toBeUndefined()
   })
 })
 
 describe('CellarCommand.moveBottle (household)', () => {
   test('a member moves a housemate’s bottle, journaling under its owner', async () => {
     seedHousehold()
-    fake.seed('cellar', 'marie_w2', marieBottle('w2', 0, 0))
+    fake.seed('cellar', 'marie~w2', marieBottle('w2', 0, 0))
 
     const result = await CellarCommand.moveBottle(userId, wine('w2'), row(3), col(4))
 
     expect((result as CellarBottle).userId).toBe(user('marie'))
-    expect(fake.snapshot('cellar').get('marie_w2')).toMatchObject({ row: 3, col: 4 })
+    expect(fake.snapshot('cellar').get('marie~w2')).toMatchObject({ row: 3, col: 4 })
     // The movement lands in marie's journal, not the actor's.
     const journal = [...fake.snapshot('journal').values()]
     expect(journal.every((entry) => entry.userId === 'marie')).toBe(true)
@@ -230,13 +230,13 @@ describe('CellarCommand.moveBottle (household)', () => {
 
   test('a cross-owner swap journals each bottle under its own owner', async () => {
     seedHousehold()
-    fake.seed('cellar', `${userId}_w1`, bottle('w1', 0, 0))
-    fake.seed('cellar', 'marie_w2', marieBottle('w2', 1, 1))
+    fake.seed('cellar', `${userId}~w1`, bottle('w1', 0, 0))
+    fake.seed('cellar', 'marie~w2', marieBottle('w2', 1, 1))
 
     await CellarCommand.moveBottle(userId, wine('w1'), row(1), col(1))
 
-    expect(fake.snapshot('cellar').get(`${userId}_w1`)).toMatchObject({ row: 1, col: 1, userId })
-    expect(fake.snapshot('cellar').get('marie_w2')).toMatchObject({
+    expect(fake.snapshot('cellar').get(`${userId}~w1`)).toMatchObject({ row: 1, col: 1, userId })
+    expect(fake.snapshot('cellar').get('marie~w2')).toMatchObject({
       row: 0,
       col: 0,
       userId: 'marie',
@@ -250,12 +250,12 @@ describe('CellarCommand.moveBottle (household)', () => {
 
   test('refuses a destination past the last row of the grid, leaving the bottle put', async () => {
     fake.seed('cellar-configs', `usr_${userId}`, { rows: 6, cols: 8, zones: 1 })
-    fake.seed('cellar', `${userId}_w1`, bottle('w1', 0, 0))
+    fake.seed('cellar', `${userId}~w1`, bottle('w1', 0, 0))
 
     const result = await CellarCommand.moveBottle(userId, wine('w1'), row(6), col(0))
 
     expect(result).toBe('out-of-grid')
-    expect(fake.snapshot('cellar').get(`${userId}_w1`)).toMatchObject({ row: 0, col: 0 })
+    expect(fake.snapshot('cellar').get(`${userId}~w1`)).toMatchObject({ row: 0, col: 0 })
     expect(fake.snapshot('journal').size).toBe(0)
   })
 })
@@ -280,7 +280,7 @@ describe('CellarCommand.reconfigure', () => {
 
   test('shrinks when every placed bottle still fits the new grid', async () => {
     fake.seed('cellar-configs', `usr_${userId}`, { rows: 10, cols: 10, zones: 1 })
-    fake.seed('cellar', `${userId}_w1`, bottle('w1', 3, 4))
+    fake.seed('cellar', `${userId}~w1`, bottle('w1', 3, 4))
 
     const result = await CellarCommand.reconfigure(userId, rows(4), cols(5), zones(1))
 
@@ -290,9 +290,9 @@ describe('CellarCommand.reconfigure', () => {
 
   test('refuses to shrink below a placed bottle and leaves the config untouched', async () => {
     fake.seed('cellar-configs', `usr_${userId}`, { rows: 10, cols: 10, zones: 1 })
-    fake.seed('cellar', `${userId}_w1`, bottle('w1', 0, 0))
-    fake.seed('cellar', `${userId}_w2`, bottle('w2', 8, 2)) // row out of a 4-row grid
-    fake.seed('cellar', `${userId}_w3`, bottle('w3', 1, 7)) // col out of a 5-col grid
+    fake.seed('cellar', `${userId}~w1`, bottle('w1', 0, 0))
+    fake.seed('cellar', `${userId}~w2`, bottle('w2', 8, 2)) // row out of a 4-row grid
+    fake.seed('cellar', `${userId}~w3`, bottle('w3', 1, 7)) // col out of a 5-col grid
 
     const result = await CellarCommand.reconfigure(userId, rows(4), cols(5), zones(1))
 
@@ -306,7 +306,7 @@ describe('CellarCommand.reconfigure', () => {
   test("a housemate's out-of-bounds bottle blocks the resize on the shared (hh_) config", async () => {
     seedHousehold()
     fake.seed('cellar-configs', 'hh_h1', { rows: 10, cols: 10, zones: 1 })
-    fake.seed('cellar', 'marie_w2', marieBottle('w2', 9, 1)) // row out of a 4-row grid
+    fake.seed('cellar', 'marie~w2', marieBottle('w2', 9, 1)) // row out of a 4-row grid
 
     const result = await CellarCommand.reconfigure(userId, rows(4), cols(5), zones(1))
 

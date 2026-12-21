@@ -15,9 +15,9 @@ beforeEach(() => {
 
 describe('TastingQuery.favorites', () => {
   test('returns only the viewer’s favorited notes', async () => {
-    fake.seed('tasting', `${userId}_w1`, { userId, beverageId: 'w1', favorite: true, rating: 5 })
-    fake.seed('tasting', `${userId}_w2`, { userId, beverageId: 'w2', favorite: false })
-    fake.seed('tasting', `${userId}_w3`, { userId, beverageId: 'w3', rating: 3 })
+    fake.seed('tasting', `${userId}~w1`, { userId, beverageId: 'w1', favorite: true, rating: 5 })
+    fake.seed('tasting', `${userId}~w2`, { userId, beverageId: 'w2', favorite: false })
+    fake.seed('tasting', `${userId}~w3`, { userId, beverageId: 'w3', rating: 3 })
     fake.seed('tasting', 'other_w9', { userId: 'other', beverageId: 'w9', favorite: true })
 
     const favorites = await TastingQuery.favorites(userId)
@@ -27,9 +27,9 @@ describe('TastingQuery.favorites', () => {
 
   test('costs one query however large the tasting history', async () => {
     for (let i = 0; i < 100; i++) {
-      fake.seed('tasting', `${userId}_w${i}`, { userId, beverageId: `w${i}`, rating: 3 })
+      fake.seed('tasting', `${userId}~w${i}`, { userId, beverageId: `w${i}`, rating: 3 })
     }
-    fake.seed('tasting', `${userId}_fav`, { userId, beverageId: 'fav', favorite: true })
+    fake.seed('tasting', `${userId}~fav`, { userId, beverageId: 'fav', favorite: true })
 
     const before = { docReads: fake.docReads, queryReads: fake.queryReads }
     const favorites = await TastingQuery.favorites(userId)

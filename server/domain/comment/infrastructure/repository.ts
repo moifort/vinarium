@@ -1,19 +1,47 @@
-import type { WriteBatch } from 'firebase-admin/firestore'
+import type { QueryDocumentSnapshot, WriteBatch } from 'firebase-admin/firestore'
 import type { BeverageId } from '~/domain/beverage/types'
-import type { Comment, CommentId } from '~/domain/comment/types'
+import { commentIdOf } from '~/domain/comment/primitives'
+import type { Comment } from '~/domain/comment/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
-import { deleteAllOwnedBy, deleteInBatches, genericDataConverter } from '~/utils/firestore'
+import {
+  deleteAllOwnedBy,
+  deleteInBatches,
+  findUnderIdOrLegacy,
+  genericDataConverter,
+} from '~/utils/firestore'
 
-// One document per person and per bottle, keyed `${userId}_${beverageId}`.
+// One document per person and per bottle, keyed by its id, `commentIdOf`.
 const comments = () => db().collection('comments').withConverter(genericDataConverter<Comment>())
+
+// Read where the current id holds nothing, and removed with it, until the
+// migration that moves the comments has run in production.
+const legacyCommentDocId = (userId: UserId, beverageId: BeverageId) => `${userId}_${beverageId}`
+
+// A comment rewritten before the migration moved it answers once, as written
+// last: under its current id.
+const latestPerAuthor = (docs: QueryDocumentSnapshot<Comment>[]): Comment[] => {
+  const byKey = new Map<string, Comment>()
+  for (const doc of docs) {
+    const comment = doc.data()
+    const key = commentIdOf(comment.userId, comment.beverageId)
+    if (!byKey.has(key) || doc.id === key) byKey.set(key, comment)
+  }
+  return [...byKey.values()]
+}
 
 // Firestore caps an `in` filter at 30 values; a page of wines exceeds that.
 const IN_CHUNK = 30
 
-export const findBy = async (id: CommentId): Promise<Comment | null> => {
-  const doc = await comments().doc(id).get()
-  return doc.data() ?? null
+export const findOwn = async (
+  userId: UserId,
+  beverageId: BeverageId,
+): Promise<Comment | undefined> => {
+  const id = commentIdOf(userId, beverageId)
+  const found = await findUnderIdOrLegacy(comments(), [
+    { id, legacyId: legacyCommentDocId(userId, beverageId) },
+  ])
+  return found.get(id)?.data()
 }
 
 // Keyed on the bottle alone, never on the viewer: a housemate's bottle in the
@@ -27,12 +55,12 @@ export const findManyByBeverageIds = async (beverageIds: BeverageId[]): Promise<
   const snaps = await Promise.all(
     chunks.map((chunk) => comments().where('beverageId', 'in', chunk).get()),
   )
-  return snaps.flatMap((snap) => snap.docs.map((doc) => doc.data()))
+  return latestPerAuthor(snaps.flatMap((snap) => snap.docs))
 }
 
 export const findAllByUser = async (userId: UserId): Promise<Comment[]> => {
   const snap = await comments().where('userId', '==', userId).get()
-  return snap.docs.map((doc) => doc.data())
+  return latestPerAuthor(snap.docs)
 }
 
 export const save = async (comment: Comment, batch?: WriteBatch): Promise<Comment> => {
@@ -42,10 +70,20 @@ export const save = async (comment: Comment, batch?: WriteBatch): Promise<Commen
   return comment
 }
 
-export const remove = async (id: CommentId, batch?: WriteBatch): Promise<void> => {
-  const ref = comments().doc(id)
-  if (batch) batch.delete(ref)
-  else await ref.delete()
+// Under the legacy id too, or a comment the migration had not moved yet would
+// come back.
+export const remove = async (
+  userId: UserId,
+  beverageId: BeverageId,
+  batch?: WriteBatch,
+): Promise<void> => {
+  const refs = [commentIdOf(userId, beverageId), legacyCommentDocId(userId, beverageId)].map((id) =>
+    comments().doc(id),
+  )
+  for (const ref of refs) {
+    if (batch) batch.delete(ref)
+    else await ref.delete()
+  }
 }
 
 export const removeAllByBeverage = async (

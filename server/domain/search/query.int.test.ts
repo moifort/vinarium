@@ -45,7 +45,7 @@ const seed = () => {
     createdAt: new Date('2026-01-01'),
     updatedAt: new Date('2026-01-01'),
   })
-  fake.seed('cellar', `${userId}_w1`, {
+  fake.seed('cellar', `${userId}~w1`, {
     userId,
     beverageId: 'w1',
     row: 0,
@@ -53,13 +53,13 @@ const seed = () => {
     createdAt: new Date('2026-01-03'),
     updatedAt: new Date('2026-01-03'),
   })
-  fake.seed('tasting', `${userId}_w2`, {
+  fake.seed('tasting', `${userId}~w2`, {
     userId,
     beverageId: 'w2',
     favorite: true,
     consumedDate: new Date('2026-02-01'),
   })
-  fake.seed('gift', `${userId}_w3`, {
+  fake.seed('gift', `${userId}~w3`, {
     userId,
     beverageId: 'w3',
     received: { from: 'Alice Martin' },
@@ -182,10 +182,11 @@ describe('SearchQuery.acrossCollections', () => {
     const { hits } = await run('margaux')
 
     expect(hits).toHaveLength(1)
-    // One query: the indexed wine lookup. A handful of hits reads its gifts and
-    // recommendations by key (see their byBeverageIds); the beverages, cellar and
-    // tasting scans are gone.
-    expect(fake.queryReads - before.queryReads).toBe(1)
+    // One query: the indexed wine lookup. A handful of hits reads its cellar,
+    // tasting, gift and recommendation records by id, one lookup each (under the
+    // id and its legacy one until migration 0011 has run, so a query, billed like
+    // the keyed reads it replaces); the collection scans are gone.
+    expect(fake.queryReads - before.queryReads).toBe(5)
   })
 
   test('the cost does not grow with the size of the collection', async () => {
@@ -208,7 +209,7 @@ describe('SearchQuery.acrossCollections', () => {
     expect(hits).toHaveLength(1)
     // The same single query as on a three-bottle cellar: the forty extra wines
     // are never read, which is the whole point of the index.
-    expect(fake.queryReads - before).toBe(1)
+    expect(fake.queryReads - before).toBe(5)
   })
 })
 
