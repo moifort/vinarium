@@ -36,7 +36,7 @@ Adding a field, a query, a mutation, an optional input, a new enum handled lenie
    bump commit itself increments the count, target `git rev-list --count HEAD` **+ 1**
    (adjust if more commits land before the tag).
 3. Follow the normal release flow: push `main` (deploys the backend and the new floor),
-   then push the `ios-v<version>` tag immediately.
+   then push the `v<version>` tag immediately.
 4. Users on older builds see the update screen until the release clears App Store review
    (auto-submitted and auto-released; usually under a day). This window is accepted. To
    avoid it entirely, hold the breaking `main` push until the new version is approved.

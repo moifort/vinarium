@@ -179,7 +179,8 @@ un commentaire du board ou un message reçu directement par une enfant.
 
 ## Spécificités
 
-- Branche principale `main`, tag de release `ios-v<version>`.
+- Branche principale `main`, tag de release `v<version>` (`ios-v<version>` relance l'app seule ;
+  les tags déjà posés gardent ce nom).
 - Cible iOS 26.0, Swift 6 en concurrence stricte. Simulateur de référence : iPhone 17, iOS 27.0.
 - Build App Store avec le dernier Xcode **final** (27.0 / `27A266a`, SDK `24A430`), jamais une
   beta ni une version dépassée. `DEVELOPER_DIR` est requis parce que `xcode-select` pointe sur les

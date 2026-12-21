@@ -52,5 +52,6 @@ jobs:
           set -euo pipefail
           case "$RELEASE_TAG" in
             ios-v*) export APP_VERSION="${RELEASE_TAG#ios-v}" ;;
+            v*) export APP_VERSION="${RELEASE_TAG#v}" ;;
           esac
           bun run scripts/upload-appstore-panels.ts
