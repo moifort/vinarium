@@ -90,13 +90,13 @@ struct SubscriptionWallPage: View {
     private var promise: some View {
         VStack(spacing: 0) {
             promiseRow(
-                icon: "camera.viewfinder", title: "Le scan des étiquettes",
-                detail: "Une bouteille ou toute une étagère en photo, et chaque fiche se remplit."
+                icon: "camera.viewfinder", title: "Scan multi-bouteilles",
+                detail: "Jusqu’à 24 bouteilles sur une seule photo, et chaque fiche se remplit."
             )
             Divider().padding(.leading, 56)
             promiseRow(
-                icon: "square.stack.3d.up", title: "Toutes les caves",
-                detail: "Une grille par meuble ou par pièce, avec la place de chaque bouteille."
+                icon: "square.stack.3d.up", title: "Multi-cave, même très grande",
+                detail: "Jusqu’à 10 caves de 2 600 emplacements, avec la place de chaque bouteille."
             )
             Divider().padding(.leading, 56)
             promiseRow(

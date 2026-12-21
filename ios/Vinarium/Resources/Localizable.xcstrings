@@ -24299,162 +24299,162 @@
         }
       }
     },
-    "Le scan des étiquettes": {
+    "Scan multi-bouteilles": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Label scanning"
+            "value": "Multi-bottle scan"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Etiketten scannen"
+            "value": "Mehrere Flaschen scannen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escaneo de etiquetas"
+            "value": "Escaneo de varias botellas"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scansione delle etichette"
+            "value": "Scansione di più bottiglie"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leitura de rótulos"
+            "value": "Leitura de várias garrafas"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ラベルのスキャン"
+            "value": "複数ボトルのスキャン"
           }
         }
       }
     },
-    "Une bouteille ou toute une étagère en photo, et chaque fiche se remplit.": {
+    "Jusqu’à 24 bouteilles sur une seule photo, et chaque fiche se remplit.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A photo of one bottle or a whole shelf, and every wine sheet fills itself in."
+            "value": "Up to 24 bottles in a single photo, and every wine sheet fills itself in."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Foto von einer Flasche oder einem ganzen Regal, und jedes Datenblatt füllt sich aus."
+            "value": "Bis zu 24 Flaschen auf einem Foto, und jedes Datenblatt füllt sich aus."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una foto de una botella o de todo un estante, y cada ficha se completa."
+            "value": "Hasta 24 botellas en una sola foto, y cada ficha se completa."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una foto di una bottiglia o di un intero scaffale, e ogni scheda si compila."
+            "value": "Fino a 24 bottiglie in una sola foto, e ogni scheda si compila."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uma foto de uma garrafa ou de uma prateleira inteira, e cada ficha fica preenchida."
+            "value": "Até 24 garrafas numa só foto, e cada ficha fica preenchida."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ボトル1本でも棚全体でも、写真を撮れば各ワインの情報が入力されます。"
+            "value": "1枚の写真で最大24本まで、各ワインの情報が入力されます。"
           }
         }
       }
     },
-    "Toutes les caves": {
+    "Multi-cave, même très grande": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Every cellar"
+            "value": "Several cellars, even very large"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle Weinkeller"
+            "value": "Mehrere Weinkeller, auch sehr große"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todas las bodegas"
+            "value": "Varias bodegas, incluso muy grandes"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tutte le cantine"
+            "value": "Più cantine, anche molto grandi"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todas as adegas"
+            "value": "Várias adegas, mesmo muito grandes"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "すべてのセラー"
+            "value": "複数のセラー、大規模にも対応"
           }
         }
       }
     },
-    "Une grille par meuble ou par pièce, avec la place de chaque bouteille.": {
+    "Jusqu’à 10 caves de 2 600 emplacements, avec la place de chaque bouteille.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "One grid per cabinet or room, with the place of every bottle."
+            "value": "Up to 10 cellars of 2,600 slots, with the place of every bottle."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Raster pro Schrank oder Raum, mit dem Platz jeder Flasche."
+            "value": "Bis zu 10 Weinkeller mit 2.600 Plätzen, mit dem Platz jeder Flasche."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una cuadrícula por mueble o habitación, con el lugar de cada botella."
+            "value": "Hasta 10 bodegas de 2600 huecos, con el lugar de cada botella."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una griglia per mobile o stanza, con il posto di ogni bottiglia."
+            "value": "Fino a 10 cantine da 2.600 posti, con il posto di ogni bottiglia."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uma grelha por móvel ou divisão, com o lugar de cada garrafa."
+            "value": "Até 10 adegas de 2600 lugares, com o lugar de cada garrafa."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "棚や部屋ごとのグリッドで、各ボトルの場所がわかります。"
+            "value": "最大10か所、各2,600本分のグリッドで、各ボトルの場所がわかります。"
           }
         }
       }
