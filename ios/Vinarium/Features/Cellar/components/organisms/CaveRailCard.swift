@@ -17,6 +17,7 @@ struct CaveRailCard: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.displayScale) private var displayScale
 
     static let width: CGFloat = 166
     static let height: CGFloat = 110
@@ -26,8 +27,7 @@ struct CaveRailCard: View {
     var body: some View {
         Button { onOpen(bottleId) } label: {
             ZStack(alignment: .bottomLeading) {
-                HomeWineBackdrop(tint: item.artwork.tint, square: true)
-                illustration
+                art
                 caption
             }
             .overlay(alignment: .topTrailing) {
@@ -53,16 +53,99 @@ struct CaveRailCard: View {
         }
     }
 
-    private var illustration: some View {
+    /// The backdrop and the tilted bottle, flattened into one cached bitmap: drawn
+    /// live, each card cost a blurred shadow, a gradient mask and two elliptical
+    /// gradients composited on every frame, and a cave of rails scrolled at 20 fps.
+    @ViewBuilder
+    private var art: some View {
+        if !typeSize.isAccessibilitySize,
+           let image = Self.cachedArt(item.artwork, colorScheme: colorScheme, displayScale: displayScale) {
+            Image(uiImage: image)
+                .resizable()
+                .frame(width: Self.width, height: Self.height)
+        } else {
+            Self.liveArt(item.artwork)
+        }
+    }
+
+    private static func liveArt(_ artwork: HomeWineList.Item) -> some View {
+        ZStack {
+            HomeWineBackdrop(tint: artwork.tint, square: true)
+            illustration(artwork)
+        }
+    }
+
+    // MARK: - Raster cache
+
+    private struct ArtKey: Hashable {
+        let style: BottleArtwork.Style
+        let producer: String?
+        let name: String
+        let vintage: Int?
+        let appellation: String?
+        let tint: String
+        let dark: Bool
+        let scale: Int
+    }
+
+    private final class ArtKeyBox: NSObject {
+        let key: ArtKey
+        init(_ key: ArtKey) { self.key = key }
+        override var hash: Int { key.hashValue }
+        override func isEqual(_ object: Any?) -> Bool { (object as? ArtKeyBox)?.key == key }
+    }
+
+    @MainActor private static let artCache: NSCache<ArtKeyBox, UIImage> = {
+        let cache = NSCache<ArtKeyBox, UIImage>()
+        cache.countLimit = 400
+        cache.totalCostLimit = 96 * 1024 * 1024
+        return cache
+    }()
+
+    @MainActor
+    static func cachedArt(_ artwork: HomeWineList.Item, colorScheme: ColorScheme, displayScale: CGFloat) -> UIImage? {
+        let scale = max(1, Int(displayScale.rounded()))
+        let key = ArtKeyBox(ArtKey(
+            style: artwork.style, producer: artwork.producer, name: artwork.name,
+            vintage: artwork.vintage, appellation: artwork.appellation,
+            tint: String(describing: artwork.tint), dark: colorScheme == .dark, scale: scale
+        ))
+        if let hit = artCache.object(forKey: key) { return hit }
+        let renderer = ImageRenderer(
+            content: liveArt(artwork)
+                .frame(width: width, height: height)
+                .clipped()
+                .environment(\.colorScheme, colorScheme)
+                .environment(\.displayScale, CGFloat(scale))
+        )
+        renderer.scale = CGFloat(scale)
+        renderer.isOpaque = true
+        guard let image = renderer.uiImage else { return nil }
+        artCache.setObject(image, forKey: key, cost: Int(width * height) * scale * scale * 4)
+        return image
+    }
+
+    /// Flattens the cards a cave is about to show, one per frame, so neither the first
+    /// scroll nor a swipe along a row stops to draw them.
+    @MainActor
+    static func prewarm(_ artworks: [HomeWineList.Item], colorScheme: ColorScheme, displayScale: CGFloat) async {
+        for artwork in artworks {
+            if Task.isCancelled { return }
+            _ = cachedArt(artwork, colorScheme: colorScheme, displayScale: displayScale)
+            await Task.yield()
+        }
+    }
+
+    private static func illustration(_ item: HomeWineList.Item) -> some View {
         GeometryReader { geometry in
             let size = geometry.size
-            let height = Self.bottleHeight
+            let height = bottleHeight
             let scale = height / 300
-            let style = item.artwork.style
+            let style = item.style
             let label = style.labelCenter
             BottleArtwork(
-                style: style, producer: item.artwork.producer, name: item.artwork.name,
-                vintage: item.artwork.vintage, appellation: item.artwork.appellation,
+                style: style, producer: item.producer, name: item.name,
+                vintage: item.vintage, appellation: item.appellation,
                 height: height, legible: true
             )
             .rotationEffect(

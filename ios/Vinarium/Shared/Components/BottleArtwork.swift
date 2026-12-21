@@ -96,26 +96,6 @@ struct BottleArtwork: View {
         return cache
     }()
 
-    /// Rasterizes the bottles a screen is about to show, one per frame, so scrolling
-    /// onto them later finds them cached instead of rendering mid-gesture.
-    @MainActor
-    static func prewarm(
-        _ bottles: [(style: Style, producer: String?, name: String, vintage: Int?, appellation: String?)],
-        height: CGFloat, legible: Bool, displayScale: CGFloat
-    ) async {
-        for bottle in bottles {
-            if Task.isCancelled { return }
-            let text = LabelText(
-                producer: bottle.producer, name: bottle.name, vintage: bottle.vintage,
-                appellation: bottle.appellation, classification: nil, kind: bottle.style.kind
-            )
-            _ = cachedImage(
-                style: bottle.style, text: text, height: height, legible: legible, displayScale: displayScale
-            )
-            await Task.yield()
-        }
-    }
-
     @MainActor
     private static func cachedImage(
         style: Style, text: LabelText, height: CGFloat, legible: Bool, displayScale: CGFloat

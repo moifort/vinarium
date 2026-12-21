@@ -5,6 +5,7 @@ struct CellarView: View {
 
     @Environment(SubscriptionStore.self) private var subscriptions
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.colorScheme) private var colorScheme
     @State private var viewModel = CellarGridViewModel()
     @State private var cellarCreationShown = false
     @State private var premiumShown = false
@@ -77,15 +78,11 @@ struct CellarView: View {
                 // Left before the answer (a sheet pushed at once): ask again next time.
                 if Task.isCancelled { loadedTrigger = nil }
             }
-            // Draw the rail bottles ahead, one per frame, so a swipe along a row never
-            // stops to rasterize the cards it brings in.
-            .task(id: viewModel.cards.map(\.id)) {
-                await BottleArtwork.prewarm(
-                    viewModel.cards.map {
-                        let art = $0.artwork
-                        return (art.style, art.producer, art.name, art.vintage, art.appellation)
-                    },
-                    height: CaveRailCard.bottleHeight, legible: true, displayScale: displayScale
+            // Flatten the rail cards ahead, one per frame, so neither scrolling the cave
+            // nor a swipe along a row stops to draw the cards it brings in.
+            .task(id: CardsWarmup(ids: viewModel.cards.map(\.id), dark: colorScheme == .dark)) {
+                await CaveRailCard.prewarm(
+                    viewModel.cards.map(\.artwork), colorScheme: colorScheme, displayScale: displayScale
                 )
             }
             .sheet(isPresented: $cellarCreationShown) {
@@ -177,4 +174,10 @@ struct CellarView: View {
 #Preview {
     CellarView()
         .environment(SubscriptionStore())
+}
+
+/// What the cave's card warm-up restarts on: the cards shown and the appearance.
+private struct CardsWarmup: Equatable {
+    let ids: [String]
+    let dark: Bool
 }
