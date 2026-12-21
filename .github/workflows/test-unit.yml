@@ -5,10 +5,14 @@ on:
   workflow_call:
   pull_request:
     branches: [main]
-    # The server tests: a change to the app or the site alone cannot break them.
     paths-ignore:
-      - "ios/**"
-      - "site/**"
+      - 'ios/**'
+      - 'android/**'
+      - 'site/**'
+      - 'docs/**'
+      - 'screenshots/**'
+      - 'README.md'
+      - 'CLAUDE.md'
 
 # A newer push to the same branch, or to the same pull request, makes this run
 # pointless: it is cancelled rather than left to use a runner for nothing. Named by
@@ -35,6 +39,10 @@ jobs:
       - run: bun check --no-script
       - run: bun lint --no-script
       - run: bun fmt --check -u --no-script
-      - run: bun run rules:check
+      # stack/, the CLAUDE.md rules block and the skills are what sync renders from the
+      # installed package: one edited by hand, or not synced after a bump, fails here.
       - run: bunx stack check
+      # The rules a search settles: flat collections, no warm instance, no derived data
+      # under /tmp (scripts/check-rules.ts).
+      - run: bun run rules:check
       - run: bun test --isolate .unit.test

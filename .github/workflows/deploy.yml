@@ -10,8 +10,13 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - "ios/**"
-      - "site/**"
+      - 'ios/**'
+      - 'android/**'
+      - 'site/**'
+      - 'docs/**'
+      - 'screenshots/**'
+      - 'README.md'
+      - 'CLAUDE.md'
   workflow_dispatch:
 
 permissions:
