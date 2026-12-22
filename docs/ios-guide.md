@@ -225,10 +225,29 @@ the same cuvée, member and cellar. A beverage ID identifies a bottle. Compare c
 using the type, normalized producer and name, and vintage, as in
 [`sameWineKey`](../server/domain/beverage/business-rules.ts). The member comes from
 `actor.userId`. For a shared bottle the server can attribute the movement to its owner.
-An open cellar supplies its name. A historical grid position alone cannot distinguish
-two cellars with the same slot. Never infer the source from the currently selected chip.
+
+Use the movement's `cellarId` for identity and its recorded `cellarName` for display.
+The server stores both sides of a transfer, including the names at that time. A rename
+or deletion must not rewrite this history. A primary cellar can have an ID without a
+name. The `hasSlot` flag determines whether to show a position. Older grid records
+have no cellar ID. Keep their slots and leave those exits separate, even when only
+one grid exists today. Never infer the source from the currently selected chip.
+
+The journal, Home, wine timeline and scan results use the same `CellarTag`. Its
+colour is a local visual aid. Keep the cellar's spelling and use the ID for grouping.
+The palette cache remembers a colour per ID on this device. A name-only location
+falls back to the known cellar list, then to a deterministic colour for that name.
+An independent device or an emptied cache can assign a different colour.
+
 Tapping a grouped exit lets the reader choose a bottle by location and time before
 opening its details. A single movement opens the bottle directly.
+
+Explain the sharing scope before someone joins a household. Members see the journal,
+including movements that predate their arrival. Shared bottle details can show other
+members' ratings, comments and favorites. Keep the invitation, sharing settings,
+website, privacy notice and store descriptions consistent with the
+[journal tests](../server/domain/journal/infrastructure/graphql/queries.feat.test.ts)
+and [opinion tests](../server/domain/comment/infrastructure/graphql/comments.feat.test.ts).
 
 The `VinariumTests` target exercises the grouping and pagination code with in-memory
 pages. Select `-only-testing:VinariumTests/JournalTests` to run these checks alone.

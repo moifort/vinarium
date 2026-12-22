@@ -113,7 +113,7 @@ the screen can reach. Choose examples that expose different layout or behaviour 
 | Case | What to inspect in the journal |
 |---|---|
 | Usual, one movement, empty | Check day boundaries, a single heading per day without a subtitle, the line ending at the last arrow and the empty state. |
-| One cellar, several cellars, no slots | Check the slot on its own, the cellar label with a slot, then labels such as PLACARD, RÉSERVE and CUISINE on their own. |
+| One cellar, several cellars, no slots | Compare a slot on its own, a coloured cellar tag beside a slot and names such as Placard and Réserve without slots. Check two cellars that both have an A1. |
 | Shared cellar, missing vintage | Show the other member's name only when known. Omit missing values and their separators. |
 | Long names, large text | Keep the wine title on one line with an ellipsis. Check the slot on the row. Open the detail to read the full name and time. |
 | Multiple bottles | Compare a single exit with two exits of the same cuvée on the same day by the same member in the same cellar. Only the second case shows ×2. Split the pair across two pages to check the count. |
@@ -146,8 +146,9 @@ mode should preserve both selections. Reset restores each case's initial state.
    State the recommendation, its trade-off and any behaviour simulated by the fixtures.
 4. On feedback, change the shared component once, move the affected examples to the
    top and recheck the full gallery. Preserve earlier decisions. In the journal,
-   replacing the direction words with uppercase cellar labels kept the arrows, their
-   accessible names and the one-line wine titles. Ask for approval of the revised design
+   changing the cellar names to solid price tags kept the original spelling, the
+   outlined positions, the red quantity and the one-line wine titles. Check that the
+   arrows still have accessible direction labels. Ask for approval of the revised design
    before continuing with the board and native validation above.
 
 ## Validated prototype = production screen

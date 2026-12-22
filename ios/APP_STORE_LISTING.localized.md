@@ -1,8 +1,8 @@
 # App Store — localized listing content (to paste into App Store Connect)
 
-The French listing lives in `APP_STORE_LISTING.md`; this file holds the six added
-App Store locales. All six are declared in App Store Connect since 1.4, and the
-descriptions below match what is published byte for byte. Keywords are the main
+The French listing lives in `APP_STORE_LISTING.md`. This file covers the other nine
+locales in `infra/fastlane/metadata/`. These are the descriptions for the next
+submission. Keywords are the main
 ASO lever and are indexed per locale (do not repeat the app name or category
 words; comma-separated, no spaces).
 
@@ -50,7 +50,7 @@ NOT ONLY WINE
 A port, a rum, a whisky, a sake, a champagne or a beer has its place in the cellar too, with the details that belong to its kind of bottle.
 
 HOUSEHOLD SHARING
-Share a single cellar with the people in your household through an invitation code. Everyone can store, move or drink any bottle in the common cellar, while keeping their own library, notes and journal private.
+Share your cellar with your household using an invitation code. Everyone can store, move or open bottles and see the full history of bottles added and removed. Members can see each other’s ratings, comments and favorites on shared bottles.
 
 RESPECT FOR YOUR PRIVACY
 No ads, no tracking. Your data stays yours and can be exported at any time.
@@ -101,7 +101,7 @@ NOT ONLY WINE
 A port, a rum, a whisky, a sake, a champagne or a beer has its place in the cellar too, with the details that belong to its kind of bottle.
 
 HOUSEHOLD SHARING
-Share a single cellar with the people in your household through an invitation code. Everyone can store, move or drink any bottle in the common cellar, while keeping their own library, notes and journal private.
+Share your cellar with your household using an invitation code. Everyone can store, move or open bottles and see the full history of bottles added and removed. Members can see each other’s ratings, comments and favourites on shared bottles.
 
 RESPECT FOR YOUR PRIVACY
 No ads, no tracking. Your data stays yours and can be exported at any time.
@@ -148,7 +148,7 @@ NICHT NUR WEIN
 Ein Portwein, ein Rum, ein Whisky, ein Sake, ein Champagner oder ein Bier finden ebenfalls ihren Platz im Keller, mit den Angaben, die zu ihrer Art gehören.
 
 TEILEN IM HAUSHALT
-Teile einen einzigen Keller mit den Personen deines Haushalts über einen Einladungscode. Jeder kann jede Flasche des gemeinsamen Kellers einlagern, verschieben oder trinken und behält dabei seine eigene Bibliothek, Notizen und seinen Verlauf privat.
+Teile deinen Keller per Einladungscode mit deinem Haushalt. Alle können Flaschen einlagern, umstellen oder öffnen und im Kellerbuch die Zu- und Abgänge nachlesen. Bei gemeinsamen Flaschen sehen alle die Bewertungen, Kommentare und Favoriten der anderen.
 
 RESPEKT FÜR DEINE PRIVATSPHÄRE
 Keine Werbung, kein Tracking. Deine Daten bleiben deine und sind jederzeit exportierbar.
@@ -195,7 +195,7 @@ NO SOLO VINO
 Un oporto, un ron, un whisky, un sake, un champán o una cerveza también tienen su sitio en la bodega, con los datos propios de su tipo de botella.
 
 COMPARTIR EN EL HOGAR
-Comparte una sola bodega con las personas de tu hogar mediante un código de invitación. Cada uno puede colocar, mover o beber cualquier botella de la bodega común, manteniendo su propia biblioteca, notas y diario en privado.
+Comparte tu bodega con las personas de tu hogar mediante un código de invitación. Todos pueden guardar, mover o abrir botellas y consultar el historial de entradas y salidas. En las botellas compartidas se ven las puntuaciones, los comentarios y los favoritos de cada miembro.
 
 RESPETO POR TU PRIVACIDAD
 Sin publicidad, sin seguimiento. Tus datos siguen siendo tuyos y puedes exportarlos cuando quieras.
@@ -246,7 +246,7 @@ NO SOLO VINO
 Un oporto, un ron, un whisky, un sake, un champán o una cerveza también tienen su lugar en la cava, con los datos propios de su tipo de botella.
 
 COMPARTIR EN FAMILIA
-Comparte una sola cava con las personas de tu casa mediante un código de invitación. Cada quien puede acomodar, mover o beber cualquier botella de la cava común, manteniendo su propia biblioteca, notas y diario en privado.
+Comparte tu cava con las personas de tu casa mediante un código de invitación. Todos pueden guardar, mover o abrir botellas y consultar el historial de entradas y salidas. En las botellas compartidas se ven las calificaciones, los comentarios y los favoritos de cada integrante.
 
 RESPETO POR TU PRIVACIDAD
 Sin publicidad, sin rastreo. Tus datos siguen siendo tuyos y puedes exportarlos cuando quieras.
@@ -293,7 +293,7 @@ NON SOLO VINO
 Un porto, un rum, un whisky, un sake, uno champagne o una birra trovano posto in cantina, con le informazioni proprie del loro tipo di bottiglia.
 
 CONDIVISIONE IN FAMIGLIA
-Condividi un'unica cantina con le persone della tua famiglia tramite un codice d'invito. Ognuno può riporre, spostare o bere qualsiasi bottiglia della cantina comune, mantenendo privati la propria libreria, le note e il diario.
+Condividi la cantina con la tua famiglia tramite un codice d'invito. Tutti possono riporre, spostare o aprire le bottiglie e consultare il diario delle entrate e delle uscite. Per le bottiglie condivise sono visibili i voti, i commenti e le preferenze di ciascuno.
 
 RISPETTO DELLA TUA PRIVACY
 Nessuna pubblicità, nessun tracciamento. I tuoi dati restano tuoi e sono esportabili in qualsiasi momento.
@@ -340,7 +340,7 @@ NÃO SÓ VINHO
 Um porto, um rum, um whisky, um saqué, um champanhe ou uma cerveja também têm lugar na adega, com os dados próprios do seu tipo de garrafa.
 
 PARTILHA NO AGREGADO
-Partilhe uma única adega com as pessoas do seu agregado através de um código de convite. Cada um pode guardar, mover ou beber qualquer garrafa da adega comum, mantendo privados a sua biblioteca, notas e diário.
+Partilhe a sua adega com as pessoas de casa através de um código de convite. Todos podem guardar, mudar de lugar ou abrir garrafas e consultar o registo de entradas e saídas. Nas garrafas partilhadas, todos veem as avaliações, os comentários e os favoritos de cada pessoa.
 
 RESPEITO PELA SUA PRIVACIDADE
 Sem publicidade, sem rastreio. Os seus dados continuam a ser seus e podem ser exportados a qualquer momento.
@@ -392,7 +392,7 @@ NÃO SÓ VINHO
 Um porto, um rum, um uísque, um saquê, um champanhe ou uma cerveja também têm lugar na adega, com os dados próprios do seu tipo de garrafa.
 
 COMPARTILHAMENTO EM FAMÍLIA
-Compartilhe uma única adega com as pessoas da sua casa por meio de um código de convite. Cada um pode guardar, mover ou beber qualquer garrafa da adega comum, mantendo privados a própria biblioteca, notas e diário.
+Compartilhe sua adega com as pessoas da sua casa usando um código de convite. Todos podem guardar, mover ou abrir garrafas e consultar o histórico de entradas e saídas. Nas garrafas compartilhadas, todos veem as avaliações, os comentários e os favoritos de cada pessoa.
 
 RESPEITO À SUA PRIVACIDADE
 Sem publicidade, sem rastreamento. Seus dados continuam sendo seus e podem ser exportados quando você quiser.
@@ -439,7 +439,7 @@ Vinariumは、ポケットの中のワインセラーです。
 ポート、ラム、ウイスキー、日本酒、シャンパン、ビールもセラーに並びます。種類ごとの情報も一緒に。
 
 世帯での共有
-招待コードで、世帯の人と1つのセラーを共有できます。共有セラーのどのボトルも、誰でも収納・移動・消費できます。各自のライブラリ、メモ、履歴は個別のまま保たれます。
+招待コードで家族とセラーを共有できます。メンバーは誰でもボトルの収納や移動、開栓ができ、入庫と出庫の履歴を確認できます。共有しているボトルには、各メンバーの評価、コメント、お気に入りの印が表示されます。
 
 プライバシーの尊重
 広告なし、トラッキングなし。あなたのデータはあなたのもので、いつでもエクスポートできます。

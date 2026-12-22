@@ -35,7 +35,7 @@ PAS QUE DU VIN
 Un porto, un rhum, un whisky, un saké, un champagne ou une bière trouvent aussi leur place dans la cave, avec les informations propres à chaque type de boisson.
 
 PARTAGE EN FOYER
-Partagez une seule cave avec les personnes de votre foyer grâce à un code d'invitation. Chacun peut ranger, déplacer ou déguster n'importe quelle bouteille de la cave commune, tout en gardant sa propre bibliothèque, ses notes et son journal privés.
+Partagez votre cave avec votre foyer grâce à un code d'invitation. Chacun peut ranger, déplacer ou déguster les bouteilles et consulter le journal des entrées et sorties. Les membres voient les notes, les commentaires et les coups de cœur de chacun sur les bouteilles partagées.
 
 RESPECT DE VOTRE VIE PRIVÉE
 Pas de publicité, pas de traçage. Vos données restent les vôtres et sont exportables à tout moment.

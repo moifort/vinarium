@@ -94,11 +94,11 @@
       'Stars, a comment, the date and who was there. A heart marks the wines that left a mark. Every bottle opened leaves a memory.',
     'household.code': 'Invitation code',
     'household.you': 'You',
-    'household.shared': 'Shared cellar',
-    'household.private': 'Notes, favorites and journal kept private',
+    'household.shared': 'Shared cellar and journal',
+    'household.opinions': 'Reviews and favorites',
     'household.title': 'One cellar for the whole household',
     'household.text':
-      'An invitation code is all it takes. Everyone stores, moves or tastes the bottles of the shared cellar, and keeps their own notes, favorites and journal.',
+      'Invite your household with a code. Everyone can store or move bottles and see the history of bottles added and removed.',
     'gift.by': 'Gift from',
     'gift.name': 'Camille',
     'rec.by': 'Recommended by',
@@ -172,7 +172,7 @@
       'Sharing starts from Settings, with an invitation code to pass on. Every member of the household stores, moves or tastes the bottles of the shared cellar, from their own iPhone and their own account.',
     'faq.q4': 'What do the other members of the household see?',
     'faq.a4':
-      "The bottles placed in the shared cellar, with the name of whoever stored them. Everyone's tasting notes, journal and favorites stay private.",
+      'Members can see the shared cellar and its journal, including bottles added or removed before they joined. They can see each other’s ratings, comments and favorites on shared bottles.',
     'faq.q5': 'Where does my data go?',
     'faq.a5':
       'Sign in with an Apple account, email can be hidden. The cellar is hosted on Google Cloud, in Europe. The photo of a label is used to read it, and stays cached with no link to whoever took it. No ads, no tracking, and the whole cellar exports from the app. The details are in the <a href="privacy.html">privacy policy</a> (in French).',
