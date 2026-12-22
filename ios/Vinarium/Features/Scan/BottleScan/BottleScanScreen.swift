@@ -9,10 +9,10 @@ struct BottleScanScreen: View {
 
     @State private var viewModel: BottleScanViewModel
     @State private var shouldCapture = false
+    @State private var cameraState = CameraState()
     @State private var correcting: DetectedWine?
 
-    /// The long side the photo leaves at: a dozen labels need far more pixels
-    /// than one, and stay under the server's 10 MB.
+    /// The long side the bundled test photo leaves at.
     nonisolated private static let photoSide: CGFloat = 2400
 
     init(client: BottleScanClient = .live, onFinished: @escaping (_ added: Bool) -> Void) {
@@ -125,10 +125,12 @@ struct BottleScanScreen: View {
     private var camera: some View {
         ZStack {
             CameraView(
-                onCapture: { data in Task { await viewModel.detect(jpeg: data) } },
+                state: cameraState,
                 shouldCapture: $shouldCapture,
-                maxDimension: Self.photoSide
-            )
+                hasViewfinder: false
+            ) { shot in
+                Task { await viewModel.detect(jpeg: shot.jpeg) }
+            }
             .ignoresSafeArea()
 
             VStack {
@@ -145,26 +147,19 @@ struct BottleScanScreen: View {
                     .accessibilityLabel("Fermer")
                     .accessibilityIdentifier("bottle-scan-close")
                     Spacer()
+                    if cameraState.hasTorch { TorchButton(isOn: $cameraState.torchOn) }
                 }
                 .padding()
 
                 Spacer()
 
-                Text("Toutes les étiquettes de face")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .background(.ultraThinMaterial, in: .capsule)
+                CameraGuidancePill(guidance: cameraState.guidance, framing: "Toutes les étiquettes de face")
                     .padding(.bottom, 16)
 
                 Button {
                     if isUITest { loadTestImage() } else { shouldCapture = true }
                 } label: {
-                    Circle()
-                        .stroke(.white, lineWidth: 4)
-                        .frame(width: 72, height: 72)
-                        .overlay(Circle().fill(.white).frame(width: 60, height: 60))
+                    ShutterMark(isReady: cameraState.guidance == .ready, isShooting: cameraState.isShooting)
                 }
                 .accessibilityLabel("Prendre la photo")
                 .accessibilityIdentifier("bottle-scan-capture")

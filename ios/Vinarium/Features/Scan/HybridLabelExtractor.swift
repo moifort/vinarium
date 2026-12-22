@@ -14,8 +14,10 @@ nonisolated enum HybridLabelExtractor {
     ) async -> Data? {
         guard traits.unreadableLabel != true, traits.directPrint != true, !Task.isCancelled else { return nil }
         return autoreleasepool {
-            guard let image = uprightBottle(data, box: bottleBox),
-                  min(image.width, image.height) >= 96 else { return nil }
+            guard let photo = uprightBottle(data, box: bottleBox),
+                  min(photo.width, photo.height) >= 96 else { return nil }
+            // The paper is looked for on a small copy and cut from the full one.
+            let image = bottleBox == nil ? reduced(photo, to: 1600) : photo
 
             let rectangles = VNDetectRectanglesRequest()
             rectangles.maximumObservations = 12
@@ -69,7 +71,7 @@ nonisolated enum HybridLabelExtractor {
                 return (rectangle, area / sqrt(box.width * box.height))
             }
             guard let label = candidates.max(by: { $0.1 < $1.1 })?.0 else { return nil }
-            return crop(image, label: label, traits: traits, words: words)
+            return crop(photo, label: label, traits: traits, words: words)
         }
     }
 
@@ -79,13 +81,20 @@ nonisolated enum HybridLabelExtractor {
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                   kCGImageSourceCreateThumbnailFromImageAlways: true,
                   kCGImageSourceCreateThumbnailWithTransform: true,
-                  kCGImageSourceThumbnailMaxPixelSize: box == nil ? 1600 : 2560
+                  kCGImageSourceThumbnailMaxPixelSize: box == nil ? 4032 : 2560
               ] as CFDictionary) else { return nil }
         guard let box else { return image }
         let bounds = CGRect(x: 0, y: 0, width: image.width, height: image.height)
         let rect = box.applying(CGAffineTransform(scaleX: bounds.width, y: bounds.height))
         guard !rect.isEmpty, bounds.contains(rect) else { return nil }
         return image.cropping(to: rect.integral)
+    }
+
+    private static func reduced(_ image: CGImage, to side: CGFloat) -> CGImage {
+        let scale = side / CGFloat(max(image.width, image.height))
+        guard scale < 1 else { return image }
+        let small = CIImage(cgImage: image).transformed(by: .init(scaleX: scale, y: scale))
+        return renderer.createCGImage(small, from: small.extent.integral) ?? image
     }
 
     private static func crop(
@@ -124,10 +133,13 @@ nonisolated enum HybridLabelExtractor {
     private static func encode(_ paper: CIImage) -> Data? {
         let bounds = paper.extent
         guard min(bounds.width, bounds.height) >= 80, max(bounds.width, bounds.height) >= 128 else { return nil }
-        let scale = min(1, 512 / max(bounds.width, bounds.height))
-        let scaled = paper.transformed(by: .init(scaleX: scale, y: scale))
-        guard let output = renderer.createCGImage(scaled, from: scaled.extent),
-              isSharp(output) else { return nil }
+        func render(_ side: CGFloat) -> CGImage? {
+            let scale = min(1, side / max(bounds.width, bounds.height))
+            let scaled = paper.transformed(by: .init(scaleX: scale, y: scale))
+            return renderer.createCGImage(scaled, from: scaled.extent)
+        }
+        // Sharpness is judged at one size, whatever the camera gave.
+        guard let proof = render(512), isSharp(proof), let output = render(768) else { return nil }
         // A new JPEG has neither the original frame nor its EXIF location.
         let bytes = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(bytes, UTType.jpeg.identifier as CFString, 1, nil)

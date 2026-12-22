@@ -55,22 +55,25 @@ final class ScanViewModel {
     private var enrichmentTask: Task<Void, Never>?
     private var labelTask: Task<Data?, Never>?
 
-    func capturePhoto(_ imageData: Data) {
+    /// `original` is the shot before it was sized for the reading: the label kept
+    /// on the drawn bottle is cut from it, and it never leaves the phone.
+    func capturePhoto(_ imageData: Data, original: Data? = nil) {
         let description = description
-        analyze(imageData: imageData, enrichAfterward: true, description: description) {
+        analyze(imageData: imageData, original: original, enrichAfterward: true, description: description) {
             try await WineAPI.scan(imageData: imageData, description: description, enrich: false)
         }
     }
 
     /// Names the beverage from the typed description alone, no photo.
     func identify(_ description: String) {
-        analyze(imageData: nil, enrichAfterward: false, description: description) {
+        analyze(imageData: nil, original: nil, enrichAfterward: false, description: description) {
             try await WineAPI.identify(description: description)
         }
     }
 
     private func analyze(
         imageData: Data?,
+        original: Data?,
         enrichAfterward: Bool,
         description: String?,
         request: @escaping () async throws -> ScanResult
@@ -93,9 +96,9 @@ final class ScanViewModel {
                     // Inside the flow sheet, the analysis overlay fades out to reveal
                     // the review: the sheet stays open (step is no longer the camera).
                     self.step = .review(result, imageData)
-                    if HybridLabelStore.enabled, let imageData, let traits = result.hybridLabelTraits {
+                    if HybridLabelStore.enabled, let photo = original ?? imageData, let traits = result.hybridLabelTraits {
                         labelTask = Task {
-                            await HybridLabelExtractor.extract(from: imageData, traits: traits)
+                            await HybridLabelExtractor.extract(from: photo, traits: traits)
                         }
                     }
                     self.isAnalyzing = false
