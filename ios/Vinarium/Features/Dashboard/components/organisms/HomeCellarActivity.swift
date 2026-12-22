@@ -66,6 +66,7 @@ struct CellarActivityRow<Caption: View>: View {
     let first: Bool
     let last: Bool
     var singleLine = false
+    var exitCount = 1
     @ViewBuilder let caption: () -> Caption
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -81,10 +82,20 @@ struct CellarActivityRow<Caption: View>: View {
                 .background(ground)
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: item.name + (item.vintage.map { " \($0)" } ?? ""))
+                let title = Text(verbatim: item.name + (item.vintage.map { " \($0)" } ?? ""))
                     .font(.callout.weight(.semibold))
                     .tracking(-0.4)
                     .lineLimit(!singleLine && typeSize.isAccessibilitySize ? nil : 1)
+                if item.hasLeftCellar && exitCount > 1 {
+                    HStack(alignment: .center, spacing: 6) {
+                        title.truncationMode(.tail)
+                        CellarCountTag(count: exitCount)
+                            .accessibilityLabel(Text("\(exitCount) bouteilles sorties"))
+                            .fixedSize()
+                    }
+                } else {
+                    title
+                }
                 caption()
             }
             .padding(.vertical, 12)

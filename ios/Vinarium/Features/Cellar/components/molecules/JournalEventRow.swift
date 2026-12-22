@@ -10,7 +10,7 @@ struct JournalEventRow: View {
     var body: some View {
         CellarActivityRow(
             item: row.wine.activityItem(index: row.id), ground: Self.ground,
-            first: first, last: last, singleLine: true
+            first: first, last: last, singleLine: true, exitCount: row.bottles.count
         ) {
             MemberTagLine(name: row.wine.memberName) {
                 HStack(spacing: 5) {
@@ -19,11 +19,6 @@ struct JournalEventRow: View {
                     }
                     ForEach(row.slots.prefix(2).indices, id: \.self) { index in
                         HomeWinePosition(position: row.slots[index], compact: true)
-                    }
-                    if row.bottles.count > 1 {
-                        CellarCountTag(count: row.bottles.count)
-                            .accessibilityLabel(Text("\(row.bottles.count) bouteilles sorties"))
-                            .fixedSize()
                     }
                 }
                 .foregroundStyle(Color(light: 0x5D5D66, dark: 0xC5C5CE))
