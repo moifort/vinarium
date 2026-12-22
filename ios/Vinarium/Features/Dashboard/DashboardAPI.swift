@@ -59,8 +59,9 @@ enum DashboardAPI {
                     inventory: .init(
                         capacity: isOpen ? 0 : cellar.rows * cellar.cols,
                         occupied: isOpen ? 0 : stats.occupied, slotless: isOpen ? stats.occupied : 0,
-                        wines: [.red: stats.red, .white: stats.white, .rosé: stats.rose,
-                                .sparkling: stats.sparkling, .unclassified: stats.unclassified],
+                        bottles: [.red: stats.red, .white: stats.white, .rosé: stats.rose,
+                                  .sparkling: stats.sparkling, .unclassified: stats.unclassified,
+                                  .spirits: stats.spirits, .beers: stats.beers, .others: stats.others],
                         vintages: Dictionary(stats.vintages.map { ($0.year, $0.count) }, uniquingKeysWith: +)
                     ),
                     pendingSetup: cellar.isConfigured || isOpen ? nil : .init(

@@ -89,7 +89,7 @@ private extension Color {
     static let vintageAccent = Color(light: 0x8B2442, dark: 0xF17B96)
 }
 
-private extension DashboardCellar.WineGroup {
+private extension DashboardCellar.BottleGroup {
     var label: LocalizedStringKey {
         switch self {
         case .red: "Rouges"
@@ -97,6 +97,9 @@ private extension DashboardCellar.WineGroup {
         case .rosé: "Rosés"
         case .sparkling: "Bulles"
         case .unclassified: "Sans teinte"
+        case .spirits: "Spiritueux"
+        case .beers: "Bières"
+        case .others: "Autres"
         }
     }
 
@@ -107,6 +110,9 @@ private extension DashboardCellar.WineGroup {
         case .rosé: Color(light: 0xED9488, dark: 0xF5A298)
         case .sparkling: Color(light: 0x82ADBF, dark: 0x98C4DA)
         case .unclassified: .secondary
+        case .spirits: Color(light: 0x7450AD, dark: 0xB69AEF)
+        case .beers: Color(light: 0x168268, dark: 0x54C79B)
+        case .others: Color(light: 0x7A5C48, dark: 0xB08968)
         }
     }
 }
@@ -118,7 +124,7 @@ private struct DistributionTile: View {
     @ScaledMetric(relativeTo: .subheadline) private var legendSize: CGFloat = 14
 
     var body: some View {
-        let total = inventory.wineCount
+        let total = inventory.bottleCount
         let size = min(230, max(114, diameter))
         VStack(alignment: .leading, spacing: 0) {
             Text("Répartition").font(.callout.weight(.semibold))
@@ -140,22 +146,20 @@ private struct DistributionTile: View {
             .frame(width: size, height: size)
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("cellar-wine-total")
+            .accessibilityIdentifier("cellar-bottle-total")
             Spacer(minLength: 8.5)
             VStack(spacing: 4) {
-                ForEach(DashboardCellar.WineGroup.allCases, id: \.self) { group in
-                    let count = inventory.wines[group, default: 0]
-                    if group != .unclassified || count > 0 {
-                        HStack(spacing: 7) {
-                            Circle().fill(group.color).frame(width: 9, height: 9)
-                            Text(group.label)
-                            Spacer(minLength: 0)
-                            Text(count, format: .number).fontWeight(.semibold).monospacedDigit()
-                        }
-                        .font(.system(size: legendSize))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityElement(children: .combine)
+                ForEach(inventory.legend, id: \.self) { group in
+                    HStack(spacing: 7) {
+                        Circle().fill(group.color).frame(width: 9, height: 9)
+                        Text(group.label)
+                        Spacer(minLength: 0)
+                        Text(inventory.bottles[group, default: 0], format: .number)
+                            .fontWeight(.semibold).monospacedDigit()
                     }
+                    .font(.system(size: legendSize))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .combine)
                 }
             }
         }
@@ -174,8 +178,8 @@ private struct DistributionTile: View {
                 return
             }
             var angle = -90.0
-            for group in DashboardCellar.WineGroup.allCases {
-                let count = inventory.wines[group, default: 0]
+            for group in DashboardCellar.BottleGroup.allCases {
+                let count = inventory.bottles[group, default: 0]
                 guard count > 0 else { continue }
                 let span = 360 * Double(count) / Double(total)
                 let gap = count == total ? 0 : min(1.8, span / 4)
@@ -443,6 +447,7 @@ private struct VintageTile: View {
 #Preview("One cellar") { HomeCellarSection(cellars: [DashboardCellar.samples[0]]) }
 #if DEBUG
 #Preview("Before setup") { HomeCellarSection(cellars: DashboardPage.Content.unconfiguredCellar.cellars) }
+#Preview("Spirits and beers") { HomeCellarSection(cellars: DashboardPage.Content.withCupboard.cellars) }
 #endif
 #Preview("Large text") {
     ScrollView { HomeCellarSection(cellars: DashboardCellar.mixed) }

@@ -3,24 +3,24 @@ import Foundation
 extension DashboardCellar {
     static let samples = [
         DashboardCellar(id: "main", name: nil, inventory: .init(
-            capacity: 30, occupied: 13, wines: [.red: 7, .white: 3, .rosé: 2, .sparkling: 1],
+            capacity: 30, occupied: 13, bottles: [.red: 7, .white: 3, .rosé: 2, .sparkling: 1],
             vintages: [2015: 2, 2017: 1, 2019: 1, 2020: 4, 2021: 2, 2022: 1, 2023: 2]
         )),
         DashboardCellar(id: "garage", name: "Cave du garage", inventory: .init(
-            capacity: 12, occupied: 5, wines: [.red: 3, .white: 2],
+            capacity: 12, occupied: 5, bottles: [.red: 3, .white: 2],
             vintages: [2016: 1, 2019: 1, 2020: 1, 2021: 1, 2023: 1]
         )),
     ]
 
     static let mixed = [
         DashboardCellar(id: "large", name: nil, inventory: .init(
-            capacity: 10000, occupied: 9999, wines: [.red: 9500, .unclassified: 1],
+            capacity: 10000, occupied: 9999, bottles: [.red: 9500, .unclassified: 1],
             vintages: [1945: 1, 2018: 9200, 2022: 299]
         )),
         DashboardCellar(id: "empty", name: "Cave vide", inventory: .init(capacity: 1)),
-        DashboardCellar(id: "beer", name: "Bières", inventory: .init(capacity: 6, occupied: 6)),
+        DashboardCellar(id: "beer", name: "Bières", inventory: .init(capacity: 6, occupied: 6, bottles: [.beers: 6])),
         DashboardCellar(id: "single", name: "La petite cave de la maison de campagne", inventory: .init(
-            capacity: 1, occupied: 1, wines: [.white: 1], vintages: [2019: 1]
+            capacity: 1, occupied: 1, bottles: [.white: 1], vintages: [2019: 1]
         )),
     ]
 }
@@ -51,22 +51,22 @@ extension DashboardPage.Content {
     }
 
     static let cellarRack = cellarStats(.init(
-        capacity: 48, occupied: 38, wines: [.red: 21, .white: 9, .rosé: 5, .sparkling: 3],
+        capacity: 48, occupied: 38, bottles: [.red: 21, .white: 9, .rosé: 5, .sparkling: 3],
         vintages: [1985: 2, 2016: 5, 2017: 3, 2018: 4, 2019: 8, 2020: 7, 2021: 5, 2022: 3, 2023: 1]
     ))
 
     static let unconfiguredCellar = cellarStats(.init(
-        capacity: 48, occupied: 38, wines: [.red: 17, .white: 15, .rosé: 1, .sparkling: 5],
+        capacity: 48, occupied: 38, bottles: [.red: 17, .white: 15, .rosé: 1, .sparkling: 5],
         vintages: [2011: 2, 2012: 1, 2013: 2, 2015: 6, 2016: 10, 2017: 5, 2018: 3, 2019: 6, 2020: 3]
     ), pendingSetup: .init(id: "main", rows: 6, cols: 8, zones: 1))
 
     static let largeCellar = cellarStats(.init(
-        capacity: 1440, occupied: 1248, wines: [.red: 706, .white: 322, .rosé: 145, .sparkling: 75],
+        capacity: 1440, occupied: 1248, bottles: [.red: 706, .white: 322, .rosé: 145, .sparkling: 75],
         vintages: [2015: 41, 2016: 75, 2017: 92, 2018: 125, 2019: 216, 2020: 280, 2021: 185, 2022: 158, 2023: 76]
     ))
 
     static let deepCellar = cellarStats(.init(
-        capacity: 12400, occupied: 12345, wines: [.red: 7130, .white: 3100, .rosé: 1410, .sparkling: 705],
+        capacity: 12400, occupied: 12345, bottles: [.red: 7130, .white: 3100, .rosé: 1410, .sparkling: 705],
         vintages: [2008: 140, 2009: 180, 2015: 730, 2016: 1050, 2017: 1820, 2018: 2100,
                    2019: 2500, 2020: 1960, 2021: 1120, 2022: 745]
     ))
@@ -76,7 +76,9 @@ extension DashboardPage.Content {
         figures: .init(bottleCount: 25, readyCount: 5, favoriteCount: 4, totalValue: 2140),
         cellars: [
             DashboardCellar.samples[0],
-            DashboardCellar(id: "placard", name: "Placard", isOpen: true, inventory: .init(slotless: 12)),
+            DashboardCellar(id: "placard", name: "Placard", isOpen: true, inventory: .init(
+                slotless: 12, bottles: [.spirits: 9, .beers: 2, .others: 1]
+            )),
         ],
         featured: [
             .init(

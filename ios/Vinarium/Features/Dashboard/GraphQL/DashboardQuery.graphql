@@ -17,6 +17,9 @@ query Dashboard {
       rose
       sparkling
       unclassified
+      spirits
+      beers
+      others
       vintages {
         year
         count
