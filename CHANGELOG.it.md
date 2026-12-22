@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.10 (2026.12.22)
+
+### Novità
+
+- Più bottiglie si aggiungono con una sola foto. Da «Aggiungi un vino», «Più bottiglie» riconosce fino a 24 bottiglie, poi propone di sistemarle una alla volta.
+- La scheda Cantina si sfoglia fila per fila, in una cantina o in tutte insieme, con una ricerca.
+- Dopo una scansione, il vino si verifica su una pagina illustrata, dove ogni informazione si corregge con un tocco.
+- Il disegno della bottiglia riprende la forma, il vetro e l'etichetta della foto.
+- La scheda di un vino mostra tutte le cantine in cui si trova, e ogni membro della famiglia può lasciarvi un commento.
+- La schermata iniziale mostra le «Attività recenti»: entrate, uscite e vini scansionati.
+- Per i nuovi account è ora necessario un abbonamento Premium, con un mese gratuito sul piano annuale. Nulla cambia per gli account esistenti.
+
+### Prestazioni
+
+- La scansione di un'etichetta risponde più in fretta.
+- La scheda di un vino si apre subito.
+
 ## 1.9 (2026.12.18)
 
 ### Novità

@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.10 (2026.12.22)
+
+### Novedades
+
+- Varias botellas se añaden con una sola foto. Desde «Añadir un vino», «Varias botellas» reconoce hasta 24 botellas y luego propone colocarlas una a una.
+- La pestaña Bodega se recorre fila por fila, en una bodega o en todas a la vez, con una búsqueda.
+- Después de un escaneo, el vino se comprueba en una página ilustrada, donde cada dato se corrige con un toque.
+- El dibujo de la botella retoma la forma, el vidrio y la etiqueta de la foto.
+- La ficha de un vino muestra todas las bodegas donde se encuentra, y cada miembro del hogar puede dejar en ella su comentario.
+- La pantalla de inicio muestra la «Actividad reciente»: entradas, salidas y vinos escaneados.
+- Las cuentas nuevas necesitan ahora una suscripción Premium, con un mes gratis en el plan anual. Nada cambia para las cuentas existentes.
+
+### Rendimiento
+
+- El escaneo de una etiqueta responde más rápido.
+- La ficha de un vino se abre al instante.
+
 ## 1.9 (2026.12.18)
 
 ### Novedades

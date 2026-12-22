@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.10 (2026.12.22)
+
+### New
+
+- Several bottles can be added from a single photo. From "Add a wine", "Several bottles" recognises up to 24 bottles, then offers to place them one by one.
+- The Cellar tab is browsed row by row, in one cellar or across all of them, with a search.
+- After a scan, the wine is checked on an illustrated page, where each detail is corrected with a tap.
+- The drawing of the bottle follows the shape, the glass and the label of the photo.
+- A wine's page shows every cellar that holds it, and each member of the household can leave a comment there.
+- The home screen shows "Recent activity": bottles in, bottles out and scanned wines.
+- A Premium subscription is now required for new accounts, with one month free on the yearly plan. Nothing changes for existing accounts.
+
+### Performance
+
+- Scanning a label answers faster.
+- A wine's page opens right away.
+
 ## 1.9 (2026.12.18)
 
 ### New

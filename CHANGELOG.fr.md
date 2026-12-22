@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.10 (2026.12.22)
+
+### Nouveautés
+
+- Plusieurs bouteilles s'ajoutent avec une seule photo. Depuis « Ajouter un vin », « Plusieurs bouteilles » reconnaît jusqu'à 24 bouteilles, puis propose de les ranger une par une.
+- L'onglet Cave se parcourt rangée par rangée, dans une cave ou dans toutes à la fois, avec une recherche.
+- Après un scan, le vin se vérifie sur une page illustrée, où chaque information se corrige d'un toucher.
+- Le dessin de la bouteille reprend la forme, le verre et l'étiquette de la photo.
+- La fiche d'un vin montre toutes les caves où il se trouve, et chaque membre du foyer peut y laisser son commentaire.
+- L'accueil affiche les « Activités récentes » : entrées, sorties et vins scannés.
+- Un abonnement Premium est maintenant nécessaire pour les nouveaux comptes, avec un mois offert sur la formule annuelle. Rien ne change pour les comptes existants.
+
+### Performance
+
+- Le scan d'une étiquette répond plus vite.
+- La fiche d'un vin s'ouvre aussitôt.
+
 ## 1.9 (2026.12.18)
 
 ### Nouveautés

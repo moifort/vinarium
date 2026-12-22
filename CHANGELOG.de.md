@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.10 (2026.12.22)
+
+### Neu
+
+- Mehrere Flaschen lassen sich mit einem einzigen Foto hinzufügen. Unter „Wein hinzufügen“ erkennt „Mehrere Flaschen“ bis zu 24 Flaschen und schlägt dann vor, sie einzeln einzuräumen.
+- Der Tab „Weinkeller“ wird Reihe für Reihe durchgesehen, in einem Keller oder in allen zugleich, mit einer Suche.
+- Nach einem Scan wird der Wein auf einer illustrierten Seite geprüft, auf der sich jede Angabe mit einem Tippen korrigieren lässt.
+- Die Zeichnung der Flasche übernimmt Form, Glas und Etikett vom Foto.
+- Die Weinseite zeigt alle Keller, in denen der Wein liegt, und jedes Haushaltsmitglied kann dort einen Kommentar hinterlassen.
+- Die Startseite zeigt „Letzte Aktivitäten“: Zugänge, Abgänge und gescannte Weine.
+- Für neue Konten ist jetzt ein Premium-Abonnement erforderlich, mit einem Gratismonat beim Jahresabo. Für bestehende Konten ändert sich nichts.
+
+### Leistung
+
+- Der Scan eines Etiketts antwortet schneller.
+- Die Weinseite öffnet sich sofort.
+
 ## 1.9 (2026.12.18)
 
 ### Neu

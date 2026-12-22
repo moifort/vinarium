@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.10 (2026.12.22)
+
+### Novidades
+
+- Várias garrafas são adicionadas com uma única fotografia. Em «Adicionar um vinho», «Várias garrafas» reconhece até 24 garrafas e propõe depois arrumá-las uma a uma.
+- O separador Adega percorre-se fila a fila, numa adega ou em todas ao mesmo tempo, com uma pesquisa.
+- Depois de uma digitalização, o vinho é verificado numa página ilustrada, onde cada informação se corrige com um toque.
+- O desenho da garrafa retoma a forma, o vidro e o rótulo da fotografia.
+- A ficha de um vinho mostra todas as adegas onde se encontra, e cada membro da casa pode deixar nela o seu comentário.
+- O ecrã inicial mostra a «Atividade recente»: entradas, saídas e vinhos digitalizados.
+- As contas novas precisam agora de uma subscrição Premium, com um mês grátis no plano anual. Nada muda para as contas existentes.
+
+### Desempenho
+
+- A digitalização de um rótulo responde mais depressa.
+- A ficha de um vinho abre de imediato.
+
 ## 1.9 (2026.12.18)
 
 ### Novidades
