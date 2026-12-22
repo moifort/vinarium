@@ -4,8 +4,6 @@ import UIKit
 /// A photo of several bottles, from the shutter to the last bottle placed.
 /// Presented full screen from the add-a-wine sheet, Premium only.
 struct BottleScanScreen: View {
-    /// The cellar the scanner was opened from: every bottle goes there.
-    let cellar: CellarSummary?
     /// Called once the reader leaves; `added` says whether bottles were written.
     let onFinished: (_ added: Bool) -> Void
 
@@ -17,13 +15,13 @@ struct BottleScanScreen: View {
     /// The long side the bundled test photo leaves at.
     nonisolated private static let photoSide: CGFloat = 2400
 
+    /// `cellar` is the one the scanner was opened from: the bottles go there first.
     init(
         client: BottleScanClient = .live, cellar: CellarSummary? = nil,
         onFinished: @escaping (_ added: Bool) -> Void
     ) {
-        self.cellar = cellar
         self.onFinished = onFinished
-        _viewModel = State(initialValue: BottleScanViewModel(client: client))
+        _viewModel = State(initialValue: BottleScanViewModel(client: client, cellar: cellar))
     }
 
     private var isUITest: Bool {
@@ -39,23 +37,32 @@ struct BottleScanScreen: View {
                     content
                 }
             }
-            if viewModel.step == .detecting || viewModel.step == .adding {
-                ScanAnalyzingPage()
-                    .transition(.opacity)
+            // Over the checklist, which waits underneath as the reader left it.
+            if viewModel.step == .adding {
+                NavigationStack {
+                    BottleScanWaitPage(title: "Ajout en cours", looks: viewModel.keptWines.map(\.look))
+                }
+                .transition(.opacity)
             }
         }
         .animation(.easeInOut(duration: 0.3), value: viewModel.step)
-        .sheet(item: $correcting) { wine in
-            BottleCorrectionSheet(
-                name: wine.label.name,
-                producer: wine.label.domain,
-                vintage: wine.label.vintage,
-                color: wine.label.color,
-                showsColor: wine.label.beverageType == .wine
-            ) { name, producer, vintage, color in
-                viewModel.correct(wine.id, name: name, domain: producer, vintage: vintage, color: color)
+        .fullScreenCover(item: $correcting) { wine in
+            NavigationStack {
+                BottleCorrectionPage(wine: wine, isKept: viewModel.kept.contains(wine.id)) { action in
+                    switch action {
+                    case .cancel: break
+                    case let .save(correction): viewModel.correct(wine.id, with: correction)
+                    case .toggle: viewModel.toggle(wine.id)
+                    }
+                    correcting = nil
+                }
             }
-            .presentationDetents([.medium, .large])
+        }
+        .alert("Ajout impossible", isPresented: $viewModel.addFailed) {
+            Button("Réessayer") { Task { await viewModel.addKept() } }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("Les corrections sont conservées.")
         }
         .sheet(isPresented: $viewModel.paywallShown) {
             PremiumSheet(trigger: .severalBottles)
@@ -73,22 +80,30 @@ struct BottleScanScreen: View {
     @ViewBuilder
     private var content: some View {
         switch viewModel.step {
-        case .camera, .detecting:
+        case .camera:
             Color.black.ignoresSafeArea()
 
-        case .noResult:
-            ScanNoResultPage(fromDescription: false, onClose: { viewModel.retake() })
+        case .detecting:
+            BottleScanWaitPage(title: "Lecture des étiquettes", looks: [], onClose: { viewModel.retake() })
+
+        case .noResult, .unread:
+            BottleScanFailurePage(reason: viewModel.step == .unread ? .unread : .noLabel) { action in
+                switch action {
+                case .retry: Task { await viewModel.retry() }
+                case .retake: viewModel.retake()
+                case .close: onFinished(false)
+                }
+            }
 
         case .checklist, .adding:
             BottleChecklistPage(
                 wines: viewModel.wines,
                 kept: viewModel.kept,
-                thumbnails: viewModel.thumbnails,
                 maxBottles: BottleScanViewModel.maxBottles
             ) { action in
                 switch action {
-                case let .toggle(id): viewModel.toggle(id)
                 case let .count(id, count): viewModel.setCount(count, of: id)
+                case let .toggle(id): viewModel.toggle(id)
                 case let .correct(id): correcting = viewModel.wines.first { $0.id == id }
                 case .add: Task { await viewModel.addKept() }
                 case .retake: viewModel.retake()
@@ -97,33 +112,12 @@ struct BottleScanScreen: View {
             }
 
         case .placing:
-            if let bottle = viewModel.currentBottle {
-                CellarPlacementView(
-                    wineId: bottle.id,
-                    wineName: bottle.name,
-                    beverageType: bottle.beverageType,
-                    wineColor: bottle.color,
-                    wineVintage: bottle.vintage,
-                    cellar: cellar,
-                    onCancel: { viewModel.stopPlacing() },
-                    progress: viewModel.progress,
-                    onLater: { viewModel.later() }
-                ) { position in
-                    viewModel.placed(at: position)
-                }
-                // A fresh grid for every bottle: the slot just taken is gone.
-                .id(bottle.id)
-                .transition(.opacity)
+            if let placement = viewModel.placement {
+                BottlePlacementScreen(viewModel: placement)
             }
 
         case .done:
-            BottleScanDonePage(
-                wines: viewModel.placedWines,
-                placed: viewModel.placedCount,
-                later: viewModel.laterCount
-            ) {
-                onFinished(true)
-            }
+            BottleScanDonePage(wines: viewModel.placement?.placedWines ?? []) { onFinished(true) }
         }
     }
 

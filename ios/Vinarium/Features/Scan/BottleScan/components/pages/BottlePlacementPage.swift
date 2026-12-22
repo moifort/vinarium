@@ -1,208 +1,213 @@
 import SwiftUI
 
-/// One bottle of a batch to place: where it stands in the batch, the wine,
-/// the suggested slot as one big button, then every free slot as a tap that
-/// places at once. "Plus tard" keeps the bottle out of the cellar.
+/// One bottle of the batch to place: the bottle in its landscape, the cellar with its
+/// free slots, the first one already chosen. "Plus tard" keeps it out of the cellar.
 struct BottlePlacementPage: View {
-    let progress: CellarPlacementPage.Progress
-    let wineName: String
-    var beverageType: BeverageType = .wine
-    let wineColor: WineColor?
-    let wineVintage: Int?
-    let groups: [CellarPlacementPage.Group]
-    let suggestedPosition: String?
-    let isPlacing: Bool
-    /// The name of the cellar shown when it keeps no slots: one button, no slot.
-    var openCellar: String? = nil
-    var cellars: [CellarSummary] = []
-    var selectedCellarId: Binding<String?> = .constant(nil)
-    var onCancel: () -> Void = {}
-    let onLater: () -> Void
-    var onPlaceInOpenCellar: () -> Void = {}
-    let onPlace: (_ position: String) -> Void
-
-    /// The suggestion when there is one, else the first free slot.
-    private var proposed: String? {
-        suggestedPosition ?? groups.first?.positions.first?.label
+    enum Action {
+        case select(String)
+        case cellar(String?)
+        case place
+        case later
+        case back
+        case retry
+        case finish
     }
 
-    private let columns = [GridItem(.adaptive(minimum: 64), spacing: 8)]
+    /// The cellar shown.
+    enum Cellar {
+        case loading
+        /// It could not be read.
+        case failed
+        case slots([[String]], free: Set<String>, selected: String?)
+        case open(name: String)
+    }
+
+    let bottle: BottleToPlace
+    let number: Int
+    let total: Int
+    let cellar: Cellar
+    var cellars: [CellarSummary] = []
+    /// Nil for the primary cellar.
+    var cellarId: String? = nil
+    /// The bottle already stands in a cellar: the reader came back to it.
+    var isPlaced = false
+    var canGoBack = false
+    var isPlacing = false
+    let onAction: (Action) -> Void
+
+    private static let heroHeight: CGFloat = 246
+
+    private var shownCellar: CellarSummary? {
+        cellars.first { $0.id == cellarId } ?? cellars.first(where: \.isPrimary)
+    }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                ProgressView(value: Double(progress.bottle - 1), total: Double(max(progress.bottles, 1)))
-                    .accessibilityHidden(true)
-
-                wineCard
-
-                if cellars.count > 1 {
-                    CellarSwitcher(cellars: cellars, selection: selectedCellarId)
-                        .disabled(isPlacing)
-                }
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Où la ranger ?")
-                        .font(.title2.bold())
-                    Text(openCellar == nil
-                        ? "Un toucher enregistre la place. « Plus tard » garde cette bouteille hors cave."
-                        : "« Plus tard » garde cette bouteille hors cave.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                if let openCellar {
-                    OpenCellarButton(cellarName: openCellar, isWorking: isPlacing, onTap: onPlaceInOpenCellar)
-                } else if let proposed {
-                    Button { onPlace(proposed) } label: {
-                        Text("Placer en \(proposed)")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 6)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(isPlacing)
-                    .accessibilityIdentifier("placement-proposed")
-                } else {
-                    EmptyFullCellar()
-                }
-
-                ForEach(openCellar == nil ? groups : []) { group in
-                    let others = group.positions.filter { $0.label != proposed }
-                    if !others.isEmpty {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Rangée \(group.row)")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                            LazyVGrid(columns: columns, spacing: 8) {
-                                ForEach(others) { position in
-                                    Button { onPlace(position.label) } label: {
-                                        Text(position.label)
-                                            .font(.body.monospaced().weight(.semibold))
-                                            .frame(maxWidth: .infinity, minHeight: 44)
-                                            .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
-                                            .contentShape(.rect)
-                                    }
-                                    .buttonStyle(.plain)
-                                    .disabled(isPlacing)
-                                    .accessibilityLabel("Placer en \(position.label)")
-                                    .accessibilityIdentifier(position.label)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            .padding(20)
-        }
-        .navigationTitle("Bouteille \(progress.bottle) sur \(progress.bottles)")
-        .navigationBarTitleDisplayMode(.inline)
-        .overlay {
-            if isPlacing, openCellar == nil {
-                ZStack {
-                    Color.black.opacity(0.1).ignoresSafeArea()
-                    ProgressView()
-                }
-            }
-        }
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                ToolbarIconButton(title: "Annuler", systemImage: "xmark", role: .cancel) { onCancel() }
-                    .disabled(isPlacing)
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Plus tard") { onLater() }
-                    .disabled(isPlacing)
-                    .accessibilityIdentifier("placement-later")
-            }
-        }
-    }
-
-    private var wineCard: some View {
-        HStack(alignment: .top, spacing: 12) {
-            BeverageBadge(beverageType: beverageType, color: wineColor)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(wineName)
-                    .font(.headline)
-                Text(cardDetails)
+        BottleScanSheet(heroHeight: Self.heroHeight) {
+            WineHeroScene(hero: .of(bottle.look), height: Self.heroHeight, bottleHeight: 150, bottleTop: 56)
+        } content: {
+            VStack(spacing: 0) {
+                Text("Bouteille \(number) sur \(total)")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.wineInk)
+                    .padding(.bottom, 5)
+                BottleScanSheetTitle(verbatim: bottle.look.name)
+                Text(verbatim: [bottle.producer, bottle.details].compactMap(\.self).joined(separator: " · "))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 7)
+                if cellars.count > 1 { cellarMenu.padding(.top, 17) }
+                plan.padding(.top, 18)
             }
-            Spacer(minLength: 0)
+            .padding(.top, -4)
+        } dock: { dock }
+        .navigationTitle("Bouteille \(number) sur \(total)")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) { Text(verbatim: "").accessibilityHidden(true) }
+            if canGoBack {
+                ToolbarItem(placement: .topBarLeading) {
+                    ToolbarIconButton(title: "Bouteille précédente", systemImage: "chevron.left") { onAction(.back) }
+                        .accessibilityIdentifier("placement-back")
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                ToolbarIconButton(title: "Terminer le rangement", systemImage: "xmark") { onAction(.finish) }
+                    .accessibilityIdentifier("placement-finish")
+            }
         }
-        .padding(16)
-        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 18))
     }
 
-    /// The vintage, and which bottle of this wine when there are several.
-    private var cardDetails: String {
-        let ofWine = String(localized: "\(progress.ofWine) sur \(progress.wineBottles)")
-        guard let wineVintage else { return ofWine }
-        return "\(wineVintage) · \(ofWine)"
+    private var cellarMenu: some View {
+        Menu {
+            Picker("Cave", selection: Binding(get: { cellarId }, set: { onAction(.cellar($0)) })) {
+                ForEach(cellars) { cellar in
+                    Label { Text(verbatim: cellar.displayName) } icon: { Image(symbol: cellar.symbol) }
+                        .tag(cellar.isPrimary ? String?.none : String?.some(cellar.id))
+                }
+            }
+        } label: {
+            HStack(spacing: 12) {
+                if let shownCellar {
+                    Image(symbol: shownCellar.symbol).foregroundStyle(Color.wineInk).accessibilityHidden(true)
+                    Text(verbatim: shownCellar.displayName).font(.body.weight(.medium)).foregroundStyle(.primary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.down")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.wineInk)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 54)
+            .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 17))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .allowsHitTesting(!isPlacing)
+        .accessibilityIdentifier("cellar-switcher")
     }
-}
 
-/// No free slot left in this cellar: the bottle can still wait outside.
-private struct EmptyFullCellar: View {
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "square.grid.3x3.fill")
-                .foregroundStyle(.secondary)
+    @ViewBuilder
+    private var plan: some View {
+        switch cellar {
+        case .loading:
+            ProgressView().frame(maxWidth: .infinity, minHeight: 180)
+        case .failed:
+            note("Cave indisponible", symbol: "cabinet", text: "Les places n'ont pas pu être lues.")
+        case let .open(name):
+            note("Sans emplacement", symbol: "bottle.pile", text: "La bouteille sera rangée dans \(name).")
+        case let .slots(_, free, _) where free.isEmpty:
+            note(
+                "Cette cave est pleine", symbol: "cabinet.fill",
+                text: cellars.count > 1
+                    ? "Une autre cave peut accueillir la bouteille, ou elle attendra hors cave."
+                    : "La bouteille attendra hors cave."
+            )
+        case let .slots(slots, free, selected):
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Places libres")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                CellarSlotGrid(slots: slots, free: free, selected: selected) { onAction(.select($0)) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func note(_ title: LocalizedStringKey, symbol: String, text: LocalizedStringKey) -> some View {
+        VStack(spacing: 9) {
+            Image(symbol: symbol)
+                .font(.system(size: 40))
+                .foregroundStyle(Color.wineInk)
+                .padding(.bottom, 5)
                 .accessibilityHidden(true)
-            Text("Aucune place libre dans cette cave.")
-                .font(.subheadline)
+            Text(title).font(.headline)
+            Text(text)
+                .font(.body)
                 .foregroundStyle(.secondary)
-            Spacer(minLength: 0)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 300)
         }
-        .padding(16)
-        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 18))
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 20)
+    }
+
+    @ViewBuilder
+    private var dock: some View {
+        let later = BottleScanDock.Link(
+            title: isPlaced ? "Garder cette place" : "Plus tard", id: "placement-later"
+        ) { onAction(.later) }
+        switch cellar {
+        case .loading:
+            BottleScanDock(link: later)
+        case .failed:
+            BottleScanDock(title: "Réessayer", id: "placement-retry", link: later) { onAction(.retry) }
+        case let .open(name):
+            BottleScanDock(
+                title: "Ranger dans \(name)", id: "placement-open", isWorking: isPlacing, link: later
+            ) { onAction(.place) }
+        case let .slots(_, _, selected?):
+            BottleScanDock(
+                title: "Placer en \(selected.paddedSlot)", id: "placement-proposed", isWorking: isPlacing, link: later
+            ) { onAction(.place) }
+        case .slots:
+            BottleScanDock(link: later)
+        }
     }
 }
 
-#Preview {
+#Preview("Places") {
     NavigationStack {
         BottlePlacementPage(
-            progress: .init(bottle: 2, bottles: 7, ofWine: 2, wineBottles: 3),
-            wineName: "Les Pierrelles",
-            wineColor: .red,
-            wineVintage: 2020,
-            groups: [
-                .init(row: "A", positions: [.init(label: "A2"), .init(label: "A3"), .init(label: "A6")]),
-                .init(row: "B", positions: [.init(label: "B1"), .init(label: "B5"), .init(label: "B7")]),
-            ],
-            suggestedPosition: "A2",
-            isPlacing: false,
-            onLater: {},
-            onPlace: { _ in }
+            bottle: .preview, number: 2, total: 7, cellar: .preview, cellars: CellarSummary.withCupboard,
+            canGoBack: true, onAction: { _ in }
         )
+    }
+}
+
+#Preview("Grande cave") {
+    NavigationStack {
+        BottlePlacementPage(bottle: .preview, number: 1, total: 7, cellar: .previewLarge, onAction: { _ in })
     }
 }
 
 #Preview("Sans emplacement") {
     NavigationStack {
         BottlePlacementPage(
-            progress: .init(bottle: 2, bottles: 3, ofWine: 1, wineBottles: 1),
-            wineName: "Lagavulin 16 ans", beverageType: .spirit, wineColor: nil, wineVintage: nil,
-            groups: [], suggestedPosition: nil, isPlacing: false, openCellar: "Placard",
-            cellars: CellarSummary.withCupboard, selectedCellarId: .constant("placard"),
-            onLater: {}, onPlace: { _ in }
+            bottle: .preview, number: 2, total: 3, cellar: .open(name: "Placard"),
+            cellars: CellarSummary.withCupboard, cellarId: "placard", onAction: { _ in }
         )
     }
 }
 
-#Preview("Full cellar") {
+#Preview("Pleine") {
     NavigationStack {
         BottlePlacementPage(
-            progress: .init(bottle: 1, bottles: 1, ofWine: 1, wineBottles: 1),
-            wineName: "Brut Réserve",
-            wineColor: .white,
-            wineVintage: nil,
-            groups: [],
-            suggestedPosition: nil,
-            isPlacing: false,
-            onLater: {},
-            onPlace: { _ in }
+            bottle: .preview, number: 1, total: 1, cellar: .slots([["A1"]], free: [], selected: nil),
+            onAction: { _ in }
         )
     }
 }

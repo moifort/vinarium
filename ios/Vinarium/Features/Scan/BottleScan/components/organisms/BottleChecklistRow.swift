@@ -1,15 +1,13 @@
 import SwiftUI
-import UIKit
 
-/// One readable wine of the checklist: a tick on the left, the wine in the
-/// middle (a tap corrects it), how many bottles on the right.
+/// One line of the checklist: the bottle as it was read (a tap corrects it), and how
+/// many of them on the right. A line dropped keeps its place, faded, with a way back.
 struct BottleChecklistRow: View {
     struct Item {
-        let thumbnail: UIImage?
-        let beverageType: BeverageType
-        let color: WineColor?
+        let look: WineSheetPreview
+        let producer: String?
         let name: String
-        let details: String?
+        let details: String
         let inCellar: Int
         let isKept: Bool
         let count: Int
@@ -17,128 +15,136 @@ struct BottleChecklistRow: View {
 
     let item: Item
     var maxCount = 24
-    let onToggle: () -> Void
     let onCount: (Int) -> Void
+    let onRestore: () -> Void
     let onCorrect: () -> Void
 
-    @ScaledMetric(relativeTo: .body) private var thumbWidth: CGFloat = 26
-    @ScaledMetric(relativeTo: .body) private var thumbHeight: CGFloat = 44
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 10) {
-            Button(action: onToggle) {
-                Image(systemName: item.isKept ? "checkmark.circle.fill" : "circle")
-                    .font(.title2)
-                    .foregroundStyle(item.isKept ? Color.accentColor : Color.secondary)
-                    .frame(minWidth: 32, minHeight: 44)
+        // Side by side, the largest letters would leave the name a word per line.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 7))
+        layout {
+            Button(action: onCorrect) { bottle }
+                .buttonStyle(.plain)
+                .opacity(item.isKept ? 1 : 0.54)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint("Corriger")
+            if item.isKept {
+                BottleCountStepper(count: item.count, maxCount: maxCount, onCount: onCount)
+            } else {
+                Button(action: onRestore) {
+                    Group {
+                        if item.count > 1 { Text("Rétablir (\(item.count))") } else { Text("Rétablir") }
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.wineInk)
+                    .frame(minHeight: 44)
+                    .padding(.leading, 8)
                     .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(item.isKept ? "Gardé" : "Écarté")
-
-            Button(action: onCorrect) {
-                HStack(spacing: 10) {
-                    if let thumbnail = item.thumbnail {
-                        Image(uiImage: thumbnail)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: thumbWidth, height: thumbHeight)
-                            .clipShape(.rect(cornerRadius: 4))
-                            .accessibilityHidden(true)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            BeverageBadge(beverageType: item.beverageType, color: item.color)
-                            Text(item.name)
-                                .font(.headline)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Image(systemName: "chevron.right")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.tertiary)
-                                .accessibilityHidden(true)
-                        }
-                        if let details = item.details {
-                            Text(details)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                        if item.inCellar > 0 {
-                            Text("\(item.inCellar) déjà en cave")
-                                .font(.subheadline)
-                                .foregroundStyle(.orange)
-                        }
-                    }
-                    Spacer(minLength: 0)
                 }
-                .contentShape(.rect)
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
-            .opacity(item.isKept ? 1 : 0.55)
-            .accessibilityHint("Corriger")
-
-            BottleCountControl(count: item.count, maxCount: maxCount, onCount: onCount)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 9)
+        .frame(minHeight: 102)
     }
+
+    private var bottle: some View {
+        HStack(spacing: 10) {
+            ScannedBottleView(look: item.look, height: 84, maxWidth: 52)
+                .frame(width: Self.bottleColumn)
+            VStack(alignment: .leading, spacing: 3) {
+                if let producer = item.producer {
+                    Text(verbatim: producer)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Text(verbatim: item.name)
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                Text(verbatim: item.details)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if item.inCellar > 0 {
+                    Text("\(item.inCellar) déjà en cave")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Color.wineInk)
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .contentShape(.rect)
+    }
+
+    /// The column the bottles stand in; the lines between rows start after it.
+    nonisolated static let bottleColumn: CGFloat = 49
 }
 
-/// How many bottles of one wine: the number between its minus and plus.
-private struct BottleCountControl: View {
+/// How many bottles of one line: the number between its minus and plus. Below one, the
+/// line is dropped.
+struct BottleCountStepper: View {
     let count: Int
     let maxCount: Int
     let onCount: (Int) -> Void
 
+    /// On a dark ground the wine red sinks into the capsule.
+    private static let sign = Color(light: 0x8B2442, dark: 0xFFFFFF)
+
     var body: some View {
         HStack(spacing: 0) {
-            Button { onCount(count - 1) } label: {
-                Image(systemName: "minus")
-                    .frame(width: 36, height: 36)
-                    .contentShape(.rect)
-            }
-            .disabled(count <= 1)
-            .accessibilityLabel("Retirer une bouteille")
+            button("minus") { onCount(count - 1) }
             Text(verbatim: "\(count)")
-                .font(.body.weight(.semibold).monospacedDigit())
-                .frame(minWidth: 18)
-            Button { onCount(count + 1) } label: {
-                Image(systemName: "plus")
-                    .frame(width: 36, height: 36)
-                    .contentShape(.rect)
-            }
-            .disabled(count >= maxCount)
-            .accessibilityLabel("Ajouter une bouteille")
+                .font(.callout.weight(.semibold).monospacedDigit())
+                .fixedSize()
+                .frame(maxWidth: .infinity)
+                .contentTransition(.numericText(value: Double(count)))
+            button("plus") { onCount(count + 1) }
+                .disabled(count >= maxCount)
+                .opacity(count >= maxCount ? 0.38 : 1)
         }
-        .buttonStyle(.plain)
-        .font(.body.weight(.semibold))
-        .background(Color(.tertiarySystemFill), in: .capsule)
+        .frame(width: 102, height: 44)
+        .background { Capsule().fill(Color(.secondarySystemBackground)).frame(height: 36) }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Bouteilles")
         .accessibilityValue(Text(verbatim: "\(count)"))
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: if count < maxCount { onCount(count + 1) }
-            case .decrement: if count > 1 { onCount(count - 1) }
+            case .decrement: onCount(count - 1)
             @unknown default: break
             }
         }
+    }
+
+    private func button(_ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(Self.sign)
+                .frame(width: 38, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }
 
 #Preview {
     List {
-        BottleChecklistRow(
-            item: .init(
-                thumbnail: nil, beverageType: .wine, color: .red, name: "Les Pierrelles",
-                details: "Domaine Belle · 2020", inCellar: 2, isKept: true, count: 3
-            ),
-            onToggle: {}, onCount: { _ in }, onCorrect: {}
-        )
-        BottleChecklistRow(
-            item: .init(
-                thumbnail: nil, beverageType: .wine, color: .white, name: "Clos des Mouches",
-                details: "Joseph Drouhin · 2019", inCellar: 0, isKept: false, count: 2
-            ),
-            onToggle: {}, onCount: { _ in }, onCorrect: {}
-        )
+        ForEach(DetectedWine.mixed) { wine in
+            BottleChecklistRow(
+                item: .init(
+                    look: wine.look, producer: wine.producer, name: wine.label.name, details: wine.details,
+                    inCellar: wine.inCellar, isKept: wine.id != 1, count: wine.count
+                ),
+                onCount: { _ in }, onRestore: {}, onCorrect: {}
+            )
+        }
     }
+    .listStyle(.plain)
 }

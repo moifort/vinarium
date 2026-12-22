@@ -79,41 +79,14 @@ struct DebugGallery: View {
             DebugScannedBottles(detailed: true)
         case "scannedBottles":
             DebugScannedBottles()
+        case "otherDrinks":
+            DebugScannedBottles(drawn: true)
         case "bottleLabels":
             DebugBottleLabels()
         case "labelMatch":
             DebugLabelMatch()
-        case "bottleChecklist":
-            NavigationStack {
-                BottleChecklistPage(
-                    wines: DetectedWine.shelf, kept: [0, 1, 2, 3], thumbnails: [:], onAction: { _ in }
-                )
-            }
-        case "bottlePlacing":
-            NavigationStack {
-                BottlePlacementPage(
-                    progress: .init(bottle: 2, bottles: 7, ofWine: 2, wineBottles: 3),
-                    wineName: "Les Pierrelles", wineColor: .red, wineVintage: 2020,
-                    groups: [
-                        .init(row: "A", positions: [.init(label: "A2"), .init(label: "A3"), .init(label: "A6")]),
-                        .init(row: "B", positions: [.init(label: "B1"), .init(label: "B5"), .init(label: "B7")]),
-                    ],
-                    suggestedPosition: "A2", isPlacing: false,
-                    onLater: {}, onPlace: { _ in }
-                )
-            }
-        case "bottleDone":
-            NavigationStack {
-                BottleScanDonePage(
-                    wines: [
-                        PlacedWine(id: "a", name: "Les Pierrelles", beverageType: .wine, color: .red, bottles: 3, positions: ["A2", "A3", "A6"]),
-                        PlacedWine(id: "b", name: "Clos des Mouches", beverageType: .wine, color: .white, bottles: 2, positions: ["B1"]),
-                        PlacedWine(id: "c", name: "Whispering Angel", beverageType: .wine, color: .rosé, bottles: 1, positions: ["B5"]),
-                        PlacedWine(id: "d", name: "Brut Réserve", beverageType: .wine, color: .white, bottles: 1, positions: []),
-                    ],
-                    placed: 5, later: 2, onDone: {}
-                )
-            }
+        case let name? where name.hasPrefix("bottleScan"):
+            DebugBottleScan(name: name)
         case "bottleMove":
             Color(.systemBackground)
                 .sheet(isPresented: .constant(true)) {

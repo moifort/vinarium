@@ -27,11 +27,14 @@ struct DebugCupboard: View {
         case .cupboardPlacing:
             NavigationStack {
                 BottlePlacementPage(
-                    progress: .init(bottle: 2, bottles: 3, ofWine: 1, wineBottles: 1),
-                    wineName: "Lagavulin 16 ans", beverageType: .spirit, wineColor: nil, wineVintage: nil,
-                    groups: [], suggestedPosition: nil, isPlacing: false, openCellar: "Placard",
-                    cellars: CellarSummary.withCupboard, selectedCellarId: .constant("placard"),
-                    onLater: {}, onPlace: { _ in }
+                    bottle: BottleToPlace(
+                        id: "lagavulin", line: 0, producer: nil, details: BeverageType.spirit.kindLabel(.whisky),
+                        look: WineSheetPreview(
+                            id: "lagavulin", name: "Lagavulin 16 ans", beverageType: .spirit, subtype: .whisky
+                        )
+                    ),
+                    number: 2, total: 3, cellar: .open(name: "Placard"),
+                    cellars: CellarSummary.withCupboard, cellarId: "placard", onAction: { _ in }
                 )
             }
         case .cupboardPlacingOne:

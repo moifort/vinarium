@@ -13,10 +13,6 @@ struct CellarPlacementView: View {
     /// asking; the page only shows when that failed. With slots, it opens on that cellar.
     var cellar: CellarSummary? = nil
     var onCancel: () -> Void = {}
-    /// Set while a batch is placed one bottle after another: the batch page
-    /// shows instead, a tap places at once and "Plus tard" calls `onLater`.
-    var progress: CellarPlacementPage.Progress? = nil
-    var onLater: (() -> Void)? = nil
     let onPlaced: (BottlePlace) -> Void
 
     @State private var bottles: [CellarBottle] = []
@@ -66,24 +62,6 @@ struct CellarPlacementView: View {
                             ToolbarIconButton(title: "Annuler", systemImage: "xmark", role: .cancel) { onCancel() }
                         }
                     }
-            } else if let progress {
-                BottlePlacementPage(
-                    progress: progress,
-                    wineName: wineName,
-                    beverageType: beverageType,
-                    wineColor: wineColor,
-                    wineVintage: wineVintage,
-                    groups: availableGroups,
-                    suggestedPosition: suggestedPosition,
-                    isPlacing: isPlacing,
-                    openCellar: openCellar?.displayName,
-                    cellars: cellars,
-                    selectedCellarId: $cellarId,
-                    onCancel: onCancel,
-                    onLater: { onLater?() },
-                    onPlaceInOpenCellar: placeInOpenCellar,
-                    onPlace: { position in placeWine(position: position) }
-                )
             } else {
                 CellarPlacementPage(
                     wineName: wineName,

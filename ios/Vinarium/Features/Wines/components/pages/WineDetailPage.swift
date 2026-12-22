@@ -552,7 +552,7 @@ extension WineDetailPage.Content {
 /// effect as a grey band during the push, then takes it away. The effect comes back once the
 /// card reaches the status bar, so the title never runs into the clock.
 /// The state lives here, so crossing the line does not rebuild the page.
-private struct ClearBarOverHero: ViewModifier {
+struct ClearBarOverHero: ViewModifier {
     let heroHeight: CGFloat
     @State private var isOverHero = true
 

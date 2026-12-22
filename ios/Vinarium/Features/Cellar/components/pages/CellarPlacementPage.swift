@@ -125,14 +125,6 @@ struct CellarPlacementPage: View {
 }
 
 extension CellarPlacementPage {
-    /// Which bottle of a batch is being placed, and which of its own wine.
-    struct Progress: Equatable {
-        let bottle: Int
-        let bottles: Int
-        let ofWine: Int
-        let wineBottles: Int
-    }
-
     struct Group: Identifiable {
         let row: String
         let positions: [Position]
