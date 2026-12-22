@@ -168,8 +168,10 @@ The rule is in [stack/rules/10-ios.md](../stack/rules/10-ios.md).
   the last successful result even when a cellar was empty. Unchanged results leave the rails
   still. Changed cards and slot labels animate in place over 300 ms. The slide between cellars
   is separate. A first load without a snapshot can show a loader.
-- **Switching view, sort, filter or cellar** reads the new one's snapshot and shows it at once;
-  without one, the wine list keeps the rows on screen until the answer replaces them. The loader
+- **Switching cellars** restores all unfiltered pages already loaded for that selection, including
+  All, from the current view model. Only the first page is saved on disk for relaunch.
+- **Switching view, sort or filter** reads the wine list's corresponding snapshot and shows it at
+  once. Without one, the wine list keeps the rows on screen until the answer replaces them. The loader
   only ever shows over an empty list. After a mutation or a scan the wine list calls
   `reloadInPlace()`, which also keeps the rows.
 - **A failure says nothing**: no error message, no "Réessayer" button. Rows already on screen stay

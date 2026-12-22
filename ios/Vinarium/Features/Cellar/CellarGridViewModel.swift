@@ -4,19 +4,23 @@ import SwiftUI
 /// The first page of bottles is cached per cellar. The journal loads separately.
 @MainActor @Observable
 final class CellarGridViewModel {
-    init(preview: CellarSnapshot? = nil) {
+    typealias FetchPage = @MainActor (Int, String?, String?, String?) async throws -> CuveesPage
+
+    init(preview: CellarSnapshot? = nil, fetchPage: @escaping FetchPage = CellarAPI.getCuvees) {
+        self.fetchPage = fetchPage
         isPreview = preview != nil
         scope = isPreview ? preview?.cellarId : CellarSelection.stored()
         if let snapshot = preview ?? cache.read() {
             cuvees = snapshot.cuvees
             cellars = snapshot.cellars
-            knowsFreeSlots = snapshot.isComplete
-            browsed = (snapshot.cuvees, !snapshot.isComplete)
+            cuveesHasMore = !snapshot.isComplete
+            rememberBrowsed()
             rebuildCuveesPresentation()
         }
     }
 
     private let isPreview: Bool
+    private let fetchPage: FetchPage
 
     /// A known empty cellar is a valid result, including after a failed refresh.
     var hasContent: Bool { !cuvees.isEmpty || (!isSearching && browsed != nil) }
@@ -30,24 +34,32 @@ final class CellarGridViewModel {
     }
     private var scope: String?
 
-    private func show(_ cellarId: String?) {
+    private func show(_ cellarId: String?, reset: Bool = false) {
         // The new scope loads immediately, including any query still being typed.
         // Invalidate the previous scope before its response can win the next turn.
         searchTask?.cancel()
         generation += 1
-        CellarSelection.save(cellarId)
+        let requested = generation
+        if !isPreview { CellarSelection.save(cellarId) }
         // The cellar and its wines change in one transaction: a cellar set ahead of its
         // wines was drawn for a frame with the previous one's, as "Cave vide".
         withAnimation(.smooth) {
             movesForward = stripIndex(cellarId) > stripIndex(scope)
             scope = cellarId
-            // The cellar's wines from its last visit show at once; without any, the
-            // list empties rather than show another cellar's wines under its name.
-            let cached = !isSearching ? cache.read() : nil
+            // Disk only has page one. Once visited, restore the entire loaded
+            // prefix so the rail layout is correct on the first frame back.
+            if reset {
+                visits.removeAll()
+                cellars = []
+            } else if browsed == nil, !isPreview, !isSearching,
+                      let snapshot = cache.read(), snapshot.cellarId == scope,
+                      Set(snapshot.cellars.map(\.id)) == Set(cellars.map(\.id)) {
+                visits[scope] = CuveesPage(cuvees: snapshot.cuvees, hasMore: !snapshot.isComplete)
+            }
+            let cached = isSearching ? nil : browsed
             cuvees = cached?.cuvees ?? []
-            cuveesHasMore = false
-            knowsFreeSlots = cached?.isComplete ?? false
-            browsed = cached.map { ($0.cuvees, !$0.isComplete) }
+            cuveesHasMore = cached?.hasMore ?? false
+            knowsFreeSlots = cached?.hasMore == false
             filter = .all
             // Set before the load starts: until then an empty list would read "Cave vide".
             isLoading = true
@@ -55,7 +67,10 @@ final class CellarGridViewModel {
             rebuildCuveesPresentation()
         }
         let isKnownCellar = cellarId == nil || cellars.contains { $0.id == cellarId }
-        Task { await load(includeOverview: cellars.isEmpty || !isKnownCellar) }
+        Task {
+            guard generation == requested else { return }
+            await load(includeOverview: cellars.isEmpty || !isKnownCellar)
+        }
     }
 
     /// The cellar on screen comes after the one left, in the order of the strip.
@@ -90,6 +105,7 @@ final class CellarGridViewModel {
             if !isSearching, let browsed {
                 cuvees = browsed.cuvees
                 cuveesHasMore = browsed.hasMore
+                knowsFreeSlots = !browsed.hasMore
                 rebuildCuveesPresentation()
             }
             searchTask = Task {
@@ -114,8 +130,9 @@ final class CellarGridViewModel {
     }
     /// Every wine of the cellar shown is loaded, so what no bottle fills is free.
     private(set) var knowsFreeSlots = false
-    /// The cellar as last read without a search.
-    private var browsed: (cuvees: [CellarCuvee], hasMore: Bool)?
+    /// Unfiltered results for this session, including empty cellars and nil (all).
+    private var visits: [String?: CuveesPage] = [:]
+    private var browsed: CuveesPage? { visits[scope] }
 
     /// One cellar on screen, chosen or the household's only one.
     private var isSingleCellar: Bool { selectedCellarId != nil || cellars.count <= 1 }
@@ -218,23 +235,21 @@ final class CellarGridViewModel {
                     page = overview.cuvees
                     fetchedCellars = overview.cellars
                 } else {
-                    page = try await CellarAPI.getCuvees(
-                        limit: limit, after: nil, cellarId: selectedCellarId,
-                        search: query.isEmpty ? nil : query
-                    )
+                    page = try await fetchPage(limit, nil, selectedCellarId, query.isEmpty ? nil : query)
                     fetchedCellars = cellars
                 }
             } catch let error as APIError where error.domainCode == "NOT_FOUND" && selectedCellarId != nil {
                 // The cellar left on was deleted, or left behind with a household:
                 // fall back on every cellar rather than on an error.
                 guard requested == generation, !Task.isCancelled else { return }
-                selectedCellarId = nil
+                search = ""
+                show(nil, reset: true)
                 return
             }
             guard requested == generation, !Task.isCancelled else { return }
             while page.hasMore, page.cuvees.count < depth, let cursor = page.cuvees.last?.key {
                 let remaining = min(200, depth - page.cuvees.count)
-                let more = try await CellarAPI.getCuvees(limit: remaining, after: cursor, cellarId: selectedCellarId)
+                let more = try await fetchPage(remaining, cursor, selectedCellarId, nil)
                 guard requested == generation, !Task.isCancelled else { return }
                 guard more.canAppend(to: page.cuvees) else {
                     cuveesLoadMoreFailed = true
@@ -242,8 +257,13 @@ final class CellarGridViewModel {
                 }
                 page = CuveesPage(cuvees: page.cuvees + more.cuvees, hasMore: more.hasMore)
             }
-            if fetchOverview, !isPreview {
-                WineDetailCache.shared.updateCellars(fetchedCellars)
+            if fetchOverview {
+                // A household change or a removed cellar invalidates the combined view.
+                let currentIDs = Set(fetchedCellars.map(\.id))
+                if currentIDs != Set(cellars.map(\.id)) {
+                    visits = visits.filter { id, _ in id.map(currentIDs.contains) == true }
+                }
+                if !isPreview { WineDetailCache.shared.updateCellars(fetchedCellars) }
             }
 
             let newCards = mapCards(page.cuvees, cellars: fetchedCellars)
@@ -298,10 +318,7 @@ final class CellarGridViewModel {
         cuveesLoadMoreFailed = false
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            let page = try await CellarAPI.getCuvees(
-                limit: cuveesPageSize, after: last.key, cellarId: selectedCellarId,
-                search: query.isEmpty ? nil : query
-            )
+            let page = try await fetchPage(cuveesPageSize, last.key, selectedCellarId, query.isEmpty ? nil : query)
             guard requested == generation else { return } // the list was reloaded in the meantime
             guard page.canAppend(to: cuvees) else {
                 cuveesLoadMoreFailed = true
@@ -322,7 +339,7 @@ final class CellarGridViewModel {
     }
 
     private func rememberBrowsed() {
-        browsed = (cuvees, cuveesHasMore)
+        visits[scope] = CuveesPage(cuvees: cuvees, hasMore: cuveesHasMore)
         knowsFreeSlots = !cuveesHasMore
     }
 

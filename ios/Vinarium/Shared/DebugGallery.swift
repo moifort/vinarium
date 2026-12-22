@@ -51,6 +51,8 @@ struct DebugGallery: View {
             DebugCellarHost()
         case "cellarRefresh":
             DebugCellarRefresh()
+        case "cellarReturn":
+            DebugCellarReturn()
         case "journal":
             DebugCupboard(screen: .cupboardJournal)
         case "dashboard":
@@ -608,6 +610,89 @@ private struct DebugCellarRefresh: View {
                         .accessibilityElement()
                         .accessibilityIdentifier("cave-refresh-offline")
                 }
+            }
+        }
+    }
+}
+
+/// Page one has only Ardbeg in the cupboard. The first two wines on its rail
+/// arrive on page two, since the API orders by name and the rail by position.
+private struct DebugCellarReturn: View {
+    @MainActor @Observable
+    final class Feed {
+        let wines: [CellarCuvee]
+        var pending: CheckedContinuation<Void, Never>?
+        private var opened = false
+
+        init() {
+            let names = [
+                "Aloxe-Corton", "Bandol", "Beaune", "Brouilly", "Cahors", "Cairanne",
+                "Chablis", "Chambolle", "Champagne", "Chassagne", "Chinon", "Chiroubles",
+                "Chorey", "Château Canon", "Château Figeac", "Château Haut-Brion", "Château Latour",
+                "Château Margaux", "Château Palmer",
+            ]
+            let grid = names.enumerated().map { index, name in
+                let id = "kitchen-\(index)"
+                let row = index / 5
+                let slot = CuveeSlot(
+                    beverageId: id, cellarId: "kitchen", row: row, col: index % 5,
+                    rowLabel: ["A", "B", "C", "D"][row], colLabel: index % 5 + 1
+                )
+                let wine = Wine(
+                    id: id, name: name, color: index % 3 == 0 ? .white : .red,
+                    vintage: 2018 + index % 6, isInCellar: true, createdAt: .now, updatedAt: .now
+                )
+                return CellarCuvee(key: id, wine: wine, slots: [slot])
+            }
+            wines = (grid + CellarCuvee.cupboard).sorted { $0.wine.name < $1.wine.name }
+        }
+
+        func page(limit: Int, after: String?, cellar: String?, search: String?) async -> CuveesPage {
+            if cellar == nil, after == nil {
+                if opened { await withCheckedContinuation { pending = $0 } }
+                opened = true
+            }
+            let matching = wines.filter { wine in cellar == nil || wine.slots.first?.cellarId == cellar }
+            let start = matching.firstIndex { $0.key == after }.map { $0 + 1 } ?? 0
+            return CuveesPage(cuvees: Array(matching.dropFirst(start).prefix(limit)), hasMore: start + limit < matching.count)
+        }
+    }
+
+    @State private var feed: Feed
+    @State private var model: CellarGridViewModel
+
+    init() {
+        let feed = Feed()
+        let snapshot = CellarSnapshot(cuvees: Array(feed.wines.prefix(20)), cellars: [
+            CellarSummary(id: "kitchen", name: "Cuisine", isPrimary: true, rows: 4, cols: 5, placedCount: 19),
+            .cupboard,
+        ])
+        _feed = State(initialValue: feed)
+        _model = State(initialValue: CellarGridViewModel(preview: snapshot, fetchPage: feed.page))
+    }
+
+    var body: some View {
+        NavigationStack {
+            CellarPage(
+                cellars: model.cellars, selectedCellarId: $model.selectedCellarId, search: .constant(""),
+                knowsFreeSlots: model.knowsFreeSlots, isLoading: !model.hasContent && model.isLoading,
+                movesForward: model.movesForward, cards: model.cards, rails: model.rails,
+                cuveesHasMore: model.cuveesHasMore && !model.isLoading
+            ) { action in
+                switch action {
+                case .loadMoreCuvees: await model.loadMoreCuvees()
+                case .openWine:
+                    feed.pending?.resume()
+                    feed.pending = nil
+                default: break
+                }
+            }
+            .task { await model.load(includeOverview: false) }
+            .overlay {
+                let state = feed.pending != nil ? "waiting" : model.isLoading ? "loading" : "ready"
+                Color.clear.frame(width: 1, height: 1)
+                    .accessibilityElement()
+                    .accessibilityIdentifier("cave-return-\(model.selectedCellarId ?? "all")-\(model.cards.count)-\(state)")
             }
         }
     }

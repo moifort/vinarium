@@ -53,6 +53,34 @@ final class CaveGalleryTest: XCTestCase {
         XCTAssertTrue(pavillon.label.contains("A05–06"))
     }
 
+    func testReturningToAllKeepsTheSecondPageDuringRefresh() throws {
+        let app = open(screen: "cellarReturn")
+        let loaded = app.otherElements["cave-return-all-27-ready"]
+        let first = app.buttons["cave-rail-card-placard-lagavulin-1"]
+        let second = app.buttons["cave-rail-card-placard-nikka-1"]
+        try loaded.waitOrFail()
+        let original = second.frame
+        XCTAssertLessThan(first.frame.maxY, original.minY)
+        capture("All cellars after pagination", app)
+
+        for scope in ["kitchen", "placard", "kitchen"] {
+            try app.buttons["cellar-picker-\(scope)"].tapOrFail()
+            let count = scope == "kitchen" ? 19 : 8
+            try app.otherElements["cave-return-\(scope)-\(count)-ready"].waitOrFail()
+        }
+        try app.buttons["cellar-picker-all"].tapOrFail()
+        // The reply is held until the tap, so a quick network cannot hide a regression.
+        try app.otherElements["cave-return-all-27-waiting"].waitOrFail(timeout: 4)
+        XCTAssertFalse(app.activityIndicators.firstMatch.exists)
+        XCTAssertEqual(second.frame, original)
+        capture("All cellars before reply", app)
+        first.tap()
+        try loaded.waitOrFail(timeout: 4)
+        XCTAssertFalse(app.activityIndicators.firstMatch.exists)
+        XCTAssertEqual(second.frame, original)
+        capture("All cellars after reply", app)
+    }
+
     private func capture(_ name: String, _ app: XCUIApplication) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
