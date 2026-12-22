@@ -40,7 +40,7 @@ struct WineLocationMap: View {
                 }
             }
             Spacer(minLength: coordinate == nil ? 8 : 26)
-            Text(verbatim: shortName)
+            title
                 .font(fullWidth ? .title3.weight(.semibold) : .body.weight(.semibold))
                 .tracking(-0.5)
         }
@@ -89,10 +89,22 @@ struct WineLocationMap: View {
             }
     }
 
-    /// The tile's title; the full address stays on the map sheet and in VoiceOver.
-    private var shortName: String {
-        if let placeName, !placeName.isEmpty { return PlaceLabel.short(placeName) }
-        return name
+    /// The street or place on one line, else its city alone, else the short name
+    /// wrapped. The full address stays on the map sheet and in VoiceOver.
+    @ViewBuilder private var title: some View {
+        if let placeName, !placeName.isEmpty {
+            let short = PlaceLabel.short(placeName)
+            if let city = PlaceLabel.city(placeName) {
+                ViewThatFits(in: .horizontal) {
+                    Text(verbatim: short).lineLimit(1)
+                    Text(verbatim: city)
+                }
+            } else {
+                Text(verbatim: short)
+            }
+        } else {
+            Text(verbatim: name)
+        }
     }
 
     private var name: String {
