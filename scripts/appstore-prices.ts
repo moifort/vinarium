@@ -9,7 +9,7 @@
  * the day the version carrying the subscription wall goes on sale.
  *
  * Usage: bun scripts/appstore-prices.ts          what would change, nothing written
- *        bun scripts/appstore-prices.ts --apply  write it, from tomorrow or `--from 2027-01-05`
+ *        bun scripts/appstore-prices.ts --apply  write it, in two days or `--from 2027-01-05`
  */
 import { all, appId, post, remove } from '~~/scripts/appstore/connect'
 
@@ -21,9 +21,11 @@ const OFFERS: Record<string, { price: string; freeMonth: boolean }> = {
 
 const apply = process.argv.includes('--apply')
 const from = process.argv.indexOf('--from')
-/** Tomorrow when absent: Apple refuses a change starting the same day. */
+/** In two days when absent: late in the evening (UTC), Apple already refuses the next day. */
 const startDate =
-  from > 0 ? process.argv[from + 1] : new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)
+  from > 0
+    ? process.argv[from + 1]
+    : new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10)
 if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate ?? '')) throw new Error('--from takes a YYYY-MM-DD date')
 
 type PricePoint = { customerPrice: string }
