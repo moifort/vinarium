@@ -3017,7 +3017,7 @@ type Query {
     limit: Int = 30
 
     """
-    Keep the cuvées where every word is found in the name, producer, appellation, region, vintage or a cellar's name
+    Keep the cuvées where every word is found in the name, producer, appellation, region, vintage or a cellar's name, or the ones standing in the slot it names (A1, A01)
     """
     search: String
   ): CellarCuvees!

@@ -94,7 +94,7 @@ builder.queryField('cellarCuvees', (t) =>
       search: t.arg.string({
         description:
           'Keep the cuvées where every word is found in the name, producer, appellation, ' +
-          "region, vintage or a cellar's name",
+          "region, vintage or a cellar's name, or the ones standing in the slot it names (A1, A01)",
       }),
       limit: t.arg.int({ defaultValue: 30, description: 'Maximum cuvées returned, at most 200' }),
       after: t.arg.string({ description: 'Cursor: the `key` of the last cuvée already shown' }),

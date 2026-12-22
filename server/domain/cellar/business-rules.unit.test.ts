@@ -106,4 +106,18 @@ describe('cuveesOf', () => {
     expect(cuveeMatches(cuvee, 'charmes 2019', names)).toBe(false)
     expect(cuveeMatches(cuvee, '  ', names)).toBe(true)
   })
+
+  test.each([
+    ['A1', true],
+    ['a01', true],
+    ['A 1', true],
+    ['A-1', true],
+    ['A2', false],
+    ['B1', false],
+    ['A11', false],
+  ])('a slot finds the bottle standing there: %s', (search, found) => {
+    const [cuvee] = cuveesOf([placed('Les Charmes', 'garage', 0, 0, 2020)], [id('garage')])
+    if (!cuvee) throw new Error('no cuvée')
+    expect(cuveeMatches(cuvee, search, new Map())).toBe(found)
+  })
 })

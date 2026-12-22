@@ -79,9 +79,28 @@ export const cuveesOf = (
   )
 }
 
+// The slot a search names, as read on the cellar: "A1", "a01" and "A 1" are all row A,
+// column 1. Undefined when the search is anything else.
+const slotNamed = (search: string) => {
+  const [, row, col] = search.trim().match(/^([a-z])[\s-]?0*([1-9]\d{0,2})$/i) ?? []
+  return row && col ? { rowLabel: row.toUpperCase(), colLabel: Number(col) } : undefined
+}
+
+// Whether one of the cuvée's bottles stands in the slot the search names.
+const standsInSlotNamed = (cuvee: CellarCuvee, search: string) => {
+  const slot = slotNamed(search)
+  return (
+    slot !== undefined &&
+    cuvee.slots.some(
+      ({ rowLabel, colLabel }) => rowLabel === slot.rowLabel && colLabel === slot.colLabel,
+    )
+  )
+}
+
 // Whether a cuvée answers a search typed on the cave screen: every word must be
 // found in its name, producer, appellation, region, vintage or one of its cellars'
-// names. Case, accents and spacing are ignored.
+// names. Case, accents and spacing are ignored. A slot ("A1", "A01") finds the bottle
+// standing there.
 export const cuveeMatches = (
   cuvee: CellarCuvee,
   search: string,
@@ -89,7 +108,7 @@ export const cuveeMatches = (
 ) => {
   const fold = (text: string) => withoutAccents(text).toLowerCase()
   const words = fold(search).split(/\s+/).filter(Boolean)
-  if (words.length === 0) return true
+  if (words.length === 0 || standsInSlotNamed(cuvee, search)) return true
   const { wine } = cuvee
   const details = wine.beverageType === 'wine' ? wine.wine : undefined
   const haystack = fold(
