@@ -5,13 +5,9 @@ on:
   schedule:
     - cron: "0 20 * * *" # 22h CET / 21h UTC
 
+permissions:
+  contents: read
+
 jobs:
-  renovate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: renovatebot/github-action@v48.0.3
-        with:
-          token: ${{ secrets.RENOVATE_TOKEN }}
-        env:
-          RENOVATE_REPOSITORIES: ${{ github.repository }}
+  lookup:
+    uses: moifort/polyforms-stack/.github/workflows/renovate.yml@aab2f6be2483fb59df660f1e3835b24c5ca6cca8
