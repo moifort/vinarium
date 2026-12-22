@@ -11,7 +11,17 @@ struct ConsumptionPage {
     }
 
     func tapStar(_ number: Int) throws -> Self {
-        try app.buttons["star-rating-\(number)"].tapOrFail()
+        // The row is one control: a tap picks the star under it.
+        let stars = app.descendants(matching: .any)["star-rating"]
+        try stars.waitOrFail()
+        // Each star is a title glyph and 12 pt of spacing, laid out around the centre.
+        let step: CGFloat = 42
+        stars.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .withOffset(CGVector(dx: CGFloat(number - 3) * step, dy: 0))
+            .tap()
+        // "Rating: 5 out of 5": the first number is the rating.
+        let read = stars.label.components(separatedBy: .decimalDigits.inverted).first { !$0.isEmpty }
+        XCTAssertEqual(read, "\(number)", "the control reads \(stars.label)")
         return self
     }
 

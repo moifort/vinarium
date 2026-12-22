@@ -14,7 +14,6 @@ struct InteractiveStarRating: View {
                     .font(.title)
                     .scaleEffect(star == rating ? 1.15 : 1.0)
                     .animation(.spring(duration: 0.2), value: rating)
-                    .accessibilityIdentifier("star-rating-\(star)")
             }
         }
         .starRatingInput(
@@ -27,6 +26,7 @@ struct InteractiveStarRating: View {
         .frame(maxWidth: .infinity, alignment: .center)
         .padding(.vertical, 4)
         .accessibilityElement(children: .ignore)
+        .accessibilityIdentifier("star-rating")
         .accessibilityLabel(Text("Note : \(rating) sur \(total)"))
         .accessibilityAdjustableAction { direction in
             switch direction {

@@ -14,7 +14,9 @@ struct GiftPage {
         let field = app.textFields["Name"]
         if field.waitForExistence(timeout: 15) {
             field.tap()
-            field.typeText(name)
+            // Return folds the keyboard: typing hides it for a moment, and the sheet
+            // jumping back up under the tap on Confirm would close it unsent.
+            field.typeText(name + "\n")
         }
         return self
     }
