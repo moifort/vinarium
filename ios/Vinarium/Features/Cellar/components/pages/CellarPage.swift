@@ -18,6 +18,8 @@ struct CellarPage: View {
     var knowsFreeSlots = false
     var isLoading = false
     var loadFailed = false
+    /// The cellar shown comes after the previous one in the strip: which side it slides in from.
+    var movesForward = true
     /// The slot a bottle just landed in ("A2"), scrolled to and outlined for a moment.
     var landed: Landing?
     let cards: [CaveCuveeCard.Item]
@@ -57,6 +59,9 @@ struct CellarPage: View {
 
     /// The card unfolded into a reserve's map, and which reserve.
     @State private var unfolded: (card: String, cellar: String)?
+
+    /// How far a cellar slides to leave the screen.
+    @State private var pageWidth: CGFloat = 0
 
     var body: some View {
         Group {
@@ -156,7 +161,7 @@ struct CellarPage: View {
 
     private func caveScroll(_ activeRails: Rails) -> some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
                 header
                     .padding(.horizontal, 20)
                     .padding(.bottom, 7)
@@ -170,36 +175,55 @@ struct CellarPage: View {
                 )
                 .padding(.horizontal, 20)
                 .padding(.bottom, 17)
-                if cards.isEmpty, isLoading {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 100)
-                } else if cards.isEmpty, loadFailed {
-                    // Pull to retry, or choose another cellar without leaving the tab.
-                    Color.clear.frame(height: 1)
-                } else if cards.isEmpty, isSearching || filter.wrappedValue != .free || !knowsFreeSlots {
-                    empty
-                        .padding(.horizontal, 20)
-                } else if isSearching {
-                    searchGridRows
-                } else if isOpenCellar {
-                    kindRailRows(activeRails.kinds)
-                } else if singleCellar {
-                    singleCellarRailRows(activeRails.rows)
-                } else {
-                    allCellarsRailRows(activeRails.cellars)
+                // Each cellar is a page of its own: one slides out whole while the next slides
+                // in. Sharing one stack matched rows by letter and cards by wine across
+                // cellars, and each card then faded or moved on its own.
+                ZStack(alignment: .topLeading) {
+                    LazyVStack(alignment: .leading, spacing: 0) { content(activeRails) }
+                        .modifier(StillOnArrival())
+                        // The rails draw past their own bounds, over the page beside them.
+                        .clipShape(PageSides())
+                        .id(selectedCellarId.wrappedValue)
+                        .transition(CellarSlide())
                 }
-                if cuveesHasMore && !cuveesLoadMoreFailed && !cards.isEmpty {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .accessibilityLabel(Text("Chargement de plus de vins"))
-                        .task { await onAction(.loadMoreCuvees) }
-                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
+                .environment(\.cellarSlide, movesForward ? pageWidth : -pageWidth)
+                .animation(.smooth(duration: 0.4), value: selectedCellarId.wrappedValue)
             }
             .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.immediately)
+    }
+
+    /// What stands under the search field for the cellar on screen.
+    @ViewBuilder
+    private func content(_ activeRails: Rails) -> some View {
+        if cards.isEmpty, isLoading {
+            LateProgress()
+                .frame(maxWidth: .infinity)
+                .padding(.top, 100)
+        } else if cards.isEmpty, loadFailed {
+            // Pull to retry, or choose another cellar without leaving the tab.
+            Color.clear.frame(height: 1)
+        } else if cards.isEmpty, isSearching || filter.wrappedValue != .free || !knowsFreeSlots {
+            empty
+                .padding(.horizontal, 20)
+        } else if isSearching {
+            searchGridRows
+        } else if isOpenCellar {
+            kindRailRows(activeRails.kinds)
+        } else if singleCellar {
+            singleCellarRailRows(activeRails.rows)
+        } else {
+            allCellarsRailRows(activeRails.cellars)
+        }
+        if cuveesHasMore && !cuveesLoadMoreFailed && !cards.isEmpty {
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .accessibilityLabel(Text("Chargement de plus de vins"))
+                .task { await onAction(.loadMoreCuvees) }
+        }
     }
 
     @ViewBuilder
@@ -840,6 +864,75 @@ private extension AnyTransition {
             insertion: .opacity.animation(.easeOut(duration: 0.25)),
             removal: .opacity.animation(.easeOut(duration: 0.2).delay(0.25))
         )
+    }
+}
+
+private extension EnvironmentValues {
+    /// The width a cellar slides over, negative towards the one before it in the strip.
+    @Entry var cellarSlide: CGFloat = 0
+}
+
+/// One cellar pushes the other aside, in the order of the strip. Both stay opaque: a
+/// cross-fade of two pages of cards blinks to the page's ground halfway.
+private struct CellarSlide: Transition {
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        content.modifier(Slide(phase: phase))
+    }
+
+    /// The side is read from the environment: the page leaving keeps the transition of its
+    /// last redraw, which knows nothing of the cellar it leaves for.
+    private struct Slide: ViewModifier {
+        let phase: TransitionPhase
+        @Environment(\.cellarSlide) private var slide
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        func body(content: Content) -> some View {
+            content
+                // The page moves as one: without it each rail takes the offset for itself,
+                // under `StillOnArrival`, and jumps to its place while the page's edge slides.
+                .geometryGroup()
+                .offset(x: reduceMotion ? 0 : -phase.value * slide)
+                .opacity(reduceMotion && !phase.isIdentity ? 0 : 1)
+                .allowsHitTesting(phase.isIdentity)
+        }
+    }
+}
+
+/// A cellar slides in as one drawing: while it does, the rows and cards its lazy stacks
+/// create do not fade in by themselves. Afterwards a slot filled or freed animates.
+private struct StillOnArrival: ViewModifier {
+    @State private var hasArrived = false
+
+    func body(content: Content) -> some View {
+        content
+            .transaction { transaction in
+                guard !hasArrived else { return }
+                transaction.animation = nil
+                transaction.disablesAnimations = true
+            }
+            .task {
+                try? await Task.sleep(for: .milliseconds(450))
+                hasArrived = true
+            }
+    }
+}
+
+/// Cuts a page at the screen's sides only: its height is still settling as it slides.
+private struct PageSides: Shape {
+    func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: 0, dy: -4000)) }
+}
+
+/// A loader that waits before it shows, so a quick answer brings no flash of it.
+private struct LateProgress: View {
+    @State private var isShown = false
+
+    var body: some View {
+        ProgressView()
+            .opacity(isShown ? 1 : 0)
+            .task {
+                try? await Task.sleep(for: .milliseconds(300))
+                withAnimation(.easeOut(duration: 0.2)) { isShown = true }
+            }
     }
 }
 

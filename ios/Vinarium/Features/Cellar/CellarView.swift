@@ -55,6 +55,7 @@ struct CellarView: View {
                         knowsFreeSlots: viewModel.knowsFreeSlots,
                         isLoading: viewModel.cuvees.isEmpty && viewModel.isLoading,
                         loadFailed: viewModel.cuvees.isEmpty && viewModel.error != nil,
+                        movesForward: viewModel.movesForward,
                         landed: landed,
                         cards: viewModel.cards,
                         rails: viewModel.rails,

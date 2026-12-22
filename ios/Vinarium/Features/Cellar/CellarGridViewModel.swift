@@ -45,7 +45,7 @@ enum CellarDisplayMode: String, CaseIterable, Identifiable {
 @MainActor @Observable
 final class CellarGridViewModel {
     init() {
-        selectedCellarId = CellarSelection.stored()
+        scope = CellarSelection.stored()
         if let snapshot = cache.read() {
             cuvees = snapshot.cuvees
             history = snapshot.history
@@ -61,27 +61,46 @@ final class CellarGridViewModel {
     private(set) var cellars: [CellarSummary] = []
     /// The cellar on screen, nil for all of them. Switching reloads the wines.
     var selectedCellarId: String? {
-        didSet {
-            guard oldValue != selectedCellarId else { return }
-            // The new scope loads immediately, including any query still being typed.
-            // Invalidate the previous scope before its response can win the next turn.
-            searchTask?.cancel()
-            generation += 1
-            CellarSelection.save(selectedCellarId)
+        get { scope }
+        set { if newValue != scope { show(newValue) } }
+    }
+    private var scope: String?
+
+    private func show(_ cellarId: String?) {
+        // The new scope loads immediately, including any query still being typed.
+        // Invalidate the previous scope before its response can win the next turn.
+        searchTask?.cancel()
+        generation += 1
+        CellarSelection.save(cellarId)
+        // The cellar and its wines change in one transaction: a cellar set ahead of its
+        // wines was drawn for a frame with the previous one's, as "Cave vide".
+        withAnimation(.smooth) {
+            movesForward = stripIndex(cellarId) > stripIndex(scope)
+            scope = cellarId
             // The cellar's wines from its last visit show at once; without any, the
             // list empties rather than show another cellar's wines under its name.
             let cached = search.isEmpty ? cache.read() : nil
-            withAnimation(cuvees.isEmpty ? nil : .smooth) {
-                cuvees = cached?.cuvees ?? []
-                knowsFreeSlots = cached?.isComplete ?? false
-                filter = .all
-                rebuildCuveesPresentation()
-            }
+            cuvees = cached?.cuvees ?? []
             cuveesHasMore = false
+            knowsFreeSlots = cached?.isComplete ?? false
             browsed = cached.map { ($0.cuvees, !$0.isComplete) }
-            let isKnownCellar = selectedCellarId == nil || cellars.contains { $0.id == selectedCellarId }
-            Task { await load(includeOverview: cellars.isEmpty || !isKnownCellar) }
+            filter = .all
+            // Set before the load starts: until then an empty list would read "Cave vide".
+            isLoading = true
+            error = nil
+            rebuildCuveesPresentation()
         }
+        let isKnownCellar = cellarId == nil || cellars.contains { $0.id == cellarId }
+        Task { await load(includeOverview: cellars.isEmpty || !isKnownCellar) }
+    }
+
+    /// The cellar on screen comes after the one left, in the order of the strip.
+    private(set) var movesForward = true
+
+    /// Where the strip shows a cellar: all of them first, a cellar just created last.
+    private func stripIndex(_ id: String?) -> Int {
+        guard let id else { return -1 }
+        return cellars.firstIndex { $0.id == id } ?? cellars.count
     }
 
     var selectedCellar: CellarSummary? {
