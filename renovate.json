@@ -8,20 +8,20 @@
   "platformAutomerge": false,
   "packageRules": [
     {
-      "description": "Automerge non-major updates in a single grouped PR, the stack package apart",
+      "description": "Dependency updates require review against upstream documentation and local use",
       "matchPackageNames": ["!@moifort/stack"],
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "groupName": "non-major dependencies",
       "commitMessageTopic": "dependencies",
-      "automerge": true,
+      "automerge": false,
       "automergeType": "pr",
       "automergeStrategy": "squash"
     },
     {
-      "description": "Major updates: separate pull requests, merged by Renovate itself once their checks are green (GitHub auto-merge stays off: without required checks it would merge before any check ran); the upgrade routine repairs a red one",
+      "description": "Dependency updates require review against upstream documentation and local use",
       "matchUpdateTypes": ["major"],
       "labels": ["dependencies", "major"],
-      "automerge": true,
+      "automerge": false,
       "automergeType": "pr",
       "automergeStrategy": "squash"
     },

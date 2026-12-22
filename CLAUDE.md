@@ -1,6 +1,8 @@
 # Vinarium - Project Directives
 
 <!-- stack:rules -->
+Read the relevant indexed rules below before working. Local product constraints and device policy take precedence.
+Propose reusable improvements with evidence, scope, risks and a check in the final report. Await explicit approval only for propagation. Finish the original task independently. Never publish a version without permission.
 @stack/rules/00-collaboration.md
 @stack/rules/01-workflow.md
 @stack/rules/02-commits.md

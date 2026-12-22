@@ -59,16 +59,14 @@ that says otherwise.
 
 ## Where feedback goes
 
-A correction given in conversation is written down in the same task, not remembered privately:
-
-| What it is | Where it goes |
-|---|---|
-| A rule, a template, a workflow, a routine or a hook that would hold in any project | This package, edited in its own checkout (`/Users/thibaut/Code/polyforms-stack`) in the same task: the file, a version in `CHANGELOG.md` whose **Upgrade** part says precisely what each project changes (which files, which lines, which commands, how to check), and a migration in `migrations/<version>/` when existing code no longer complies |
-| A fact of this project (an id, an account, a device, a certificate date) | The project's `project-context.md` |
-| A decision specific to this project's product or data model | The project's `CLAUDE.md` |
-
-A request to change how projects are built ("update the CI", "change the rule on…") is a request to change this package, then the project. Claude's private memory keeps neither rules nor project facts. What is not written in a repository
-does not exist at the next session.
+Complete the local objective independently. At every intervention, including scheduled work,
+review lessons about architecture, performance, cost, failures, notifications, delivery and tooling.
+Keep product facts in the project. Compare reusable findings with existing rules, open proposals
+and rejected decisions. Propose only a new or materially changed improvement. Include scope,
+evidence, risk, verification and an upgrade path in the report. Ask for explicit approval of the
+rule without waiting to finish the task. Silence grants nothing. Only approved changes enter
+the shared package, with tests, a template for new installs and a checked migration or an
+explicit reason existing installations need none. Release permission is separate.
 
 ## Languages
 

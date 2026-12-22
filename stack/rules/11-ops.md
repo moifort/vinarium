@@ -95,6 +95,14 @@ One Sentry project per side (`<app>-node`, `<app>-ios`), org `polyforms`. Triage
 6. Mark the issue `resolvedInNextRelease` (never plain `resolved`, so a regression is flagged)
    only after the push **and** a green pipeline.
 
+**No issue stays open without a reason.** One whose cause is understood and needs no code change
+(a third party down, a timeout, a quota), one a deployed fix already covers, or one silent for
+seven days with no usable lead is ignored until its next occurrence:
+`{"status":"ignored","statusDetails":{"ignoreCount":1}}`, checked by reading the issue back.
+Never an ignore without `ignoreCount`, which would hide the issue for good; never on a
+regression, nor on an error the code mishandles. An issue that keeps coming back gets a fix
+(retry, fallback, handling) before it is ignored again.
+
 Source maps upload is part of the release workflow, never asked again.
 
 ## Backups and recovery

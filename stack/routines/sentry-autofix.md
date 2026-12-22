@@ -102,18 +102,33 @@ person (no check builds it): leave it, list it in the report.
    is reported, not touched.
 4. Once `main` is green, Deploy included (a backend fix counts only once deployed):
    `PUT /organizations/polyforms/issues/{id}/` with `{"status":"resolvedInNextRelease"}`, never plain
-   `resolved`, never `ignored`. An app fix is resolved the same way: it reaches readers with the
+   `resolved`, never `ignored` (step 5 is for issues without a fix). An app fix is resolved the same way: it reaches readers with the
    next build.
 5. Remove the worktree.
+
+## 5. Close the noise
+No examined issue stays open without a reason: it is fixed, ignored until its next occurrence, or
+kept open because its cause is still being investigated.
+1. Ignore an unresolved issue when its cause is understood and needs no code change (third party
+   down, timeout, 5xx, quota), when a deployed fix already covers it, or when it has no event in
+   the last 7 days and no usable lead. Never a regression, an error the code mishandles or an
+   issue an open pull request covers.
+2. `PUT /organizations/polyforms/issues/{id}/` with
+   `{"status":"ignored","statusDetails":{"ignoreCount":1}}`, then read the issue back and check
+   both values. Without `ignoreCount` the issue would be hidden for good.
+3. Record the short id, reason, event count and last event in the state. The next occurrence
+   reopens the issue: compare it with that record. One that keeps coming back gets a fix (retry,
+   fallback, handling) before it is ignored again. An ignore never counts as a fix.
 
 ## Limits
 - At most 3 new pull requests per night across all projects, prioritised by event count times users
   affected; at most 3 open `sentry` pull requests per repository.
 - Never change infrastructure, secrets, CI workflows or migrations to silence an error; never lower
-  a log level to hide a bug; never delete data; never ignore an issue.
+  a log level to hide a bug; never delete data; never ignore an issue
+  outside step 5.
 
 ## Report (short, scannable)
 Nothing found and nothing fixed: one line, plus any access problem. Otherwise per project: issues
 examined, fixed (short id, root cause in one sentence, pull request, CI and `main` status, merged,
-resolved), waiting for the person (pull requests no check builds), skipped (reason), to investigate
-(leads). Access problems at the end.
+resolved), ignored until the next occurrence (reason), waiting for the person (pull requests no
+check builds), skipped (reason), to investigate (leads). Access problems at the end.
