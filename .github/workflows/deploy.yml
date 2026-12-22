@@ -129,7 +129,7 @@ jobs:
       # cached in the registry, so a routine deploy pushes only the bundle.
       - name: Build and push the server image
         id: docker
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64
