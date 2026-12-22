@@ -21,7 +21,7 @@ struct DebugCupboard: View {
         case .cupboardWines:
             DebugCupboardCave(cupboard: CellarCuvee.wineCupboard)
         case .cupboardJournal:
-            DebugCupboardCave(journalShown: true, cellars: HistoryPage.sample.cellars ?? [])
+            DebugCupboardCave(journalShown: true, cellars: HistoryPage.sampleCellars)
         case .cupboardLayout:
             sheet {
                 NavigationStack {

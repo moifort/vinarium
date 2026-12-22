@@ -15,14 +15,7 @@ struct JournalEventRow: View {
             MemberTagLine(name: row.wine.memberName) {
                 HStack(spacing: 5) {
                     if let cellar = row.cellar {
-                        Text(verbatim: cellar.localizedUppercase)
-                            .font(.caption2.weight(.semibold))
-                            .tracking(0.35)
-                            .lineLimit(1)
-                            .padding(.horizontal, 6)
-                            .frame(minHeight: 20)
-                            .background(.quaternary, in: .rect(cornerRadius: 5))
-                            .accessibilityLabel(Text(verbatim: cellar))
+                        CellarTag(name: cellar, cellarID: row.cellarID)
                     }
                     ForEach(row.slots.prefix(2).indices, id: \.self) { index in
                         HomeWinePosition(position: row.slots[index], compact: true)
@@ -41,7 +34,7 @@ struct JournalEventRow: View {
 
 #if DEBUG
 #Preview {
-    let rows = JournalDay.group(HistoryPage.sample.events, cellars: HistoryPage.sample.cellars ?? []).first?.rows ?? []
+    let rows = JournalDay.group(HistoryPage.sample.events).first?.rows ?? []
     VStack(spacing: 0) {
         ForEach(rows) { row in
             JournalEventRow(row: row, first: row.id == rows.first?.id, last: row.id == rows.last?.id)

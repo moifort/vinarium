@@ -8,10 +8,16 @@ struct HomeWinePosition: View {
     var dense = false
 
     var body: some View {
-        let slot = if case let .slot(text) = position { text } else { "" }
+        switch position {
+        case let .cellar(name): CellarTag(name: name)
+        case let .slot(slot): slotBadge(slot)
+        }
+    }
+
+    private func slotBadge(_ slot: String) -> some View {
         let row = slot.prefix(while: \.isLetter)
         let column = slot.dropFirst(row.count)
-        HStack(spacing: 2.5) {
+        return HStack(spacing: 2.5) {
             // A run of neighbours ("C08–10") reads like a single slot.
             if !row.isEmpty, column.first?.isNumber == true, column.allSatisfy({ $0.isNumber || $0 == "–" }) {
                 Text(verbatim: String(row)).bold()
@@ -21,7 +27,7 @@ struct HomeWinePosition: View {
                 Text(verbatim: position.text)
             }
         }
-        .font(.system(size: compact ? 11 : 13, weight: .medium, design: slot.isEmpty ? .default : .monospaced))
+        .font(.system(size: compact ? 11 : 13, weight: .medium, design: .monospaced))
         .lineLimit(1)
         .padding(.horizontal, dense ? 3 : 4)
         .frame(minWidth: dense ? nil : compact ? 34 : 40, minHeight: 20)

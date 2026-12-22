@@ -3,6 +3,14 @@ import Foundation
 struct JournalMovement: Sendable {
     let wine: DashboardHistoryEvent
     let actorID: String
+    let cellarID: String?
+    let cellarName: String?
+
+    // An unnamed open cellar still has a localized place even when no name was recorded.
+    var label: String? {
+        if case let .cellar(name) = wine.place { return name }
+        return cellarName
+    }
 }
 
 enum JournalFilter: CaseIterable {
@@ -21,6 +29,7 @@ struct JournalRow: Identifiable {
     let id: Int
     let wine: DashboardHistoryEvent
     let cellar: String?
+    let cellarID: String?
     var bottles: [DashboardHistoryEvent]
 
     var slots: [BottlePlace] {
@@ -48,12 +57,8 @@ struct JournalDay: Identifiable {
             .lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
-    /// The API carries a name for open cellars but no grid ID. With several
-    /// possible grids the position alone cannot identify the cellar.
-    static func group(
-        _ events: [JournalMovement], cellars: [CellarSummary], calendar: Calendar = .current
-    ) -> [Self] {
-        let grids = cellars.filter { !$0.isOpen }
+    /// A legacy position does not identify a grid, even if only one is left today.
+    static func group(_ events: [JournalMovement], calendar: Calendar = .current) -> [Self] {
         var days: [JournalDay] = []
         var exits: [Exit: Int] = [:]
         for (index, movement) in events.enumerated() {
@@ -64,18 +69,7 @@ struct JournalDay: Identifiable {
                 exits.removeAll(keepingCapacity: true)
             }
             let last = days.count - 1
-            let label: String?
-            let key: String?
-            switch wine.place {
-            case let .cellar(name):
-                label = name
-                key = cellars.count(where: { $0.isOpen && $0.displayName == name }) > 1 ? nil : "open:" + name
-            case .slot:
-                let grid = grids.count == 1 ? grids.first : nil
-                label = cellars.count > 1 ? grid?.displayName : nil
-                key = grid.map { "grid:" + $0.id }
-            }
-            if wine.hasLeftCellar, let key {
+            if wine.hasLeftCellar, let key = movement.cellarID {
                 let exit = Exit(
                     type: wine.wineBeverageType, producer: normalized(wine.producer),
                     name: normalized(wine.wineName), vintage: wine.wineVintage,
@@ -87,7 +81,9 @@ struct JournalDay: Identifiable {
                 }
                 exits[exit] = days[last].rows.count
             }
-            days[last].rows.append(JournalRow(id: index, wine: wine, cellar: label, bottles: [wine]))
+            days[last].rows.append(JournalRow(
+                id: index, wine: wine, cellar: movement.label, cellarID: movement.cellarID, bottles: [wine]
+            ))
         }
         return days
     }

@@ -5,7 +5,6 @@ import Foundation
 /// after the last event read, so a deeper page costs no more than the first.
 struct HistoryPage {
     let events: [JournalMovement]
-    let cellars: [CellarSummary]?
     let hasMore: Bool
     let endCursor: String?
 }
@@ -159,17 +158,50 @@ enum CellarAPI {
         let data = try await GraphQLHelpers.fetch(
             GraphQLClient.shared.apollo,
             query: VinariumGraphQL.CellarHistoryQuery(
-                limit: .some(Int32(limit)),
-                after: GraphQLHelpers.graphQLNullable(after),
-                includeCellars: after == nil
+                limit: .some(Int32(limit)), after: GraphQLHelpers.graphQLNullable(after)
             )
         )
         return HistoryPage(
-            events: data.journalEvents.items.compactMap { event($0.fragments.journalEventFields) },
-            cellars: data.cellars?.map { CellarSummary(fields: $0.fragments.cellarFields) },
+            events: data.journalEvents.items.compactMap { event($0.fragments.journalEventFields, cellarID: $0.cellarId) },
             hasMore: data.journalEvents.hasMore,
             endCursor: data.journalEvents.endCursor
         )
+    }
+
+    static func getLegacyHistory(limit: Int, after: String?) async throws -> HistoryPage {
+        let data = try await GraphQLHelpers.fetch(
+            GraphQLClient.shared.apollo,
+            query: VinariumGraphQL.LegacyCellarHistoryQuery(
+                limit: .some(Int32(limit)), after: GraphQLHelpers.graphQLNullable(after)
+            )
+        )
+        return HistoryPage(
+            events: data.journalEvents.items.compactMap { event($0.fragments.journalEventFields, cellarID: nil) },
+            hasMore: data.journalEvents.hasMore,
+            endCursor: data.journalEvents.endCursor
+        )
+    }
+
+    // Apollo Server normally returns a validation failure as HTTP 400, which
+    // ResponseCodeInterceptor rejects before GraphQLHelpers can unwrap it.
+    static func missingJournalCellarID(_ error: Error) -> Bool {
+        if let http = error as? ResponseCodeInterceptor.ResponseCodeError, http.response.statusCode == 400 {
+            return missingJournalCellarID(in: http.chunk)
+        }
+        guard case let APIError.domain(code, messages) = error,
+              code == "GRAPHQL_VALIDATION_FAILED", messages.count == 1 else { return false }
+        return messages[0].hasPrefix(missingField)
+    }
+
+    private static let missingField = #"Cannot query field "cellarId" on type "JournalEvent"."#
+
+    static func missingJournalCellarID(in data: Data) -> Bool {
+        guard let response = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let errors = response["errors"] as? [[String: Any]], errors.count == 1,
+              let info = errors[0]["extensions"] as? [String: Any],
+              info["code"] as? String == "GRAPHQL_VALIDATION_FAILED",
+              let message = errors[0]["message"] as? String else { return false }
+        return message.hasPrefix(missingField)
     }
 
     /// Every bottle of a cellar (the primary one when `cellarId` is nil) with the
@@ -367,7 +399,7 @@ private func wine(_ w: VinariumGraphQL.CellarWineFields) -> Wine {
     )
 }
 
-private func event(_ e: VinariumGraphQL.JournalEventFields) -> JournalMovement? {
+private func event(_ e: VinariumGraphQL.JournalEventFields, cellarID: String?) -> JournalMovement? {
     let type: String
     switch e.type {
     case .case(.in): type = "in"
@@ -387,6 +419,6 @@ private func event(_ e: VinariumGraphQL.JournalEventFields) -> JournalMovement? 
             labelTraits: BottleArtwork.LabelTraits(e.wineLabelTraits?.fragments.labelTraitsFields),
             price: e.winePrice
         ),
-        actorID: e.actor.userId
+        actorID: e.actor.userId, cellarID: cellarID, cellarName: e.cellarName
     )
 }

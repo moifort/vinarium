@@ -38,7 +38,7 @@ struct ScanConfirmationPage: View {
                 Group {
                     switch position {
                     case let .slot(slot): Text("Position : \(slot)")
-                    case let .cellar(name): Text(verbatim: name)
+                    case let .cellar(name): CellarTag(name: name)
                     }
                 }
                 .foregroundStyle(.secondary)

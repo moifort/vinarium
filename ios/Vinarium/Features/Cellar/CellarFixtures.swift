@@ -167,6 +167,8 @@ extension SlotChoice {
 
 #if DEBUG
 extension HistoryPage {
+    static let sampleCellars = [CellarSummary.previews[0], CellarSummary.cupboard]
+
     static var sample: HistoryPage {
         let calendar = Calendar.current
         func move(
@@ -175,16 +177,16 @@ extension HistoryPage {
         ) -> JournalMovement {
             let start = calendar.startOfDay(for: .now)
             let date = calendar.date(byAdding: DateComponents(day: -day, hour: hour), to: start) ?? start
+            let cellar = if case .slot = place { sampleCellars[0] } else { sampleCellars[1] }
             return JournalMovement(
                 wine: DashboardHistoryEvent(
                     type: out ? "out" : "in", date: date, wineId: id, wineName: name, wineBeverageType: .wine,
                     wineSubtype: nil, wineColor: color, wineVintage: vintage, place: place, rating: nil, memberName: member,
                     producer: producer
                 ),
-                actorID: member ?? "me"
+                actorID: member ?? "me", cellarID: cellar.id, cellarName: cellar.name
             )
         }
-        let grid = CellarSummary.previews[0]
         return HistoryPage(
             events: [
                 move("1", "Pavillon Rouge", 2015, .red, .slot("A5"), 0, 15, producer: "Château Margaux"),
@@ -196,7 +198,7 @@ extension HistoryPage {
                 move("7", "Clos Sainte Hune", 2019, .white, .slot("C2"), 1, 16, producer: "Trimbach"),
                 move("8", "Châteauneuf-du-Pape Cuvée Réservée", 2015, .red, .cellar("Placard"), 3, 18, out: true),
             ],
-            cellars: [grid, .cupboard], hasMore: false, endCursor: nil
+            hasMore: false, endCursor: nil
         )
     }
 }

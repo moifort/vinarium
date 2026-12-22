@@ -67,7 +67,7 @@ private struct JournalButton: View {
 #Preview {
     ScrollView {
         JournalEventList(
-            days: JournalDay.group(HistoryPage.sample.events, cellars: HistoryPage.sample.cellars ?? []),
+            days: JournalDay.group(HistoryPage.sample.events),
             open: { _ in }
         )
     }

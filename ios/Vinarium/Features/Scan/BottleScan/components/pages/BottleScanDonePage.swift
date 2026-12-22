@@ -82,7 +82,7 @@ private struct PlacedWineRow: View {
                             HomeWinePosition(position: .cellar(group.name))
                             if count > 1 { CellarCountTag(count: count) }
                         } else {
-                            if namesCellars { caption(Text(verbatim: group.name)) }
+                            if namesCellars { CellarTag(name: group.name) }
                             ForEach(group.slots, id: \.self) { HomeWinePosition(position: .slot($0)) }
                         }
                     }

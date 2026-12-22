@@ -34,8 +34,8 @@ struct JournalScreen: View {
             .pushesDetail(item: $opened) { wine in
                 let initial = WineSheetPreview(history: wine)
                 Group {
-                    if let preview {
-                        WineDetailPage(content: sampleDetail(initial, cellars: preview.cellars ?? []))
+                    if preview != nil {
+                        WineDetailPage(content: sampleDetail(initial))
                     } else {
                         WineDetailView(wineId: wine.wineId, preview: initial, onRemoved: changed, onUpdated: changed)
                     }
@@ -48,10 +48,10 @@ struct JournalScreen: View {
         .presentationDragIndicator(.visible)
     }
 
-    private func sampleDetail(_ initial: WineSheetPreview, cellars: [CellarSummary]) -> WineDetailPage.Content {
+    private func sampleDetail(_ initial: WineSheetPreview) -> WineDetailPage.Content {
         var sample = initial
         sample.showsPreliminaryDetails = true
-        var content = WineDetailView.previewContent(sample, cellars: cellars)
+        var content = WineDetailView.previewContent(sample)
         content.phase = .loaded
         return content
     }

@@ -3,11 +3,10 @@ import Observation
 
 @MainActor @Observable
 final class JournalViewModel {
-    typealias Fetch = (Int, String?) async throws -> HistoryPage
+    typealias Fetch = @MainActor (Int, String?) async throws -> HistoryPage
 
     private let fetch: Fetch
     private var events: [JournalMovement] = []
-    private var cellars: [CellarSummary] = []
     private var generation = 0
     private(set) var days: [JournalDay] = []
     private(set) var cursor: String?
@@ -16,8 +15,24 @@ final class JournalViewModel {
     private var retryReload = false
     private(set) var loaded = false
 
-    init(fetch: @escaping Fetch = CellarAPI.getHistory) {
-        self.fetch = fetch
+    convenience init(fetch: @escaping Fetch = CellarAPI.getHistory) {
+        self.init(fetch: fetch, legacy: CellarAPI.getLegacyHistory)
+    }
+
+    init(fetch: @escaping Fetch, legacy: @escaping Fetch) {
+        // Remember the server's capability only for this presentation. Reopening
+        // the journal tries the current schema again after a deployment.
+        var useLegacy = false
+        self.fetch = { limit, cursor in
+            if !useLegacy {
+                do {
+                    return try await fetch(limit, cursor)
+                } catch where CellarAPI.missingJournalCellarID(error) {
+                    useLegacy = true
+                }
+            }
+            return try await legacy(limit, cursor)
+        }
     }
 
     func visibleDays(_ filter: JournalFilter) -> [JournalDay] {
@@ -45,13 +60,11 @@ final class JournalViewModel {
         defer { if request == generation { loading = false } }
         var buffer = replacing ? [] : events
         var next = replacing ? nil : cursor
-        var summary = cellars
         let depth = replacing ? events.count : 0
         do {
             repeat {
                 let page = try await fetch(min(100, max(40, depth - buffer.count)), next)
                 guard !Task.isCancelled, generation == request else { return }
-                if let updated = page.cellars { summary = updated }
                 if page.hasMore, page.endCursor == nil || page.endCursor == next {
                     throw URLError(.cannotParseResponse)
                 }
@@ -71,12 +84,11 @@ final class JournalViewModel {
 
             // Do not publish a partial day's counts. The next cursor is requested
             // when the tail becomes visible, even if the current filter has no rows.
-            var completed = JournalDay.group(buffer, cellars: summary)
+            var completed = JournalDay.group(buffer)
             if next != nil, !completed.isEmpty { completed.removeLast() }
             days = completed
             events = buffer
             cursor = next
-            cellars = summary
             loaded = true
         } catch {
             guard !Task.isCancelled, generation == request else { return }
