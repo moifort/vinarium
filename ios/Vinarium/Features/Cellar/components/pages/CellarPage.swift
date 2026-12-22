@@ -257,7 +257,7 @@ struct CellarPage: View {
                     .padding(.horizontal, 20)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("cave-kind-\(rail.id)")
-                horizontalRail(rail.entries, rowId: rail.id, twoLines: false, leadingMargin: 20)
+                horizontalRail(rail.entries, rowId: rail.id, twoLines: rail.twoLines, leadingMargin: 20)
             }
             .padding(.bottom, 20)
         }
@@ -495,6 +495,9 @@ struct CellarPage: View {
 
         static let empty = Rails(rows: [], kinds: [], cellars: [])
 
+        /// Up to this many rails, a page stacks two lines on each so it is not left half empty.
+        private static let fewRails = 3
+
         static func build(
             cards: [CaveCuveeCard.Item],
             cellars: [CellarSummary],
@@ -533,7 +536,7 @@ struct CellarPage: View {
         }
 
         /// The rails of a cellar without slots, one per kind, in the order their first
-        /// bottle came in; the bottles of each in the same order.
+        /// bottle came in; the bottles of each in the same order. A few rails stack two lines.
         private static func buildKindRails(
             cards: [CaveCuveeCard.Item], activeCellar: CellarSummary?
         ) -> [RowRail] {
@@ -551,7 +554,10 @@ struct CellarPage: View {
             }
             return byKind
                 .map { kind, entries in
-                    RowRail(id: kind, label: kind, entries: entries.sorted(by: RailEntry.inOrder), twoLines: false)
+                    RowRail(
+                        id: kind, label: kind, entries: entries.sorted(by: RailEntry.inOrder),
+                        twoLines: byKind.count <= fewRails && entries.count > 2
+                    )
                 }
                 .sorted { RailEntry.inOrder($0.entries[0], $1.entries[0]) }
         }
@@ -640,7 +646,9 @@ struct CellarPage: View {
             return rails + [RowRail(id: "loose", label: "", entries: loose, twoLines: false)]
         }
 
-        /// Every cellar as its own horizontal rail, in the household's order.
+        /// Every cellar as its own horizontal rail, in the household's order. Up to
+        /// three stack two lines each so they fill the page; from four on, only the
+        /// cellars too large for a single line do.
         private static func buildCellarRails(
             cards: [CaveCuveeCard.Item], cellars: [CellarSummary]
         ) -> [CellarRail] {
@@ -651,6 +659,9 @@ struct CellarPage: View {
                     byCellar[cellarId, default: []].append((item, slots))
                 }
             }
+            // `placedCount` counts the cellars whose bottles are on a page not loaded yet, so
+            // the rails keep their lines when it arrives.
+            let isFew = cellars.count { $0.placedCount > 0 || byCellar[$0.id] != nil } <= fewRails
             return cellars.compactMap { cellar in
                 guard let pairs = byCellar[cellar.id], !pairs.isEmpty else { return nil }
                 let loose = pairs.compactMap { CellarPage.slotlessEntry($0.item, $0.slots, prefix: cellar.id) }
@@ -666,10 +677,9 @@ struct CellarPage: View {
                         slots: stockSlots, positions: positions
                     )
                 }
-                return CellarRail(
-                    cellar: cellar,
-                    entries: placed.sorted(by: RailEntry.inOrder) + loose.sorted(by: RailEntry.inOrder)
-                )
+                let entries = placed.sorted(by: RailEntry.inOrder) + loose.sorted(by: RailEntry.inOrder)
+                let isLarge = cellar.rows > CellarStock.reserveSide || cellar.cols > CellarStock.reserveSide
+                return CellarRail(cellar: cellar, entries: entries, twoLines: (isFew || isLarge) && entries.count > 2)
             }
         }
 
@@ -757,10 +767,8 @@ struct CellarPage: View {
     struct CellarRail: Identifiable, Equatable {
         let cellar: CellarSummary
         let entries: [RailEntry]
+        let twoLines: Bool
         var id: String { cellar.id }
-        var twoLines: Bool {
-            entries.count > 2 && (cellar.rows > CellarStock.reserveSide || cellar.cols > CellarStock.reserveSide)
-        }
     }
 
     /// A wine's bottles standing without a slot, as one card with their count.
