@@ -11,6 +11,7 @@ struct DebugGallery: View {
     @State private var rebuyWine: RebuyWine?
     @State private var cellarSetup: DashboardCellar.Setup?
     @State private var feedbackShown = false
+    @State private var journalShown = false
 
     /// The appearance asked with `-debugAppearance dark|light`; the system's otherwise.
     static var appearance: ColorScheme? {
@@ -47,11 +48,11 @@ struct DebugGallery: View {
         case "wineList":
             NavigationStack { wineList }
         case "cellar":
-            producerCellar(.cave)
+            DebugCellarHost()
         case "cellarRefresh":
             DebugCellarRefresh()
         case "journal":
-            producerCellar(.journal)
+            DebugCupboard(screen: .cupboardJournal)
         case "dashboard":
             NavigationStack { producerDashboard }
         case "dashboardRebuy":
@@ -197,10 +198,10 @@ struct DebugGallery: View {
                         wineList
                     }
                     NavigationLink("Cave, domaines en surtitre") {
-                        producerCellar(.cave)
+                        DebugCellarHost()
                     }
                     NavigationLink("Journal, domaines en surtitre") {
-                        producerCellar(.journal)
+                        DebugCupboard(screen: .cupboardJournal)
                     }
                     NavigationLink("Accueil, journal avec domaines") {
                         producerDashboard
@@ -299,15 +300,10 @@ extension DebugGallery {
         .navigationTitle("Mes Vins")
     }
 
-    /// The cellar tab on either side, the producer above the name where it adds
-    /// something (not on Château Margaux).
-    private func producerCellar(_ mode: CellarDisplayMode) -> some View {
-        DebugCellarHost(mode: mode)
-    }
-
     /// The home tab's recent moves, the producer written on each bottle's label.
     private var producerDashboard: some View {
-        DashboardPage(content: .sample)
+        DashboardPage(content: .sample, onRecentTapped: { journalShown = true })
+            .sheet(isPresented: $journalShown) { JournalScreen(preview: .sample) }
     }
 
     /// A relaunch on last session's wines, before the server has answered.
@@ -352,7 +348,7 @@ extension DebugGallery {
 
     /// The cellar tab reopened on last session's wines.
     private var cachedCellar: some View {
-        DebugCellarHost(mode: .cave)
+        DebugCellarHost()
     }
 }
 
@@ -587,23 +583,22 @@ private struct DebugCellarRefresh: View {
     }
 
     @State private var model = CellarGridViewModel(preview: CellarSnapshot(
-        cuvees: wines(updated: false), history: [], cellars: CellarSummary.withCupboard, isComplete: true
+        cuvees: wines(updated: false), cellars: CellarSummary.withCupboard, isComplete: true
     ))
 
     var body: some View {
         NavigationStack {
             CellarPage(
-                displayMode: .constant(.cave), cellars: model.cellars, search: .constant(""),
-                cards: model.cards, rails: model.rails, events: []
+                cellars: model.cellars, search: .constant(""),
+                cards: model.cards, rails: model.rails
             ) { action in
                 guard case .openWine = action else { return }
                 let offline = model.cuvees.contains { $0.key == "blanc" }
-                await model.load { _, _, _, _ in
+                await model.load { _, _, _ in
                     if offline { throw URLError(.notConnectedToInternet) }
                     return CellarOverview(
                         cellars: CellarSummary.withCupboard,
-                        cuvees: CuveesPage(cuvees: Self.wines(updated: true), hasMore: false),
-                        history: HistoryPage(events: [], hasMore: false, endCursor: nil)
+                        cuvees: CuveesPage(cuvees: Self.wines(updated: true), hasMore: false)
                     )
                 }
             }
@@ -621,7 +616,7 @@ private struct DebugCellarRefresh: View {
 /// The cave on its preview cellars: every cellar, or the one given with
 /// `-debugCellar <id>`.
 private struct DebugCellarHost: View {
-    @State var mode: CellarDisplayMode
+    @State private var journalShown = false
     @State private var search = ""
     @State private var filter = CaveFilter.all
     @State private var freeSlot: SlotTarget?
@@ -654,16 +649,13 @@ private struct DebugCellarHost: View {
         }
         NavigationStack {
             CellarPage(
-                displayMode: $mode, cellars: CellarSummary.previews, selectedCellarId: $selected,
-                search: $search, filter: $filter, knowsFreeSlots: selected != nil && query.isEmpty, cards: cards,
-                events: [
-                    .init(id: "2-in", date: .now, isEntry: true, wineId: "2", title: "Les Pucelles", position: "A2", producer: "Domaine Leflaive"),
-                    .init(id: "1-in", date: .now, isEntry: true, wineId: "1", title: "Château Margaux", position: "A1"),
-                    .init(id: "4-out", date: .now.addingTimeInterval(-86400), isEntry: false, wineId: "4", title: "Pouilly-Fumé Silex", position: "C5", memberName: "Marie", producer: "Didier Dagueneau"),
-                ]
+                cellars: CellarSummary.previews, selectedCellarId: $selected,
+                search: $search, filter: $filter, knowsFreeSlots: selected != nil && query.isEmpty, cards: cards
             ) { action in
+                if case .showJournal = action { journalShown = true }
                 if case let .openFreeSlot(target) = action { freeSlot = target }
             }
+            .sheet(isPresented: $journalShown) { JournalScreen(preview: .sample) }
             .sheet(item: $freeSlot) { target in
                 FreeSlotPage(label: target.label, cellarName: target.cellarName) { action in
                     freeSlot = nil

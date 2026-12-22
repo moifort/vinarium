@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct CellarView: View {
-    @Binding var requestedCellarMode: CellarDisplayMode?
     var refreshTrigger: UUID? = UUID()
     /// The cellar on screen, nil across them all: what the add button scans for.
     var onCellarShown: (CellarSummary?) -> Void = { _ in }
@@ -12,8 +11,7 @@ struct CellarView: View {
     @Environment(\.displayScale) private var displayScale
     @Environment(\.colorScheme) private var colorScheme
     @State private var viewModel = CellarGridViewModel()
-    @State private var cellarCreationShown = false
-    @State private var premiumShown = false
+    @State private var journalShown = false
     @State private var selectedWineId: String?
     /// The trigger last loaded for: a task restarts each time the cellar reappears,
     /// on the way back from a wine's sheet too, which asks nothing unless the
@@ -48,7 +46,6 @@ struct CellarView: View {
                         .pullToRefresh { await viewModel.load() }
                 } else {
                     CellarPage(
-                        displayMode: $viewModel.displayMode,
                         cellars: viewModel.cellars,
                         selectedCellarId: $viewModel.selectedCellarId,
                         search: $viewModel.search,
@@ -60,14 +57,11 @@ struct CellarView: View {
                         landed: landed,
                         cards: viewModel.cards,
                         rails: viewModel.rails,
-                        events: viewModel.mappedEvents,
                         cuveesHasMore: viewModel.cuveesHasMore && !viewModel.isLoading,
-                        cuveesLoadMoreFailed: viewModel.cuveesLoadMoreFailed,
-                        historyHasMore: viewModel.historyHasMore && !viewModel.isLoading,
-                        historyLoadMoreFailed: viewModel.historyLoadMoreFailed
+                        cuveesLoadMoreFailed: viewModel.cuveesLoadMoreFailed
                     ) { action in
                         switch action {
-                        case let .openWine(id), let .openEvent(id):
+                        case let .openWine(id):
                             WineDetailCache.shared.prefetch(id: id)
                             selectedWineId = id
                         case let .takeOut(id):
@@ -76,17 +70,8 @@ struct CellarView: View {
                             viewModel.prefetchCuveesIfNeeded(for: key)
                         case .loadMoreCuvees:
                             await viewModel.loadMoreCuvees()
-                        case let .prefetchEvents(after: id):
-                            viewModel.prefetchHistoryIfNeeded(for: id)
-                        case .loadMoreEvents:
-                            await viewModel.loadMoreHistory()
-                        case .addCellar:
-                            // A second cellar is Premium: the others meet the offer.
-                            if subscriptions.isPremium == true {
-                                cellarCreationShown = true
-                            } else {
-                                premiumShown = true
-                            }
+                        case .showJournal:
+                            journalShown = true
                         case let .openFreeSlot(target):
                             freeSlot = target
                         case let .scan(cellar):
@@ -96,11 +81,6 @@ struct CellarView: View {
                         }
                     }
                 }
-            }
-            .onChange(of: requestedCellarMode, initial: true) {
-                guard let mode = requestedCellarMode else { return }
-                viewModel.displayMode = mode
-                requestedCellarMode = nil
             }
             .onChange(of: viewModel.shownCellar, initial: true) { _, cellar in onCellarShown(cellar) }
             // Over last session's snapshot when the disk had one: the bottles show at
@@ -122,21 +102,8 @@ struct CellarView: View {
                     skipScanned: HybridLabelStore.enabled
                 )
             }
-            .sheet(isPresented: $cellarCreationShown) {
-                NewCellarView(
-                    // Opens on the new cellar; switching reloads the list of cellars.
-                    onCreated: { cellar in
-                        viewModel.search = ""
-                        viewModel.selectedCellarId = cellar.id
-                    },
-                    onPremiumRequired: {
-                        cellarCreationShown = false
-                        premiumShown = true
-                    }
-                )
-            }
-            .sheet(isPresented: $premiumShown) {
-                PremiumSheet(trigger: .moreCellars)
+            .sheet(isPresented: $journalShown) {
+                JournalScreen(onMutation: { Task { await viewModel.load() } })
             }
             // The next step opens once this sheet is gone: a cover and a sheet would fight it
             // on its way out.
@@ -188,7 +155,6 @@ struct CellarView: View {
             )) { wrapper in
                 WineDetailView(
                     wineId: wrapper.id,
-                    // A bottle of the cave; a journal event names a wine it may not hold.
                     preview: viewModel.preview(for: wrapper.id),
                     onRemoved: { Task { await viewModel.load() } },
                     onUpdated: { Task { await viewModel.load() } }
@@ -267,7 +233,7 @@ struct CellarView: View {
 }
 
 #Preview {
-    CellarView(requestedCellarMode: .constant(nil))
+    CellarView()
         .environment(SubscriptionStore())
 }
 

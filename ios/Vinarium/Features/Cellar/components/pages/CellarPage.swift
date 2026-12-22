@@ -6,7 +6,6 @@ import SwiftUI
 /// Typing a search switches to the two-column grid with mini-plans and unfoldable
 /// reserve maps.
 struct CellarPage: View {
-    @Binding var displayMode: CellarDisplayMode
     /// The household's cellars, in its order.
     var cellars: [CellarSummary] = []
     /// The cellar shown; nil for all of them.
@@ -26,11 +25,8 @@ struct CellarPage: View {
     /// Precomputed rails supplied by the ViewModel so redraws never re-bucket slots or
     /// scan free slots in `body`; previews leave it nil and compute on demand.
     var rails: Rails? = nil
-    let events: [JournalEventList.Event]
     var cuveesHasMore = false
     var cuveesLoadMoreFailed = false
-    var historyHasMore = false
-    var historyLoadMoreFailed = false
     var onAction: (Action) async -> Void = { _ in }
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -40,12 +36,9 @@ struct CellarPage: View {
         /// A bottle's page: a card's first bottle, or one picked on a reserve's map.
         case openWine(String)
         case takeOut(String)
-        case openEvent(String)
         case prefetchCuvees(after: String)
         case loadMoreCuvees
-        case prefetchEvents(after: String)
-        case loadMoreEvents
-        case addCellar
+        case showJournal
         case openFreeSlot(SlotTarget)
         /// The empty cellar's button: the bottle scanned goes there.
         case scan(CellarSummary)
@@ -65,44 +58,16 @@ struct CellarPage: View {
     @State private var pageWidth: CGFloat = 0
 
     var body: some View {
-        Group {
-            switch displayMode {
-            case .cave: cave
-            case .journal:
-                JournalEventList(
-                    events: events,
-                    hasMore: historyHasMore,
-                    loadMoreFailed: historyLoadMoreFailed,
-                    onEventTapped: { id in Task { await onAction(.openEvent(id)) } },
-                    onPrefetch: { id in Task { await onAction(.prefetchEvents(after: id)) } },
-                    onLoadMore: { await onAction(.loadMoreEvents) }
-                )
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Cave", systemImage: CellarDisplayMode.cave.icon) {
-                            displayMode = .cave
-                        }
-                        .accessibilityIdentifier("cellar-mode-Cave")
-                    }
-                }
-            }
-        }
-        .navigationTitle(title)
-        // A large title takes the scroll view's refresh control into its bar: with the bar
-        // hidden, the cave pulled without a spinner and snapped shut in one frame.
-        .navigationBarTitleDisplayMode(displayMode == .cave ? .inline : .large)
-        // The cave draws its own title above the cellar strip; the journal keeps
-        // the bar and its way back.
-        .toolbarVisibility(displayMode == .cave ? .hidden : .automatic, for: .navigationBar)
-        .pullToRefresh { await onAction(.refresh) }
+        cave
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarVisibility(.hidden, for: .navigationBar)
+            .pullToRefresh { await onAction(.refresh) }
     }
 
-    /// "Caves" across them all, the cellar's name once one is chosen or the household
-    /// has one; the journal spans them all.
     private var title: String {
-        guard displayMode == .cave else { return displayMode.title }
         if cellars.count == 1 { return cellars[0].displayName }
-        return cellars.first { $0.id == selectedCellarId.wrappedValue }?.displayName ?? displayMode.title
+        return activeCellar?.displayName ?? String(localized: "Caves")
     }
 
     private var singleCellar: Bool {
@@ -166,10 +131,8 @@ struct CellarPage: View {
                 header
                     .padding(.horizontal, 20)
                     .padding(.bottom, 7)
-                CellarStrip(cellars: cellars, selection: selectedCellarId) {
-                    Task { await onAction(.addCellar) }
-                }
-                .padding(.bottom, 7)
+                CellarStrip(cellars: cellars, selection: selectedCellarId)
+                    .padding(.bottom, 7)
                 CaveSearchField(
                     prompt: isOpenCellar ? "Vin, domaine" : singleCellar ? "Vin, domaine ou place (A1)" : "Vin, domaine, cave",
                     text: $search
@@ -406,7 +369,20 @@ struct CellarPage: View {
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("cellar-title")
-            if singleCellar, !isOpenCellar { scopeOrFilter }
+            HStack(spacing: 8) {
+                if singleCellar, !isOpenCellar { scopeOrFilter }
+                Button {
+                    Task { await onAction(.showJournal) }
+                } label: {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .font(.system(size: 18, weight: .medium))
+                        .frame(width: 44, height: 44)
+                        .background(Color(.secondarySystemFill), in: .circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Journal de la cave")
+                .accessibilityIdentifier("cellar-journal")
+            }
         }
         .padding(.top, 6)
     }
@@ -960,64 +936,58 @@ private struct LandingScroll: ViewModifier {
 }
 
 #Preview("Toutes les caves") {
-    @Previewable @State var mode: CellarDisplayMode = .cave
     @Previewable @State var search = ""
     NavigationStack {
         CellarPage(
-            displayMode: $mode, cellars: CellarSummary.previews, search: $search,
-            cards: CaveCuveeCard.Item.previews, events: []
+            cellars: CellarSummary.previews, search: $search,
+            cards: CaveCuveeCard.Item.previews
         )
     }
 }
 
 #Preview("Une cave") {
-    @Previewable @State var mode: CellarDisplayMode = .cave
     @Previewable @State var search = ""
     @Previewable @State var selected: String? = "bas"
     @Previewable @State var filter = CaveFilter.all
     NavigationStack {
         CellarPage(
-            displayMode: $mode, cellars: CellarSummary.previews, selectedCellarId: $selected, search: $search,
+            cellars: CellarSummary.previews, selectedCellarId: $selected, search: $search,
             filter: $filter, knowsFreeSlots: true,
             cards: CellarCuvee.previews.map { cuvee in
                 CaveCuveeCard.Item(
                     cuvee: CellarCuvee(key: cuvee.key, wine: cuvee.wine, slots: cuvee.slots.filter { $0.cellarId == "bas" }),
                     cellars: CellarSummary.previews
                 )
-            }.filter { $0.count > 0 },
-            events: []
+            }.filter { $0.count > 0 }
         )
     }
 }
 
 #Preview("Sans emplacement") {
-    @Previewable @State var mode: CellarDisplayMode = .cave
     @Previewable @State var search = ""
     @Previewable @State var selected: String? = CellarSummary.cupboard.id
     NavigationStack {
         CellarPage(
-            displayMode: $mode, cellars: CellarSummary.withCupboard, selectedCellarId: $selected, search: $search,
-            knowsFreeSlots: true, cards: CaveCuveeCard.Item.cupboard, events: []
+            cellars: CellarSummary.withCupboard, selectedCellarId: $selected, search: $search,
+            knowsFreeSlots: true, cards: CaveCuveeCard.Item.cupboard
         )
     }
 }
 
 #Preview("Sans emplacement, vins par couleur") {
-    @Previewable @State var mode: CellarDisplayMode = .cave
     @Previewable @State var search = ""
     @Previewable @State var selected: String? = CellarSummary.cupboard.id
     NavigationStack {
         CellarPage(
-            displayMode: $mode, cellars: CellarSummary.withCupboard, selectedCellarId: $selected, search: $search,
-            knowsFreeSlots: true, cards: CaveCuveeCard.Item.wineCupboard, events: []
+            cellars: CellarSummary.withCupboard, selectedCellarId: $selected, search: $search,
+            knowsFreeSlots: true, cards: CaveCuveeCard.Item.wineCupboard
         )
     }
 }
 
 #Preview("Cave vide") {
-    @Previewable @State var mode: CellarDisplayMode = .cave
     @Previewable @State var search = ""
     NavigationStack {
-        CellarPage(displayMode: $mode, search: $search, cards: [], events: [])
+        CellarPage(search: $search, cards: [])
     }
 }

@@ -100,6 +100,8 @@ The gate fires on a tag that is already pushed, so a failure means fixing and re
 - To watch a run locally, open the emulator UI at http://localhost:4000 while it runs.
 - A failure on the very first step ("Onboarding never appeared") is almost always sign-in: check the server log for a 401, and that the emulators came up under the right project. A keychain error (`-34018`) there means the app was built without signing — a simulator build must keep its ad-hoc signature, or Firebase Auth cannot write its session.
 - "Multiple matching elements found" is usually a `confirmationDialog`, which lists each button twice in the accessibility tree — query it through `firstMatch`. Conversely, items of a `Menu` carry no accessibility identifier at all and have to be matched by label.
-- The cellar title follows the selected chip. Match `cellar-title` independently of the name, and use `cellar-picker-add` to create a cellar.
+- The cellar title follows the selected chip. Match `cellar-title` independently of the name.
+  Open the journal with `cellar-journal` and wait for `journal-title` in the sheet. To create
+  a cellar, use `add-cellar-button` in Settings → Cellars, then return to Caves and select it.
 - Typing into a pre-filled field is the other classic: tapping it drops the caret mid-word, so deletes only eat what is left of it and the new value lands inside the old one. Tap past the last character, then assert what the field ends up holding — the failure otherwise surfaces three steps later as "bottle not found".
 - A field further down a `Form` does not exist in the accessibility tree until it is scrolled into view; `app.scrollTo(_:)` handles it.

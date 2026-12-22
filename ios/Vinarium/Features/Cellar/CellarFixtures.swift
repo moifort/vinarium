@@ -164,3 +164,40 @@ extension SlotChoice {
         ))
     }()
 }
+
+#if DEBUG
+extension HistoryPage {
+    static var sample: HistoryPage {
+        let calendar = Calendar.current
+        func move(
+            _ id: String, _ name: String, _ vintage: Int?, _ color: WineColor?, _ place: BottlePlace,
+            _ day: Int, _ hour: Int, out: Bool = false, member: String? = nil, producer: String? = nil
+        ) -> JournalMovement {
+            let start = calendar.startOfDay(for: .now)
+            let date = calendar.date(byAdding: DateComponents(day: -day, hour: hour), to: start) ?? start
+            return JournalMovement(
+                wine: DashboardHistoryEvent(
+                    type: out ? "out" : "in", date: date, wineId: id, wineName: name, wineBeverageType: .wine,
+                    wineSubtype: nil, wineColor: color, wineVintage: vintage, place: place, rating: nil, memberName: member,
+                    producer: producer
+                ),
+                actorID: member ?? "me"
+            )
+        }
+        let grid = CellarSummary.previews[0]
+        return HistoryPage(
+            events: [
+                move("1", "Pavillon Rouge", 2015, .red, .slot("A5"), 0, 15, producer: "Château Margaux"),
+                move("2", "Les Charmes", 2020, .white, .slot("C3"), 0, 13, out: true),
+                move("3", "Les Charmes", 2020, .white, .slot("C4"), 0, 12, out: true),
+                move("4", "Bandol Rosé", 2023, .rosé, .cellar("Placard"), 0, 10, producer: "Domaine Tempier"),
+                move("5", "Château Canon", 2018, .red, .slot("A1"), 1, 21, out: true),
+                move("6", "Blanc de Blancs", 2017, .white, .slot("A4"), 1, 19, member: "Léa"),
+                move("7", "Clos Sainte Hune", 2019, .white, .slot("C2"), 1, 16, producer: "Trimbach"),
+                move("8", "Châteauneuf-du-Pape Cuvée Réservée", 2015, .red, .cellar("Placard"), 3, 18, out: true),
+            ],
+            cellars: [grid, .cupboard], hasMore: false, endCursor: nil
+        )
+    }
+}
+#endif

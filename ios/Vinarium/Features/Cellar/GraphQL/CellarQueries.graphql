@@ -93,19 +93,24 @@ fragment JournalEventFields on JournalEvent {
   beverageProducer
   wineBeverageType
   wineColor
+  wineSubtype
+  wineVintage
+  wineLabelFamily
+  wineLabelTraits {
+    ...LabelTraitsFields
+  }
+  winePrice
   position
   hasSlot
   cellarName
   actor {
+    userId
     displayName
     isMine
   }
 }
 
-# The cave as it opens: the household's cellars, the first page of its wines (every
-# cellar, or one), and of the journal, in one round trip. The wines have a limit of their
-# own: a single cellar reads them all, to know its free slots.
-query CellarOverview($limit: Int, $cuveesLimit: Int, $cellarId: CellarId, $search: String) {
+query CellarOverview($cuveesLimit: Int, $cellarId: CellarId, $search: String) {
   cellars {
     ...CellarFields
   }
@@ -114,13 +119,6 @@ query CellarOverview($limit: Int, $cuveesLimit: Int, $cellarId: CellarId, $searc
       ...CellarCuveeFields
     }
     hasMore
-  }
-  journalEvents(limit: $limit) {
-    items {
-      ...JournalEventFields
-    }
-    hasMore
-    endCursor
   }
 }
 
@@ -133,7 +131,10 @@ query CellarCuvees($limit: Int, $after: String, $cellarId: CellarId, $search: St
   }
 }
 
-query CellarHistory($limit: Int, $after: JournalEntryId) {
+query CellarHistory($limit: Int, $after: JournalEntryId, $includeCellars: Boolean!) {
+  cellars @include(if: $includeCellars) {
+    ...CellarFields
+  }
   journalEvents(limit: $limit, after: $after) {
     items {
       ...JournalEventFields

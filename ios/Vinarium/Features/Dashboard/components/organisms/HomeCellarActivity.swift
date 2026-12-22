@@ -7,7 +7,6 @@ struct HomeCellarActivity: View {
     let onSeeAll: () -> Void
     let onOpen: (String) -> Void
 
-    @Environment(\.dynamicTypeSize) private var typeSize
     private let ground = Color(light: 0xF6F5F6, dark: 0x1C1C1E)
 
     var body: some View {
@@ -33,6 +32,44 @@ struct HomeCellarActivity: View {
     }
 
     private func row(_ item: HomeWineList.Item) -> some View {
+        CellarActivityRow(
+            item: item, ground: ground, first: item.id == items.first?.id, last: item.id == items.last?.id
+        ) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    if let position = item.position, !position.isEmpty {
+                        HomeWinePosition(position: position, compact: true)
+                        Text(verbatim: "·").accessibilityHidden(true)
+                    }
+                    if let date = item.dateLabel { Text(verbatim: date) }
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading, spacing: 3) {
+                    if let position = item.position, !position.isEmpty {
+                        Text(verbatim: position.text)
+                            .accessibilityLabel(Text(verbatim: position.spoken))
+                    }
+                    if let date = item.dateLabel { Text(verbatim: date) }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// The same direction, timeline and bottle artwork on Home and in the full journal.
+struct CellarActivityRow<Caption: View>: View {
+    let item: HomeWineList.Item
+    let ground: Color
+    let first: Bool
+    let last: Bool
+    var singleLine = false
+    @ViewBuilder let caption: () -> Caption
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
         HStack(spacing: 12) {
             Image(systemName: item.hasLeftCellar ? "arrow.up.circle.fill" : "arrow.down.circle.fill")
                 .font(.system(size: 21))
@@ -47,27 +84,8 @@ struct HomeCellarActivity: View {
                 Text(verbatim: item.name + (item.vintage.map { " \($0)" } ?? ""))
                     .font(.callout.weight(.semibold))
                     .tracking(-0.4)
-                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 6) {
-                        if let position = item.position, !position.isEmpty {
-                            HomeWinePosition(position: position, compact: true)
-                            Text(verbatim: "·").accessibilityHidden(true)
-                        }
-                        if let date = item.dateLabel { Text(verbatim: date) }
-                    }
-                    .fixedSize(horizontal: true, vertical: false)
-                    VStack(alignment: .leading, spacing: 3) {
-                        if let position = item.position, !position.isEmpty {
-                            Text(verbatim: position.text)
-                                .accessibilityLabel(Text(verbatim: position.spoken))
-                        }
-                        if let date = item.dateLabel { Text(verbatim: date) }
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                    .lineLimit(!singleLine && typeSize.isAccessibilitySize ? nil : 1)
+                caption()
             }
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -81,8 +99,8 @@ struct HomeCellarActivity: View {
                 Rectangle()
                     .fill(.quaternary)
                     .frame(width: 1.5)
-                    .padding(.top, item.id == items.first?.id ? half : 0)
-                    .padding(.bottom, item.id == items.last?.id ? half : 0)
+                    .padding(.top, first ? half : 0)
+                    .padding(.bottom, last ? half : 0)
                     .padding(.leading, 24)
             }
         }

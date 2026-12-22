@@ -4,7 +4,8 @@ import Foundation
 /// One page of cellar journal events. `endCursor` resumes the journal right
 /// after the last event read, so a deeper page costs no more than the first.
 struct HistoryPage {
-    let events: [HistoryEvent]
+    let events: [JournalMovement]
+    let cellars: [CellarSummary]?
     let hasMore: Bool
     let endCursor: String?
 }
@@ -20,7 +21,6 @@ struct CuveesPage {
 struct CellarOverview {
     let cellars: [CellarSummary]
     let cuvees: CuveesPage
-    let history: HistoryPage
 }
 
 /// The whole grid of one cellar, as the placement and move screens draw it.
@@ -120,11 +120,10 @@ enum CellarAPI {
 
     /// `cellarId` nil reads every cellar; `search` keeps the wines whose every word
     /// is found.
-    static func overview(limit: Int, cuveesLimit: Int, cellarId: String? = nil, search: String? = nil) async throws -> CellarOverview {
+    static func overview(cuveesLimit: Int, cellarId: String? = nil, search: String? = nil) async throws -> CellarOverview {
         let data = try await GraphQLHelpers.fetch(
             GraphQLClient.shared.apollo,
             query: VinariumGraphQL.CellarOverviewQuery(
-                limit: .some(Int32(limit)),
                 cuveesLimit: .some(Int32(cuveesLimit)),
                 cellarId: GraphQLHelpers.graphQLNullable(cellarId),
                 search: GraphQLHelpers.graphQLNullable(search)
@@ -135,11 +134,6 @@ enum CellarAPI {
             cuvees: CuveesPage(
                 cuvees: data.cellarCuvees.items.map { cuvee($0.fragments.cellarCuveeFields) },
                 hasMore: data.cellarCuvees.hasMore
-            ),
-            history: HistoryPage(
-                events: data.journalEvents.items.map { event($0.fragments.journalEventFields) },
-                hasMore: data.journalEvents.hasMore,
-                endCursor: data.journalEvents.endCursor
             )
         )
     }
@@ -166,11 +160,13 @@ enum CellarAPI {
             GraphQLClient.shared.apollo,
             query: VinariumGraphQL.CellarHistoryQuery(
                 limit: .some(Int32(limit)),
-                after: GraphQLHelpers.graphQLNullable(after)
+                after: GraphQLHelpers.graphQLNullable(after),
+                includeCellars: after == nil
             )
         )
         return HistoryPage(
-            events: data.journalEvents.items.map { event($0.fragments.journalEventFields) },
+            events: data.journalEvents.items.compactMap { event($0.fragments.journalEventFields) },
+            cellars: data.cellars?.map { CellarSummary(fields: $0.fragments.cellarFields) },
             hasMore: data.journalEvents.hasMore,
             endCursor: data.journalEvents.endCursor
         )
@@ -371,25 +367,26 @@ private func wine(_ w: VinariumGraphQL.CellarWineFields) -> Wine {
     )
 }
 
-private func event(_ e: VinariumGraphQL.JournalEventFields) -> HistoryEvent {
-    HistoryEvent(
-        type: mapEventType(e.type),
-        date: GraphQLHelpers.parseISO8601(e.date) ?? Date(),
-        wineId: e.beverageId,
-        wineName: e.beverageName,
-        wineBeverageType: BeverageType(graphql: e.wineBeverageType),
-        wineColor: e.wineColor.map { WineColor(graphql: $0) },
-        place: .journal(e.position, hasSlot: e.hasSlot, cellarName: e.cellarName),
-        memberName: e.actor.isMine ? nil : e.actor.displayName,
-        producer: e.beverageProducer
-    )
-}
-
-private func mapEventType(_ graphql: GraphQLEnum<VinariumGraphQL.JournalEventType>) -> HistoryEventType {
-    switch graphql {
-    case .case(.in): return .entry
-    case .case(.out): return .exit
-    // Only the dashboard tells a scan; the journal never sends one.
-    case .case(.scan), .unknown: return .entry
+private func event(_ e: VinariumGraphQL.JournalEventFields) -> JournalMovement? {
+    let type: String
+    switch e.type {
+    case .case(.in): type = "in"
+    case .case(.out): type = "out"
+    case .case(.scan), .unknown: return nil
     }
+    guard let date = GraphQLHelpers.parseISO8601(e.date) else { return nil }
+    return JournalMovement(
+        wine: DashboardHistoryEvent(
+            type: type, date: date, wineId: e.beverageId, wineName: e.beverageName,
+            wineBeverageType: BeverageType(graphql: e.wineBeverageType),
+            wineSubtype: e.wineSubtype.flatMap { BeverageSubtype(graphql: $0) },
+            wineColor: e.wineColor.map { WineColor(graphql: $0) }, wineVintage: e.wineVintage,
+            place: .journal(e.position, hasSlot: e.hasSlot, cellarName: e.cellarName),
+            rating: nil, memberName: e.actor.isMine ? nil : e.actor.displayName, producer: e.beverageProducer,
+            labelFamily: BottleArtwork.LabelFamily(graphql: e.wineLabelFamily),
+            labelTraits: BottleArtwork.LabelTraits(e.wineLabelTraits?.fragments.labelTraitsFields),
+            price: e.winePrice
+        ),
+        actorID: e.actor.userId
+    )
 }

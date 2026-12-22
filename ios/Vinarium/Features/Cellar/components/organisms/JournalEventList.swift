@@ -1,96 +1,75 @@
 import SwiftUI
 
 struct JournalEventList: View {
-    let events: [Event]
-    var hasMore: Bool = false
-    var loadMoreFailed: Bool = false
-    var onEventTapped: (String) -> Void
-    var onPrefetch: (String) -> Void = { _ in }
-    var onLoadMore: () async -> Void = {}
-
-    @MainActor private static let dateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .none
-        return formatter
-    }()
-
-    private var groupedByDate: [(date: String, events: [Event])] {
-        let formatter = Self.dateFormatter
-        let grouped = Dictionary(grouping: events) { event in
-            formatter.string(from: event.date)
-        }
-
-        return grouped
-            .map { (date: $0.key, events: $0.value) }
-            .sorted { $0.events[0].date > $1.events[0].date }
-    }
+    let days: [JournalDay]
+    let open: (DashboardHistoryEvent) -> Void
+    @Environment(\.calendar) private var calendar
 
     var body: some View {
-        if events.isEmpty {
-            PullToRefreshSpace {
-                ContentUnavailableView("Aucun historique", systemImage: "clock", description: Text("L'historique apparaîtra ici"))
-            }
-        } else {
-            List {
-                ForEach(groupedByDate, id: \.date) { group in
-                    Section(group.date) {
-                        ForEach(group.events) { event in
-                            Button {
-                                onEventTapped(event.wineId)
-                            } label: {
-                                JournalEventRow(
-                                    isEntry: event.isEntry,
-                                    position: event.position,
-                                    producer: event.producer,
-                                    memberName: event.memberName
-                                ) {
-                                    Text(event.title)
-                                }
-                            }
-                            .tint(.primary)
-                            .onAppear { onPrefetch(event.id) }
-                        }
+        ForEach(days) { day in
+            VStack(alignment: .leading, spacing: 9) {
+                title(for: day.id)
+                    .font(.headline)
+                    .padding(.leading, 4)
+                    .accessibilityAddTraits(.isHeader)
+                VStack(spacing: 0) {
+                    ForEach(day.rows) { row in
+                        JournalButton(row: row, first: row.id == day.rows.first?.id, last: row.id == day.rows.last?.id, open: open)
                     }
                 }
+                .background(JournalEventRow.ground)
+                .clipShape(.rect(cornerRadius: 22))
+            }
+        }
+    }
 
-                if hasMore && !loadMoreFailed {
-                    LoadMoreRow(
-                        loadingLabel: "Chargement de plus d'événements",
-                        onLoadMore: onLoadMore
-                    )
+    private func title(for date: Date) -> Text {
+        if calendar.isDateInToday(date) { return Text("Aujourd’hui") }
+        if calendar.isDateInYesterday(date) { return Text("Hier") }
+        let style = Date.FormatStyle().day().month(.wide)
+        return Text(date, format: calendar.isDate(date, equalTo: .now, toGranularity: .year) ? style : style.year())
+    }
+}
+
+private struct JournalButton: View {
+    let row: JournalRow
+    let first: Bool
+    let last: Bool
+    let open: (DashboardHistoryEvent) -> Void
+    @State private var choosing = false
+
+    var body: some View {
+        Button {
+            if row.bottles.count > 1 { choosing = true } else { open(row.wine) }
+        } label: {
+            JournalEventRow(row: row, first: first, last: last)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(row.wine.isEntry ? "journal-entry" : "journal-exit")
+        .overlay(alignment: .top) {
+            if !first { Divider().padding(.leading, 48) }
+        }
+        .confirmationDialog(row.wine.wineName, isPresented: $choosing, titleVisibility: .visible) {
+            ForEach(row.bottles.indices, id: \.self) { index in
+                let event = row.bottles[index]
+                Button {
+                    open(event)
+                } label: {
+                    Text(verbatim: "\(index + 1) · \(event.place.text) · \(event.date.formatted(date: .omitted, time: .shortened))")
                 }
             }
         }
     }
 }
 
-extension JournalEventList {
-    struct Event: Identifiable, Equatable {
-        let id: String
-        let date: Date
-        let isEntry: Bool
-        let wineId: String
-        let title: String
-        let position: BottlePlace
-        /// The member behind the move, nil when it was you.
-        var memberName: String? = nil
-        /// The producer to set above the name, nil when the name already says it.
-        var producer: String? = nil
+#if DEBUG
+#Preview {
+    ScrollView {
+        JournalEventList(
+            days: JournalDay.group(HistoryPage.sample.events, cellars: HistoryPage.sample.cellars ?? []),
+            open: { _ in }
+        )
     }
 }
-
-#Preview("With events") {
-    JournalEventList(
-        events: [
-            .init(id: "1-in", date: .now, isEntry: true, wineId: "1", title: "Chateau Margaux 2018", position: "A1"),
-            .init(id: "2-in", date: .now, isEntry: true, wineId: "2", title: "Pouilly-Fumé Silex 2021", position: "B3", producer: "Didier Dagueneau"),
-            .init(id: "3-out", date: .now.addingTimeInterval(-86400), isEntry: false, wineId: "3", title: "Cotes de Provence 2022", position: "C5", memberName: "Marie"),
-        ],
-        onEventTapped: { _ in }
-    )
-}
-
-#Preview("Empty") {
-    JournalEventList(events: [], onEventTapped: { _ in })
-}
+#endif

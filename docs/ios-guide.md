@@ -160,7 +160,7 @@ The rule is in [stack/rules/10-ios.md](../stack/rules/10-ios.md).
 | --------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
 | Wine list | `[Wine]`, `WineListFilters.cacheKey` | Page 0 of each view, sort and filter combination, one file each, capped at one page however far the list was scrolled |
 | Dashboard | `DashboardData`, `dashboard`         | The whole payload, after each successful load                                                                         |
-| Cellar    | `CellarSnapshot`, `cellar-<id>`      | The first page of bottles and of the journal, one file per cellar, after each full reload                             |
+| Cellar    | `CellarSnapshot`, `cellar-<id>`      | The cellar list and first page of cuvées for the selected scope, after each full reload                               |
 - **Versioned**: each cache is built with a `version`; a file carrying another one is ignored.
   Bump it whenever the snapshot's type changes shape.
 - **Background refresh** keeps the rows readable while the request runs. The dashboard rolls
@@ -204,6 +204,34 @@ Use `dashboardRack` for 38 occupied slots out of 48, `dashboardLarge` for 1,248 
 `dashboardDeep` for 12,345 bottles with a scrollable vintage chart. The compact ratio and
 two-digit years keep full spoken labels for VoiceOver, including each vintage's bottle count.
 The server must expose the new field before the app starts requesting it.
+
+### Cellar journal
+
+The recent activity heading on Home and the history button on Caves present the same
+sheet over the current tab. The journal spans the household. The presenting tab keeps
+its own selection, search and filter. Opening the sheet loads `journalEvents` through
+`CellarHistoryQuery`. The journal pages live in the sheet, outside the cellar snapshot.
+
+The server returns one movement per bottle, newest first. Follow `endCursor` even if a
+page has no matches for the selected direction. An empty filtered page alone cannot
+establish that the journal has no entries or exits. When there is another page, hold
+back the last day until its boundary is known so an exit count cannot be understated.
+Limit automatic page requests when a filter has few matches.
+
+Each entry keeps its own row. Multiple exits can share a row on the same local day for
+the same cuvée, member and cellar. A beverage ID identifies a bottle. Compare cuvées
+using the type, normalized producer and name, and vintage, as in
+[`sameWineKey`](../server/domain/beverage/business-rules.ts). The member comes from
+`actor.userId`. For a shared bottle the server can attribute the movement to its owner.
+An open cellar supplies its name. A historical grid position alone cannot distinguish
+two cellars with the same slot. Never infer the source from the currently selected chip.
+Tapping a grouped exit lets the reader choose a bottle by location and time before
+opening its details. A single movement opens the bottle directly.
+
+The `VinariumTests` target exercises the grouping and pagination code with in-memory
+pages. Select `-only-testing:VinariumTests/JournalTests` to run these checks alone.
+The separate gallery test in `VinariumUITests/CaveGalleryTest` verifies the sheet
+over a filtered cellar without a server.
 
 ### Cellars without slots
 

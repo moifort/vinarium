@@ -60,8 +60,10 @@ of the six expected files, even when the directory contains older captures.
 If a capture comes out on a loading state, the fix is to wait on an
 identifier that only exists once the screen has its data — not to add a sleep.
 
-The cellar no longer opens the journal. Its old capture stays outside the
-refresh performed by `scripts/site-screens.sh`.
+To capture the journal, open the history button on Caves or the recent activity heading
+on Home. Keep the presenting tab visible behind the sheet and wait for the movement
+rows to load. The journal capture stays outside the refresh performed by
+`scripts/site-screens.sh`.
 
 ## The App Store panels
 

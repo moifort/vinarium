@@ -24,6 +24,14 @@
         "identifier" : "E20000060000000000000001",
         "name" : "VinariumUITests"
       }
+    },
+    {
+      "parallelizable" : false,
+      "target" : {
+        "containerPath" : "container:Vinarium.xcodeproj",
+        "identifier" : "E30000060000000000000001",
+        "name" : "VinariumTests"
+      }
     }
   ],
   "version" : 1

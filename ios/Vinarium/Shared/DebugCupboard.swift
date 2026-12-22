@@ -17,11 +17,11 @@ struct DebugCupboard: View {
     var body: some View {
         switch screen {
         case .cupboard:
-            DebugCupboardCave(mode: .cave)
+            DebugCupboardCave()
         case .cupboardWines:
-            DebugCupboardCave(mode: .cave, cupboard: CellarCuvee.wineCupboard)
+            DebugCupboardCave(cupboard: CellarCuvee.wineCupboard)
         case .cupboardJournal:
-            DebugCupboardCave(mode: .journal)
+            DebugCupboardCave(journalShown: true, cellars: HistoryPage.sample.cellars ?? [])
         case .cupboardLayout:
             sheet {
                 NavigationStack {
@@ -86,7 +86,7 @@ struct DebugCupboard: View {
 }
 
 private struct DebugCupboardCave: View {
-    @State var mode: CellarDisplayMode
+    @State var journalShown = false
     var cupboard = CellarCuvee.cupboard
     @State private var search = ""
     @State private var selected: String? = {
@@ -97,7 +97,7 @@ private struct DebugCupboardCave: View {
 
     /// The grid keeps the first preview cellar's wines; "vide" is a cupboard just created,
     /// "grilleVide" a cellar with slots just created.
-    private static let cellars = CellarSummary.withCupboard + [
+    var cellars = CellarSummary.withCupboard + [
         CellarSummary(id: "vide", name: "Placard", isPrimary: false, isOpen: true, rows: 1, cols: 1),
         CellarSummary(id: "grilleVide", name: "Garage", isPrimary: false, rows: 6, cols: 6, capacity: 36),
     ].filter { ProcessInfo.processInfo.arguments.contains($0.id) }
@@ -123,19 +123,17 @@ private struct DebugCupboardCave: View {
             guard !slots.isEmpty else { return nil }
             guard query.isEmpty || "\(cuvee.wine.name) \(cuvee.wine.domain ?? "")".lowercased().contains(query) else { return nil }
             return CaveCuveeCard.Item(
-                cuvee: CellarCuvee(key: cuvee.key, wine: cuvee.wine, slots: slots), cellars: Self.cellars
+                cuvee: CellarCuvee(key: cuvee.key, wine: cuvee.wine, slots: slots), cellars: cellars
             )
         }
         NavigationStack {
             CellarPage(
-                displayMode: $mode, cellars: Self.cellars, selectedCellarId: $selected, search: $search,
-                knowsFreeSlots: selected != nil && query.isEmpty, cards: cards,
-                events: [
-                    .init(id: "3-in", date: .now, isEntry: true, wineId: "3", title: "Lagavulin 16 ans", position: .cellar("Placard")),
-                    .init(id: "2-in", date: .now, isEntry: true, wineId: "2", title: "Les Pucelles", position: "A2", producer: "Domaine Leflaive"),
-                    .init(id: "4-out", date: .now.addingTimeInterval(-86400), isEntry: false, wineId: "4", title: "Cuvée de l’Océan", position: .cellar("Placard"), memberName: "Marie", producer: "Trois Rivières"),
-                ]
-            )
+                cellars: cellars, selectedCellarId: $selected, search: $search,
+                knowsFreeSlots: selected != nil && query.isEmpty, cards: cards
+            ) { action in
+                if case .showJournal = action { journalShown = true }
+            }
+            .sheet(isPresented: $journalShown) { JournalScreen(preview: .sample) }
         }
     }
 }

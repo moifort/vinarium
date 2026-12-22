@@ -131,28 +131,6 @@ struct CellarSuggestion: Codable, Sendable {
     }
 }
 
-enum HistoryEventType: String, Codable, Sendable {
-    case entry = "in"
-    case exit = "out"
-}
-
-struct HistoryEvent: Codable, Identifiable, Sendable {
-    let type: HistoryEventType
-    let date: Date
-    let wineId: String
-    let wineName: String
-    let wineBeverageType: BeverageType
-    let wineColor: WineColor?
-    /// The slot, or the name of a cellar without slots.
-    let place: BottlePlace
-    /// The household member behind the move, nil when it was you.
-    let memberName: String?
-    /// The wine's producer; optional so a journal cached before it existed still decodes.
-    var producer: String? = nil
-
-    var id: String { "\(wineId)-\(type.rawValue)-\(date.timeIntervalSince1970)" }
-}
-
 /// One wine of the cave and where each of its bottles stands, in the cellars read.
 /// `wine` is its first bottle, the one its card opens.
 struct CellarCuvee: Codable, Identifiable, Sendable {
@@ -163,11 +141,9 @@ struct CellarCuvee: Codable, Identifiable, Sendable {
     var id: String { key }
 }
 
-/// What the cellar tab showed last time — the first page of wines and of the
-/// journal — kept on disk so a relaunch opens on it.
+/// The first page of wines kept on disk so a relaunch opens on it.
 struct CellarSnapshot: Codable, Sendable {
     let cuvees: [CellarCuvee]
-    let history: [HistoryEvent]
     var cellars: [CellarSummary] = []
     /// The cellar the wines were read in, nil for every cellar.
     var cellarId: String? = nil

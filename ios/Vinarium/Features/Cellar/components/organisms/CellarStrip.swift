@@ -1,11 +1,9 @@
 import SwiftUI
 
-/// The cave's selection follows the title, even when a section header or a newly
-/// created cellar changes it from outside the strip.
+/// The cave's selection follows the title, when a section header changes it.
 struct CellarStrip: View {
     let cellars: [CellarSummary]
     @Binding var selection: String?
-    let onAdd: () -> Void
 
     private var selectedID: String? {
         cellars.count == 1 ? cellars[0].id : cellars.first { $0.id == selection }?.id
@@ -17,17 +15,6 @@ struct CellarStrip: View {
                 HStack(spacing: 7) {
                     if cellars.count > 1 { chip(nil) }
                     ForEach(cellars) { cellar in chip(cellar) }
-                    Button(action: onAdd) {
-                        Image(systemName: "plus")
-                            .font(.body.weight(.medium))
-                            .frame(minWidth: 34, minHeight: 34)
-                            .background(Color(.secondarySystemFill), in: .circle)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(.rect)
-                    }
-                    .foregroundStyle(.tint)
-                    .accessibilityLabel("Ajouter une cave")
-                    .accessibilityIdentifier("cellar-picker-add")
                 }
                 .buttonStyle(.plain)
             }
@@ -71,5 +58,5 @@ struct CellarStrip: View {
 
 #Preview {
     @Previewable @State var selected: String? = "reserve"
-    CellarStrip(cellars: CellarSummary.previews + [.cupboard], selection: $selected, onAdd: {})
+    CellarStrip(cellars: CellarSummary.previews + [.cupboard], selection: $selected)
 }

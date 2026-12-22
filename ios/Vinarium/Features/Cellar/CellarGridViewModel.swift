@@ -1,47 +1,7 @@
 import Foundation
 import SwiftUI
 
-enum CellarDisplayMode: String, CaseIterable, Identifiable {
-    case cave = "Cave"
-    case journal = "Journal"
-
-    var id: String { rawValue }
-
-    var icon: String {
-        switch self {
-        case .cave: "cabinet"
-        case .journal: "clock"
-        }
-    }
-
-    var label: String {
-        switch self {
-        case .cave: String(localized: "Cave")
-        case .journal: String(localized: "Journal")
-        }
-    }
-
-    var title: String {
-        switch self {
-        case .cave: String(localized: "Caves")
-        case .journal: String(localized: "Journal")
-        }
-    }
-
-    var subtitle: String {
-        switch self {
-        case .cave: String(localized: "Vos bouteilles en cave")
-        case .journal: String(localized: "Historique des entrées et sorties")
-        }
-    }
-}
-
-/// The cellar tab: one card per wine across the household's cellars, or in one of
-/// them, and the journal of what came in and out. It opens on what it showed last
-/// time: its `SnapshotCache` hands the first page of each back from disk before
-/// anything is asked of the network, and the first fetch replaces it silently instead
-/// of behind a loader. Every cellar, and all of them together, keep their own
-/// snapshot, so switching never empties the list either.
+/// The first page of bottles is cached per cellar. The journal loads separately.
 @MainActor @Observable
 final class CellarGridViewModel {
     init(preview: CellarSnapshot? = nil) {
@@ -49,12 +9,10 @@ final class CellarGridViewModel {
         scope = isPreview ? preview?.cellarId : CellarSelection.stored()
         if let snapshot = preview ?? cache.read() {
             cuvees = snapshot.cuvees
-            history = snapshot.history
             cellars = snapshot.cellars
             knowsFreeSlots = snapshot.isComplete
             browsed = (snapshot.cuvees, !snapshot.isComplete)
             rebuildCuveesPresentation()
-            rebuildHistoryPresentation()
         }
     }
 
@@ -113,10 +71,8 @@ final class CellarGridViewModel {
         cellars.first { $0.id == selectedCellarId }
     }
 
-    /// The one cellar the cave shows, chosen or the household's only one; nil across them
-    /// all, and in the journal, which spans them.
+    /// The selected cellar, or the household’s only cellar. Nil when browsing all cellars.
     var shownCellar: CellarSummary? {
-        guard displayMode == .cave else { return nil }
         return cellars.count == 1 ? cellars[0] : selectedCellar
     }
 
@@ -172,21 +128,11 @@ final class CellarGridViewModel {
     private(set) var cuveesHasMore = false
     private(set) var isLoadingMoreCuvees = false
     private(set) var cuveesLoadMoreFailed = false
-    var history: [HistoryEvent] = []
-    var historyHasMore = false
-    /// Where the next journal page starts: right after the last event read.
-    private var historyCursor: String?
-    var isLoadingMoreHistory = false
-    private(set) var historyLoadMoreFailed = false
-    var displayMode: CellarDisplayMode = .cave
     private(set) var isLoading = true
     var error: String?
 
-    /// The first page of wines and of the journal on disk, one file per cellar and one
-    /// for all of them. Bump the version whenever `CellarCuvee`, `Wine` or
-    /// `HistoryEvent` changes shape.
     private var cache: SnapshotCache<CellarSnapshot> {
-        SnapshotCache("cellar-\(selectedCellarId ?? "all")", version: 6)
+        SnapshotCache("cellar-\(selectedCellarId ?? "all")", version: 7)
     }
 
     private let pageSize = 20
@@ -198,7 +144,6 @@ final class CellarGridViewModel {
 
     private(set) var cards: [CaveCuveeCard.Item] = []
     private(set) var rails = CellarPage.Rails.empty
-    private(set) var mappedEvents: [JournalEventList.Event] = []
 
     private func mapCards(_ items: [CellarCuvee], cellars: [CellarSummary]) -> [CaveCuveeCard.Item] {
         let year = Calendar.current.component(.year, from: .now)
@@ -247,36 +192,15 @@ final class CellarGridViewModel {
         }
     }
 
-    private func mapEvents(_ items: [HistoryEvent]) -> [JournalEventList.Event] {
-        items.map { event in
-            .init(
-                id: event.id,
-                date: event.date,
-                isEntry: event.type == .entry,
-                wineId: event.wineId,
-                title: event.wineName,
-                position: event.place,
-                memberName: event.memberName,
-                producer: ProducerOverline.text(for: event.producer, name: event.wineName)
-            )
-        }
-    }
-
-    private func rebuildHistoryPresentation() {
-        mappedEvents = mapEvents(history)
-    }
-
     func load(
         includeOverview: Bool = true,
-        fetch: (Int, Int, String?, String?) async throws -> CellarOverview = CellarAPI.overview
+        fetch: (Int, String?, String?) async throws -> CellarOverview = CellarAPI.overview
     ) async {
         generation += 1
         let requested = generation
         defer { if generation == requested { isLoading = false } }
         isLoadingMoreCuvees = false
-        isLoadingMoreHistory = false
         cuveesLoadMoreFailed = false
-        historyLoadMoreFailed = false
         isLoading = true
         error = nil
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -288,21 +212,17 @@ final class CellarGridViewModel {
         do {
             var page: CuveesPage
             let fetchedCellars: [CellarSummary]
-            let fetchedHistory: HistoryPage?
             do {
                 if fetchOverview {
-                    let historyLimit = min(100, max(pageSize, history.count))
-                    let overview = try await fetch(historyLimit, limit, selectedCellarId, nil)
+                    let overview = try await fetch(limit, selectedCellarId, nil)
                     page = overview.cuvees
                     fetchedCellars = overview.cellars
-                    fetchedHistory = overview.history
                 } else {
                     page = try await CellarAPI.getCuvees(
                         limit: limit, after: nil, cellarId: selectedCellarId,
                         search: query.isEmpty ? nil : query
                     )
                     fetchedCellars = cellars
-                    fetchedHistory = nil
                 }
             } catch let error as APIError where error.domainCode == "NOT_FOUND" && selectedCellarId != nil {
                 // The cellar left on was deleted, or left behind with a household:
@@ -333,44 +253,28 @@ final class CellarGridViewModel {
                 || fetchedCellars != cellars
                 || newKnowsFreeSlots != knowsFreeSlots
 
-            let newMappedEvents = fetchedHistory.map { mapEvents($0.events) }
-            let historyChanged = if let fetchedHistory, let newMappedEvents {
-                newMappedEvents != mappedEvents || fetchedHistory.hasMore != historyHasMore
-            } else {
-                false
-            }
-
             // Skip animated SwiftUI diffs and rail rebuilds when the server answer matches
             // what is already on screen (e.g. a fresh launch whose disk snapshot is current).
-            if cuveesChanged || historyChanged {
-                let animate = hasContent || !history.isEmpty
+            if cuveesChanged {
+                let animate = hasContent
                 var transaction = Transaction(animation: animate ? .smooth(duration: 0.3) : nil)
                 transaction.isCellarRefresh = animate
                 withTransaction(transaction) {
                     if fetchedCellars != cellars { cellars = fetchedCellars }
-                    if cuveesChanged {
-                        cuvees = page.cuvees
-                        cuveesHasMore = page.hasMore
-                        if query.isEmpty { rememberBrowsed() } else if browsed == nil { knowsFreeSlots = false }
-                        cards = newCards
-                        rebuildRails()
-                    }
-                    if let fetchedHistory, let newMappedEvents, historyChanged {
-                        history = fetchedHistory.events
-                        historyHasMore = fetchedHistory.hasMore
-                        mappedEvents = newMappedEvents
-                    }
+                    cuvees = page.cuvees
+                    cuveesHasMore = page.hasMore
+                    if query.isEmpty { rememberBrowsed() } else if browsed == nil { knowsFreeSlots = false }
+                    cards = newCards
+                    rebuildRails()
                 }
             } else {
                 cuvees = page.cuvees
                 if query.isEmpty { rememberBrowsed() }
-                if let fetchedHistory { history = fetchedHistory.events }
             }
-            if let fetchedHistory { historyCursor = fetchedHistory.endCursor }
             // A search's answer is not what the cave opens on.
             if query.isEmpty, !isPreview {
                 let snapshot = CellarSnapshot(
-                    cuvees: Array(page.cuvees.prefix(cuveesPageSize)), history: Array(history.prefix(pageSize)),
+                    cuvees: Array(page.cuvees.prefix(cuveesPageSize)),
                     cellars: fetchedCellars, cellarId: selectedCellarId,
                     isComplete: !page.hasMore && page.cuvees.count <= cuveesPageSize
                 )
@@ -439,36 +343,6 @@ final class CellarGridViewModel {
         guard let index = cuvees.firstIndex(where: { $0.key == key }) else { return }
         if cuvees.count - index <= prefetchThreshold {
             Task { await loadMoreCuvees() }
-        }
-    }
-
-    /// Loads the next page of the journal and appends it to the history.
-    func loadMoreHistory() async {
-        guard !isLoading, historyHasMore, !isLoadingMoreHistory else { return }
-        let requested = generation
-        isLoadingMoreHistory = true
-        historyLoadMoreFailed = false
-        do {
-            let page = try await CellarAPI.getHistory(limit: pageSize, after: historyCursor)
-            guard requested == generation else { return } // the list was reloaded in the meantime
-            history.append(contentsOf: page.events)
-            historyHasMore = page.hasMore
-            historyCursor = page.endCursor
-            mappedEvents.append(contentsOf: mapEvents(page.events))
-        } catch {
-            guard requested == generation else { return }
-            historyLoadMoreFailed = true
-            _ = reportError(error)
-        }
-        isLoadingMoreHistory = false
-    }
-
-    /// Triggers the next load when an event close to the end appears.
-    func prefetchHistoryIfNeeded(for eventId: String) {
-        guard !isLoading, historyHasMore, !isLoadingMoreHistory else { return }
-        guard let index = history.firstIndex(where: { $0.id == eventId }) else { return }
-        if history.count - index <= prefetchThreshold {
-            Task { await loadMoreHistory() }
         }
     }
 }

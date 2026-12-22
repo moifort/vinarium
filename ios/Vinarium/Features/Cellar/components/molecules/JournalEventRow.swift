@@ -1,74 +1,52 @@
 import SwiftUI
 
-struct JournalEventRow<Title: View>: View {
-    let isEntry: Bool
-    let position: BottlePlace
-    /// The producer, shown above the name; nil when there is none or the name says it.
-    let producer: String?
-    let memberName: String?
-    let title: Title
+struct JournalEventRow: View {
+    let row: JournalRow
+    let first: Bool
+    let last: Bool
 
-    init(
-        isEntry: Bool,
-        position: BottlePlace,
-        producer: String? = nil,
-        memberName: String? = nil,
-        @ViewBuilder title: () -> Title
-    ) {
-        self.isEntry = isEntry
-        self.position = position
-        self.producer = producer
-        self.memberName = memberName
-        self.title = title()
-    }
+    static let ground = Color(light: 0xFFFFFF, dark: 0x2C2C2E)
 
     var body: some View {
-        // Same recipe and type sizes as the wine list: icon centered on the first
-        // line, which it shares with the position; the lines below run under it,
-        // full width, the name truncated with an ellipsis.
-        HStack(alignment: .firstLine, spacing: 12) {
-            Image(systemName: isEntry ? "arrow.down.circle.fill" : "arrow.up.circle.fill")
-                .foregroundStyle(isEntry ? .green : .red)
-                .font(.title3)
-                .alignmentGuide(.firstLine) { $0[VerticalAlignment.center] }
-
-            VStack(alignment: .leading, spacing: 2) {
-                WineRowHeading(producer: producer) {
-                    styledTitle
-                } marks: {
-                    PositionBadge(position: position)
+        CellarActivityRow(
+            item: row.wine.activityItem(index: row.id), ground: Self.ground,
+            first: first, last: last, singleLine: true
+        ) {
+            MemberTagLine(name: row.wine.memberName) {
+                HStack(spacing: 5) {
+                    if let cellar = row.cellar {
+                        Text(verbatim: cellar.localizedUppercase)
+                            .font(.caption2.weight(.semibold))
+                            .tracking(0.35)
+                            .lineLimit(1)
+                            .padding(.horizontal, 6)
+                            .frame(minHeight: 20)
+                            .background(.quaternary, in: .rect(cornerRadius: 5))
+                            .accessibilityLabel(Text(verbatim: cellar))
+                    }
+                    ForEach(row.slots.prefix(2).indices, id: \.self) { index in
+                        HomeWinePosition(position: row.slots[index], compact: true)
+                    }
+                    if row.bottles.count > 1 {
+                        CellarCountTag(count: row.bottles.count)
+                            .accessibilityLabel(Text("\(row.bottles.count) bouteilles sorties"))
+                            .fixedSize()
+                    }
                 }
-                MemberTagLine(name: memberName) {
-                    Text(isEntry ? "Entrée" : "Sortie")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+                .foregroundStyle(Color(light: 0x5D5D66, dark: 0xC5C5CE))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, 2)
-    }
-
-    private var styledTitle: some View {
-        title
-            .font(.headline)
-            .lineLimit(1)
     }
 }
 
+#if DEBUG
 #Preview {
-    List {
-        JournalEventRow(isEntry: true, position: "A1") {
-            Text("Chateau Margaux 2018")
-        }
-        JournalEventRow(isEntry: true, position: "A2", producer: "Domaine Leflaive") {
-            Text("Les Pucelles 2019")
-        }
-        JournalEventRow(isEntry: false, position: "C5") {
-            Text("Cotes de Provence 2022")
-        }
-        JournalEventRow(isEntry: true, position: "B2", memberName: "Marie") {
-            Text("Sancerre 2021")
+    let rows = JournalDay.group(HistoryPage.sample.events, cellars: HistoryPage.sample.cellars ?? []).first?.rows ?? []
+    VStack(spacing: 0) {
+        ForEach(rows) { row in
+            JournalEventRow(row: row, first: row.id == rows.first?.id, last: row.id == rows.last?.id)
         }
     }
+    .background(JournalEventRow.ground)
 }
+#endif

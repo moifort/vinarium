@@ -112,10 +112,11 @@ the screen can reach. Choose examples that expose different layout or behaviour 
 
 | Case | What to inspect in the journal |
 |---|---|
-| Usual, one movement, empty | Check day boundaries, the line ending at the last arrow and the empty state. |
+| Usual, one movement, empty | Check day boundaries, a single heading per day without a subtitle, the line ending at the last arrow and the empty state. |
 | One cellar, several cellars, no slots | Check the slot on its own, the cellar label with a slot, then labels such as PLACARD, RÉSERVE and CUISINE on their own. |
 | Shared cellar, missing vintage | Show the other member's name only when known. Omit missing values and their separators. |
-| Long names, large text | Keep the wine title on one line with an ellipsis. Open it to read the full name. Check that the time and slot remain legible. |
+| Long names, large text | Keep the wine title on one line with an ellipsis. Check the slot on the row. Open the detail to read the full name and time. |
+| Multiple bottles | Compare a single exit with two exits of the same cuvée on the same day by the same member in the same cellar. Only the second case shows ×2. Split the pair across two pages to check the count. |
 | Entries, exits, no match | Check arrow direction and its accessible name. Clear the filter to recover the list. |
 | Long history, loading, first request failed, next page failed | Check scrolling, dismissal and retry. A failed next page leaves earlier movements visible. |
 

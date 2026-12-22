@@ -150,22 +150,7 @@ final class DashboardViewModel {
             },
             tastings: data.recentTastings.map(shelfItem),
             recent: moves.enumerated().map { index, event in
-                .init(
-                    id: "\(index)-\(event.id)",
-                    wineId: event.wineId,
-                    beverageType: event.wineBeverageType,
-                    subtype: event.wineSubtype,
-                    color: event.wineColor,
-                    producer: ProducerOverline.text(for: event.producer, name: event.wineName),
-                    name: event.wineName,
-                    vintage: event.wineVintage,
-                    domain: ProducerOverline.domain(for: event.producer, name: event.wineName),
-                    position: event.place,
-                    hasLeftCellar: event.hasLeftCellar,
-                    labelFamily: event.labelFamily,
-                    labelTraits: event.labelTraits,
-                    date: event.date
-                )
+                event.activityItem(index: index)
             },
             favorites: data.favorites.map(shelfItem)
         )
@@ -191,6 +176,27 @@ final class DashboardViewModel {
             price: wine.estimatedPrice,
             date: wine.tastingDate,
             rating: wine.rating
+        )
+    }
+}
+
+extension DashboardHistoryEvent {
+    @MainActor func activityItem(index: Int) -> HomeWineList.Item {
+        .init(
+            id: "\(index)-\(id)",
+            wineId: wineId,
+            beverageType: wineBeverageType,
+            subtype: wineSubtype,
+            color: wineColor,
+            producer: ProducerOverline.text(for: producer, name: wineName),
+            name: wineName,
+            vintage: wineVintage,
+            domain: ProducerOverline.domain(for: producer, name: wineName),
+            position: place,
+            hasLeftCellar: hasLeftCellar,
+            labelFamily: labelFamily,
+            labelTraits: labelTraits,
+            date: date
         )
     }
 }

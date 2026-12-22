@@ -38,7 +38,6 @@ struct ContentView: View {
     // A visit starts on tab selection, never on a detail sheet's dismissal.
     @State private var cellarRefreshTrigger: UUID?
     @State private var wineListRefreshTrigger = UUID()
-    @State private var requestedCellarMode: CellarDisplayMode?
     @State private var showTastings = false
     @State private var showFavorites = false
     @State private var showRecommended = false
@@ -81,7 +80,7 @@ struct ContentView: View {
             Tab(value: .home) {
                 DashboardView(
                     selectedTab: $selectedTab, showFavorites: $showFavorites,
-                    showTastings: $showTastings, requestedCellarMode: $requestedCellarMode
+                    showTastings: $showTastings
                 )
             } label: {
                 tabLabel(for: .home)
@@ -89,7 +88,6 @@ struct ContentView: View {
             .accessibilityIdentifier("tab-home")
             Tab(value: .cellar) {
                 CellarView(
-                    requestedCellarMode: $requestedCellarMode,
                     refreshTrigger: cellarRefreshTrigger,
                     onCellarShown: { shownCellar = $0 },
                     onScan: { openAddSheet(for: ScanCellar(cellar: $0, isMeantForIt: true)) }
@@ -164,7 +162,6 @@ struct ContentView: View {
                 scanStart = nil
                 switch result {
                 case .addedToCellar:
-                    requestedCellarMode = .cave
                     selectedTab = .cellar
                     cellarRefreshTrigger = UUID()
                 case .addedToFavorites:
@@ -182,7 +179,6 @@ struct ContentView: View {
             BottleScanScreen(cellar: boxed.cellar) { added in
                 bottleScan = nil
                 if added {
-                    requestedCellarMode = .cave
                     selectedTab = .cellar
                     cellarRefreshTrigger = UUID()
                 }

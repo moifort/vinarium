@@ -13,6 +13,27 @@ final class CaveGalleryTest: XCTestCase {
         return app
     }
 
+    func testJournalShowsGroupedExitsAndClosingPreservesSearchAndCellar() throws {
+        let app = open(cellar: "bas")
+        let field = try app.textFields["cave-search"].waitOrFail()
+        field.tap()
+        field.typeText("Pavillon")
+        XCTAssertFalse(app.buttons["cellar-picker-add"].exists)
+        try app.buttons["cellar-journal"].tapOrFail()
+        try app.staticTexts["journal-title"].waitOrFail()
+        try app.segmentedControls.buttons["Sorties"].tapOrFail()
+        let exit = try app.buttons["journal-exit"].firstMatch.waitOrFail()
+        XCTAssertTrue(exit.label.contains("2 bouteilles sorties"))
+        XCTAssertFalse(app.buttons["journal-entry"].exists)
+        try app.segmentedControls.buttons["Entrées"].tapOrFail()
+        try app.buttons["journal-entry"].firstMatch.waitOrFail()
+        XCTAssertFalse(app.buttons["journal-exit"].exists)
+        try app.buttons["journal-close"].tapOrFail()
+        try app.buttons["cave-card-pavillon-1"].waitOrFail()
+        XCTAssertTrue(app.buttons["cellar-picker-bas"].isSelected)
+        XCTAssertEqual(field.value as? String, "Pavillon")
+    }
+
     func testCachedCellarRefreshesInPlaceAndSurvivesAConnectionLoss() throws {
         let app = open(screen: "cellarRefresh")
         let pavillon = try app.buttons["cave-rail-card-bas-pavillon-1"].waitOrFail()
