@@ -47,6 +47,32 @@ enum DashboardAPI {
         func cellar(for id: String?) -> VinariumGraphQL.DashboardQuery.Data.Cellar? {
             data.cellars.first { $0.id == id } ?? (data.cellars.count == 1 ? data.cellars.first : nil)
         }
+        func shelfWine(_ wine: VinariumGraphQL.DashboardShelfWine) -> DashboardShelfWine {
+            DashboardShelfWine(
+                id: wine.id,
+                name: wine.name,
+                beverageType: BeverageType(graphql: wine.beverageType),
+                subtype: wine.subtype.flatMap { BeverageSubtype(graphql: $0) },
+                producer: wine.producer,
+                color: wine.color.map { WineColor(graphql: $0) },
+                vintage: wine.vintage,
+                estimatedPrice: wine.estimatedPrice,
+                isFavorite: wine.isFavorite,
+                tastingDate: wine.tastingDate.flatMap { GraphQLHelpers.parseISO8601($0) },
+                rating: wine.rating.map { Int($0) },
+                labelFamily: BottleArtwork.LabelFamily(graphql: wine.labelFamily),
+                labelTraits: BottleArtwork.LabelTraits(wine.labelTraits?.fragments.labelTraitsFields),
+                appellation: wine.appellation,
+                region: wine.region,
+                country: wine.country,
+                classification: wine.classification,
+                position: wine.position,
+                hasSlot: wine.hasSlot ?? true,
+                cellarName: cellar(for: wine.cellarId)?.name,
+                drinkUntil: wine.drinkUntil,
+                stock: wine.stock
+            )
+        }
         let statistics = Dictionary(d.cellarStatistics.map { ($0.cellarId, $0) }, uniquingKeysWith: { first, _ in first })
         return DashboardData(
             bottleCount: d.bottleCount,
@@ -102,31 +128,8 @@ enum DashboardAPI {
                     stock: $0.stock
                 )
             },
-            favorites: d.favorites.map {
-                DashboardFavorite(
-                    id: $0.id,
-                    name: $0.name,
-                    beverageType: BeverageType(graphql: $0.beverageType),
-                    subtype: $0.subtype.flatMap { BeverageSubtype(graphql: $0) },
-                    producer: $0.producer,
-                    color: $0.color.map { WineColor(graphql: $0) },
-                    vintage: $0.vintage,
-                    estimatedPrice: $0.estimatedPrice,
-                    tastingDate: $0.tastingDate.flatMap { GraphQLHelpers.parseISO8601($0) },
-                    rating: $0.rating.map { Int($0) },
-                    labelFamily: BottleArtwork.LabelFamily(graphql: $0.labelFamily),
-                    labelTraits: BottleArtwork.LabelTraits($0.labelTraits?.fragments.labelTraitsFields),
-                    appellation: $0.appellation,
-                    region: $0.region,
-                    country: $0.country,
-                    classification: $0.classification,
-                    position: $0.position,
-                    hasSlot: $0.hasSlot ?? true,
-                    cellarName: cellar(for: $0.cellarId)?.name,
-                    drinkUntil: $0.drinkUntil,
-                    stock: $0.stock
-                )
-            },
+            favorites: d.favorites.map { shelfWine($0.fragments.dashboardShelfWine) },
+            recentTastings: d.recentTastings.map { shelfWine($0.fragments.dashboardShelfWine) },
             lastBottle: d.lastBottle.map {
                 DashboardEntry(
                     wine: DashboardEntryWine(
@@ -205,7 +208,7 @@ extension VinariumGraphQL.DashboardQuery.Data.Dashboard.LastExit: DashboardJourn
         case .case(.in): return "in"
         case .case(.out): return "out"
         case .case(.scan): return "scan"
-        case .unknown: return "in"
+        case .unknown: return "unknown"
         }
     }
     var dateString: String { date }
@@ -229,7 +232,7 @@ extension VinariumGraphQL.DashboardQuery.Data.Dashboard.History: DashboardJourna
         case .case(.in): return "in"
         case .case(.out): return "out"
         case .case(.scan): return "scan"
-        case .unknown: return "in"
+        case .unknown: return "unknown"
         }
     }
     var dateString: String { date }

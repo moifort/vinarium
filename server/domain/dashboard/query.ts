@@ -18,8 +18,8 @@ import { DashboardCommand } from '~/domain/dashboard/command'
 import * as repository from '~/domain/dashboard/infrastructure/repository'
 import type {
   CellarStatistics,
+  DashboardShelfWine,
   DashboardView,
-  FavoriteWine,
   LastBottle,
   ReadyToDrinkWine,
   RebuyWine,
@@ -34,9 +34,7 @@ import { withoutAccents } from '~/utils/slug'
 
 // Dashboard sections are a glanceable preview, not a full list — cap each one.
 const DASHBOARD_SECTION_LIMIT = 5
-// The journal page behind "Recent activity": the app keeps one row per wine and
-// direction, so a case of six bottles put in at once still leaves room for four
-// other moves among the five rows it shows.
+// Keep enough history for clients that group movements by wine and direction.
 const DASHBOARD_HISTORY_LIMIT = 20
 // The viewer's latest wines, of which the ones scanned without a bottle placed
 // join the recent activity as a scan.
@@ -44,7 +42,7 @@ const DASHBOARD_SCAN_LIMIT = 5
 // Firestore caps a document at 1 MiB; skip persisting an oversized projection.
 const MAX_PROJECTION_BYTES = 900_000
 // Raised whenever DashboardView gains a field, so cached projections rebuild.
-export const DASHBOARD_PROJECTION_SHAPE = 9
+export const DASHBOARD_PROJECTION_SHAPE = 10
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 
 const pack = (view: DashboardView): string =>
@@ -137,33 +135,29 @@ export namespace DashboardQuery {
     // bottles, their value and every movement span the whole household. Favorites
     // stay personal — they are filtered by the viewer's own tasting notes.
     const pages = TastingQuery.dashboardPages(userId, 'favorite', DASHBOARD_SECTION_LIMIT)
-    const favoritesWork = Promise.all([
+    const shelvesWork = Promise.all([
       TastingQuery.favoriteCount(userId),
       pages.next().then(({ value }) => value ?? []),
+      TastingQuery.consumed(userId, DASHBOARD_SECTION_LIMIT),
       HouseholdQuery.cellarScope(userId),
-    ]).then(async ([favoriteCount, tastings, scope]) => {
+    ]).then(async ([favoriteCount, tastings, recent, scope]) => {
+      const ids = new Set([...tastings, ...recent].map(({ beverageId }) => beverageId))
       const wines =
-        tastings.length === 0
-          ? []
-          : await BeverageQuery.byBeverageIdsForUsers(
-              scope.memberIds,
-              tastings.map(({ beverageId }) => beverageId),
-            )
-      return { favoriteCount, tastings, wines }
+        ids.size === 0 ? [] : await BeverageQuery.byBeverageIdsForUsers(scope.memberIds, [...ids])
+      return { favoriteCount, tastings, recent, wines }
     })
 
-    const [allBottles, historyPage, lastExit, favoriteData, cellars, latestWines] =
-      await Promise.all([
-        CellarQuery.householdBottlesWithWine(userId),
-        JournalQuery.page(userId, { limit: DASHBOARD_HISTORY_LIMIT, offset: 0 }),
-        JournalQuery.latestExit(userId),
-        favoritesWork,
-        CellarQuery.cellars(userId),
-        BeverageQuery.latestAdded(userId, DASHBOARD_SCAN_LIMIT),
-      ])
+    const [allBottles, historyPage, lastExit, shelves, cellars, latestWines] = await Promise.all([
+      CellarQuery.householdBottlesWithWine(userId),
+      JournalQuery.page(userId, { limit: DASHBOARD_HISTORY_LIMIT, offset: 0 }),
+      JournalQuery.latestExit(userId),
+      shelvesWork,
+      CellarQuery.cellars(userId),
+      BeverageQuery.latestAdded(userId, DASHBOARD_SCAN_LIMIT),
+    ])
 
     const currentYear = now.getFullYear()
-    const { favoriteCount, tastings: favoriteTastings, wines: favoriteWines } = favoriteData
+    const { favoriteCount, tastings: favoriteTastings, wines: shelfWines } = shelves
 
     const totalValue = allBottles.reduce((sum, b) => sum + (b.wine.purchase?.price ?? 0), 0)
 
@@ -199,16 +193,15 @@ export namespace DashboardQuery {
     const sortedBottles = sortBy(allBottles, (bottle) => -new Date(bottle.createdAt).getTime())
     const lastBottle = toLastBottle(sortedBottles[0])
 
-    const favorites = buildFavorites(
-      userId,
-      favoriteTastings,
-      favoriteWines,
-      allBottles,
-      bottlesByWine,
+    const placed = new Set(allBottles.map(({ beverageId }) => beverageId))
+    const visible = keyBy(
+      shelfWines.filter((wine) => wine.userId === userId || placed.has(wine.id)),
+      'id',
     )
+    const shelf = (notes: TastingNote[]) => buildShelf(notes, visible, bottlesByWine)
 
     return {
-      rebuy: await rebuyList(userId, allBottles, favoriteData, pages),
+      rebuy: await rebuyList(userId, allBottles, shelves, pages),
       cellarStatistics: cellarStatistics(cellars, allBottles),
       bottleCount: allBottles.length,
       // Every cellar of the household counts: the bottles above span them all. An open
@@ -218,7 +211,8 @@ export namespace DashboardQuery {
       readyToDrink,
       readyToDrinkCount: allReadyBottles.length,
       favoriteCount,
-      favorites,
+      favorites: shelf(favoriteTastings),
+      recentTastings: shelf(shelves.recent),
       lastBottle,
       lastExit,
       history: recentActivity(userId, historyPage.items, latestWines, allBottles),
@@ -311,25 +305,13 @@ export namespace DashboardQuery {
     }
   }
 
-  // Project the top favorite wines already fetched in parallel with the rest of
-  // the dashboard, keeping only wines visible to the viewer (their own, or a
-  // housemate's currently in the shared cellar).
-  const buildFavorites = (
-    userId: UserId,
+  const buildShelf = (
     tastings: TastingNote[],
-    wines: Beverage[],
-    allBottles: PlacedBottleWithWine[],
+    visible: Record<string, Beverage>,
     bottlesByWine: Record<string, PlacedBottleWithWine[]>,
-  ): FavoriteWine[] => {
-    const favorites = tastings.slice(0, DASHBOARD_SECTION_LIMIT)
-    if (favorites.length === 0) return []
-    const placed = new Set(allBottles.map(({ beverageId }) => beverageId))
-    const visible = keyBy(
-      wines.filter((wine) => wine.userId === userId || placed.has(wine.id)),
-      'id',
-    )
-    return favorites
-      .map((tasting): FavoriteWine | undefined => {
+  ): DashboardShelfWine[] => {
+    return tastings
+      .map((tasting): DashboardShelfWine | undefined => {
         const wine: Beverage | undefined = visible[tasting.beverageId]
         if (!wine) return undefined
         const details = wineDetails(wine)
@@ -351,6 +333,7 @@ export namespace DashboardQuery {
           labelFamily: labelFamily(wine),
           labelTraits: wine.labelTraits,
           estimatedPrice: wine.purchase?.price,
+          isFavorite: tasting.favorite === true,
           tastingDate: tasting.consumedDate,
           rating: tasting.rating,
           cellarId: placedBottle?.cellarId,
@@ -360,7 +343,7 @@ export namespace DashboardQuery {
           stock: identical.length,
         }
       })
-      .filter((favorite): favorite is FavoriteWine => favorite !== undefined)
+      .filter((wine): wine is DashboardShelfWine => wine !== undefined)
   }
 }
 

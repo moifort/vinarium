@@ -37,6 +37,8 @@ struct ContentView: View {
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var cellarRefreshTrigger = UUID()
     @State private var wineListRefreshTrigger = UUID()
+    @State private var requestedCellarMode: CellarDisplayMode?
+    @State private var showTastings = false
     @State private var showFavorites = false
     @State private var showRecommended = false
     @State private var searchPresenter = SearchPresenter()
@@ -76,13 +78,17 @@ struct ContentView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             Tab(value: .home) {
-                DashboardView(selectedTab: $selectedTab, showFavorites: $showFavorites)
+                DashboardView(
+                    selectedTab: $selectedTab, showFavorites: $showFavorites,
+                    showTastings: $showTastings, requestedCellarMode: $requestedCellarMode
+                )
             } label: {
                 tabLabel(for: .home)
             }
             .accessibilityIdentifier("tab-home")
             Tab(value: .cellar) {
                 CellarView(
+                    requestedCellarMode: $requestedCellarMode,
                     refreshTrigger: cellarRefreshTrigger,
                     onCellarShown: { shownCellar = $0 },
                     onScan: { openAddSheet(for: ScanCellar(cellar: $0, isMeantForIt: true)) }
@@ -95,6 +101,7 @@ struct ContentView: View {
                 WineListView(
                     showFavorites: $showFavorites,
                     showRecommended: $showRecommended,
+                    showTastings: $showTastings,
                     refreshTrigger: wineListRefreshTrigger
                 )
             } label: {
@@ -150,6 +157,7 @@ struct ContentView: View {
                 scanStart = nil
                 switch result {
                 case .addedToCellar:
+                    requestedCellarMode = .cave
                     selectedTab = .cellar
                     cellarRefreshTrigger = UUID()
                 case .addedToFavorites:
@@ -167,6 +175,7 @@ struct ContentView: View {
             BottleScanScreen(cellar: boxed.cellar) { added in
                 bottleScan = nil
                 if added {
+                    requestedCellarMode = .cave
                     selectedTab = .cellar
                     cellarRefreshTrigger = UUID()
                 }

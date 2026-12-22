@@ -75,29 +75,10 @@ query Dashboard {
       estimatedPrice
     }
     favorites {
-      id
-      name
-      beverageType
-      subtype
-      producer
-      color
-      vintage
-      appellation
-      region
-      country
-      classification
-      labelFamily
-      labelTraits {
-        ...LabelTraitsFields
-      }
-      estimatedPrice
-      tastingDate
-      rating
-      cellarId
-      position
-      hasSlot
-      drinkUntil
-      stock
+      ...DashboardShelfWine
+    }
+    recentTastings {
+      ...DashboardShelfWine
     }
     lastBottle {
       wine {
@@ -159,4 +140,31 @@ query Dashboard {
       }
     }
   }
+}
+
+fragment DashboardShelfWine on FavoriteWine {
+  id
+  name
+  beverageType
+  subtype
+  producer
+  color
+  vintage
+  appellation
+  region
+  country
+  classification
+  labelFamily
+  labelTraits {
+    ...LabelTraitsFields
+  }
+  estimatedPrice
+  isFavorite
+  tastingDate
+  rating
+  cellarId
+  position
+  hasSlot
+  drinkUntil
+  stock
 }

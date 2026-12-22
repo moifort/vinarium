@@ -57,8 +57,12 @@ export async function* dashboardPages(
 
 // Only consumed tasting notes (Firestore's orderBy drops notes without
 // consumedDate), backed by the (userId, consumedDate) composite index.
-export const findConsumedByUser = async (userId: UserId): Promise<TastingNote[]> => {
-  const snap = await tastings().where('userId', '==', userId).orderBy('consumedDate', 'desc').get()
+export const findConsumedByUser = async (
+  userId: UserId,
+  limit?: number,
+): Promise<TastingNote[]> => {
+  const query = tastings().where('userId', '==', userId).orderBy('consumedDate', 'desc')
+  const snap = await (limit === undefined ? query : query.limit(limit)).get()
   const notes = snap.docs.map((doc) => doc.data())
   base.remember(notes)
   return notes

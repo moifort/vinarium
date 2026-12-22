@@ -1418,6 +1418,11 @@ type Dashboard {
   """
   rebuy: [RebuyWine!]!
 
+  """
+  The viewer’s five most recent dated tastings, newest first, including unrated beverages
+  """
+  recentTastings: [FavoriteWine!]!
+
   """Sum of the estimated values of all cellared bottles, in euros"""
   totalValue: Float!
 }
@@ -1548,7 +1553,7 @@ Used for a bottle purchase price. Example: 24.9.
 scalar Eur
 
 """
-A wine the user flagged as a favorite, summarized for the dashboard.
+A favorite or recently tasted beverage summarized for the dashboard.
 
 Carries the identity fields plus the latest tasting metadata (`tastingDate`, `rating`) so the home screen can surface the highest-rated bottles without a second query.
 """
@@ -1588,8 +1593,11 @@ type FavoriteWine {
   """
   hasSlot: Boolean
 
-  """Identifier of the favorite beverage"""
+  """Identifier of the beverage"""
   id: BeverageId!
+
+  """Whether this beverage is a favorite of the viewer"""
+  isFavorite: Boolean!
 
   """House style the bottle label is drawn in"""
   labelFamily: LabelFamily!

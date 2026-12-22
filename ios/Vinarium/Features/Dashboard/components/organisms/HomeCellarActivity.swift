@@ -1,0 +1,126 @@
+import SwiftUI
+
+/// The latest placements and removals share a timeline. Direction stays in the
+/// accessibility label even though only the arrow is visible.
+struct HomeCellarActivity: View {
+    let items: [HomeWineList.Item]
+    let onSeeAll: () -> Void
+    let onOpen: (String) -> Void
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private let ground = Color(light: 0xF6F5F6, dark: 0x1C1C1E)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HomeSectionHeader(title: "Activité récente de la cave", onTapped: onSeeAll)
+            VStack(spacing: 0) {
+                ForEach(items) { item in
+                    Button { onOpen(item.wineId) } label: {
+                        row(item)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier(item.hasLeftCellar ? "recent-move-exit" : "recent-move-entry")
+                    .overlay(alignment: .top) {
+                        if item.id != items.first?.id { Divider().padding(.leading, 48) }
+                    }
+                }
+            }
+            .background(ground)
+            .clipShape(RoundedRectangle(cornerRadius: 18))
+            .padding(.horizontal, 20)
+        }
+    }
+
+    private func row(_ item: HomeWineList.Item) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: item.hasLeftCellar ? "arrow.up.circle.fill" : "arrow.down.circle.fill")
+                .font(.system(size: 21))
+                .foregroundStyle(
+                    item.hasLeftCellar ? Color(light: 0xC83C48, dark: 0xEE6470) : Color(light: 0x218454, dark: 0x37B87B)
+                )
+                .accessibilityLabel(item.hasLeftCellar ? Text("Sortie") : Text("Entrée"))
+                .padding(.vertical, 4)
+                .background(ground)
+                .frame(width: 22)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: item.name + (item.vintage.map { " \($0)" } ?? ""))
+                    .font(.callout.weight(.semibold))
+                    .tracking(-0.4)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        if let position = item.position, !position.isEmpty {
+                            HomeWinePosition(position: position, compact: true)
+                            Text(verbatim: "·").accessibilityHidden(true)
+                        }
+                        if let date = item.dateLabel { Text(verbatim: date) }
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                    VStack(alignment: .leading, spacing: 3) {
+                        if let position = item.position, !position.isEmpty {
+                            Text(verbatim: position.text)
+                                .accessibilityLabel(Text(verbatim: position.spoken))
+                        }
+                        if let date = item.dateLabel { Text(verbatim: date) }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, typeSize.isAccessibilitySize ? 14 : 94)
+        .frame(minHeight: 79)
+        .background(alignment: .leading) {
+            GeometryReader { proxy in
+                let half = proxy.size.height / 2
+                Rectangle()
+                    .fill(.quaternary)
+                    .frame(width: 1.5)
+                    .padding(.top, item.id == items.first?.id ? half : 0)
+                    .padding(.bottom, item.id == items.last?.id ? half : 0)
+                    .padding(.leading, 24)
+            }
+        }
+        .background(alignment: .trailing) {
+            if !typeSize.isAccessibilitySize {
+                portrait(item).frame(width: 130)
+            }
+        }
+        .contentShape(.rect)
+    }
+
+    private func portrait(_ item: HomeWineList.Item) -> some View {
+        GeometryReader { proxy in
+            let style = item.style
+            let label = style.labelCenter
+            let height: CGFloat = 198
+            let scale = height / 300
+            ZStack {
+                HomeWineBackdrop(tint: item.tint, square: true)
+                    .overlay {
+                        LinearGradient(colors: [ground, .clear], startPoint: .leading, endPoint: .trailing)
+                    }
+                BottleArtwork(
+                    style: style, producer: item.producer, name: item.name, vintage: item.vintage,
+                    height: height, legible: true
+                )
+                .rotationEffect(.degrees(28), anchor: UnitPoint(x: label.x / style.canvasWidth, y: label.y / 300))
+                .position(
+                    x: proxy.size.width - 48 + (style.canvasWidth / 2 - label.x) * scale,
+                    y: proxy.size.height / 2 + height / 2 - label.y * scale
+                )
+            }
+        }
+        .clipped()
+        .accessibilityHidden(true)
+    }
+}
+
+#Preview {
+    HomeCellarActivity(items: DashboardPage.Content.sample.recent, onSeeAll: {}, onOpen: { _ in })
+}

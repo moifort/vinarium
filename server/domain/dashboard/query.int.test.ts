@@ -429,6 +429,41 @@ describe('DashboardQuery.view', () => {
     expect(view.bottleCount).toBe(0)
   })
 
+  test('only the viewer’s latest dated tastings appear, even without stars or a heart', async () => {
+    seedDashboardData()
+    for (let day = 1; day <= 7; day++) {
+      const id = 'tasted-' + day
+      fake.seed('beverages', id, {
+        id,
+        userId,
+        name: id,
+        beverageType: 'wine',
+        createdAt: new Date('2025-01-01'),
+      })
+      fake.seed('tasting', userId + '~' + id, {
+        userId,
+        beverageId: id,
+        consumedDate: new Date(2026, 2, day),
+      })
+    }
+    fake.seed('tasting', userId + '~w1', { userId, beverageId: 'w1', rating: 5 })
+    fake.seed('tasting', 'other~w1', {
+      userId: 'other',
+      beverageId: 'w1',
+      consumedDate: new Date(2026, 3, 10),
+    })
+    const view = await DashboardQuery.view(userId)
+    expect(view.recentTastings.map(({ id }) => String(id))).toEqual([
+      'tasted-7',
+      'tasted-6',
+      'tasted-5',
+      'tasted-4',
+      'tasted-3',
+    ])
+    expect(view.recentTastings[0]?.rating).toBeUndefined()
+    expect(view.favorites.map(({ id }) => String(id))).toEqual(['w2'])
+  })
+
   test('every read is bounded: no library or journal scan', async () => {
     seedDashboardData()
 
@@ -437,10 +472,10 @@ describe('DashboardQuery.view', () => {
 
     // The cellar scan, the household's extra cellars, the journal page, the
     // limit(1) latest exit, the favorite count aggregation and the limit(5)
-    // top favorites query plus an empty 4–5 star tasting page, and the comments
+    // top favorites and recent tasting queries plus an empty 4–5 star tasting page, and the comments
     // of the ready shelf, and the limit(5) latest wines for the scans — no scan
     // of the library, journal, or all favorites.
-    expect(fake.queryReads - before.queryReads).toBe(9)
+    expect(fake.queryReads - before.queryReads).toBe(10)
     // Keyed doc reads: the scope membership doc, the cellar-config doc, plus
     // each unique wine once (w1, w2) — overlapping sections share the per-request
     // beverage cache instead of re-reading the same document. The latest-wines
@@ -475,7 +510,7 @@ describe('DashboardQuery.view', () => {
     expect(view.bottleCount).toBe(1)
     expect(view.lastExit).toMatchObject({ beverageId: 'w2', type: 'out' })
     // Identical to the small-account budget: growth costs nothing.
-    expect(fake.queryReads - before.queryReads).toBe(9)
+    expect(fake.queryReads - before.queryReads).toBe(10)
     expect(fake.docReads - before.docReads).toBeLessThanOrEqual(4)
   })
 
@@ -502,9 +537,9 @@ describe('DashboardQuery.view', () => {
     expect(view.favoriteCount).toBe(31)
     expect(view.favorites).toHaveLength(5)
     // Cellar (1) + extra cellars empty (1) + journal (2) + lastExit (1) + topFavorites (5)
-    // + latest wines (5) = 15, never 31 favorite documents. A record looked up by
+    // + latest wines (5) + recent tasting (1) = 16, never 31 favorite documents. A record looked up by
     // id is a query until migration 0011 has run, hence the margin.
-    expect(fake.queryDocReads - before).toBeLessThanOrEqual(17)
+    expect(fake.queryDocReads - before).toBeLessThanOrEqual(18)
   })
 })
 
@@ -524,6 +559,7 @@ describe('DashboardQuery.projected (read model)', () => {
     expect(cached.lastBottle?.date).toEqual(computed.lastBottle?.date)
     expect(cached.lastExit?.date).toEqual(computed.lastExit?.date)
     expect(cached.favorites[0]?.tastingDate).toEqual(computed.favorites[0]?.tastingDate)
+    expect(cached.recentTastings[0]?.tastingDate).toEqual(new Date('2026-02-01'))
     expect(cached.history[0]?.date).toEqual(computed.history[0]?.date)
     // Projection + stamp in one getAll (membership doc is already memoized in
     // this request; in a fresh request it is 1 membership + 2 getAll = 3 docReads,
@@ -621,7 +657,7 @@ describe('DashboardQuery rebuy', () => {
       { id: 'c', isFavorite: false, rating: 4 },
     ])
     expect(view.rebuy[1]?.estimatedPrice).toBeUndefined()
-    expect(fake.queryReads).toBeLessThanOrEqual(12)
+    expect(fake.queryReads).toBeLessThanOrEqual(13)
     expect(fake.docReads).toBeLessThanOrEqual(105)
   })
 

@@ -221,9 +221,9 @@ extension WineSheetPreview {
         )
     }
 
-    /// A favourite on the home. Whether a bottle of it still stands in the cellar
+    /// A favorite or a recent tasting on the home. Whether a bottle of it still stands in the cellar
     /// is reflected when its stock is positive; the server confirms once it answers.
-    init(favorite wine: DashboardFavorite) {
+    init(shelf wine: DashboardShelfWine) {
         let inCellar = (wine.stock ?? 0) > 0
         let position = inCellar ? wine.position : nil
         let indices = position.flatMap(Self.slotIndices(from:))
@@ -243,7 +243,7 @@ extension WineSheetPreview {
             labelTraits: wine.labelTraits,
             isInCellar: inCellar,
             rating: wine.rating,
-            isFavorite: true,
+            isFavorite: wine.isFavorite,
             purchasePrice: wine.estimatedPrice,
             drinkUntil: wine.drinkUntil,
             consumedDate: wine.tastingDate,
@@ -276,11 +276,12 @@ extension WineSheetPreview {
 
 extension DashboardData {
     /// The hero of a wine the home shows, for the sheet it opens: checks ready
-    /// wines, favorites, and recent activity so every row on the home draws its
+    /// wines, favorites, tastings and recent activity so every row on the home draws its
     /// hero immediately on frame zero.
     func sheetPreview(for id: String) -> WineSheetPreview? {
         if let wine = readyToDrink.first(where: { $0.id == id }) { return .init(ready: wine) }
-        if let wine = favorites.first(where: { $0.id == id }) { return .init(favorite: wine) }
+        if let wine = favorites.first(where: { $0.id == id }) { return .init(shelf: wine) }
+        if let wine = recentTastings.first(where: { $0.id == id }) { return .init(shelf: wine) }
         if let event = history.first(where: { $0.wineId == id }) { return .init(history: event) }
         return nil
     }

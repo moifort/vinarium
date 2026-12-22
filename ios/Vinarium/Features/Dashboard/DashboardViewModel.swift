@@ -24,13 +24,11 @@ final class DashboardViewModel {
 
     /// The last dashboard on disk. Bump the version whenever `DashboardData` changes
     /// shape.
-    private let cache = SnapshotCache<DashboardData>("dashboard", version: 8)
+    private let cache = SnapshotCache<DashboardData>("dashboard", version: 9)
 
     /// A cellar worth opening the app for. Below this the app is a form that was
     /// filled in once; above it, it is being used.
     private static let stockedThreshold = 10
-    /// How many rows the home's short lists show; the title opens the rest.
-    private static let listLength = 5
     /// How many cards the carousel holds, the dots staying readable.
     private static let cardCount = 6
 
@@ -67,7 +65,7 @@ final class DashboardViewModel {
         else { return }
         let ready = current.readyToDrink.map { $0.id == id ? $0.with(isFavorite: isFavorite) : $0 }
         let favorites = isFavorite
-            ? [DashboardFavorite(wine)] + current.favorites.filter { $0.id != id }
+            ? [DashboardShelfWine(wine)] + current.favorites.filter { $0.id != id }
             : current.favorites.filter { $0.id != id }
         let patched = DashboardData(
             bottleCount: current.bottleCount,
@@ -78,6 +76,12 @@ final class DashboardViewModel {
             favoriteCount: max(current.favoriteCount + (isFavorite ? 1 : -1), 0),
             readyToDrink: ready,
             favorites: favorites,
+            recentTastings: current.recentTastings.map { wine in
+                guard wine.id == id else { return wine }
+                var updated = wine
+                updated.isFavorite = isFavorite
+                return updated
+            },
             lastBottle: current.lastBottle,
             lastExit: current.lastExit,
             history: current.history,
@@ -106,9 +110,8 @@ final class DashboardViewModel {
     private static func map(_ data: DashboardData) -> DashboardPage.Content {
         // The wines due soonest come first among the ready ones.
         let ready = data.readyToDrink.filter(\.urgent) + data.readyToDrink.filter { !$0.urgent }
-        // The latest moves in and out of the cellar, mixed, one row per wine and direction.
-        var seen = Set<String>()
-        let moves = data.history.filter { seen.insert("\($0.type)-\($0.wineId)").inserted }
+        // Keep individual placements, even when the same wine moved more than once.
+        let moves = data.history.lazy.filter { $0.isEntry || $0.hasLeftCellar }.prefix(3)
         return .init(
             figures: .init(
                 bottleCount: data.bottleCount,
@@ -145,9 +148,10 @@ final class DashboardViewModel {
                     classification: wine.classification
                 )
             },
-            recent: moves.prefix(listLength).map { event in
+            tastings: data.recentTastings.map(shelfItem),
+            recent: moves.enumerated().map { index, event in
                 .init(
-                    id: event.id,
+                    id: "\(index)-\(event.id)",
                     wineId: event.wineId,
                     beverageType: event.wineBeverageType,
                     subtype: event.wineSubtype,
@@ -158,33 +162,35 @@ final class DashboardViewModel {
                     domain: ProducerOverline.domain(for: event.producer, name: event.wineName),
                     position: event.place,
                     hasLeftCellar: event.hasLeftCellar,
-                    isScan: event.isScan,
                     labelFamily: event.labelFamily,
                     labelTraits: event.labelTraits,
-                    identifier: event.isScan
-                        ? "recent-scan" : event.isEntry ? "recent-move-entry" : "recent-move-exit"
+                    date: event.date
                 )
             },
-            favorites: data.favorites.map { favorite in
-                .init(
-                    id: favorite.id,
-                    wineId: favorite.id,
-                    beverageType: favorite.beverageType,
-                    subtype: favorite.subtype,
-                    color: favorite.color,
-                    producer: ProducerOverline.text(for: favorite.producer, name: favorite.name),
-                    name: favorite.name,
-                    vintage: favorite.vintage,
-                    domain: ProducerOverline.domain(for: favorite.producer, name: favorite.name),
-                    caption: favorite.caption,
-                    position: (favorite.stock ?? 0) > 0 ? favorite.place : nil,
-                    labelFamily: favorite.labelFamily,
-                    labelTraits: favorite.labelTraits,
-                    appellation: favorite.appellation,
-                    classification: favorite.classification,
-                    price: favorite.estimatedPrice
-                )
-            }
+            favorites: data.favorites.map(shelfItem)
+        )
+    }
+
+    private static func shelfItem(_ wine: DashboardShelfWine) -> HomeWineList.Item {
+        .init(
+            id: wine.id,
+            wineId: wine.id,
+            beverageType: wine.beverageType,
+            subtype: wine.subtype,
+            color: wine.color,
+            producer: ProducerOverline.text(for: wine.producer, name: wine.name),
+            name: wine.name,
+            vintage: wine.vintage,
+            domain: ProducerOverline.domain(for: wine.producer, name: wine.name),
+            caption: wine.caption,
+            position: (wine.stock ?? 0) > 0 ? wine.place : nil,
+            labelFamily: wine.labelFamily,
+            labelTraits: wine.labelTraits,
+            appellation: wine.appellation,
+            classification: wine.classification,
+            price: wine.estimatedPrice,
+            date: wine.tastingDate,
+            rating: wine.rating
         )
     }
 }

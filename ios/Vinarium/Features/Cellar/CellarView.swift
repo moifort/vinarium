@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct CellarView: View {
+    @Binding var requestedCellarMode: CellarDisplayMode?
     var refreshTrigger: UUID = UUID()
     /// The cellar on screen, nil across them all: what the add button scans for.
     var onCellarShown: (CellarSummary?) -> Void = { _ in }
@@ -95,6 +96,11 @@ struct CellarView: View {
                         }
                     }
                 }
+            }
+            .onChange(of: requestedCellarMode, initial: true) {
+                guard let mode = requestedCellarMode else { return }
+                viewModel.displayMode = mode
+                requestedCellarMode = nil
             }
             .onChange(of: viewModel.shownCellar, initial: true) { _, cellar in onCellarShown(cellar) }
             // Over last session's snapshot when the disk had one: the bottles show at
@@ -261,7 +267,7 @@ struct CellarView: View {
 }
 
 #Preview {
-    CellarView()
+    CellarView(requestedCellarMode: .constant(nil))
         .environment(SubscriptionStore())
 }
 

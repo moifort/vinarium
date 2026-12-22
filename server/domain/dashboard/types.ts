@@ -82,13 +82,14 @@ export type DashboardView = {
   // shortlists above being capped.
   readyToDrinkCount: number
   favoriteCount: number
-  favorites: FavoriteWine[]
+  favorites: DashboardShelfWine[]
+  recentTastings: DashboardShelfWine[]
   lastBottle?: LastBottle
   lastExit?: JournalEventView
   history: JournalEventView[]
 }
 
-export type FavoriteWine = {
+export type DashboardShelfWine = {
   id: BeverageId
   name: BeverageName
   beverageType: BeverageType
@@ -105,6 +106,7 @@ export type FavoriteWine = {
   labelFamily: LabelFamily
   labelTraits?: LabelTraits
   estimatedPrice?: Eur
+  isFavorite: boolean
   tastingDate?: Date
   rating?: number
   // Where the wine stands when it is in the household's cellars: its own bottle,

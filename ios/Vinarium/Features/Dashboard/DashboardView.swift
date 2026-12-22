@@ -4,6 +4,8 @@ struct DashboardView: View {
     @Binding var selectedTab: TabSelection
     /// Opens the wine list on the favorites.
     var showFavorites: Binding<Bool> = .constant(false)
+    var showTastings: Binding<Bool> = .constant(false)
+    var requestedCellarMode: Binding<CellarDisplayMode?> = .constant(nil)
 
     @State private var viewModel = DashboardViewModel()
     /// The wine page pushed, and what it opens straight onto.
@@ -32,7 +34,9 @@ struct DashboardView: View {
                         content: content,
                         onFigureTapped: { figure in
                             switch figure {
-                            case .bottles, .ready, .value: selectedTab = .cellar
+                            case .bottles, .ready, .value:
+                                requestedCellarMode.wrappedValue = .cave
+                                selectedTab = .cellar
                             case .favorites: openFavorites()
                             }
                         },
@@ -41,7 +45,14 @@ struct DashboardView: View {
                             openedWine = OpenedWine(id: $0)
                         },
                         onFavoriteTapped: { favoriteCandidate = $0 },
-                        onRecentTapped: { selectedTab = .cellar },
+                        onTastingsTapped: {
+                            showTastings.wrappedValue = true
+                            selectedTab = .wines
+                        },
+                        onRecentTapped: {
+                            requestedCellarMode.wrappedValue = .journal
+                            selectedTab = .cellar
+                        },
                         onFavoritesTapped: { openFavorites() },
                         onSettingsTapped: { showSettings = true },
                         onConfigureCellar: { cellarSetup = $0 },

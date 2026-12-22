@@ -29,12 +29,12 @@ extension DashboardPage.Content {
     static let singleCellar = DashboardPage.Content(
         figures: .init(bottleCount: 13, readyCount: 5, favoriteCount: 4, totalValue: 1850),
         cellars: [DashboardCellar.samples[0]], featured: Array(sample.featured.prefix(3)),
-        recent: sample.recent, favorites: sample.favorites
+        tastings: sample.tastings, recent: sample.recent, favorites: sample.favorites
     )
 
     static let mixedCellars = DashboardPage.Content(
         figures: .init(bottleCount: 10006, readyCount: 0, favoriteCount: 0, totalValue: 0),
-        cellars: DashboardCellar.mixed, featured: [], recent: [], favorites: []
+        cellars: DashboardCellar.mixed, featured: [], tastings: [], recent: [], favorites: []
     )
 }
 
@@ -46,7 +46,7 @@ extension DashboardPage.Content {
         .init(
             figures: .init(bottleCount: inventory.occupied, readyCount: 5, favoriteCount: 4, totalValue: 1850),
             cellars: [.init(id: "main", name: nil, inventory: inventory, pendingSetup: pendingSetup)],
-            featured: singleCellar.featured, recent: sample.recent, favorites: sample.favorites
+            featured: singleCellar.featured, tastings: sample.tastings, recent: sample.recent, favorites: sample.favorites
         )
     }
 
@@ -87,12 +87,13 @@ extension DashboardPage.Content {
                 hasSlot: false, cellarName: "Placard", hasMultipleCellars: true, stock: 2, country: "Japon"
             ),
         ] + sample.featured.prefix(2),
+        tastings: sample.tastings,
         recent: [
             .init(
                 id: "in-nikka", wineId: "nikka", beverageType: .spirit, subtype: .whisky, color: nil,
-                producer: "Nikka", name: "Nikka From The Barrel", vintage: nil, position: .cellar("Placard")
+                producer: "Nikka", name: "Nikka From The Barrel", vintage: nil, position: .cellar("Placard"), date: .now
             ),
-        ] + sample.recent,
+        ] + sample.recent.prefix(2),
         favorites: sample.favorites
     )
 

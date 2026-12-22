@@ -13,7 +13,7 @@ export namespace TastingQuery {
   export const dashboardPages = repository.dashboardPages
 
   // Only notes with a consumedDate — backed by the (userId, consumedDate) index.
-  export const consumed = async (userId: UserId) => repository.findConsumedByUser(userId)
+  export const consumed = repository.findConsumedByUser
 
   export const byBeverageIds = async (userId: UserId, beverageIds: BeverageId[]) =>
     repository.findManyByBeverageIds(userId, beverageIds)

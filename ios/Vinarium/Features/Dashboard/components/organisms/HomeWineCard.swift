@@ -2,8 +2,8 @@ import SwiftUI
 
 /// One wine as a card on a home shelf: the bottle framed close on its label, tilted, the label
 /// halfway up the card on the left, the neck cut by the top edge and the glass melting away
-/// above the name. A tag sits in the top trailing corner (a red price, the slot a bottle came
-/// into, or an arrow out of the cellar), the name and a line under it at the bottom. Square on the "À racheter" shelf; narrower
+/// above the name. A price or rating sits in the top trailing corner.
+/// Square on the "À racheter" shelf; narrower
 /// on the home's shelves, with the same height.
 struct HomeWineCard: View {
     let item: HomeWineList.Item
@@ -105,9 +105,18 @@ struct HomeWineCard: View {
         case let .price(price): priceTag(price)
         case let .label(label): priceTag(nil, label: label)
         case let .count(count): priceTag(nil, count: count)
-        case let .slot(position): HomeWinePosition(position: position, compact: true).opacity(0.9)
-        case .exit: HomeWineExit().opacity(0.9)
-        case .scan: HomeWineScan().opacity(0.9)
+        case let .rating(stars):
+            HStack(spacing: 3) {
+                Image(systemName: "star.fill").foregroundStyle(.yellow)
+                Text(verbatim: "\(stars)/5")
+            }
+            .font(.footnote.weight(.semibold))
+            .padding(.horizontal, 7)
+            .padding(.vertical, 4)
+            .background(Color(light: 0xFFFFFF, dark: 0x141414).opacity(0.8), in: Capsule())
+            .padding(.trailing, 5)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Note : \(stars) sur \(5)"))
         }
     }
 
@@ -152,18 +161,13 @@ extension HomeWineCard {
         case label(LocalizedStringKey)
         /// A red tag with how many bottles of the wine stand in the cellar ("× 9").
         case count(Int)
-        /// The slot the bottle came into, or its cellar's name when it keeps none, outlined.
-        case slot(BottlePlace)
-        /// The bottle left the cellar: an outlined arrow pointing out.
-        case exit
-        /// The wine was scanned without a bottle placed: the outlined viewfinder.
-        case scan
+        case rating(Int)
 
         /// A red tag runs off the card's right edge, as if wrapped around it.
         var wrapsEdge: Bool {
             switch self {
             case .price, .label, .count: true
-            case .slot, .exit, .scan: false
+            case .rating: false
             }
         }
     }
@@ -200,7 +204,7 @@ private struct PriceTag: Shape {
             titleLines: 1, aspectRatio: 0.8
         )
         HomeWineCard(
-            item: item, title: item.name, subtitle: item.vintageFirstSubtitle, tag: .exit,
+            item: item, title: item.name, subtitle: item.vintageFirstSubtitle, tag: .rating(4),
             titleLines: 1, aspectRatio: 0.8
         )
     }

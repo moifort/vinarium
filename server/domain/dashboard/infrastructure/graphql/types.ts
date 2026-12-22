@@ -8,8 +8,8 @@ import { LabelTraitsType } from '~/domain/beverage/infrastructure/graphql/label-
 import { RebuyWineType } from '~/domain/dashboard/infrastructure/graphql/rebuy'
 import type {
   CellarStatistics,
+  DashboardShelfWine,
   DashboardView,
-  FavoriteWine,
   LastBottle,
   ReadyToDrinkWine,
   VintageCount,
@@ -17,13 +17,13 @@ import type {
 import { JournalEventType } from '~/domain/journal/infrastructure/graphql/types'
 import { builder } from '~/domain/shared/graphql/builder'
 
-const FavoriteWineType = builder.objectRef<FavoriteWine>('FavoriteWine').implement({
+const FavoriteWineType = builder.objectRef<DashboardShelfWine>('FavoriteWine').implement({
   description:
-    'A wine the user flagged as a favorite, summarized for the dashboard.\n\n' +
+    'A favorite or recently tasted beverage summarized for the dashboard.\n\n' +
     'Carries the identity fields plus the latest tasting metadata (`tastingDate`, `rating`) ' +
     'so the home screen can surface the highest-rated bottles without a second query.',
   fields: (t) => ({
-    id: t.expose('id', { type: 'BeverageId', description: 'Identifier of the favorite beverage' }),
+    id: t.expose('id', { type: 'BeverageId', description: 'Identifier of the beverage' }),
     name: t.expose('name', { type: 'BeverageName', description: 'Display name of the beverage' }),
     beverageType: t.expose('beverageType', {
       type: BeverageTypeEnum,
@@ -84,6 +84,9 @@ const FavoriteWineType = builder.objectRef<FavoriteWine>('FavoriteWine').impleme
       type: 'Eur',
       nullable: true,
       description: 'Estimated unit value in euros; null when unpriced',
+    }),
+    isFavorite: t.exposeBoolean('isFavorite', {
+      description: 'Whether this beverage is a favorite of the viewer',
     }),
     tastingDate: t.expose('tastingDate', {
       type: 'DateTime',
@@ -372,6 +375,12 @@ export const DashboardType = builder.objectRef<DashboardView>('Dashboard').imple
     }),
     favoriteCount: t.exposeInt('favoriteCount', {
       description: 'How many wines the user flagged as favorites, `favorites` being capped',
+    }),
+    recentTastings: t.field({
+      type: [FavoriteWineType],
+      description:
+        'The viewer’s five most recent dated tastings, newest first, including unrated beverages',
+      resolve: (d) => d.recentTastings,
     }),
     favorites: t.field({
       type: [FavoriteWineType],
