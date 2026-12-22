@@ -62,6 +62,7 @@ struct HomeWineList: View {
         case .price:
             return item.priceTag.map { .price($0) }
         case .rating:
+            if item.isFavorite { return .favorite }
             return item.rating.map { .rating($0) }
         }
     }
@@ -101,6 +102,7 @@ extension HomeWineList {
         var price: Double? = nil
         var date: Date? = nil
         var rating: Int? = nil
+        var isFavorite = false
 
         var dateLabel: String? {
             guard let date else { return nil }

@@ -209,10 +209,10 @@ extension DashboardPage.Content {
             .init(id: "w6", color: .white, producer: "Weingut Dr. Loosen", name: "Wehlener Sonnenuhr", vintage: 2021, domain: "Weingut Dr. Loosen", urgent: false, drinkUntil: 2035, position: "F10", cellarName: "Cave du garage", hasMultipleCellars: true, cellarRows: 8, cellarCols: 12, stock: 1, labelFamily: .germany, appellation: "Mosel", region: "Mosel", country: "Deutschland"),
         ],
         tastings: [
-            .init(id: "w2", wineId: "w2", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, labelFamily: .burgundy, date: .now, rating: 5),
-            .init(id: "w1", wineId: "w1", color: .red, producer: "Château Margaux", name: "Pavillon Rouge", vintage: 2015, labelFamily: .chateau, date: .now.addingTimeInterval(-259200), rating: 4),
-            .init(id: "w4", wineId: "w4", color: .rosé, producer: "Domaine Tempier", name: "Bandol Rosé", vintage: 2023, labelFamily: .provence, date: .now.addingTimeInterval(-864000), rating: 4),
-            .init(id: "w3", wineId: "w3", subtype: .sparkling, color: .white, producer: "Pierre Péters", name: "Blanc de Blancs", vintage: 2017, labelFamily: .champagne, date: .now.addingTimeInterval(-1728000)),
+            .init(id: "w2", wineId: "w2", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, labelFamily: .burgundy, date: .now, rating: 5, isFavorite: true),
+            .init(id: "w4", wineId: "w4", color: .rosé, producer: "Domaine Tempier", name: "Bandol Rosé", vintage: 2023, labelFamily: .provence, date: .now.addingTimeInterval(-259200), rating: 4),
+            .init(id: "w3", wineId: "w3", subtype: .sparkling, color: .white, producer: "Pierre Péters", name: "Blanc de Blancs", vintage: 2017, labelFamily: .champagne, date: .now.addingTimeInterval(-864000), isFavorite: true),
+            .init(id: "w6", wineId: "w6", color: .white, producer: "Weingut Dr. Loosen", name: "Wehlener Sonnenuhr", vintage: 2021, labelFamily: .germany, date: .now.addingTimeInterval(-1728000)),
         ],
         recent: [
             .init(id: "m1", wineId: "w7", color: .red, producer: "Château Canon", name: "Château Canon", vintage: 2018, position: "B3", labelFamily: .chateau, date: .now),

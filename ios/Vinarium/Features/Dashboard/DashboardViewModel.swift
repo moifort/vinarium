@@ -175,7 +175,8 @@ final class DashboardViewModel {
             classification: wine.classification,
             price: wine.estimatedPrice,
             date: wine.tastingDate,
-            rating: wine.rating
+            rating: wine.rating,
+            isFavorite: wine.isFavorite
         )
     }
 }
