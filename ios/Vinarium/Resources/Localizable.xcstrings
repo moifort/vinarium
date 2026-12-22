@@ -10589,6 +10589,46 @@
         }
       }
     },
+    "En rejoignant ce foyer, vous partagez les bouteilles de la cave commune et l’historique des entrées et sorties. Les autres membres peuvent aussi voir vos notes, vos commentaires et vos favoris sur ces bouteilles.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you join this household, you share the bottles in the cellar and the history of bottles added and removed. Other members can also see your ratings, comments and favorites for those bottles."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn du diesem Haushalt beitrittst, teilst du die Flaschen im gemeinsamen Weinkeller und den Verlauf der Zu- und Abgänge. Andere Mitglieder können auch deine Bewertungen, Kommentare und Favoriten zu diesen Flaschen sehen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al unirte a este hogar, compartes las botellas de la bodega común y el historial de entradas y salidas. Los demás miembros también pueden ver tus puntuaciones, comentarios y favoritos de esas botellas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrando in questa famiglia, condividi le bottiglie della cantina comune e lo storico delle entrate e delle uscite. Gli altri membri possono anche vedere le tue valutazioni, i tuoi commenti e i tuoi preferiti relativi a queste bottiglie."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ao juntar-se a este agregado, partilha as garrafas da adega comum e o histórico de entradas e saídas. Os outros membros também podem ver as suas avaliações, comentários e favoritos dessas garrafas."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この世帯に参加すると、セラーのボトルと入出庫の履歴が共有されます。他のメンバーは、これらのボトルに対するあなたの評価やコメント、お気に入りの情報も確認できます。"
+          }
+        }
+      }
+    },
     "Encodage invalide.": {
       "localizations": {
         "de": {
@@ -13737,6 +13777,46 @@
         }
       }
     },
+    "Les membres du foyer voient les bouteilles de la cave commune et l’historique des entrées et sorties. Ils peuvent aussi voir les notes, les commentaires et les favoris sur ces bouteilles.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Household members can see the bottles in the shared cellar and the history of bottles added and removed. They can also see ratings, comments and favorites for those bottles."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Mitglieder des Haushalts sehen die Flaschen im gemeinsamen Weinkeller und den Verlauf der Zu- und Abgänge. Sie können auch Bewertungen, Kommentare und Favoriten zu diesen Flaschen sehen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los miembros del hogar ven las botellas de la bodega compartida y el historial de entradas y salidas. También pueden ver las puntuaciones, los comentarios y los favoritos de esas botellas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I membri della famiglia vedono le bottiglie della cantina condivisa e lo storico delle entrate e delle uscite. Possono anche vedere le valutazioni, i commenti e i preferiti relativi a queste bottiglie."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os membros do agregado veem as garrafas da adega partilhada e o histórico de entradas e saídas. Também podem ver as avaliações, os comentários e os favoritos dessas garrafas."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "世帯のメンバーは、共有セラーのボトルと入出庫の履歴を確認できます。これらのボトルの評価やコメント、お気に入りの情報も確認できます。"
+          }
+        }
+      }
+    },
     "Les offres ne sont pas disponibles pour le moment.": {
       "localizations": {
         "de": {
@@ -15871,46 +15951,7 @@
         }
       }
     },
-    "Partagez votre cave avec les personnes de votre foyer. Chacun garde sa bibliothèque, ses notes et son journal ; seules les bouteilles en cave sont communes.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Teile deinen Weinkeller mit den Personen deines Haushalts. Jeder behält seine eigene Bibliothek, Notizen und Verlauf; nur die Flaschen im Keller sind gemeinsam."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Share your cellar with the people in your household. Everyone keeps their own library, notes and journal; only the bottles in the cellar are shared."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comparte tu bodega con las personas de tu hogar. Cada uno conserva su biblioteca, notas y diario; solo las botellas de la bodega son comunes."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Condividi la tua cantina con le persone della tua famiglia. Ognuno mantiene la propria libreria, note e diario; solo le bottiglie in cantina sono comuni."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "セラーを世帯の人と共有しましょう。各自のライブラリ、メモ、履歴は個別のまま、セラー内のボトルだけが共有されます。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Partilhe a sua adega com as pessoas do seu agregado. Cada um mantém a sua biblioteca, notas e diário; apenas as garrafas na adega são comuns."
-          }
-        }
-      }
-    },
+
     "Partagée avec %lld personnes": {
       "localizations": {
         "fr": {
@@ -18001,46 +18042,7 @@
         }
       }
     },
-    "Rejoignez ce foyer pour partager la cave commune : les vins placés en cave sont visibles par tous ses membres. Votre bibliothèque, vos notes et votre journal restent personnels.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tritt diesem Haushalt bei, um den gemeinsamen Weinkeller zu teilen: Weine im Keller sind für alle Mitglieder sichtbar. Deine Bibliothek, Notizen und dein Verlauf bleiben privat."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Join this household to share the common cellar: wines placed in the cellar are visible to all members. Your library, notes and journal stay personal."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Únete a este hogar para compartir la bodega común: los vinos colocados en la bodega son visibles para todos los miembros. Tu biblioteca, notas y diario siguen siendo personales."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unisciti a questa famiglia per condividere la cantina comune: i vini in cantina sono visibili a tutti i membri. La tua libreria, le note e il diario restano personali."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この世帯に参加して共有セラーを利用しましょう。セラー内のワインは全メンバーに表示されます。ライブラリ、メモ、履歴は個別のままです。"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Junte-se a este agregado para partilhar a adega comum: os vinhos colocados na adega são visíveis para todos os membros. A sua biblioteca, notas e diário permanecem pessoais."
-          }
-        }
-      }
-    },
+
     "Rejoindre le foyer": {
       "localizations": {
         "de": {
