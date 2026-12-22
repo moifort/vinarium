@@ -116,7 +116,7 @@ describe('several cellars', () => {
     await place(W2, 0, 0, garage)
     const result = await execute(`{
       dashboard {
-        cellarStatistics { cellarId occupied red white rose sparkling unclassified vintages { year count } }
+        cellarStatistics { cellarId occupied red white rose sparkling unclassified spirits beers others vintages { year count } }
       }
     }`)
     expect(result.errors).toBeUndefined()
@@ -130,6 +130,9 @@ describe('several cellars', () => {
           rose: 0,
           sparkling: 0,
           unclassified: 0,
+          spirits: 0,
+          beers: 0,
+          others: 0,
           vintages: [],
         },
         {
@@ -140,6 +143,9 @@ describe('several cellars', () => {
           rose: 0,
           sparkling: 1,
           unclassified: 0,
+          spirits: 0,
+          beers: 0,
+          others: 0,
           vintages: [{ year: 2019, count: 1 }],
         },
       ],

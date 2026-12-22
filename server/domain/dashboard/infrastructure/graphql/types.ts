@@ -295,7 +295,7 @@ const VintageCountType = builder.objectRef<VintageCount>('VintageCount').impleme
 })
 
 const CellarStatisticsType = builder.objectRef<CellarStatistics>('CellarStatistics').implement({
-  description: 'Occupancy for all beverages and mutually exclusive wine counts for one cellar.',
+  description: 'Bottles of one cellar, counted by kind: every bottle is in exactly one count.',
   fields: (t) => ({
     cellarId: t.expose('cellarId', {
       type: 'CellarId',
@@ -308,6 +308,11 @@ const CellarStatisticsType = builder.objectRef<CellarStatistics>('CellarStatisti
     sparkling: t.exposeInt('sparkling', { description: 'Sparkling wines of any color.' }),
     unclassified: t.exposeInt('unclassified', {
       description: 'Still wines without a known color.',
+    }),
+    spirits: t.exposeInt('spirits', { description: 'Spirits (rum, whisky, gin, ...).' }),
+    beers: t.exposeInt('beers', { description: 'Beers.' }),
+    others: t.exposeInt('others', {
+      description: 'Every other beverage: sake, cider and the ones that fit no kind.',
     }),
     vintages: t.field({
       type: [VintageCountType],

@@ -42,6 +42,9 @@ export type CellarStatistics = {
   rose: number
   sparkling: number
   unclassified: number
+  spirits: number
+  beers: number
+  others: number
   vintages: VintageCount[]
 }
 

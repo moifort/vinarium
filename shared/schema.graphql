@@ -1170,14 +1170,20 @@ type CellarReconfigureBlocked {
 }
 
 """
-Occupancy for all beverages and mutually exclusive wine counts for one cellar.
+Bottles of one cellar, counted by kind: every bottle is in exactly one count.
 """
 type CellarStatistics {
+  """Beers."""
+  beers: Int!
+
   """Identifier in the household’s cellars."""
   cellarId: CellarId!
 
   """Slots occupied by any beverage."""
   occupied: Int!
+
+  """Every other beverage: sake, cider and the ones that fit no kind."""
+  others: Int!
 
   """Still red wines."""
   red: Int!
@@ -1187,6 +1193,9 @@ type CellarStatistics {
 
   """Sparkling wines of any color."""
   sparkling: Int!
+
+  """Spirits (rum, whisky, gin, ...)."""
+  spirits: Int!
 
   """Still wines without a known color."""
   unclassified: Int!

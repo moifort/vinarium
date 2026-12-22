@@ -173,7 +173,7 @@ describe('DashboardQuery.view (household)', () => {
 })
 
 describe('DashboardQuery.view', () => {
-  test('counts each placed wine once and leaves unknown years out of the histogram', async () => {
+  test('counts each placed bottle once, by kind, and leaves unknown years out of the histogram', async () => {
     seedDashboardData()
     const drinks = [
       { beverageType: 'wine', subtype: 'sparkling', wine: { color: 'white', vintage: 2018 } },
@@ -181,6 +181,10 @@ describe('DashboardQuery.view', () => {
       { beverageType: 'wine', wine: { vintage: 2020 } },
       { beverageType: 'sake', subtype: 'sparkling' },
       { beverageType: 'beer' },
+      { beverageType: 'spirit' },
+      { beverageType: 'spirit' },
+      { beverageType: 'cider' },
+      { beverageType: 'other' },
     ]
     for (const [col, drink] of drinks.entries()) {
       const id = `drink${col}`
@@ -200,12 +204,15 @@ describe('DashboardQuery.view', () => {
     expect(view.cellarStatistics).toEqual([
       {
         cellarId: CellarId('usr_user-1'),
-        occupied: 6,
+        occupied: 10,
         red: 1,
         white: 0,
         rose: 1,
         sparkling: 1,
         unclassified: 1,
+        spirits: 2,
+        beers: 1,
+        others: 3,
         vintages: [
           { year: Year(2018), count: 2 },
           { year: Year(2020), count: 1 },

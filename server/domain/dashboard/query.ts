@@ -44,7 +44,7 @@ const DASHBOARD_SCAN_LIMIT = 5
 // Firestore caps a document at 1 MiB; skip persisting an oversized projection.
 const MAX_PROJECTION_BYTES = 900_000
 // Raised whenever DashboardView gains a field, so cached projections rebuild.
-export const DASHBOARD_PROJECTION_SHAPE = 8
+export const DASHBOARD_PROJECTION_SHAPE = 9
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 
 const pack = (view: DashboardView): string =>
@@ -64,10 +64,24 @@ const cellarStatistics = (
   const placed = groupBy(bottles, (bottle) => bottle.cellarId)
   return cellars.map(({ id }) => {
     const contents = placed[id] ?? []
-    const counts = { red: 0, white: 0, rose: 0, sparkling: 0, unclassified: 0 }
+    const counts = {
+      red: 0,
+      white: 0,
+      rose: 0,
+      sparkling: 0,
+      unclassified: 0,
+      spirits: 0,
+      beers: 0,
+      others: 0,
+    }
     const years = new Map<Year, number>()
     for (const { wine } of contents) {
-      if (wine.beverageType !== 'wine') continue
+      if (wine.beverageType !== 'wine') {
+        if (wine.beverageType === 'spirit') counts.spirits++
+        else if (wine.beverageType === 'beer') counts.beers++
+        else counts.others++
+        continue
+      }
       const { color, vintage } = wineDetails(wine) ?? {}
       if (wine.subtype === 'sparkling') counts.sparkling++
       else if (color === 'rosé') counts.rose++
