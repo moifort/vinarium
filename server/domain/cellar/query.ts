@@ -118,10 +118,14 @@ export namespace CellarQuery {
 
   // The cellar a bottle stands in, from the viewer's household (see
   // effectiveCellarId).
-  export const cellarOf = async (userId: UserId, bottle: CellarBottle) => {
+  export const holding = async (userId: UserId, bottle: CellarBottle) => {
     const all = await cellars(userId)
-    return effectiveCellarId(bottle, new Set(all.map(({ id }) => id)), all[0].id)
+    const id = effectiveCellarId(bottle, new Set(all.map(({ id }) => id)), all[0].id)
+    return all.find((cellar) => cellar.id === id) ?? all[0]
   }
+
+  export const cellarOf = async (userId: UserId, bottle: CellarBottle) =>
+    (await holding(userId, bottle)).id
 
   // The primary cellar's grid, as it was the only one before.
   export const config = async (userId: UserId) => {

@@ -247,28 +247,37 @@ describe('a bottle whose open cellar is gone', () => {
 
 describe('the journal of an open cellar', () => {
   const events = async () =>
-    (await execute('{ journalEvents { items { type hasSlot cellarName position } } }')).data
-      .journalEvents.items as { type: string; hasSlot: boolean; cellarName: string | null }[]
+    (await execute('{ journalEvents { items { type hasSlot cellarId cellarName position } } }'))
+      .data.journalEvents.items as {
+      type: string
+      hasSlot: boolean
+      cellarId: string | null
+      cellarName: string | null
+      position: string
+    }[]
 
-  test('names the cellar as it is called now, and as it was once deleted', async () => {
+  test('keeps the name recorded at each movement, even before deletion', async () => {
     const id = await createCupboard()
     await placeOpen(W1, id)
     await execute(`mutation { renameCellar(id: "${id}", name: "Bar") { id } }`)
-    expect(await events()).toMatchObject([{ type: 'IN', hasSlot: false, cellarName: 'Bar' }])
+    expect(await events()).toMatchObject([
+      { type: 'IN', hasSlot: false, cellarId: id, cellarName: 'Placard' },
+    ])
 
     await execute(`mutation { removeBottle(beverageId: "${W1}") }`)
     await execute(`mutation { deleteCellar(id: "${id}") }`)
     const [first, second] = await events()
+    expect([first.cellarId, second.cellarId]).toEqual([id, id])
     expect([first, second].map(({ type, cellarName }) => [type, cellarName]).toSorted()).toEqual([
       ['IN', 'Placard'],
       ['OUT', 'Bar'],
     ])
   })
 
-  test('leaves a grid entry as it was', async () => {
+  test('records the ID of an unnamed primary grid', async () => {
     await placeInGrid(W1, 1, 0)
     expect(await events()).toEqual([
-      { type: 'IN', hasSlot: true, cellarName: null, position: 'B1' },
-    ] as never)
+      { type: 'IN', hasSlot: true, cellarId: PRIMARY, cellarName: null, position: 'B1' },
+    ])
   })
 })

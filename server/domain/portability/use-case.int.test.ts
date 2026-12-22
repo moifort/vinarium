@@ -180,7 +180,20 @@ describe('PortabilityUseCase.importAll', () => {
   })
 })
 
-describe('a bottle of an open cellar', () => {
+describe('the recorded cellar of a journal movement', () => {
+  test('preserves a named grid and leaves an unknown legacy grid unknown', async () => {
+    seedWine(wid(1))
+    const entry = { userId, beverageId: wid(1), row: 0, col: 0, date: new Date('2026-01-02') }
+    const gridCellar = { id: 'garage', name: 'Garage' }
+    fake.seed('journal', 'old', { ...entry, type: 'in' })
+    fake.seed('journal', 'new', { ...entry, type: 'out', gridCellar })
+    const envelope = JSON.parse(JSON.stringify(await PortabilityUseCase.exportAll(userId)))
+    await PortabilityUseCase.importAll(userId, envelope)
+    const restored = [...fake.snapshot('journal').values()]
+    expect(restored.find(({ type }) => type === 'out')?.gridCellar).toEqual(gridCellar)
+    expect(restored.find(({ type }) => type === 'in')).not.toHaveProperty('gridCellar')
+  })
+
   test('keeps its mark and its journal cellar through an export and an import', async () => {
     seedWine(wid(1))
     const at = new Date('2026-01-02')

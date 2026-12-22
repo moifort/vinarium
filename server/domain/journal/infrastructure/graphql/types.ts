@@ -6,7 +6,6 @@ import {
 } from '~/domain/beverage/infrastructure/graphql/enums'
 import { LabelTraitsType } from '~/domain/beverage/infrastructure/graphql/label-traits'
 import { BeverageType } from '~/domain/beverage/infrastructure/graphql/types'
-import { CellarQuery } from '~/domain/cellar/query'
 import { JournalQuery } from '~/domain/journal/query'
 import type { JournalEntryId, JournalEventActor, JournalEventView } from '~/domain/journal/types'
 import { builder } from '~/domain/shared/graphql/builder'
@@ -113,17 +112,17 @@ export const JournalEventType = builder.objectRef<JournalEventView>('JournalEven
         'Whether the bottle stood in the slot `position` names. False in an open cellar, and ' +
         'for a scan: `position` is then not shown.',
     }),
-    cellarName: t.field({
+    cellarId: t.expose('cellarId', {
+      type: 'CellarId',
+      nullable: true,
+      description:
+        'Cellar the bottle entered or left, even after deletion. Absent for scans and older grid movements.',
+    }),
+    cellarName: t.expose('cellarName', {
       type: 'CellarName',
       nullable: true,
       description:
-        'Name of the open cellar the bottle entered or left, the one it had then if it was ' +
-        'deleted since; null when the bottle had a slot, and for a primary cellar never named.',
-      resolve: async ({ openCellar }, _, { userId }) => {
-        if (!openCellar) return null
-        const cellar = await CellarQuery.byId(userId, openCellar.id)
-        return (cellar === 'not-found' ? openCellar.name : cellar.name) ?? null
-      },
+        'Name of the cellar at the time of the movement. Absent for unnamed cellars, scans and older grid movements.',
     }),
     actor: t.field({
       type: JournalEventActorType,

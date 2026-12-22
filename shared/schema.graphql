@@ -1873,7 +1873,12 @@ type JournalEvent {
   beverageProducer: Producer
 
   """
-  Name of the open cellar the bottle entered or left, the one it had then if it was deleted since; null when the bottle had a slot, and for a primary cellar never named.
+  Cellar the bottle entered or left, even after deletion. Absent for scans and older grid movements.
+  """
+  cellarId: CellarId
+
+  """
+  Name of the cellar at the time of the movement. Absent for unnamed cellars, scans and older grid movements.
   """
   cellarName: CellarName
 

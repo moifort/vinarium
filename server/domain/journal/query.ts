@@ -125,7 +125,8 @@ export namespace JournalQuery {
     date: entry.date,
     position: `${CellarRow.toLabel(entry.row)}${CellarCol.toLabel(entry.col)}`,
     hasSlot: !entry.openCellar,
-    openCellar: entry.openCellar,
+    cellarId: (entry.openCellar ?? entry.gridCellar)?.id,
+    cellarName: (entry.openCellar ?? entry.gridCellar)?.name,
     actor: actorOf(entry, viewerId, scope),
   })
 

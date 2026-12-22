@@ -15,30 +15,22 @@ import type { Eur, PersonName, UserId, Year } from '~/domain/shared/types'
 // The storage id of a journal entry, handed to the client as a page cursor.
 export type JournalEntryId = Brand<string, 'JournalEntryId'>
 
-// The open cellar a bottle entered or left, on an entry whose `row` and `col` name no
-// slot. Its name is the one it had then: the cellar may have been deleted since.
-export type OpenCellar = { id: CellarId; name?: CellarName }
+// A cellar as it was called on the day of the movement. An unnamed primary
+// cellar still has an ID. Older grid entries only recorded a row and column.
+type RecordedCellar = { id: CellarId; name?: CellarName }
 
-export type JournalEntryIn = {
-  type: 'in'
+type JournalMovement = {
   userId: UserId
   beverageId: BeverageId
   row: CellarRow
   col: CellarCol
-  openCellar?: OpenCellar
   date: Date
+  openCellar?: RecordedCellar
+  gridCellar?: RecordedCellar
 }
 
-export type JournalEntryOut = {
-  type: 'out'
-  userId: UserId
-  beverageId: BeverageId
-  row: CellarRow
-  col: CellarCol
-  openCellar?: OpenCellar
-  date: Date
-}
-
+export type JournalEntryIn = JournalMovement & { type: 'in' }
+export type JournalEntryOut = JournalMovement & { type: 'out' }
 export type JournalEntry = JournalEntryIn | JournalEntryOut
 
 // Who moved the bottle, as seen by the viewer: their own events carry no name
@@ -68,6 +60,7 @@ export type JournalEventView = {
   position: string
   // False for a scan and for a bottle of an open cellar, whose `position` is not shown.
   hasSlot: boolean
-  openCellar?: OpenCellar
+  cellarId?: CellarId
+  cellarName?: CellarName
   actor: JournalEventActor
 }

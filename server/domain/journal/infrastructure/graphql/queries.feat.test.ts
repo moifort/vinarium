@@ -69,7 +69,7 @@ describe('journalEvents query', () => {
     const result = await execute(`
       query {
         journalEvents(limit: 15, offset: 0) {
-          items { type beverageName beverageProducer position actor { displayName isMine } }
+          items { type beverageName beverageProducer position cellarId cellarName hasSlot actor { displayName isMine } }
           hasMore
         }
       }
@@ -83,10 +83,41 @@ describe('journalEvents query', () => {
           beverageName: 'Château Partagé',
           beverageProducer: 'Famille Partage',
           position: 'A1',
+          hasSlot: true,
+          cellarId: null,
+          cellarName: null,
           actor: { displayName: 'owner name', isMine: false },
         },
       ],
       hasMore: false,
+    })
+  })
+
+  test('historical names and IDs cost no cellar lookups, including on legacy open entries', async () => {
+    seedSharedCellar()
+    for (let index = 0; index < 12; ++index) {
+      const cellar = { id: 'old-' + index, name: 'Cave ' + index }
+      fake.seed('journal', 'record-' + index, {
+        userId: 'owner',
+        beverageId: 'o1',
+        type: 'out',
+        row: 0,
+        col: 0,
+        date: new Date(2026, 1, index + 1),
+        ...(index % 2 ? { openCellar: cellar } : { gridCellar: cellar }),
+      })
+    }
+    const complete = await execute('{ journalEvents { items { hasSlot cellarId cellarName } } }')
+    expect(complete.errors).toBeUndefined()
+    // One membership document and one wine. The only queries are members and movements.
+    expect(fake.docReads).toBe(2)
+    expect(fake.queryReads).toBe(2)
+    expect(complete.data?.journalEvents).toEqual({
+      items: expect.arrayContaining([
+        { hasSlot: false, cellarId: 'old-11', cellarName: 'Cave 11' },
+        { hasSlot: true, cellarId: 'old-10', cellarName: 'Cave 10' },
+        { hasSlot: true, cellarId: null, cellarName: null },
+      ]),
     })
   })
 

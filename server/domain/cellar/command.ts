@@ -148,7 +148,7 @@ export namespace CellarCommand {
     await JournalCommand.bottleIn(userId, {
       type: 'in',
       beverageId,
-      ...(await journaled(userId, entry)),
+      ...journaled(cellar, entry),
       date: now,
     })
     return entry
@@ -164,7 +164,7 @@ export namespace CellarCommand {
     await JournalCommand.bottleOut(existing.userId, {
       type: 'out',
       beverageId: existing.beverageId,
-      ...(await journaled(actorId, existing)),
+      ...journaled(await CellarQuery.holding(actorId, existing), existing),
       date: new Date(),
     })
     await repository.remove(existing.userId, beverageId)
@@ -186,7 +186,8 @@ export namespace CellarCommand {
     const scope = await HouseholdQuery.cellarScope(actorId)
     const found = await repository.findByForUsers(scope.memberIds, beverageId)
     if (!found) return 'not-in-cellar' as const
-    const source: CellarBottle = { ...found, cellarId: await CellarQuery.cellarOf(actorId, found) }
+    const origin = await CellarQuery.holding(actorId, found)
+    const source: CellarBottle = { ...found, cellarId: origin.id }
     const cellar = await CellarQuery.byId(actorId, targetCellarId ?? source.cellarId)
     if (cellar === 'not-found') return 'cellar-not-found' as const
     if (cellar.layout === 'open' && source.cellarId === cellar.id) return source
@@ -200,8 +201,8 @@ export namespace CellarCommand {
     const occupant = atTarget && atTarget.beverageId !== beverageId ? atTarget : undefined
     const { slotless: _left, ...bottle } = source
     const moved: CellarBottle = { ...bottle, cellarId: cellar.id, ...target, updatedAt: now }
-    const from = await journaled(actorId, source)
-    const to = await journaled(actorId, moved)
+    const from = journaled(origin, source)
+    const to = journaled(cellar, moved)
 
     // The swap (cellar saves) and its journal trail commit as one batch: a
     // partial failure can no longer leave the cellar half-moved or the journal
@@ -269,15 +270,11 @@ export namespace CellarCommand {
   const occupantOf = async (userId: UserId, cellar: Cellar, { row, col }: Place) =>
     cellar.layout === 'open' ? undefined : CellarQuery.occupantAt(userId, cellar.id, row, col)
 
-  // What the journal keeps of where a bottle stood: its slot, or the open cellar it
-  // was in, whose name is recorded because the cellar may be deleted later.
-  const journaled = async (userId: UserId, bottle: CellarBottle) => {
-    const { row, col } = bottle
-    if (!bottle.slotless) return { row, col }
-    const cellar = await CellarQuery.byId(userId, await CellarQuery.cellarOf(userId, bottle))
-    if (cellar === 'not-found') return { row, col }
-    const { id, name } = cellar
-    return { row, col, openCellar: { id, ...(name ? { name } : {}) } }
+  // Freeze each side of the movement before a rename or deletion can change it.
+  // Slotless follows the bottle even when it fell back to the primary grid.
+  const journaled = ({ id, name }: Cellar, { row, col, slotless }: Place) => {
+    const recorded = name ? { id, name } : { id }
+    return slotless ? { row, col, openCellar: recorded } : { row, col, gridCellar: recorded }
   }
 
   // Deletes the wine's bottle without journaling a bottle-out movement: used when
