@@ -27,6 +27,12 @@ SwiftUI and the board are always in sync.
 - Astra creates and presents each mockup. Thibaut explicitly approves it before Astra
   assigns the change to Claude. This applies to small adjustments, direct messages and
   comments on existing work. The comment routing below starts after design approval.
+- **Every mockup is an interactive HTML page**, never still images alone: a light and dark
+  switch, a picker of every case that can happen (usual, empty, zero, one bottle, a single kind of
+  drink, everything at once, very large cellar, long names, large text, failure or loading when
+  the screen has them), the controls of the screen answering to a tap, and the variants A and B as
+  a switch on the same page. One line per case says what to look at. It is shown in the thread and
+  every case is checked in both appearances first. The brief sent to Astra asks for it.
 - Claude updates every affected Vinarium Board artboard in both appearances for each
   approved change. Report the artboards updated and flag any missing access. Keep the
   board task open until the update is verified.
