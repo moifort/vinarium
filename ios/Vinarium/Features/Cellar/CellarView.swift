@@ -18,6 +18,16 @@ struct CellarView: View {
     @State private var wineForGift: CellarRowItem?
     @State private var wineForRemovalChoice: CellarRowItem?
     @State private var sheetError = ErrorPresenter()
+    /// The free slot tapped, what was chosen for it, and where its bottle landed.
+    @State private var freeSlot: SlotTarget?
+    @State private var slotChoice: SlotStep?
+    @State private var filling: SlotTarget?
+    @State private var scanning: SlotTarget?
+    @State private var landed: CellarPage.Landing?
+
+    private enum SlotStep {
+        case scan(SlotTarget), move(SlotTarget)
+    }
 
     var body: some View {
         NavigationStack {
@@ -35,6 +45,9 @@ struct CellarView: View {
                         cellars: viewModel.cellars,
                         selectedCellarId: $viewModel.selectedCellarId,
                         search: $viewModel.search,
+                        filter: $viewModel.filter,
+                        knowsFreeSlots: viewModel.knowsFreeSlots,
+                        landed: landed,
                         cards: viewModel.cards,
                         events: viewModel.mappedEvents,
                         cuveesHasMore: viewModel.cuveesHasMore,
@@ -63,6 +76,8 @@ struct CellarView: View {
                             } else {
                                 premiumShown = true
                             }
+                        case let .openFreeSlot(target):
+                            freeSlot = target
                         case .refresh:
                             await viewModel.load()
                         }
@@ -97,6 +112,33 @@ struct CellarView: View {
             }
             .sheet(isPresented: $premiumShown) {
                 PremiumSheet(trigger: .moreCellars)
+            }
+            // The next step opens once this sheet is gone: a cover and a sheet would fight it
+            // on its way out.
+            .sheet(item: $freeSlot, onDismiss: openSlotStep) { target in
+                FreeSlotPage(label: target.label, cellarName: target.cellarName) { action in
+                    switch action {
+                    case .scan: slotChoice = .scan(target)
+                    case .move: slotChoice = .move(target)
+                    case .close: break
+                    }
+                    freeSlot = nil
+                }
+            }
+            .sheet(item: $filling) { target in
+                SlotFillView(target: target, onClose: { filling = nil }) { from in
+                    filling = nil
+                    land(target, String(localized: "Bouteille déplacée de \(from) en \(target.label)"))
+                }
+            }
+            .fullScreenCover(item: $scanning) { target in
+                ScanView(slot: target) { result in
+                    scanning = nil
+                    if case .addedToCellar = result {
+                        // Placed elsewhere when the slot was taken meanwhile: the reload shows it.
+                        land(target, String(localized: "Bouteille rangée en cave"))
+                    }
+                }
             }
             // Choice raised by the "take out" swipe: drink it or give it away.
             .confirmationDialog(
@@ -167,6 +209,34 @@ struct CellarView: View {
                 }
                 .errorAlert(sheetError)
             }
+        }
+    }
+
+    private func openSlotStep() {
+        guard let step = slotChoice else { return }
+        slotChoice = nil
+        switch step {
+        case let .move(target): filling = target
+        case let .scan(target):
+            // Looking at a cellar without a plan: adding a bottle is the wall's offer.
+            if subscriptions.isBrowsing {
+                subscriptions.stopBrowsing()
+            } else {
+                scanning = target
+            }
+        }
+    }
+
+    /// Shows the cave again with the bottle where it was put, every slot around it.
+    private func land(_ target: SlotTarget, _ message: String) {
+        Task {
+            viewModel.filter = .all
+            await viewModel.load()
+            let landing = CellarPage.Landing(position: target.position, message: message)
+            landed = landing
+            AccessibilityNotification.Announcement(message).post()
+            try? await Task.sleep(for: .seconds(2.6))
+            if landed == landing { landed = nil }
         }
     }
 }

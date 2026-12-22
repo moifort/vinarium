@@ -6,6 +6,9 @@ struct CellarPlacementView: View {
     var beverageType: BeverageType = .wine
     let wineColor: WineColor?
     let wineVintage: Int?
+    /// A slot already chosen: the bottle goes there without asking. The grid only shows
+    /// when the slot was taken meanwhile.
+    var slot: SlotTarget? = nil
     var onCancel: () -> Void = {}
     /// Set while a batch is placed one bottle after another: the batch page
     /// shows instead, a tap places at once and "Plus tard" calls `onLater`.
@@ -21,6 +24,7 @@ struct CellarPlacementView: View {
     @State private var isLoading = true
     @State private var error: String?
     @State private var isPlacing = false
+    @State private var slotRefused = false
     @State private var cellars: [CellarSummary] = []
     /// Opens on the cellar the cave tab was left on: the one the user is filling.
     @State private var cellarId: String? = CellarSelection.stored()
@@ -32,7 +36,10 @@ struct CellarPlacementView: View {
 
     var body: some View {
         Group {
-            if isLoading {
+            if let slot, !slotRefused {
+                LoadingStateView(label: "Rangement en \(slot.label)…")
+                    .task { await place(in: slot) }
+            } else if isLoading {
                 LoadingStateView(label: "Chargement de la cave...")
             } else if error != nil {
                 // Nothing shows, and a pull tries again.
@@ -76,7 +83,8 @@ struct CellarPlacementView: View {
                 )
             }
         }
-        .task(id: cellarId) {
+        .task(id: GridRequest(cellarId: cellarId, isWaiting: slot != nil && !slotRefused)) {
+            guard slot == nil || slotRefused else { return }
             await loadData()
         }
     }
@@ -116,6 +124,24 @@ struct CellarPlacementView: View {
         } catch {
             self.error = reportError(error)
             isLoading = false
+        }
+    }
+
+    /// What the grid is read again for.
+    private struct GridRequest: Equatable {
+        let cellarId: String?
+        let isWaiting: Bool
+    }
+
+    private func place(in slot: SlotTarget) async {
+        do {
+            try await CellarAPI.place(
+                wineId: wineId, rowLabel: slot.rowLabel, colLabel: slot.colLabel, cellarId: slot.cellarId
+            )
+            onPlaced(slot.position)
+        } catch {
+            _ = reportError(error)
+            slotRefused = true
         }
     }
 

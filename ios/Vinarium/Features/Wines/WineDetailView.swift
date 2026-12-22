@@ -269,9 +269,6 @@ struct WineDetailView: View {
                 BottleMoveView(
                     wineId: detail.id,
                     wineName: detail.name,
-                    wineBeverageType: detail.beverageType,
-                    wineColor: detail.color,
-                    wineVintage: detail.vintage,
                     currentRow: cellar.row,
                     currentCol: cellar.col,
                     currentCellarId: cellar.cellarId,

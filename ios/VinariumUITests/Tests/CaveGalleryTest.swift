@@ -63,4 +63,37 @@ final class CaveGalleryTest: XCTestCase {
         try app.buttons["cellar-mode-Cave"].tapOrFail()
         XCTAssertTrue(app.descendants(matching: .any)["cellar-picker"].waitForExistence(timeout: 3))
     }
+
+    func testAFreeSlotOffersToScanOrToMoveABottleIntoIt() throws {
+        let app = open(cellar: "bas")
+        try app.buttons["cave-free-slot-C1"].tapOrFail()
+        XCTAssertTrue(app.buttons["free-slot-scan"].waitForExistence(timeout: 3))
+        try app.buttons["free-slot-move"].tapOrFail()
+        XCTAssertTrue(app.staticTexts["Déplacer vers C01"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["move-C1"].exists)
+        // "a01" names the slot the way its tag reads it.
+        let field = try app.textFields["slot-search"].waitOrFail()
+        field.tap()
+        field.typeText("a01")
+        XCTAssertTrue(app.buttons["move-A2"].waitForNonExistence(timeout: 3))
+        try app.buttons["move-A1"].tapOrFail()
+        XCTAssertTrue(app.buttons["move-confirm"].waitForExistence(timeout: 3))
+    }
+
+    func testTheFilterStepsAsideWhileSearchingAndComesBack() throws {
+        let app = open(cellar: "bas")
+        try app.buttons["cave-filter"].firstMatch.tapOrFail()
+        try app.buttons["Libres"].firstMatch.tapOrFail()
+        XCTAssertTrue(app.buttons["cave-rail-card-A-pavillon-1"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["cave-free-slot-C1"].exists)
+        let field = try app.textFields["cave-search"].waitOrFail()
+        field.tap()
+        field.typeText("Pavillon")
+        XCTAssertTrue(app.staticTexts["cave-search-scope"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["cave-filter"].exists)
+        XCTAssertTrue(app.buttons["cave-card-pavillon-1"].exists)
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8))
+        XCTAssertTrue(app.buttons["cave-free-slot-C1"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["cave-rail-card-A-pavillon-1"].exists)
+    }
 }

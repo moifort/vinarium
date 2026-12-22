@@ -98,12 +98,13 @@ fragment JournalEventFields on JournalEvent {
 }
 
 # The cave as it opens: the household's cellars, the first page of its wines (every
-# cellar, or one), and of the journal, in one round trip.
-query CellarOverview($limit: Int, $cellarId: CellarId, $search: String) {
+# cellar, or one), and of the journal, in one round trip. The wines have a limit of their
+# own: a single cellar reads them all, to know its free slots.
+query CellarOverview($limit: Int, $cuveesLimit: Int, $cellarId: CellarId, $search: String) {
   cellars {
     ...CellarFields
   }
-  cellarCuvees(limit: $limit, cellarId: $cellarId, search: $search) {
+  cellarCuvees(limit: $cuveesLimit, cellarId: $cellarId, search: $search) {
     items {
       ...CellarCuveeFields
     }

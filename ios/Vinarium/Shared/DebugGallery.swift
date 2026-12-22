@@ -114,6 +114,15 @@ struct DebugGallery: View {
                     placed: 5, later: 2, onDone: {}
                 )
             }
+        case "bottleMove":
+            Color(.systemBackground)
+                .sheet(isPresented: .constant(true)) {
+                    BottleMovePage(
+                        purpose: .place(wine: SlotChoice.previews[0].bottle!, position: "A01", isHere: true),
+                        choices: SlotChoice.previews, cellarName: "Cave du bas",
+                        mover: ErrorPresenter(), onClose: {}, onConfirm: { _ in }
+                    )
+                }
         case "addWineSheet":
             Color(.systemGroupedBackground)
                 .sheet(isPresented: .constant(true)) { AddWineSheet(description: .constant(""), showsCameraTiles: true) }
@@ -581,6 +590,9 @@ extension DebugGallery {
 private struct DebugCellarHost: View {
     @State var mode: CellarDisplayMode
     @State private var search = ""
+    @State private var filter = CaveFilter.all
+    @State private var freeSlot: SlotTarget?
+    @State private var filling: SlotTarget?
     @State private var selected: String? = {
         let arguments = ProcessInfo.processInfo.arguments
         guard let index = arguments.firstIndex(of: "-debugCellar"), index + 1 < arguments.count else { return nil }
@@ -596,7 +608,12 @@ private struct DebugCellarHost: View {
                 let haystack = [cuvee.wine.name, cuvee.wine.domain ?? "", cuvee.wine.vintage.map(String.init) ?? ""]
                     .joined(separator: " ")
                     .lowercased()
-                guard haystack.contains(query) else { return nil }
+                // As the server does: "a01" and "A1" name the slot.
+                let named = slots.contains { (slot: CuveeSlot) -> Bool in
+                    let label = SlotChoice.label(row: slot.rowLabel, col: slot.colLabel)
+                    return ["\(slot.rowLabel)\(slot.colLabel)", label].contains(query.uppercased())
+                }
+                guard named || haystack.contains(query) else { return nil }
             }
             return CaveCuveeCard.Item(
                 cuvee: CellarCuvee(key: cuvee.key, wine: cuvee.wine, slots: slots), cellars: CellarSummary.previews
@@ -605,13 +622,28 @@ private struct DebugCellarHost: View {
         NavigationStack {
             CellarPage(
                 displayMode: $mode, cellars: CellarSummary.previews, selectedCellarId: $selected,
-                search: $search, cards: cards,
+                search: $search, filter: $filter, knowsFreeSlots: selected != nil && query.isEmpty, cards: cards,
                 events: [
                     .init(id: "2-in", date: .now, isEntry: true, wineId: "2", title: "Les Pucelles", position: "A2", producer: "Domaine Leflaive"),
                     .init(id: "1-in", date: .now, isEntry: true, wineId: "1", title: "Château Margaux", position: "A1"),
                     .init(id: "4-out", date: .now.addingTimeInterval(-86400), isEntry: false, wineId: "4", title: "Pouilly-Fumé Silex", position: "C5", memberName: "Marie", producer: "Didier Dagueneau"),
                 ]
-            )
+            ) { action in
+                if case let .openFreeSlot(target) = action { freeSlot = target }
+            }
+            .sheet(item: $freeSlot) { target in
+                FreeSlotPage(label: target.label, cellarName: target.cellarName) { action in
+                    freeSlot = nil
+                    if case .move = action { filling = target }
+                }
+            }
+            .sheet(item: $filling) { target in
+                BottleMovePage(
+                    purpose: .fill(label: target.label), choices: SlotChoice.previews,
+                    cellarName: target.cellarName, mover: ErrorPresenter(),
+                    onClose: { filling = nil }, onConfirm: { _ in filling = nil }
+                )
+            }
         }
     }
 }

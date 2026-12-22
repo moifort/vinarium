@@ -59,6 +59,7 @@ extension CellarCuvee {
             key: key,
             wine: Wine(
                 id: "\(key)-1", name: name, color: color, domain: producer, vintage: vintage,
+                drinkFrom: vintage + 5, drinkUntil: vintage + 15,
                 isFavorite: favorite,
                 isInCellar: true, labelFamily: family, createdAt: .now, updatedAt: .now
             ),
@@ -70,4 +71,22 @@ extension CellarCuvee {
             }
         )
     }
+}
+
+extension SlotChoice {
+    /// The slots of the first preview cellar, with their bottles.
+    static let previews: [SlotChoice] = {
+        let cellar = CellarSummary.previews[0]
+        let filled = CellarCuvee.previews.flatMap { cuvee in
+            cuvee.slots.filter { $0.cellarId == cellar.id }.map { slot in
+                CellarBottle(
+                    wineId: slot.beverageId, cellarId: cellar.id, wine: cuvee.wine,
+                    rowLabel: slot.rowLabel, colLabel: slot.colLabel, createdAt: .now
+                )
+            }
+        }
+        return all(in: CellarGrid(
+            cellars: [cellar], bottles: filled, rows: cellar.rows, cols: cellar.cols, suggestion: nil
+        ))
+    }()
 }

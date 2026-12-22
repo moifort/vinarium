@@ -143,6 +143,8 @@ struct CellarSnapshot: Codable, Sendable {
     var cellars: [CellarSummary] = []
     /// The cellar the wines were read in, nil for every cellar.
     var cellarId: String? = nil
+    /// Every wine of the cellar is here: what is not filled is free.
+    var isComplete = false
 }
 
 struct CellarRowGroup: Identifiable, Sendable {
@@ -161,4 +163,13 @@ struct CellarRowItem: Identifiable, Sendable {
     let vintage: Int?
     let position: String
     let ownerName: String?
+}
+
+extension Wine {
+    /// In its drinking window, by the home's own rule: a wine with no window is never
+    /// ready, one bound alone is enough.
+    func isReadyToDrink(in year: Int) -> Bool {
+        guard drinkFrom != nil || drinkUntil != nil else { return false }
+        return (drinkFrom ?? year) <= year && (drinkUntil ?? year) >= year
+    }
 }

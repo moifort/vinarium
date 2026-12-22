@@ -39,6 +39,7 @@ enum CellarError: LocalizedError {
     case premiumRequired
     case tooManyCellars
     case notEmpty
+    case slotTaken
 
     var errorDescription: String? {
         switch self {
@@ -48,6 +49,8 @@ enum CellarError: LocalizedError {
             String(localized: "Un foyer compte au plus dix caves.")
         case .notEmpty:
             String(localized: "Une cave ne peut être supprimée qu'une fois vide.")
+        case .slotTaken:
+            String(localized: "Cet emplacement vient d'être occupé.")
         }
     }
 }
@@ -97,11 +100,12 @@ enum CellarAPI {
 
     /// `cellarId` nil reads every cellar; `search` keeps the wines whose every word
     /// is found.
-    static func overview(limit: Int, cellarId: String? = nil, search: String? = nil) async throws -> CellarOverview {
+    static func overview(limit: Int, cuveesLimit: Int, cellarId: String? = nil, search: String? = nil) async throws -> CellarOverview {
         let data = try await GraphQLHelpers.fetch(
             GraphQLClient.shared.apollo,
             query: VinariumGraphQL.CellarOverviewQuery(
                 limit: .some(Int32(limit)),
+                cuveesLimit: .some(Int32(cuveesLimit)),
                 cellarId: GraphQLHelpers.graphQLNullable(cellarId),
                 search: GraphQLHelpers.graphQLNullable(search)
             )

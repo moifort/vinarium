@@ -50,6 +50,8 @@ final class CellarGridViewModel {
             cuvees = snapshot.cuvees
             history = snapshot.history
             cellars = snapshot.cellars
+            knowsFreeSlots = snapshot.isComplete
+            browsed = (snapshot.cuvees, !snapshot.isComplete)
             rebuildCuveesPresentation()
             rebuildHistoryPresentation()
         }
@@ -67,9 +69,12 @@ final class CellarGridViewModel {
             let cached = search.isEmpty ? cache.read() : nil
             withAnimation(cuvees.isEmpty ? nil : .smooth) {
                 cuvees = cached?.cuvees ?? []
+                knowsFreeSlots = cached?.isComplete ?? false
                 rebuildCuveesPresentation()
             }
             cuveesHasMore = false
+            browsed = cached.map { ($0.cuvees, !$0.isComplete) }
+            filter = .all
             Task { await load() }
         }
     }
@@ -84,6 +89,14 @@ final class CellarGridViewModel {
         didSet {
             guard oldValue != search else { return }
             searchTask?.cancel()
+            // The rails left for the search come back at once when it is cleared, with the
+            // filter they had: its results are not the cellar's whole content.
+            if !isSearching, let browsed {
+                generation += 1
+                cuvees = browsed.cuvees
+                cuveesHasMore = browsed.hasMore
+                rebuildCuveesPresentation()
+            }
             searchTask = Task {
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
@@ -92,6 +105,24 @@ final class CellarGridViewModel {
         }
     }
     private var searchTask: Task<Void, Never>?
+
+    private var isSearching: Bool {
+        !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// What the rails keep of the cellar; put aside while a search runs.
+    var filter: CaveFilter = .all
+    /// Every wine of the cellar shown is loaded, so what no bottle fills is free.
+    private(set) var knowsFreeSlots = false
+    /// The cellar as last read without a search.
+    private var browsed: (cuvees: [CellarCuvee], hasMore: Bool)?
+
+    /// One cellar on screen, chosen or the household's only one.
+    private var isSingleCellar: Bool { selectedCellarId != nil || cellars.count <= 1 }
+
+    /// A single cellar is read whole, in the server's largest page: its free slots are
+    /// only known once every bottle is.
+    private var cuveesPageSize: Int { isSingleCellar ? 200 : pageSize }
 
     private(set) var cuvees: [CellarCuvee] = []
     private(set) var cuveesHasMore = false
@@ -111,7 +142,7 @@ final class CellarGridViewModel {
     /// for all of them. Bump the version whenever `CellarCuvee`, `Wine` or
     /// `HistoryEvent` changes shape.
     private var cache: SnapshotCache<CellarSnapshot> {
-        SnapshotCache("cellar-\(selectedCellarId ?? "all")", version: 4)
+        SnapshotCache("cellar-\(selectedCellarId ?? "all")", version: 5)
     }
 
     private let pageSize = 20
@@ -185,7 +216,8 @@ final class CellarGridViewModel {
             let overview: CellarOverview
             do {
                 overview = try await CellarAPI.overview(
-                    limit: pageSize, cellarId: selectedCellarId, search: query.isEmpty ? nil : query
+                    limit: pageSize, cuveesLimit: cuveesPageSize, cellarId: selectedCellarId,
+                    search: query.isEmpty ? nil : query
                 )
             } catch let error as APIError where error.domainCode == "NOT_FOUND" && selectedCellarId != nil {
                 // The cellar left on was deleted, or left behind with a household:
@@ -203,6 +235,7 @@ final class CellarGridViewModel {
             withAnimation(cuvees.isEmpty && history.isEmpty ? nil : .smooth) {
                 cuvees = page.cuvees
                 cuveesHasMore = page.hasMore
+                if query.isEmpty { rememberBrowsed() } else if browsed == nil { knowsFreeSlots = false }
                 history = h.events
                 historyHasMore = h.hasMore
                 rebuildCuveesPresentation()
@@ -213,10 +246,14 @@ final class CellarGridViewModel {
             if query.isEmpty {
                 let snapshot = CellarSnapshot(
                     cuvees: Array(page.cuvees), history: h.events,
-                    cellars: overview.cellars, cellarId: selectedCellarId
+                    cellars: overview.cellars, cellarId: selectedCellarId,
+                    isComplete: !page.hasMore
                 )
                 let cache = cache
                 Task.detached { cache.write(snapshot) }
+                if isSingleCellar, page.hasMore {
+                    Task { await completeCuvees(requested) }
+                }
             }
         } catch {
             guard requested == generation else { return }
@@ -234,12 +271,13 @@ final class CellarGridViewModel {
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
             let page = try await CellarAPI.getCuvees(
-                limit: pageSize, after: last.key, cellarId: selectedCellarId,
+                limit: cuveesPageSize, after: last.key, cellarId: selectedCellarId,
                 search: query.isEmpty ? nil : query
             )
             guard requested == generation else { return } // the list was reloaded in the meantime
             cuvees.append(contentsOf: page.cuvees)
             cuveesHasMore = page.hasMore
+            if query.isEmpty { rememberBrowsed() }
             rebuildCuveesPresentation()
         } catch {
             guard requested == generation else { return }
@@ -247,6 +285,22 @@ final class CellarGridViewModel {
             _ = reportError(error)
         }
         isLoadingMoreCuvees = false
+    }
+
+    private func rememberBrowsed() {
+        browsed = (cuvees, cuveesHasMore)
+        knowsFreeSlots = !cuveesHasMore
+    }
+
+    /// The rest of a cellar too large for one page, for its free slots.
+    private func completeCuvees(_ requested: Int) async {
+        while requested == generation, cuveesHasMore, !cuveesLoadMoreFailed {
+            if isLoadingMoreCuvees {
+                try? await Task.sleep(for: .milliseconds(200))
+            } else {
+                await loadMoreCuvees()
+            }
+        }
     }
 
     /// Triggers the next load when a card close to the end appears.
