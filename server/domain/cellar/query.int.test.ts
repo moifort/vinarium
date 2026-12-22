@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import type { BeverageId } from '~/domain/beverage/types'
-import type { CellarBottle, CellarCol, CellarRow } from '~/domain/cellar/types'
+import type { CellarBottle, CellarCol, CellarId, CellarRow } from '~/domain/cellar/types'
 import type { HouseholdId, HouseholdMember } from '~/domain/household/types'
 import type { PersonName, UserId } from '~/domain/shared/types'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
@@ -41,6 +41,7 @@ const beverage = (owner: string, id: string) => ({
   userId: user(owner),
   name: `Wine ${id}`,
   beverageType: 'wine',
+  wine: {},
   createdAt: new Date('2026-01-01'),
   updatedAt: new Date('2026-01-01'),
 })
@@ -198,5 +199,93 @@ describe('CellarQuery — indexed pagination and targeted occupant lookups', () 
     )
     expect(String(foundBottle?.beverageId)).toBe('b-13')
     expect(fake.queryDocReads - before).toBe(1)
+  })
+
+  test('cuvees for a secondary cellar reads only that cellar’s bottles and beverages', async () => {
+    const garageId = 'garage-1' as CellarId
+    fake.seed('cellar-configs', 'usr_solo', { rows: 6, cols: 8, zones: 1 })
+    fake.seed('cellar-configs', garageId, {
+      scopeKey: 'usr_solo',
+      name: 'Garage',
+      rows: 4,
+      cols: 6,
+      zones: 1,
+      createdAt: new Date('2026-02-01'),
+    })
+    for (let i = 0; i < 10; i++) {
+      const id = `p-${i}`
+      fake.seed('beverages', id, beverage('solo', id))
+      fake.seed('cellar', `solo~${id}`, {
+        ...bottle('solo', id, Math.floor(i / 5), i % 5),
+        cellarId: 'usr_solo' as CellarId,
+      })
+    }
+    fake.seed('beverages', 'g-1', beverage('solo', 'g-1'))
+    fake.seed('cellar', 'solo~g-1', {
+      ...bottle('solo', 'g-1', 0, 0),
+      cellarId: garageId,
+    })
+
+    // Warm cellar configs so only the cellar bottle + beverage reads are counted.
+    await CellarQuery.cellars(user('solo'))
+    const before = {
+      docReads: fake.docReads,
+      queryReads: fake.queryReads,
+      queryDocReads: fake.queryDocReads,
+    }
+
+    const result = found(await CellarQuery.cuvees(user('solo'), { cellarId: garageId, limit: 200 }))
+
+    expect(result.items).toHaveLength(1)
+    expect(String(result.items[0]?.wine.id)).toBe('g-1')
+    // 1 targeted bottle query reading 1 garage bottle + 1 doc read for g-1 (0 reads for the 10 primary bottles/wines).
+    expect(fake.queryReads - before.queryReads).toBe(1)
+    expect(fake.queryDocReads - before.queryDocReads).toBe(1)
+    expect(fake.docReads - before.docReads).toBe(1)
+  })
+
+  test('cuvees for the primary cellar skips loading beverages of secondary cellars', async () => {
+    const garageId = 'garage-1' as CellarId
+    const primaryId = 'usr_solo' as CellarId
+    fake.seed('cellar-configs', primaryId, { rows: 6, cols: 8, zones: 1 })
+    fake.seed('cellar-configs', garageId, {
+      scopeKey: 'usr_solo',
+      name: 'Garage',
+      rows: 4,
+      cols: 6,
+      zones: 1,
+      createdAt: new Date('2026-02-01'),
+    })
+    fake.seed('beverages', 'p-1', beverage('solo', 'p-1'))
+    fake.seed('cellar', 'solo~p-1', {
+      ...bottle('solo', 'p-1', 0, 0),
+      cellarId: primaryId,
+    })
+    for (let i = 0; i < 8; i++) {
+      const id = `g-${i}`
+      fake.seed('beverages', id, beverage('solo', id))
+      fake.seed('cellar', `solo~${id}`, {
+        ...bottle('solo', id, Math.floor(i / 4), i % 4),
+        cellarId: garageId,
+      })
+    }
+
+    await CellarQuery.cellars(user('solo'))
+    const before = {
+      docReads: fake.docReads,
+      queryReads: fake.queryReads,
+      queryDocReads: fake.queryDocReads,
+    }
+
+    const result = found(
+      await CellarQuery.cuvees(user('solo'), { cellarId: primaryId, limit: 200 }),
+    )
+
+    expect(result.items).toHaveLength(1)
+    expect(String(result.items[0]?.wine.id)).toBe('p-1')
+    // 1 bottle query (9 bottle docs to include any legacy untagged primary bottles) + 1 doc read for p-1 only.
+    expect(fake.queryReads - before.queryReads).toBe(1)
+    expect(fake.queryDocReads - before.queryDocReads).toBe(9)
+    expect(fake.docReads - before.docReads).toBe(1)
   })
 })

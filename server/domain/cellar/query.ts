@@ -205,17 +205,12 @@ export namespace CellarQuery {
     return undefined
   }
 
-  // Every bottle standing in any cellar of the household, joined with its wine and
-  // tagged with its owner — what the dashboard sums, sorts and dates. The wines are
-  // loaded by id (one read per bottle), never through a library scan: a placed
-  // bottle's wine always belongs to a household member, so the keyed batch holds.
-  export const householdBottlesWithWine = async (
+  const withWines = async (
     userId: UserId,
+    scope: CellarScope,
+    bottles: (CellarBottle & { cellarId: CellarIdType })[],
   ): Promise<PlacedBottleWithWine[]> => {
-    const [scope, bottles] = await Promise.all([
-      HouseholdQuery.cellarScope(userId),
-      placedBottles(userId),
-    ])
+    if (bottles.length === 0) return []
     const wines = await BeverageQuery.byBeverageIdsForUsers(
       scope.memberIds,
       bottles.map(({ beverageId }) => beverageId),
@@ -231,11 +226,26 @@ export namespace CellarQuery {
     })
   }
 
+  // Every bottle standing in any cellar of the household, joined with its wine and
+  // tagged with its owner — what the dashboard sums, sorts and dates. The wines are
+  // loaded by id (one read per bottle), never through a library scan: a placed
+  // bottle's wine always belongs to a household member, so the keyed batch holds.
+  export const householdBottlesWithWine = async (
+    userId: UserId,
+  ): Promise<PlacedBottleWithWine[]> => {
+    const [scope, bottles] = await Promise.all([
+      HouseholdQuery.cellarScope(userId),
+      placedBottles(userId),
+    ])
+    return withWines(userId, scope, bottles)
+  }
+
   // Every cuvée standing in the household's cellars, or in one of them, its
-  // bottles located: what the cave screen shows, one card per wine. One read per
-  // placed bottle and one per wine, shared with the dashboard in a request. A
-  // page follows the cuvée named by `after`; `search` keeps the cuvées whose every
-  // word is found (see cuveeMatches).
+  // bottles located: what the cave screen shows, one card per wine. Filters to the
+  // requested cellar before loading beverage documents (and queries only that cellar
+  // directly for a secondary cellar), so opening one cellar never pays reads for the
+  // others. A page follows the cuvée named by `after`; `search` keeps the cuvées
+  // whose every word is found (see cuveeMatches).
   export const cuvees = async (
     userId: UserId,
     {
@@ -245,12 +255,20 @@ export namespace CellarQuery {
       after,
     }: { cellarId?: CellarIdType; search?: string; limit: number; after?: string },
   ) => {
-    const all = await cellars(userId)
-    if (cellarId !== undefined && !all.some(({ id }) => id === cellarId))
-      return 'not-found' as const
-    const bottles = (await householdBottlesWithWine(userId)).filter(
-      (bottle) => cellarId === undefined || bottle.cellarId === cellarId,
-    )
+    const [all, scope] = await Promise.all([cellars(userId), HouseholdQuery.cellarScope(userId)])
+    const target = cellarId !== undefined ? all.find(({ id }) => id === cellarId) : undefined
+    if (cellarId !== undefined && !target) return 'not-found' as const
+
+    let scoped: (CellarBottle & { cellarId: CellarIdType })[]
+    if (target && !target.isPrimary && !repository.isAllLoadedForUsers(scope.memberIds)) {
+      const inCellar = await repository.findByCellarForUsers(scope.memberIds, target.id)
+      scoped = inCellar.map((bottle) => ({ ...bottle, cellarId: target.id }))
+    } else {
+      const placed = await placedBottles(userId)
+      scoped = target ? placed.filter((bottle) => bottle.cellarId === target.id) : placed
+    }
+
+    const bottles = await withWines(userId, scope, scoped)
     const names = new Map(all.flatMap(({ id, name }) => (name ? [[id, name as string]] : [])))
     const matching = cuveesOf(
       bottles,
