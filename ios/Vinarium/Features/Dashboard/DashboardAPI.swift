@@ -35,6 +35,7 @@ enum DashboardAPI {
                     id: cellar.id,
                     name: cellar.name,
                     isPrimary: index == 0,
+                    isOpen: cellar.layout == .open,
                     rows: cellar.rows,
                     cols: cellar.cols
                 )
@@ -52,15 +53,17 @@ enum DashboardAPI {
             capacity: d.capacity,
             cellars: data.cellars.compactMap { cellar in
                 guard let stats = statistics[cellar.id] else { return nil }
+                let isOpen = cellar.layout == .open
                 return DashboardCellar(
-                    id: cellar.id, name: cellar.name,
+                    id: cellar.id, name: cellar.name, isOpen: isOpen,
                     inventory: .init(
-                        capacity: cellar.rows * cellar.cols, occupied: stats.occupied,
+                        capacity: isOpen ? 0 : cellar.rows * cellar.cols,
+                        occupied: isOpen ? 0 : stats.occupied, slotless: isOpen ? stats.occupied : 0,
                         wines: [.red: stats.red, .white: stats.white, .rosé: stats.rose,
                                 .sparkling: stats.sparkling, .unclassified: stats.unclassified],
                         vintages: Dictionary(stats.vintages.map { ($0.year, $0.count) }, uniquingKeysWith: +)
                     ),
-                    pendingSetup: cellar.isConfigured ? nil : .init(
+                    pendingSetup: cellar.isConfigured || isOpen ? nil : .init(
                         id: cellar.id, rows: cellar.rows, cols: cellar.cols, zones: cellar.zones
                     )
                 )
@@ -81,6 +84,7 @@ enum DashboardAPI {
                     notes: $0.notes,
                     isFavorite: $0.isFavorite,
                     position: $0.position,
+                    hasSlot: $0.hasSlot,
                     cellarName: cellar?.name,
                     cellarRows: cellar?.rows,
                     cellarCols: cellar?.cols,
@@ -116,6 +120,8 @@ enum DashboardAPI {
                     country: $0.country,
                     classification: $0.classification,
                     position: $0.position,
+                    hasSlot: $0.hasSlot ?? true,
+                    cellarName: cellar(for: $0.cellarId)?.name,
                     drinkUntil: $0.drinkUntil,
                     stock: $0.stock
                 )
@@ -129,7 +135,7 @@ enum DashboardAPI {
                         color: $0.wine.color.map { WineColor(graphql: $0) },
                         vintage: $0.wine.vintage
                     ),
-                    position: CellarPositionLabel.text($0.position, cellarId: $0.cellarId, cellars: cellars),
+                    place: CellarPositionLabel.place($0.position, hasSlot: $0.hasSlot, cellarId: $0.cellarId, cellars: cellars),
                     date: GraphQLHelpers.parseISO8601($0.date) ?? Date(),
                     rating: nil
                 )
@@ -162,7 +168,7 @@ private func mapHistory<T: DashboardJournalEvent>(_ e: T) -> DashboardHistoryEve
         wineSubtype: e.wineSubtypeValue,
         wineColor: e.wineColorValue,
         wineVintage: e.wineVintageValue,
-        position: e.positionString,
+        place: e.placeValue,
         rating: nil,
         memberName: e.memberNameValue,
         producer: e.producerValue,
@@ -181,7 +187,8 @@ protocol DashboardJournalEvent {
     var wineSubtypeValue: BeverageSubtype? { get }
     var wineColorValue: WineColor? { get }
     var wineVintageValue: Int? { get }
-    var positionString: String { get }
+    /// The slot, or the name of a cellar without slots.
+    var placeValue: BottlePlace { get }
     /// The household member behind the move, nil when it was you.
     var memberNameValue: String? { get }
     var producerValue: String? { get }
@@ -207,7 +214,7 @@ extension VinariumGraphQL.DashboardQuery.Data.Dashboard.LastExit: DashboardJourn
     var wineSubtypeValue: BeverageSubtype? { wineSubtype.flatMap { BeverageSubtype(graphql: $0) } }
     var wineColorValue: WineColor? { wineColor.map { WineColor(graphql: $0) } }
     var wineVintageValue: Int? { wineVintage }
-    var positionString: String { position }
+    var placeValue: BottlePlace { .journal(position, hasSlot: hasSlot, cellarName: cellarName) }
     var memberNameValue: String? { actor.isMine ? nil : actor.displayName }
     var producerValue: String? { beverageProducer }
     var labelFamilyValue: BottleArtwork.LabelFamily? { BottleArtwork.LabelFamily(graphql: wineLabelFamily) }
@@ -231,7 +238,7 @@ extension VinariumGraphQL.DashboardQuery.Data.Dashboard.History: DashboardJourna
     var wineSubtypeValue: BeverageSubtype? { wineSubtype.flatMap { BeverageSubtype(graphql: $0) } }
     var wineColorValue: WineColor? { wineColor.map { WineColor(graphql: $0) } }
     var wineVintageValue: Int? { wineVintage }
-    var positionString: String { position }
+    var placeValue: BottlePlace { .journal(position, hasSlot: hasSlot, cellarName: cellarName) }
     var memberNameValue: String? { actor.isMine ? nil : actor.displayName }
     var producerValue: String? { beverageProducer }
     var labelFamilyValue: BottleArtwork.LabelFamily? { BottleArtwork.LabelFamily(graphql: wineLabelFamily) }

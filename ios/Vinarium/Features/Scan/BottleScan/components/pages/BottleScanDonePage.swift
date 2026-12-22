@@ -77,7 +77,7 @@ struct BottleScanDonePage: View {
 /// Where each bottle of one wine went: its slot, or "Hors cave" in orange
 /// for one waiting outside, wrapped on as many lines as they need.
 private struct FlowPositions: View {
-    let positions: [String]
+    let positions: [BottlePlace]
     let outside: Int
 
     var body: some View {

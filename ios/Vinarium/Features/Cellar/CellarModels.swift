@@ -1,12 +1,14 @@
 import Foundation
 
-/// One cellar of the household: a named grid. Every household has a primary one,
-/// sized at onboarding; Premium adds more.
+/// One cellar of the household: a named grid, or a place that keeps its bottles without
+/// slots. Every household has a primary one, sized at onboarding; Premium adds more.
 struct CellarSummary: Codable, Hashable, Identifiable, Sendable {
     let id: String
     /// Nil for a primary cellar nobody named: the app names it.
     let name: String?
     let isPrimary: Bool
+    /// A cellar without slots (a cupboard): no row, no column, no capacity.
+    var isOpen = false
     var rows: Int = 0
     var cols: Int = 0
     var zones: Int = 1
@@ -16,6 +18,9 @@ struct CellarSummary: Codable, Hashable, Identifiable, Sendable {
     var displayName: String {
         name ?? String(localized: "Cave principale")
     }
+
+    /// The icon that stands for the cellar in a menu, a list or a tile.
+    var symbol: String { isOpen ? "square.stack.3d.up" : "cabinet" }
 }
 
 extension CellarSummary {
@@ -24,6 +29,7 @@ extension CellarSummary {
             id: c.id,
             name: c.name,
             isPrimary: c.isPrimary,
+            isOpen: c.layout == .open,
             rows: c.rows,
             cols: c.cols,
             zones: c.zones,
@@ -56,8 +62,20 @@ enum CellarSelection {
 }
 
 /// A slot as the household reads it: "B4" while it has one cellar, "Garage · B4"
-/// once it has several, so a position never leaves its cellar in doubt.
+/// once it has several, so a position never leaves its cellar in doubt. A bottle without
+/// a slot reads as its cellar's name alone, however many cellars there are.
 enum CellarPositionLabel {
+    static func place(
+        _ position: String,
+        hasSlot: Bool,
+        cellarId: String?,
+        cellars: [(id: String, name: String?)]
+    ) -> BottlePlace {
+        guard !hasSlot else { return .slot(text(position, cellarId: cellarId, cellars: cellars)) }
+        let cellar = cellars.first { $0.id == cellarId } ?? cellars.first
+        return .cellar(cellar?.name ?? String(localized: "Cave principale"))
+    }
+
     static func text(
         _ position: String,
         cellarId: String?,
@@ -86,6 +104,8 @@ struct CellarBottle: Codable, Identifiable, Sendable {
     let wine: Wine
     let rowLabel: String
     let colLabel: Int
+    /// False in a cellar without slots: the labels are then never shown.
+    var hasSlot = true
     let createdAt: Date
     /// The household member who owns this bottle, or nil when it is the viewer's own.
     var ownerName: String?
@@ -116,7 +136,8 @@ struct HistoryEvent: Codable, Identifiable, Sendable {
     let wineName: String
     let wineBeverageType: BeverageType
     let wineColor: WineColor?
-    let position: String
+    /// The slot, or the name of a cellar without slots.
+    let place: BottlePlace
     /// The household member behind the move, nil when it was you.
     let memberName: String?
     /// The wine's producer; optional so a journal cached before it existed still decodes.

@@ -49,6 +49,8 @@ struct WineSheetPreview: Sendable {
     var slotCellarName: String? = nil
     var slotCellarRows: Int? = nil
     var slotCellarCols: Int? = nil
+    /// The bottle stands in a cellar without slots: the sheet shows its name alone.
+    var isSlotless = false
     var isMine: Bool = true
     /// True when the originating screen supplied rich detail fields so the sheet
     /// can render facts, slot and notes on frame zero instead of a blank spinner.
@@ -107,8 +109,10 @@ extension WineSheetPreview {
             drinkUntil: wine.drinkUntil,
             consumedDate: wine.consumedDate,
             slotPosition: position,
+            slotCellarId: wine.cellarId,
             slotRowIndex: wine.cellarRow,
             slotColIndex: wine.cellarCol,
+            isSlotless: wine.cellarHasSlot == false,
             isMine: wine.ownerName == nil,
             showsPreliminaryDetails: true
         )
@@ -142,6 +146,7 @@ extension WineSheetPreview {
             slotCellarId: slot?.cellarId,
             slotRowIndex: slot?.row,
             slotColIndex: slot?.col,
+            isSlotless: slot?.hasSlot == false,
             showsPreliminaryDetails: true
         )
     }
@@ -176,6 +181,7 @@ extension WineSheetPreview {
             slotCellarId: bottle.cellarId,
             slotRowIndex: indices?.row,
             slotColIndex: indices?.col,
+            isSlotless: !bottle.hasSlot,
             isMine: bottle.ownerName == nil,
             showsPreliminaryDetails: true
         )
@@ -210,6 +216,7 @@ extension WineSheetPreview {
             slotCellarName: wine.cellarName,
             slotCellarRows: wine.cellarRows,
             slotCellarCols: wine.cellarCols,
+            isSlotless: !wine.hasSlot,
             showsPreliminaryDetails: true
         )
     }
@@ -243,6 +250,8 @@ extension WineSheetPreview {
             slotPosition: position,
             slotRowIndex: indices?.row,
             slotColIndex: indices?.col,
+            slotCellarName: wine.cellarName,
+            isSlotless: !wine.hasSlot,
             showsPreliminaryDetails: true
         )
     }

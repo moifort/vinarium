@@ -27,7 +27,7 @@ final class BottleScanViewModel {
     private(set) var bottles: [AddedBottle] = []
     /// For each bottle written, the checklist line it came from.
     private var wineOfBottle: [Int] = []
-    private var positions: [String: String] = [:]
+    private var positions: [String: BottlePlace] = [:]
     var error: String?
     /// The plan does not cover it, or its allowance is spent.
     var paywallShown = false
@@ -186,7 +186,7 @@ final class BottleScanViewModel {
         )
     }
 
-    func placed(at position: String) {
+    func placed(at position: BottlePlace) {
         guard let bottle = currentBottle else { return }
         positions[bottle.id] = position
         next()

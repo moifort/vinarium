@@ -57,8 +57,8 @@ struct WineTimeline: View {
         var state: State = .past
 
         enum Slot: Equatable {
-            case single(String)
-            case move(from: String, to: String)
+            case single(BottlePlace)
+            case move(from: BottlePlace, to: BottlePlace)
         }
 
         enum State: Equatable {
@@ -471,9 +471,9 @@ struct WineTimeline: View {
         if let slot = step.slot {
             switch slot {
             case let .single(position):
-                parts.append(String(localized: "Position \(position)"))
+                parts.append(position.spoken)
             case let .move(from, to):
-                parts.append(String(localized: "De \(from) vers \(to)"))
+                parts.append(String(localized: "De \(from.text) vers \(to.text)"))
             }
         }
         if let detail = step.detail { parts.append(detail) }
@@ -488,7 +488,7 @@ struct WineTimeline: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func positionBadge(_ position: String) -> some View {
+    private func positionBadge(_ position: BottlePlace) -> some View {
         HomeWinePosition(position: position)
             .fixedSize()
             .foregroundStyle(Color(light: 0x8B2442, dark: 0xD2D0D5))
@@ -507,7 +507,7 @@ struct WineTimeline: View {
                 positionBadge(to)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("De \(from) vers \(to)"))
+            .accessibilityLabel(Text("De \(from.text) vers \(to.text)"))
         }
     }
 

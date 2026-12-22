@@ -2,6 +2,7 @@ import SwiftUI
 
 /// The cave: browsed without a search, wines line up on horizontal rails by row (or
 /// by cellar across every cellar), with a left-edge row tab perched above each rail.
+/// A cellar without slots has one rail per kind of drink (Whisky, Rhum, Gin).
 /// Typing a search switches to the two-column grid with mini-plans and unfoldable
 /// reserve maps; the clock opens the journal.
 struct CellarPage: View {
@@ -101,6 +102,9 @@ struct CellarPage: View {
         return cellars.first { $0.id == id }
     }
 
+    /// The cellar on screen keeps no slots: no filter, no row, no free slot.
+    private var isOpenCellar: Bool { activeCellar?.isOpen == true }
+
     private var isSearching: Bool {
         !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
@@ -138,7 +142,7 @@ struct CellarPage: View {
                 HStack(spacing: 8) {
                     header
                     Spacer(minLength: 0)
-                    if singleCellar { scopeOrFilter }
+                    if singleCellar, !isOpenCellar { scopeOrFilter }
                 }
                     .padding(.horizontal, 20)
                 searchRow
@@ -150,6 +154,8 @@ struct CellarPage: View {
                 } else if isSearching {
                     searchGrid
                         .padding(.horizontal, 20)
+                } else if isOpenCellar {
+                    kindRailList
                 } else if singleCellar {
                     singleCellarRails
                 } else {
@@ -197,14 +203,34 @@ struct CellarPage: View {
             ForEach(rails) { rail in
                 ZStack(alignment: .topLeading) {
                     horizontalRail(rail.entries, rowId: rail.id, twoLines: rail.twoLines, leadingMargin: 14)
-                    CaveRowTab(label: rail.label)
-                        .offset(y: -10)
+                    if !rail.label.isEmpty {
+                        CaveRowTab(label: rail.label)
+                            .offset(y: -10)
+                    }
                 }
                 .accessibilityIdentifier("cave-row-\(rail.id)")
                 .id(rail.id)
             }
         }
         .padding(.top, 10)
+    }
+
+    /// A cellar without slots: one rail per kind of drink, its bare name above.
+    private var kindRailList: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            ForEach(kindRails) { rail in
+                VStack(alignment: .leading, spacing: 9) {
+                    Text(verbatim: rail.label)
+                        .font(.title3.bold())
+                        .tracking(-0.4)
+                        .padding(.horizontal, 20)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("cave-kind-\(rail.id)")
+                    horizontalRail(rail.entries, rowId: rail.id, twoLines: false, leadingMargin: 20)
+                }
+            }
+        }
+        .padding(.top, 2)
     }
 
     private var allCellarsRails: some View {
@@ -272,6 +298,7 @@ struct CellarPage: View {
                         item: item,
                         bottleId: bottleId,
                         positions: entry.positions,
+                        count: entry.count,
                         rowId: rowId,
                         onOpen: { id in Task { await onAction(.openWine(id)) } },
                         onTakeOut: { Task { await onAction(.takeOut(bottleId)) } }
@@ -314,10 +341,10 @@ struct CellarPage: View {
         Menu {
             Picker("Cave", selection: selectedCellarId) {
                 if cellars.count > 1 {
-                    Label("Caves", systemImage: "square.stack.3d.up").tag(String?.none)
+                    Label("Caves", systemImage: "square.grid.2x2").tag(String?.none)
                 }
                 ForEach(cellars) { cellar in
-                    Label(cellar.displayName, systemImage: CellarDisplayMode.cave.icon)
+                    Label(cellar.displayName, systemImage: cellar.symbol)
                         .tag(cellars.count > 1 ? String?.some(cellar.id) : String?.none)
                 }
             }
@@ -401,7 +428,7 @@ struct CellarPage: View {
     private var searchRow: some View {
         HStack(spacing: 10) {
             CaveSearchField(
-                prompt: singleCellar ? "Vin, domaine ou place (A1)" : "Vin, domaine, cave",
+                prompt: isOpenCellar ? "Vin, domaine" : singleCellar ? "Vin, domaine ou place (A1)" : "Vin, domaine, cave",
                 text: $search
             )
             Button {
@@ -421,7 +448,10 @@ struct CellarPage: View {
 
     @ViewBuilder
     private var empty: some View {
-        if search.isEmpty {
+        if search.isEmpty, isOpenCellar {
+            ContentUnavailableView("Cave vide", systemImage: "square.stack.3d.up", description: Text("Ajouter une bouteille avec le scanner"))
+                .padding(.top, 60)
+        } else if search.isEmpty {
             ContentUnavailableView("Cave vide", systemImage: "cabinet.fill", description: Text("Ajoutez des bouteilles via le scanner"))
                 .padding(.top, 60)
         } else {
@@ -455,6 +485,8 @@ struct CellarPage: View {
         let content: Content
         let slots: [CellarStock.Slot]
         let positions: [String]
+        /// How many bottles without a slot the card stands for; their `slots` only order them.
+        var count: Int? = nil
 
         enum Content {
             case wine(CaveCuveeCard.Item, bottleId: String)
@@ -469,7 +501,7 @@ struct CellarPage: View {
 
         /// The bottle's slot is "A2" as the server writes it.
         func holds(_ position: String) -> Bool {
-            slots.contains { "\($0.rowLabel)\($0.colLabel)" == position }
+            count == nil && slots.contains { "\($0.rowLabel)\($0.colLabel)" == position }
         }
 
         /// The order met along the cellar.
@@ -494,6 +526,39 @@ struct CellarPage: View {
         var twoLines: Bool {
             entries.count > 2 && (cellar.rows > CellarStock.reserveSide || cellar.cols > CellarStock.reserveSide)
         }
+    }
+
+    /// A wine's bottles standing without a slot, as one card with their count.
+    private static func slotlessEntry(_ item: CaveCuveeCard.Item, _ slots: [CuveeSlot], prefix: String) -> RailEntry? {
+        let ordered = slots.filter { !$0.hasSlot }.sorted { ($0.row, $0.col) < ($1.row, $1.col) }
+        guard let first = ordered.first else { return nil }
+        return RailEntry(
+            id: "\(prefix)-loose-\(item.id)", content: .wine(item, bottleId: first.beverageId),
+            slots: ordered.map { .init(row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel) },
+            positions: [], count: ordered.count
+        )
+    }
+
+    /// The rails of a cellar without slots, one per kind, in the order their first
+    /// bottle came in; the bottles of each in the same order.
+    private var kindRails: [RowRail] {
+        guard let cellar = activeCellar else { return [] }
+        var byKind: [String: [RailEntry]] = [:]
+        for item in cards {
+            // Every bottle of the cellar is shown, whatever the server says of its slot.
+            let bottles = item.slots.filter { $0.cellarId == cellar.id }.map { slot in
+                var slot = slot
+                slot.hasSlot = false
+                return slot
+            }
+            guard let entry = Self.slotlessEntry(item, bottles, prefix: cellar.id) else { continue }
+            byKind[item.kind, default: []].append(entry)
+        }
+        return byKind
+            .map { kind, entries in
+                RowRail(id: kind, label: kind, entries: entries.sorted(by: RailEntry.inOrder), twoLines: false)
+            }
+            .sorted { RailEntry.inOrder($0.entries[0], $1.entries[0]) }
     }
 
     /// One cellar's rails: one rail per row for small and wide cellars (column-only
@@ -527,7 +592,7 @@ struct CellarPage: View {
         }
         for item in cards where filter.wrappedValue != .free && (filter.wrappedValue != .ready || item.isReadyToDrink) {
             let matching = targetId.map { id in item.slots.filter { $0.cellarId == id } } ?? item.slots
-            for slot in matching {
+            for slot in matching where slot.hasSlot {
                 let key = isReserve ? slot.row / blockSize : slot.row
                 let label: String = if isReserve {
                     Self.blockLabel(startRow: key * blockSize, totalRows: activeCellar?.rows ?? (key * blockSize + blockSize))
@@ -542,7 +607,7 @@ struct CellarPage: View {
             }
         }
 
-        return buckets.keys.sorted().compactMap { key in
+        let rails: [RowRail] = buckets.keys.sorted().compactMap { key in
             guard let bucket = buckets[key] else { return nil }
             let wines: [RailEntry] = bucket.byItem.values.compactMap { item, slots in
                 let ordered = slots.sorted { ($0.row, $0.col) < ($1.row, $1.col) }
@@ -565,6 +630,16 @@ struct CellarPage: View {
                 twoLines: (isWide || isReserve) && entries.count > 2
             )
         }
+        // Bottles whose cellar without slots is gone: in this one, on no row.
+        guard filter.wrappedValue != .free else { return rails }
+        let loose = cards
+            .filter { filter.wrappedValue != .ready || $0.isReadyToDrink }
+            .compactMap { item in
+                Self.slotlessEntry(item, item.slots.filter { targetId == nil || $0.cellarId == targetId }, prefix: "row")
+            }
+            .sorted(by: RailEntry.inOrder)
+        guard !loose.isEmpty else { return rails }
+        return rails + [RowRail(id: "loose", label: "", entries: loose, twoLines: false)]
     }
 
     /// Every cellar as its own horizontal rail, in the household's order.
@@ -578,8 +653,9 @@ struct CellarPage: View {
         }
         return cellars.compactMap { cellar in
             guard let pairs = byCellar[cellar.id], !pairs.isEmpty else { return nil }
-            let entries: [RailEntry] = pairs.compactMap { item, slots in
-                let ordered = slots.sorted { ($0.row, $0.col) < ($1.row, $1.col) }
+            let loose = pairs.compactMap { Self.slotlessEntry($0.item, $0.slots, prefix: cellar.id) }
+            let placed: [RailEntry] = pairs.compactMap { item, slots in
+                let ordered = slots.filter(\.hasSlot).sorted { ($0.row, $0.col) < ($1.row, $1.col) }
                 guard let first = ordered.first else { return nil }
                 let stockSlots = ordered.map {
                     CellarStock.Slot(row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel)
@@ -590,14 +666,16 @@ struct CellarPage: View {
                     slots: stockSlots, positions: positions
                 )
             }
-            .sorted(by: RailEntry.inOrder)
-            return CellarRail(cellar: cellar, entries: entries)
+            return CellarRail(
+                cellar: cellar,
+                entries: placed.sorted(by: RailEntry.inOrder) + loose.sorted(by: RailEntry.inOrder)
+            )
         }
     }
 
     /// The cellar's slots no bottle fills, in its physical order.
     private func freeSlots(of cellar: CellarSummary) -> [CellarStock.Slot] {
-        let filled = Set(cards.flatMap(\.slots).filter { $0.cellarId == cellar.id }.map { $0.row * 1000 + $0.col })
+        let filled = Set(cards.flatMap(\.slots).filter { $0.cellarId == cellar.id && $0.hasSlot }.map { $0.row * 1000 + $0.col })
         return (0..<min(cellar.rows, 26)).flatMap { row in
             (0..<cellar.cols).compactMap { col in
                 filled.contains(row * 1000 + col) ? nil : CellarStock.Slot(
@@ -720,6 +798,18 @@ private struct LandingScroll: ViewModifier {
                 )
             }.filter { $0.count > 0 },
             events: []
+        )
+    }
+}
+
+#Preview("Sans emplacement") {
+    @Previewable @State var mode: CellarDisplayMode = .cave
+    @Previewable @State var search = ""
+    @Previewable @State var selected: String? = CellarSummary.cupboard.id
+    NavigationStack {
+        CellarPage(
+            displayMode: $mode, cellars: CellarSummary.withCupboard, selectedCellarId: $selected, search: $search,
+            knowsFreeSlots: true, cards: CaveCuveeCard.Item.cupboard, events: []
         )
     }
 }

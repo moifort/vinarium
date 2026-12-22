@@ -42,6 +42,9 @@ struct DashboardFavorite: Codable, Identifiable, Sendable {
     // Optional so a dashboard cached before the vignettes' column still decodes.
     /// The slot of this wine, or of an identical bottle; nil when none is stored.
     var position: String? = nil
+    /// False when that bottle stands in a cellar without slots, then named.
+    var hasSlot = true
+    var cellarName: String? = nil
     var drinkUntil: Int? = nil
     /// How many identical bottles the cellars hold.
     var stock: Int? = nil
@@ -82,6 +85,8 @@ struct DashboardWine: Codable, Identifiable, Sendable {
     let notes: String?
     let isFavorite: Bool
     let position: String
+    /// False in a cellar without slots: the cellar's name alone is shown.
+    var hasSlot = true
     /// The name given to the bottle’s cellar. An unnamed primary cellar uses the app’s default.
     var cellarName: String? = nil
     /// The size of that cellar's grid, to draw where the bottle stands in it.
@@ -111,7 +116,7 @@ extension DashboardWine {
     func with(isFavorite: Bool) -> DashboardWine {
         DashboardWine(
             id: id, name: name, beverageType: beverageType, subtype: subtype, producer: producer,
-            color: color, vintage: vintage, notes: notes, isFavorite: isFavorite, position: position,
+            color: color, vintage: vintage, notes: notes, isFavorite: isFavorite, position: position, hasSlot: hasSlot,
             cellarName: cellarName, cellarRows: cellarRows, cellarCols: cellarCols, urgent: urgent,
             drinkFrom: drinkFrom, drinkUntil: drinkUntil, labelFamily: labelFamily, labelTraits: labelTraits,
             appellation: appellation, region: region, country: country, classification: classification, estimatedPrice: estimatedPrice, stock: stock
@@ -120,6 +125,11 @@ extension DashboardWine {
 }
 
 extension DashboardFavorite {
+    /// The slot, or the cellar's name when it keeps none.
+    var place: BottlePlace? {
+        position.map { hasSlot ? .slot($0) : .cellar(cellarName ?? String(localized: "Cave principale")) }
+    }
+
     /// A ready wine just made a favourite, until the server's own list answers.
     init(_ wine: DashboardWine) {
         self.init(
@@ -129,14 +139,14 @@ extension DashboardFavorite {
             labelFamily: wine.labelFamily, labelTraits: wine.labelTraits,
             appellation: wine.appellation, region: wine.region, country: wine.country,
             classification: wine.classification,
-            position: wine.position, drinkUntil: wine.drinkUntil, stock: wine.stock
+            position: wine.position, hasSlot: wine.hasSlot, cellarName: wine.cellarName, drinkUntil: wine.drinkUntil, stock: wine.stock
         )
     }
 }
 
 struct DashboardEntry: Codable, Sendable {
     let wine: DashboardEntryWine
-    let position: String
+    let place: BottlePlace
     let date: Date
     let rating: Int?
 }
@@ -158,7 +168,8 @@ struct DashboardHistoryEvent: Codable, Identifiable, Sendable {
     let wineSubtype: BeverageSubtype?
     let wineColor: WineColor?
     let wineVintage: Int?
-    let position: String
+    /// The slot, or the name of a cellar without slots; empty for a scan.
+    let place: BottlePlace
     let rating: Int?
     /// The household member behind the move, nil when it was you.
     let memberName: String?

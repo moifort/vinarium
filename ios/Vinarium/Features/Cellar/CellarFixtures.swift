@@ -10,7 +10,49 @@ extension CellarSummary {
     ]
 }
 
+extension CellarSummary {
+    /// A cellar without slots: the cupboard that keeps the spirits.
+    static let cupboard = CellarSummary(
+        id: "placard", name: "Placard", isPrimary: false, isOpen: true, rows: 1, cols: 1, placedCount: 12
+    )
+    /// A grid and the cupboard, as a household with both has them.
+    static let withCupboard: [CellarSummary] = [
+        CellarSummary(id: "bas", name: nil, isPrimary: true, rows: 6, cols: 6, capacity: 36, placedCount: 18),
+        cupboard,
+    ]
+}
+
 extension CellarCuvee {
+    /// What the cupboard holds: spirits of several kinds, some in several bottles.
+    static let cupboard: [CellarCuvee] = [
+        spirit("lagavulin", "Lagavulin 16 ans", producer: "Lagavulin", .whisky, from: 1, bottles: 1),
+        spirit("nikka", "Nikka From The Barrel", producer: "Nikka", .whisky, from: 2, bottles: 2),
+        spirit("ardbeg", "Ardbeg 10 ans", producer: "Ardbeg", .whisky, from: 4, bottles: 1),
+        spirit("diplomatico", "Reserva Exclusiva", producer: "Diplomático", .rum, from: 5, bottles: 1),
+        spirit("trois-rivieres", "Cuvée de l’Océan", producer: "Trois Rivières", .rum, from: 6, bottles: 3),
+        spirit("citadelle", "Citadelle", producer: "Maison Ferrand", .gin, from: 9, bottles: 1),
+        spirit("monkey", "Monkey 47", producer: "Black Forest Distillers", .gin, from: 10, bottles: 2),
+        spirit("prune", "Vieille Prune", producer: "Louis Roque", nil, from: 12, bottles: 1),
+    ]
+
+    private static func spirit(
+        _ key: String, _ name: String, producer: String, _ subtype: BeverageSubtype?, from rank: Int, bottles: Int
+    ) -> CellarCuvee {
+        CellarCuvee(
+            key: key,
+            wine: Wine(
+                id: "\(key)-1", name: name, beverageType: .spirit, color: nil, subtype: subtype, domain: producer,
+                isInCellar: true, createdAt: .now, updatedAt: .now
+            ),
+            slots: (0..<bottles).map { index in
+                CuveeSlot(
+                    beverageId: "\(key)-\(index + 1)", cellarId: "placard", row: 0, col: rank + index,
+                    rowLabel: "A", colLabel: rank + index + 1, hasSlot: false
+                )
+            }
+        )
+    }
+
     /// Wines spread over the preview cellars.
     static let previews: [CellarCuvee] = [
         make("pavillon", "Pavillon Rouge", producer: "Château Margaux", vintage: 2015, color: .red, family: .chateau, favorite: true, slots: [

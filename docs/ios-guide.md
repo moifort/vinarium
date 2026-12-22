@@ -186,7 +186,8 @@ refresh failed.
 ### Home cellar statistics
 
 `Dashboard.cellarStatistics` groups the household placements already loaded by the dashboard.
-Every beverage occupies a slot. The wine ring counts sparkling wines once, regardless of color,
+Every beverage occupies a slot, except in a cellar without slots, which counts in the bottles and
+never in the capacity nor the free slots. The wine ring counts sparkling wines once, regardless of color,
 and gives still wines without a known color their own group. Only known harvest years appear in
 the chart. The app combines the per-cellar counts locally for “Toutes” and keeps both selections
 inside `HomeCellarSection`. Above 72 slots the dots show a proportion while the figures stay exact.
@@ -203,13 +204,22 @@ Use `dashboardRack` for 38 occupied slots out of 48, `dashboardLarge` for 1,248 
 two-digit years keep full spoken labels for VoiceOver, including each vintage's bottle count.
 The server must expose the new field before the app starts requesting it.
 
+### Cellars without slots
+
+`CellarSummary.isOpen` marks a cellar whose bottles have no row and no column (a cupboard). The
+server still ranks its bottles in `rowLabel` and `colLabel`, only to order them and to keep older
+builds working: nothing shows them. Every place a bottle can be read is a `BottlePlace`
+(`Shared/BottlePlace.swift`), a slot or a cellar's name, built from `hasSlot`; never print
+`position` directly. Debug gallery: `cupboard` (`-debugCellar placard|vide`), `cupboardLayout`,
+`cupboardPlacing`, `cupboardMove`, `cupboardSettings`, `cupboardDashboard`, `wineDetailCupboard`.
+
 ### Buy again
 
 `Dashboard.rebuy` returns up to three distinct wines missing from every cellar in the
 household. The viewer’s own favorites take priority, followed by their consumed tastings
 rated at least four stars. The first page reuses the favorites shelf. Further pages scan
 30 personal notes at a time and batch-load only unplaced records. Another member’s private
-wine is never suggested. The server projection (version 5) and iOS snapshot (version 6) include
+wine is never suggested. The server projection (version 5) and iOS snapshot (version 7) include
 `isFavorite` and `estimatedPrice` (the wine's `purchase?.price` in EUR, possibly an estimate).
 
 The horizontal rail fits two square cards and the edge of a third. A single wine takes the

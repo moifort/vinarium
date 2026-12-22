@@ -12,10 +12,13 @@ struct BottlePlacementPage: View {
     let groups: [CellarPlacementPage.Group]
     let suggestedPosition: String?
     let isPlacing: Bool
+    /// The name of the cellar shown when it keeps no slots: one button, no slot.
+    var openCellar: String? = nil
     var cellars: [CellarSummary] = []
     var selectedCellarId: Binding<String?> = .constant(nil)
     var onCancel: () -> Void = {}
     let onLater: () -> Void
+    var onPlaceInOpenCellar: () -> Void = {}
     let onPlace: (_ position: String) -> Void
 
     /// The suggestion when there is one, else the first free slot.
@@ -41,13 +44,17 @@ struct BottlePlacementPage: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Où la ranger ?")
                         .font(.title2.bold())
-                    Text("Un toucher enregistre la place. « Plus tard » garde cette bouteille hors cave.")
+                    Text(openCellar == nil
+                        ? "Un toucher enregistre la place. « Plus tard » garde cette bouteille hors cave."
+                        : "« Plus tard » garde cette bouteille hors cave.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                if let proposed {
+                if let openCellar {
+                    OpenCellarButton(cellarName: openCellar, isWorking: isPlacing, onTap: onPlaceInOpenCellar)
+                } else if let proposed {
                     Button { onPlace(proposed) } label: {
                         Text("Placer en \(proposed)")
                             .font(.headline)
@@ -61,7 +68,7 @@ struct BottlePlacementPage: View {
                     EmptyFullCellar()
                 }
 
-                ForEach(groups) { group in
+                ForEach(openCellar == nil ? groups : []) { group in
                     let others = group.positions.filter { $0.label != proposed }
                     if !others.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
@@ -92,7 +99,7 @@ struct BottlePlacementPage: View {
         .navigationTitle("Bouteille \(progress.bottle) sur \(progress.bottles)")
         .navigationBarTitleDisplayMode(.inline)
         .overlay {
-            if isPlacing {
+            if isPlacing, openCellar == nil {
                 ZStack {
                     Color.black.opacity(0.1).ignoresSafeArea()
                     ProgressView()
@@ -168,6 +175,18 @@ private struct EmptyFullCellar: View {
             isPlacing: false,
             onLater: {},
             onPlace: { _ in }
+        )
+    }
+}
+
+#Preview("Sans emplacement") {
+    NavigationStack {
+        BottlePlacementPage(
+            progress: .init(bottle: 2, bottles: 3, ofWine: 1, wineBottles: 1),
+            wineName: "Lagavulin 16 ans", beverageType: .spirit, wineColor: nil, wineVintage: nil,
+            groups: [], suggestedPosition: nil, isPlacing: false, openCellar: "Placard",
+            cellars: CellarSummary.withCupboard, selectedCellarId: .constant("placard"),
+            onLater: {}, onPlace: { _ in }
         )
     }
 }

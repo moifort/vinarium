@@ -68,7 +68,7 @@ extension JournalEventList {
         let isEntry: Bool
         let wineId: String
         let title: String
-        let position: String
+        let position: BottlePlace
         /// The member behind the move, nil when it was you.
         var memberName: String? = nil
         /// The producer to set above the name, nil when the name already says it.

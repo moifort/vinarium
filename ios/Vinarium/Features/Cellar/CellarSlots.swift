@@ -37,6 +37,12 @@ struct SlotChoice: Identifiable, Equatable, Sendable {
     let colLabel: Int
     /// Nil for a free slot.
     var bottle: Bottle?
+    /// The cellar's name for a bottle standing without a slot, whose labels then only
+    /// tell it apart from the others.
+    var slotlessIn: String?
+    /// How many bottles read the same as this one, itself included: only those without
+    /// a slot are gathered, nothing would tell their lines apart.
+    var count = 1
 
     struct Bottle: Equatable, Sendable {
         let id: String
@@ -47,29 +53,53 @@ struct SlotChoice: Identifiable, Equatable, Sendable {
 
     var id: String { "\(rowLabel)\(colLabel)" }
     var label: String { Self.label(row: rowLabel, col: colLabel) }
+    /// Where the bottle stands, as a move reads it.
+    var place: BottlePlace { slotlessIn.map { .cellar($0) } ?? .slot(label) }
 
     static func label(row: String, col: Int) -> String {
         "\(row)\(col < 10 ? "0" : "")\(col)"
     }
 }
 
+extension SlotChoice.Bottle {
+    init(_ bottle: CellarBottle) {
+        let detail = [bottle.wine.vintage.map(String.init), bottle.wine.listDomain]
+            .compactMap(\.self).joined(separator: " · ")
+        self.init(id: bottle.wineId, name: bottle.wine.name, detail: detail.isEmpty ? nil : detail)
+    }
+}
+
 extension SlotChoice {
     /// Every slot of a grid, row by row, with the bottle each one holds.
     static func all(in grid: CellarGrid) -> [SlotChoice] {
-        let bottles = Dictionary(grid.bottles.map { ($0.position, $0) }, uniquingKeysWith: { first, _ in first })
+        let bottles = Dictionary(grid.bottles.filter(\.hasSlot).map { ($0.position, $0) }, uniquingKeysWith: { first, _ in first })
         return (0..<grid.rows).flatMap { row in
             let letter = String(UnicodeScalar(UInt8(65 + row)))
             return (1...max(1, grid.cols)).map { col in
                 SlotChoice(
                     rowLabel: letter, colLabel: col,
-                    bottle: bottles["\(letter)\(col)"].map { bottle in
-                        let detail = [bottle.wine.vintage.map(String.init), bottle.wine.listDomain]
-                            .compactMap(\.self).joined(separator: " · ")
-                        return Bottle(id: bottle.wineId, name: bottle.wine.name, detail: detail.isEmpty ? nil : detail)
-                    }
+                    bottle: bottles["\(letter)\(col)"].map(Bottle.init)
                 )
             }
         }
+    }
+
+    /// What a free slot can be filled with: a grid's slots, then the bottles standing
+    /// without one; those alone in a cellar without slots. Bottles without a slot that
+    /// read the same share one line, which moves the first.
+    static func movable(in grid: CellarGrid, cellarName: String) -> [SlotChoice] {
+        var loose: [SlotChoice] = []
+        for held in grid.bottles where grid.isOpen || !held.hasSlot {
+            let bottle = Bottle(held)
+            if let same = loose.firstIndex(where: { $0.bottle?.name == bottle.name && $0.bottle?.detail == bottle.detail }) {
+                loose[same].count += 1
+            } else {
+                loose.append(SlotChoice(
+                    rowLabel: "-", colLabel: held.colLabel, bottle: bottle, slotlessIn: cellarName
+                ))
+            }
+        }
+        return grid.isOpen ? loose : all(in: grid) + loose
     }
 
     struct Match: Identifiable, Equatable {
@@ -93,7 +123,7 @@ extension SlotChoice {
         var first: [Match] = []
         var rest: [Match] = []
         for choice in choices {
-            if let named, named.matches(choice), choice.bottle != nil || includesFree || named.isExact {
+            if let named, choice.slotlessIn == nil, named.matches(choice), choice.bottle != nil || includesFree || named.isExact {
                 first.append(Match(choice: choice, isNamed: true))
             } else if let bottle = choice.bottle {
                 let text = fold([bottle.name, bottle.detail ?? ""].joined(separator: " "))

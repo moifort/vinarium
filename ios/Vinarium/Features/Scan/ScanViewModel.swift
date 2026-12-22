@@ -6,7 +6,7 @@ enum ScanStep {
     /// The photo read, absent when the beverage was named in words.
     case review(ScanResult, Data?)
     case placing(id: String, name: String, beverageType: BeverageType, color: WineColor?, vintage: Int?)
-    case confirmed(name: String, beverageType: BeverageType, color: WineColor?, position: String)
+    case confirmed(name: String, beverageType: BeverageType, color: WineColor?, position: BottlePlace)
     case favoriteSaved
     case recommendationSaved
     case saved

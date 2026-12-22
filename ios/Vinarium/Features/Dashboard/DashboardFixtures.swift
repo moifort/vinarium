@@ -71,6 +71,29 @@ extension DashboardPage.Content {
                    2019: 2500, 2020: 1960, 2021: 1120, 2022: 745]
     ))
 
+    /// A grid beside a cupboard without slots, and a spirit of the cupboard on each list.
+    static let withCupboard = DashboardPage.Content(
+        figures: .init(bottleCount: 25, readyCount: 5, favoriteCount: 4, totalValue: 2140),
+        cellars: [
+            DashboardCellar.samples[0],
+            DashboardCellar(id: "placard", name: "Placard", isOpen: true, inventory: .init(slotless: 12)),
+        ],
+        featured: [
+            .init(
+                id: "nikka", beverageType: .spirit, subtype: .whisky, color: nil, producer: "Nikka",
+                name: "Nikka From The Barrel", vintage: nil, urgent: false, drinkUntil: nil, position: "A1",
+                hasSlot: false, cellarName: "Placard", hasMultipleCellars: true, stock: 2, country: "Japon"
+            ),
+        ] + sample.featured.prefix(2),
+        recent: [
+            .init(
+                id: "in-nikka", wineId: "nikka", beverageType: .spirit, subtype: .whisky, color: nil,
+                producer: "Nikka", name: "Nikka From The Barrel", vintage: nil, position: .cellar("Placard")
+            ),
+        ] + sample.recent,
+        favorites: sample.favorites
+    )
+
     /// The "À racheter" shelf's wines, for its gallery screen: the home no longer shows it.
     static let rebuySample: [RebuyWine] = [
             .init(id: "rose", name: "Bandol Rosé", producer: "Domaine Tempier",

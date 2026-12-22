@@ -8,7 +8,7 @@ struct CellarSwitcher: View {
 
     var body: some View {
         HStack {
-            Label("Cave", systemImage: "square.stack.3d.up")
+            Label("Cave", systemImage: "cabinet")
                 .foregroundStyle(.secondary)
             Spacer()
             Picker("Cave", selection: $selection) {

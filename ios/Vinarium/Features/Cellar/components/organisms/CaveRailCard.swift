@@ -2,7 +2,8 @@ import SwiftUI
 
 /// One wine as a compact rectangular card on a cave row rail: the bottle framed close
 /// on the left, bordered column or slot tags in the top trailing corner, and no
-/// quantity ribbon — the tags already carry how many bottles sit on the row.
+/// quantity ribbon: the tags already carry how many bottles sit on the row. In a cellar
+/// without slots the corner holds the red count tag instead, from two bottles.
 struct CaveRailCard: View {
     let item: CaveCuveeCard.Item
     /// The bottle tapped on this row (the row's first bottle for this wine).
@@ -10,6 +11,8 @@ struct CaveRailCard: View {
     /// Column runs ("01", "05", "01–03") on a single-row rail, or full runs ("C08–10")
     /// on a multi-row block or cellar rail.
     let positions: [String]
+    /// How many bottles stand there, for a cellar without slots; nil on a grid.
+    var count: Int? = nil
     /// Unique identifier suffix for this row, since one wine can appear on several rows.
     let rowId: String
     var onOpen: (String) -> Void = { _ in }
@@ -37,6 +40,10 @@ struct CaveRailCard: View {
                         .padding(.top, 9)
                         .padding(.trailing, 9)
                         .accessibilityHidden(true)
+                } else if let count, count > 1 {
+                    CellarCountTag(count: count)
+                        .padding(.top, 9)
+                        .padding(.trailing, 9)
                 }
             }
             .frame(width: Self.width, height: typeSize.isAccessibilitySize ? nil : Self.height)
@@ -209,7 +216,7 @@ struct CaveRailCard: View {
             ForEach((1...max(1, shown)).reversed(), id: \.self) { count in
                 HStack(spacing: 3) {
                     ForEach(positions.prefix(count), id: \.self) { position in
-                        HomeWinePosition(position: position, compact: true, dense: true)
+                        HomeWinePosition(position: .slot(position), compact: true, dense: true)
                             .background(fill, in: .rect(cornerRadius: 4))
                     }
                     if positions.count > count {
@@ -235,6 +242,7 @@ struct CaveRailCard: View {
         return [
             item.title, item.isFavorite ? String(localized: "Favori") : nil, item.subtitle,
             slotText.isEmpty ? nil : slotText,
+            count.flatMap { $0 > 1 ? String(localized: "\($0) bouteilles en cave") : nil },
         ]
             .compactMap(\.self)
             .joined(separator: ", ")
@@ -295,6 +303,8 @@ struct CaveRowTab: View {
             CaveRowTab(label: "A–E")
                 .offset(y: -10)
         }
+        CaveRailCard(item: white, bottleId: white.wineId, positions: [], count: 3, rowId: "open")
+            .padding(.leading, 14)
     }
     .padding(.vertical, 24)
 }

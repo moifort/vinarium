@@ -142,7 +142,7 @@ final class CellarGridViewModel {
     /// for all of them. Bump the version whenever `CellarCuvee`, `Wine` or
     /// `HistoryEvent` changes shape.
     private var cache: SnapshotCache<CellarSnapshot> {
-        SnapshotCache("cellar-\(selectedCellarId ?? "all")", version: 5)
+        SnapshotCache("cellar-\(selectedCellarId ?? "all")", version: 6)
     }
 
     private let pageSize = 20
@@ -195,7 +195,7 @@ final class CellarGridViewModel {
                 isEntry: event.type == .entry,
                 wineId: event.wineId,
                 title: event.wineName,
-                position: event.position,
+                position: event.place,
                 memberName: event.memberName,
                 producer: ProducerOverline.text(for: event.producer, name: event.wineName)
             )

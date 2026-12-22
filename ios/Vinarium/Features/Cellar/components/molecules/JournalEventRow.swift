@@ -2,7 +2,7 @@ import SwiftUI
 
 struct JournalEventRow<Title: View>: View {
     let isEntry: Bool
-    let position: String
+    let position: BottlePlace
     /// The producer, shown above the name; nil when there is none or the name says it.
     let producer: String?
     let memberName: String?
@@ -10,7 +10,7 @@ struct JournalEventRow<Title: View>: View {
 
     init(
         isEntry: Bool,
-        position: String,
+        position: BottlePlace,
         producer: String? = nil,
         memberName: String? = nil,
         @ViewBuilder title: () -> Title

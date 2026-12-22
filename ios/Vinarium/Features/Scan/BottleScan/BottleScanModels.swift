@@ -49,8 +49,8 @@ struct PlacedWine: Identifiable, Sendable, Equatable {
     let beverageType: BeverageType
     let color: WineColor?
     let bottles: Int
-    /// The slots taken, in placement order; empty when every bottle waits outside.
-    let positions: [String]
+    /// Where the bottles went, in placement order; empty when every bottle waits outside.
+    let positions: [BottlePlace]
 }
 
 extension ScanResult {

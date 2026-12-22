@@ -4,7 +4,7 @@ struct ScanConfirmationPage: View {
     let wineName: String
     var beverageType: BeverageType = .wine
     let wineColor: WineColor?
-    let position: String
+    let position: BottlePlace
     let onDone: () -> Void
 
     @State private var scale = 0.5
@@ -35,8 +35,13 @@ struct ScanConfirmationPage: View {
                         .font(.headline)
                 }
 
-                Text("Position : \(position)")
-                    .foregroundStyle(.secondary)
+                Group {
+                    switch position {
+                    case let .slot(slot): Text("Position : \(slot)")
+                    case let .cellar(name): Text(verbatim: name)
+                    }
+                }
+                .foregroundStyle(.secondary)
             }
 
             Spacer()

@@ -4,14 +4,15 @@ import SwiftUI
 /// for VoiceOver and the rest of the app, and pad only a single-digit column. Compact, it is
 /// the recent-activity rail's corner: a size smaller, so it stays clear of the bottle's neck.
 struct HomeWinePosition: View {
-    let position: String
+    let position: BottlePlace
     var compact = false
     /// Tighter still, for a row of a reserve's runs that must hold three.
     var dense = false
 
     var body: some View {
-        let row = position.prefix(while: \.isLetter)
-        let column = position.dropFirst(row.count)
+        let slot = if case let .slot(text) = position { text } else { "" }
+        let row = slot.prefix(while: \.isLetter)
+        let column = slot.dropFirst(row.count)
         HStack(spacing: 2.5) {
             // A run of neighbours ("C08–10") reads like a single slot.
             if !row.isEmpty, column.first?.isNumber == true, column.allSatisfy({ $0.isNumber || $0 == "–" }) {
@@ -19,10 +20,10 @@ struct HomeWinePosition: View {
                 Rectangle().fill(ForegroundStyle().opacity(0.38)).frame(width: 1, height: compact ? 9 : 11)
                 Text(verbatim: column.count == 1 ? "0" + column : String(column))
             } else {
-                Text(verbatim: position)
+                Text(verbatim: position.text)
             }
         }
-        .font(.system(size: compact ? 11 : 13, weight: .medium, design: .monospaced))
+        .font(.system(size: compact ? 11 : 13, weight: .medium, design: slot.isEmpty ? .default : .monospaced))
         .lineLimit(1)
         .padding(.horizontal, dense ? 3 : 4)
         .frame(minWidth: dense ? nil : compact ? 34 : 40, minHeight: 20)
@@ -30,7 +31,7 @@ struct HomeWinePosition: View {
             RoundedRectangle(cornerRadius: 4).strokeBorder(ForegroundStyle().opacity(0.56), lineWidth: 1)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Position \(position)"))
+        .accessibilityLabel(Text(verbatim: position.spoken))
     }
 }
 
@@ -69,6 +70,7 @@ struct HomeWineScan: View {
         HomeWinePosition(position: "A4")
         HomeWinePosition(position: "B12")
         HomeWinePosition(position: "C3", compact: true)
+        HomeWinePosition(position: .cellar("Placard"), compact: true)
         HomeWineExit()
         HomeWineScan()
     }

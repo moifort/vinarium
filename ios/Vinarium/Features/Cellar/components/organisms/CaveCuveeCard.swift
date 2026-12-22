@@ -79,6 +79,15 @@ struct CaveCuveeCard: View {
             .accessibilityLabel(Text(verbatim: ([stock.name] + stock.positions).joined(separator: ", ")))
             .accessibilityHint(Text("Déplier la réserve"))
             .accessibilityIdentifier("cave-reserve-\(item.wineId)-\(stock.id)")
+        case .open:
+            HStack(spacing: 8) {
+                name(stock)
+                if stock.count > 1 { CellarCountTag(count: stock.count) }
+                Spacer(minLength: 0)
+                CellarPlan(plan: stock.plan, size: .compact)
+            }
+            .padding(12)
+            .accessibilityElement(children: .combine)
         case .dots, .pin:
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 5) {
@@ -130,13 +139,13 @@ extension CaveCuveeCard.Item {
             let stock = CellarStock(
                 id: id, name: summary?.displayName ?? String(localized: "Cave"),
                 rows: summary?.rows ?? 0, cols: summary?.cols ?? 0,
-                slots: slots.map { .init(row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel) }
+                bottles: slots
             )
             stocks.append(stock)
             if case .zones = stock.plan, let summary {
                 reserves[id] = .init(
                     cellarId: id, name: stock.name, rows: summary.rows, cols: summary.cols,
-                    bottles: slots.map { .init(id: $0.beverageId, row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel) }
+                    bottles: slots.filter(\.hasSlot).map { .init(id: $0.beverageId, row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel) }
                 )
             }
         }
@@ -167,6 +176,17 @@ private extension String {
 }
 
 extension CaveCuveeCard.Item {
+    /// The rail the wine goes on in a cellar without slots: a spirit's own kind
+    /// ("Whisky"), "Spiritueux" when it is unknown, else the drink ("Vin", "Bière").
+    var kind: String {
+        artwork.beverageType == .spirit
+            ? artwork.beverageType.kindLabel(artwork.subtype) : artwork.beverageType.label
+    }
+
+    static let cupboard: [CaveCuveeCard.Item] = CellarCuvee.cupboard.map {
+        CaveCuveeCard.Item(cuvee: $0, cellars: CellarSummary.withCupboard)
+    }
+
     static let previews: [CaveCuveeCard.Item] = CellarCuvee.previews.map {
         CaveCuveeCard.Item(cuvee: $0, cellars: CellarSummary.previews)
     }
@@ -204,7 +224,7 @@ private struct PositionStrip: View {
         ScrollView(.horizontal) {
             HStack(spacing: 3) {
                 ForEach(positions, id: \.self) { position in
-                    HomeWinePosition(position: position, compact: true, dense: true)
+                    HomeWinePosition(position: .slot(position), compact: true, dense: true)
                 }
             }
         }

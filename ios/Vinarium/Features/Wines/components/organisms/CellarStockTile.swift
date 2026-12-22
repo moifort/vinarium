@@ -73,13 +73,15 @@ struct CellarStockTile: View {
                     CellarPlan(plan: stock.plan)
                     positionRow(stock.positions, compact: true)
                 }
+            case .open:
+                CellarPlan(plan: stock.plan)
             case .dots, .pin:
                 HStack(alignment: .top, spacing: 7) {
                     CellarPlan(plan: stock.plan)
                     Spacer(minLength: 0)
                     VStack(alignment: .trailing, spacing: 6) {
                         ForEach(stock.positions.prefix(2), id: \.self) { position in
-                            HomeWinePosition(position: position, compact: true)
+                            HomeWinePosition(position: .slot(position), compact: true)
                         }
                         if stock.positions.count > 2 {
                             Text(verbatim: "+\(stock.positions.count - 2)")
@@ -92,11 +94,16 @@ struct CellarStockTile: View {
             }
             Spacer(minLength: 8)
             HStack(spacing: 6) {
-                Text(stock.name)
-                    .font(.body.weight(.semibold))
-                    .tracking(-0.5)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 6) {
+                    Text(stock.name)
+                        .font(.body.weight(.semibold))
+                        .tracking(-0.5)
+                        .lineLimit(2)
+                    if stock.plan == .open, stock.count > 1, stocks.count == 1 {
+                        CellarCountTag(count: stock.count)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if stocks.count > 1 {
                     Text(verbatim: "\(min(selected, stocks.count - 1) + 1)/\(stocks.count)")
                         .font(.caption)
@@ -128,7 +135,7 @@ struct CellarStockTile: View {
             ForEach((1...max(1, min(3, positions.count))).reversed(), id: \.self) { shown in
                 HStack(spacing: 3) {
                     ForEach(positions.prefix(shown), id: \.self) { position in
-                        HomeWinePosition(position: position, compact: compact, dense: true)
+                        HomeWinePosition(position: .slot(position), compact: compact, dense: true)
                     }
                     if positions.count > shown {
                         Text(verbatim: "+\(positions.count - shown)")
@@ -163,7 +170,7 @@ struct CellarStockTile: View {
                                 Spacer(minLength: 4)
                                 CellarCountTag(count: stock.count)
                             }
-                            positionRow(stock.positions, compact: true)
+                            if !stock.positions.isEmpty { positionRow(stock.positions, compact: true) }
                         }
                         Image(systemName: "checkmark")
                             .font(.system(size: 14, weight: .semibold))
@@ -227,6 +234,12 @@ struct CellarStockTile: View {
     ])
     .frame(width: 176)
     .fixedSize(horizontal: false, vertical: true)
+}
+
+#Preview("Sans emplacement") {
+    CellarStockTile(stocks: [CellarStock(id: "placard", name: "Placard", rows: 1, cols: 1, slots: [], slotless: 3)])
+        .frame(width: 176)
+        .fixedSize(horizontal: false, vertical: true)
 }
 
 #Preview("Sans plan") {

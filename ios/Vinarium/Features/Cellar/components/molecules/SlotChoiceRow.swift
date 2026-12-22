@@ -3,11 +3,14 @@ import SwiftUI
 /// One slot as a line of the move sheets. A free slot is drawn exactly as a filled one:
 /// same height, same tag, "Place libre" where the wine's name stands.
 struct SlotChoiceRow: View {
-    let label: String
+    /// Nil when the row has no place to tell: a bottle among those of a cellar without slots.
+    let label: BottlePlace?
     let title: String
     let subtitle: String
     /// The search names this slot: its tag takes the accent colour.
     var isNamed = false
+    /// Bottles this line stands for, drawn from two up.
+    var count = 1
     var trailing: Trailing = .none
 
     enum Trailing {
@@ -24,15 +27,7 @@ struct SlotChoiceRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(verbatim: label)
-                .font(.subheadline.monospaced())
-                .foregroundStyle(isNamed ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                .padding(.horizontal, 6)
-                .padding(.vertical, 5)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 7)
-                        .strokeBorder(isNamed ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary), lineWidth: 1)
-                }
+            if let label { tag(label) }
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: title)
                     .font(.body)
@@ -44,11 +39,26 @@ struct SlotChoiceRow: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
+            if count > 1 { CellarCountTag(count: count) }
             trailingMark
         }
         .frame(minHeight: 48)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+    }
+
+    private func tag(_ label: BottlePlace) -> some View {
+        let isSlot = if case .slot = label { true } else { false }
+        return Text(verbatim: label.text)
+            .font(isSlot ? .subheadline.monospaced() : .subheadline)
+            .lineLimit(1)
+            .foregroundStyle(isNamed ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 5)
+            .overlay {
+                RoundedRectangle(cornerRadius: 7)
+                    .strokeBorder(isNamed ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary), lineWidth: 1)
+            }
     }
 
     @ViewBuilder
@@ -87,5 +97,6 @@ struct SlotChoiceRow: View {
         SlotChoiceRow(label: "A02", title: "Place libre", subtitle: "Cave du bas", isNamed: true, trailing: .move)
         SlotChoiceRow(label: "A03", title: "Les Charmes", subtitle: "2020 · Domaine Roulot", trailing: .swap)
         SlotChoiceRow(label: "B01", title: "Bandol Rosé", subtitle: "2023 · Domaine Tempier", trailing: .open)
+        SlotChoiceRow(label: nil, title: "Cuvée de l’Océan", subtitle: "Trois Rivières", count: 3, trailing: .open)
     }
 }

@@ -1,8 +1,8 @@
 import Observation
 import SwiftUI
 
-/// Adds a cellar to the household the way the first one was set up: a name, then a
-/// commercial model or a custom grid, then its dimensions. Presented as a sheet from
+/// Adds a cellar to the household: a name, then with slots or without. Without, it is
+/// created at once; with, a commercial model or a custom grid, then its dimensions. Presented as a sheet from
 /// the cave tab and from Settings > Caves.
 struct NewCellarView: View {
     let onCreated: (CellarSummary) -> Void
@@ -35,15 +35,23 @@ struct NewCellarView: View {
         case .name:
             CellarNamePage(
                 name: $viewModel.name,
-                onNext: { viewModel.step = .preset },
+                onNext: { viewModel.step = .layout },
                 onClose: { dismiss() }
+            )
+        case .layout:
+            CellarLayoutPage(
+                cellarName: viewModel.trimmedName,
+                isCreating: viewModel.isSubmitting,
+                onOpen: { create { await viewModel.submitOpen() } },
+                onGrid: { viewModel.step = .preset },
+                onBack: { viewModel.step = .name }
             )
         case .preset:
             PresetChoicePage(
                 presets: CellarPreset.all,
                 onSelect: { viewModel.select($0) },
                 onNext: { viewModel.step = .dimensions },
-                onBack: { viewModel.step = .name }
+                onBack: { viewModel.step = .layout }
             )
         case .dimensions:
             DimensionsPage(
@@ -52,15 +60,15 @@ struct NewCellarView: View {
                 zones: $viewModel.zones,
                 nextTitle: "Créer la cave",
                 isBusy: viewModel.isSubmitting,
-                onNext: create,
+                onNext: { create { await viewModel.submit() } },
                 onBack: { viewModel.step = .preset }
             )
         }
     }
 
-    private func create() {
+    private func create(_ submit: @escaping () async -> NewCellarViewModel.Outcome) {
         Task {
-            switch await viewModel.submit() {
+            switch await submit() {
             case .created(let cellar):
                 onCreated(cellar)
                 dismiss()
@@ -74,12 +82,13 @@ struct NewCellarView: View {
 }
 
 /// Drives the new-cellar flow. Same preset → dimensions steps as the onboarding,
-/// preceded by the name a second cellar needs to tell it apart.
+/// preceded by the name a second cellar needs to tell it apart and by whether it has slots.
 @MainActor
 @Observable
 final class NewCellarViewModel {
     enum Step {
         case name
+        case layout
         case preset
         case dimensions
     }
@@ -124,12 +133,23 @@ final class NewCellarViewModel {
 
     func submit() async -> Outcome {
         guard canSubmit else { return .failed }
+        return await create { [trimmedName, rows, cols, zones] in
+            try await CellarAPI.create(name: trimmedName, rows: rows, cols: cols, zones: zones)
+        }
+    }
+
+    /// Creates the cellar without slots: its name is enough.
+    func submitOpen() async -> Outcome {
+        guard !trimmedName.isEmpty, !isSubmitting else { return .failed }
+        return await create { [trimmedName] in try await CellarAPI.createOpen(name: trimmedName) }
+    }
+
+    private func create(_ request: () async throws -> CellarSummary) async -> Outcome {
         isSubmitting = true
         error = nil
         defer { isSubmitting = false }
         do {
-            let cellar = try await CellarAPI.create(name: trimmedName, rows: rows, cols: cols, zones: zones)
-            return .created(cellar)
+            return .created(try await request())
         } catch CellarError.premiumRequired {
             // The store said Premium, the server disagrees (lapsed since): the
             // server is right, the offer comes up.

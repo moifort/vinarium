@@ -4,7 +4,7 @@ import SwiftUI
 struct SlotFillView: View {
     let target: SlotTarget
     let onClose: () -> Void
-    /// Called with the slot the bottle left, as the cave reads it.
+    /// Called with where the bottle came from, as the cave reads it.
     let onMoved: (_ from: String) -> Void
 
     /// The cellar the bottle is looked for in; opens on the slot's own.
@@ -24,12 +24,14 @@ struct SlotFillView: View {
         Group {
             if let grid {
                 let shown = grid.shownCellar(cellarId)
+                let name = shown?.displayName ?? target.cellarName
                 BottleMovePage(
                     purpose: .fill(label: target.label),
-                    choices: SlotChoice.all(in: grid),
-                    cellarName: shown?.displayName ?? target.cellarName,
+                    choices: SlotChoice.movable(in: grid, cellarName: name),
+                    cellarName: name,
                     cellars: grid.cellars,
                     selectedCellarId: $cellarId,
+                    isOpenCellar: grid.isOpen,
                     mover: mover,
                     onClose: onClose,
                     onConfirm: { await move($0) }
@@ -62,7 +64,7 @@ struct SlotFillView: View {
             // The cave may be shared: a slot filled since it was drawn would trade its
             // bottle without a word, so it is read again first.
             let current = try await CellarAPI.grid(withSuggestion: false, cellarId: target.cellarId)
-            guard !current.bottles.contains(where: { $0.position == target.position }) else {
+            guard !current.bottles.contains(where: { $0.hasSlot && $0.position == target.position }) else {
                 throw CellarError.slotTaken
             }
             try await CellarAPI.move(
@@ -70,7 +72,7 @@ struct SlotFillView: View {
             )
         } onSuccess: {
             WineDetailCache.shared.remove(id: bottle.id)
-            onMoved(choice.label)
+            onMoved(choice.place.text)
         }
     }
 }

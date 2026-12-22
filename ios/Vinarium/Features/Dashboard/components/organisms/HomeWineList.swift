@@ -97,7 +97,7 @@ extension HomeWineList {
         /// The one line under a favourite's name, when it differs from the domain.
         var caption: String? = nil
         /// The slot, nil when the wine is out of the cellar.
-        var position: String? = nil
+        var position: BottlePlace? = nil
         /// The row tells of a bottle taken out of the cellar: the corner says so in place of the slot.
         var hasLeftCellar = false
         /// The wine was scanned without a bottle placed: the corner shows the viewfinder.

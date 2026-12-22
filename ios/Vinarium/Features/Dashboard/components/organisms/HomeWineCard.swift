@@ -152,8 +152,8 @@ extension HomeWineCard {
         case label(LocalizedStringKey)
         /// A red tag with how many bottles of the wine stand in the cellar ("× 9").
         case count(Int)
-        /// The slot the bottle came into, outlined.
-        case slot(String)
+        /// The slot the bottle came into, or its cellar's name when it keeps none, outlined.
+        case slot(BottlePlace)
         /// The bottle left the cellar: an outlined arrow pointing out.
         case exit
         /// The wine was scanned without a bottle placed: the outlined viewfinder.

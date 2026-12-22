@@ -24,7 +24,7 @@ final class DashboardViewModel {
 
     /// The last dashboard on disk. Bump the version whenever `DashboardData` changes
     /// shape.
-    private let cache = SnapshotCache<DashboardData>("dashboard", version: 6)
+    private let cache = SnapshotCache<DashboardData>("dashboard", version: 7)
 
     /// A cellar worth opening the app for. Below this the app is a form that was
     /// filled in once; above it, it is being used.
@@ -130,6 +130,7 @@ final class DashboardViewModel {
                     urgent: wine.urgent,
                     drinkUntil: wine.drinkUntil,
                     position: wine.position,
+                    hasSlot: wine.hasSlot,
                     cellarName: wine.cellarName,
                     hasMultipleCellars: data.hasMultipleCellars ?? (wine.cellarName != nil),
                     cellarRows: wine.cellarRows,
@@ -155,7 +156,7 @@ final class DashboardViewModel {
                     name: event.wineName,
                     vintage: event.wineVintage,
                     domain: ProducerOverline.domain(for: event.producer, name: event.wineName),
-                    position: event.position,
+                    position: event.place,
                     hasLeftCellar: event.hasLeftCellar,
                     isScan: event.isScan,
                     labelFamily: event.labelFamily,
@@ -176,7 +177,7 @@ final class DashboardViewModel {
                     vintage: favorite.vintage,
                     domain: ProducerOverline.domain(for: favorite.producer, name: favorite.name),
                     caption: favorite.caption,
-                    position: (favorite.stock ?? 0) > 0 ? favorite.position : nil,
+                    position: (favorite.stock ?? 0) > 0 ? favorite.place : nil,
                     labelFamily: favorite.labelFamily,
                     labelTraits: favorite.labelTraits,
                     appellation: favorite.appellation,

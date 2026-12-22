@@ -3,6 +3,7 @@ query Dashboard {
     id
     name
     isConfigured
+    layout
     rows
     cols
     zones
@@ -46,6 +47,7 @@ query Dashboard {
       isFavorite
       cellarId
       position
+      hasSlot
       urgent
       drinkFrom
       drinkUntil
@@ -90,6 +92,7 @@ query Dashboard {
       rating
       cellarId
       position
+      hasSlot
       drinkUntil
       stock
     }
@@ -103,6 +106,7 @@ query Dashboard {
       }
       cellarId
       position
+      hasSlot
       date
     }
     lastExit {
@@ -121,6 +125,8 @@ query Dashboard {
       }
       winePrice
       position
+      hasSlot
+      cellarName
       actor {
         displayName
         isMine
@@ -142,6 +148,8 @@ query Dashboard {
       }
       winePrice
       position
+      hasSlot
+      cellarName
       actor {
         displayName
         isMine

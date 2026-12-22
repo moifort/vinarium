@@ -45,7 +45,7 @@ struct HomeCellarSection: View {
                     if let setup = current?.pendingSetup {
                         ConfigureCellarTile { onConfigure(setup) }
                     } else {
-                        CapacityTile(inventory: inventory)
+                        CapacityTile(inventory: inventory, isOpen: current?.isOpen == true)
                     }
                     VintageTile(vintages: inventory.vintages, householdYears: household.vintages.keys.sorted())
                         .id(selected?.id)
@@ -244,26 +244,35 @@ private struct ConfigureCellarTile: View {
 
 private struct CapacityTile: View {
     let inventory: DashboardCellar.Inventory
+    /// A cellar without slots: how many bottles it holds, no slot to count.
+    var isOpen = false
 
     var body: some View {
-        let free = inventory.free
+        let figure = isOpen ? inventory.slotless : inventory.free
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(free, format: .number)
+                Text(figure, format: .number)
                     .font(.title.weight(.bold)).tracking(-1)
                     .lineLimit(1).minimumScaleFactor(0.65)
-                Text(free == 1 ? "place libre" : "places libres")
+                Text(caption(figure))
                     .font(.subheadline.weight(.medium)).tracking(-0.4)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 4)
-            rack
-            Spacer(minLength: 5)
-            Text(verbatim: "\(inventory.occupied.formatted())/\(inventory.capacity.formatted())")
-                .font(.footnote).opacity(0.87)
-                .lineLimit(1).minimumScaleFactor(0.65)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .accessibilityLabel(occupancyLabel)
+            if isOpen {
+                Image(systemName: "square.stack.3d.up")
+                    .font(.system(size: 34))
+                    .opacity(0.87)
+                    .accessibilityHidden(true)
+            } else {
+                rack
+                Spacer(minLength: 5)
+                Text(verbatim: "\(inventory.occupied.formatted())/\(inventory.capacity.formatted())")
+                    .font(.footnote).opacity(0.87)
+                    .lineLimit(1).minimumScaleFactor(0.65)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .accessibilityLabel(occupancyLabel)
+            }
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 14)
@@ -281,6 +290,11 @@ private struct CapacityTile: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("cellar-capacity")
+    }
+
+    private func caption(_ figure: Int) -> LocalizedStringKey {
+        if isOpen { return figure == 1 ? "bouteille" : "bouteilles" }
+        return figure == 1 ? "place libre" : "places libres"
     }
 
     private var occupancyLabel: Text {

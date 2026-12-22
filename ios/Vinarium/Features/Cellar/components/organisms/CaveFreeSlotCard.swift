@@ -38,7 +38,7 @@ struct CaveFreeSlotCard: View {
             .padding(.top, typeSize.isAccessibilitySize ? 44 : 0)
             .background { art }
             .overlay(alignment: .topTrailing) {
-                HomeWinePosition(position: tag, compact: true, dense: true)
+                HomeWinePosition(position: .slot(tag), compact: true, dense: true)
                     .background(.white.opacity(colorScheme == .dark ? 0.06 : 0.22), in: .rect(cornerRadius: 4))
                     .padding([.top, .trailing], 9)
                     .accessibilityHidden(true)

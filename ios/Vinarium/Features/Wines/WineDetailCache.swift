@@ -30,11 +30,11 @@ final class WineDetailCache: @unchecked Sendable {
         var writesSincePrune = 0
     }
 
-    private static let diskVersion = 1
+    private static let diskVersion = 2
     private let maxEntries = 60
     private let maxDiskEntries = 120
     private let lock = OSAllocatedUnfairLock(initialState: State())
-    private let cellarsSnapshot = SnapshotCache<[CellarSummary]>("wine-detail-cellars", version: 1)
+    private let cellarsSnapshot = SnapshotCache<[CellarSummary]>("wine-detail-cellars", version: 2)
 
     private static var folder: URL {
         SnapshotCaches.folder.appending(path: "wine-details", directoryHint: .isDirectory)

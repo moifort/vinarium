@@ -322,7 +322,32 @@ private struct FeaturedWineCard: View {
         }
     }
 
+    @ViewBuilder
     private var place: some View {
+        if item.hasSlot { slotPlace } else { openPlace }
+    }
+
+    /// A cellar without slots: its icon, its name, and how many when there are several.
+    private var openPlace: some View {
+        HStack(spacing: 9) {
+            Image(systemName: "square.stack.3d.up")
+                .font(.system(size: 22, weight: .medium))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: item.cellarDisplayName ?? String(localized: "Cave"))
+                if let stock = item.stock, stock > 1 {
+                    Text("\(stock) bouteilles")
+                }
+            }
+            .font(.system(size: 15, weight: .medium))
+            .tracking(-0.24)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+        }
+        .frame(height: Self.placeHeight)
+    }
+
+    private var slotPlace: some View {
         HStack(spacing: 8) {
             if let rows = item.cellarRows, rows > 0, let cols = item.cellarCols, cols > 0, let slot = item.slot {
                 CellarSlotMap(
@@ -332,7 +357,7 @@ private struct FeaturedWineCard: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 7) {
-                    HomeWinePosition(position: item.position)
+                    HomeWinePosition(position: .slot(item.position))
                         .fixedSize()
                     if let stock = item.stock, stock > 1 {
                         Text(verbatim: "·").accessibilityHidden(true)
@@ -369,6 +394,8 @@ extension FeaturedWineCarousel {
         let drinkUntil: Int?
         /// The bottle’s slot and its own cellar, even for a single-cellar household.
         let position: String
+        /// False in a cellar without slots: the card gives the cellar's name alone.
+        var hasSlot = true
         var cellarName: String? = nil
         var hasMultipleCellars = false
         /// The size of the bottle's cellar, to draw the slot in its grid.

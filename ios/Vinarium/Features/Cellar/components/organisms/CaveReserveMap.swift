@@ -201,7 +201,9 @@ struct CaveReserveMap: View {
         let firstRow = window(center: first.row, count: rows, total: reserve.rows)
         let firstCol = window(center: first.col + (span - 1) / 2, count: cols, total: reserve.cols)
         let runCols = Set(run.map(\.col))
-        let mine = Dictionary(uniqueKeysWithValues: reserve.bottles.map { ($0.row * reserve.cols + $0.col, $0) })
+        let mine = Dictionary(
+            reserve.bottles.map { ($0.row * reserve.cols + $0.col, $0) }, uniquingKeysWith: { first, _ in first }
+        )
         return Grid(horizontalSpacing: 4, verticalSpacing: 4) {
             GridRow {
                 Color.clear.frame(width: 14, height: 1)

@@ -14,7 +14,7 @@ struct CellarPlacementView: View {
     /// shows instead, a tap places at once and "Plus tard" calls `onLater`.
     var progress: CellarPlacementPage.Progress? = nil
     var onLater: (() -> Void)? = nil
-    let onPlaced: (String) -> Void
+    let onPlaced: (BottlePlace) -> Void
 
     @State private var bottles: [CellarBottle] = []
     @State private var suggestedRow: String?
@@ -26,6 +26,8 @@ struct CellarPlacementView: View {
     @State private var isPlacing = false
     @State private var slotRefused = false
     @State private var cellars: [CellarSummary] = []
+    /// The slots loaded are those of a cellar that has none: never drawn as a grid.
+    @State private var isLoadedOpen = false
     /// Opens on the cellar the cave tab was left on: the one the user is filling.
     @State private var cellarId: String? = CellarSelection.stored()
 
@@ -34,12 +36,18 @@ struct CellarPlacementView: View {
         return "\(row)\(col)"
     }
 
+    /// The cellar shown, when it keeps no slots.
+    private var openCellar: CellarSummary? {
+        let shown = cellars.first { $0.id == cellarId } ?? cellars.first(where: \.isPrimary)
+        return shown.flatMap { $0.isOpen ? $0 : nil }
+    }
+
     var body: some View {
         Group {
             if let slot, !slotRefused {
                 LoadingStateView(label: "Rangement en \(slot.label)…")
                     .task { await place(in: slot) }
-            } else if isLoading {
+            } else if isLoading || (isLoadedOpen && openCellar == nil && error == nil) {
                 LoadingStateView(label: "Chargement de la cave...")
             } else if error != nil {
                 // Nothing shows, and a pull tries again.
@@ -61,10 +69,12 @@ struct CellarPlacementView: View {
                     groups: availableGroups,
                     suggestedPosition: suggestedPosition,
                     isPlacing: isPlacing,
+                    openCellar: openCellar?.displayName,
                     cellars: cellars,
                     selectedCellarId: $cellarId,
                     onCancel: onCancel,
                     onLater: { onLater?() },
+                    onPlaceInOpenCellar: placeInOpenCellar,
                     onPlace: { position in placeWine(position: position) }
                 )
             } else {
@@ -76,9 +86,11 @@ struct CellarPlacementView: View {
                     groups: availableGroups,
                     suggestedPosition: suggestedPosition,
                     isPlacing: isPlacing,
+                    openCellar: openCellar?.displayName,
                     cellars: cellars,
                     selectedCellarId: $cellarId,
                     onCancel: onCancel,
+                    onPlaceInOpenCellar: placeInOpenCellar,
                     onPlaceConfirmed: { position in placeWine(position: position) }
                 )
             }
@@ -114,7 +126,8 @@ struct CellarPlacementView: View {
                 return
             }
             cellars = grid.cellars
-            bottles = grid.bottles
+            bottles = grid.bottles.filter(\.hasSlot)
+            isLoadedOpen = grid.isOpen
             suggestedRow = grid.suggestion?.row
             suggestedCol = grid.suggestion?.col
             rows = grid.rows
@@ -138,10 +151,24 @@ struct CellarPlacementView: View {
             try await CellarAPI.place(
                 wineId: wineId, rowLabel: slot.rowLabel, colLabel: slot.colLabel, cellarId: slot.cellarId
             )
-            onPlaced(slot.position)
+            onPlaced(.slot(slot.position))
         } catch {
             _ = reportError(error)
             slotRefused = true
+        }
+    }
+
+    private func placeInOpenCellar() {
+        guard let openCellar, !isPlacing else { return }
+        isPlacing = true
+        Task {
+            do {
+                try await CellarAPI.place(wineId: wineId, inOpenCellar: openCellar.id)
+                onPlaced(.cellar(openCellar.displayName))
+            } catch {
+                self.error = reportError(error)
+            }
+            isPlacing = false
         }
     }
 
@@ -158,7 +185,7 @@ struct CellarPlacementView: View {
                     colLabel: col,
                     cellarId: cellarId
                 )
-                onPlaced(position)
+                onPlaced(.slot(position))
             } catch {
                 self.error = reportError(error)
             }

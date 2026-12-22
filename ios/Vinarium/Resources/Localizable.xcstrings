@@ -3417,6 +3417,46 @@
         }
       }
     },
+    "Ajouter une bouteille avec le scanner": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Flasche mit dem Scanner hinzufügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a bottle with the scanner"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir una botella con el escáner"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungere una bottiglia con lo scanner"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スキャナーでボトルを追加"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar uma garrafa com o scanner"
+          }
+        }
+      }
+    },
     "Ajouter une cave": {
       "localizations": {
         "en": {
@@ -5190,6 +5230,46 @@
         }
       }
     },
+    "Avec emplacements": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit festen Plätzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With slots"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con huecos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con posti"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定位置あり"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Com lugares"
+          }
+        }
+      }
+    },
     "Avec qui ?": {
       "localizations": {
         "de": {
@@ -6629,6 +6709,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Procurar"
+          }
+        }
+      }
+    },
+    "Choisir un modèle ou définir les dimensions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell wählen oder Maße festlegen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a model or set the dimensions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir un modelo o definir las dimensiones"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegliere un modello o definire le dimensioni"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデルを選ぶか、サイズを設定"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolher um modelo ou definir as dimensões"
           }
         }
       }
@@ -8315,6 +8435,46 @@
         }
       }
     },
+    "Créer directement « %@ »": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ direkt anlegen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create “%@” right away"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear «%@» directamente"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creare subito «%@»"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」をすぐに作成"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Criar «%@» diretamente"
+          }
+        }
+      }
+    },
     "Créer la cave": {
       "localizations": {
         "en": {
@@ -9605,6 +9765,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Já bebidos"
+          }
+        }
+      }
+    },
+    "Déjà dans cette cave": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereits in diesem Weinkeller"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already in this cellar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya está en esta bodega"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Già in questa cantina"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すでにこのセラーにあります"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já está nesta adega"
           }
         }
       }
@@ -11449,42 +11649,42 @@
         }
       }
     },
-    "Garage, cuisine, maison de campagne…": {
+    "Garage, placard, maison de campagne…": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Garage, kitchen, country house…"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Garage, Küche, Landhaus…"
+            "value": "Garage, Schrank, Landhaus…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garage, cupboard, country house…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Garaje, cocina, casa de campo…"
+            "value": "Garaje, armario, casa de campo…"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Garage, cucina, casa di campagna…"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Garagem, cozinha, casa de campo…"
+            "value": "Garage, credenza, casa di campagna…"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ガレージ、キッチン、別荘…"
+            "value": "ガレージ、戸棚、別荘…"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garagem, armário, casa de campo…"
           }
         }
       }
@@ -16448,42 +16648,42 @@
         }
       }
     },
-    "Plusieurs caves, chacune avec sa grille": {
+    "Plusieurs caves, avec ou sans emplacements": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Several cellars, each with its own grid"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mehrere Weinkeller, jeder mit eigenem Raster"
+            "value": "Mehrere Weinkeller, mit oder ohne feste Plätze"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Several cellars, with or without slots"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Varias bodegas, cada una con su cuadrícula"
+            "value": "Varias bodegas, con o sin huecos"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Più cantine, ognuna con la sua griglia"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Várias adegas, cada uma com a sua grelha"
+            "value": "Più cantine, con o senza posti"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "複数のセラー、それぞれに専用のグリッド"
+            "value": "複数のセラー、定位置ありでもなしでも"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Várias adegas, com ou sem lugares"
           }
         }
       }
@@ -17211,6 +17411,46 @@
         }
       }
     },
+    "Quel rangement ?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welche Aufbewahrung?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What kind of storage?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Qué tipo de almacenamiento?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Che tipo di sistemazione?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "収納方法は？"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Que tipo de arrumação?"
+          }
+        }
+      }
+    },
     "Quitter": {
       "localizations": {
         "de": {
@@ -17287,6 +17527,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sair da verificação?"
+          }
+        }
+      }
+    },
+    "Rangement": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufbewahrung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Storage"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Almacenamiento"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sistemazione"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "収納"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrumação"
+          }
+        }
+      }
+    },
+    "Ranger dans %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@ einlagern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put in %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar en %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riporre in %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@に入れる"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar em %@"
           }
         }
       }
@@ -19132,6 +19452,46 @@
       }
     },
     "Sancerre 2021": {},
+    "Sans emplacement": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne feste Plätze"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No fixed slots"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin huecos fijos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senza posti fissi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定位置なし"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem lugares fixos"
+          }
+        }
+      }
+    },
     "Sans expiration": {
       "localizations": {
         "de": {
@@ -20384,6 +20744,46 @@
         }
       }
     },
+    "Stock": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestand"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stock"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Existencias"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scorta"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在庫"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stock"
+          }
+        }
+      }
+    },
     "Stout": {},
     "Succès !": {
       "localizations": {
@@ -21553,122 +21953,122 @@
         }
       }
     },
-    "Une cave par meuble ou par pièce : chacune a sa grille.": {
+    "Une cave par meuble ou par pièce.": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "One cellar per cabinet or per room, each with its own grid."
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Weinkeller pro Schrank oder Raum, jeder mit eigenem Raster."
+            "value": "Ein Weinkeller pro Schrank oder Raum."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One cellar per cabinet or per room."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una bodega por mueble o por habitación, cada una con su cuadrícula."
+            "value": "Una bodega por mueble o por habitación."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una cantina per mobile o per stanza, ognuna con la sua griglia."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uma adega por móvel ou por divisão, cada uma com a sua grelha."
+            "value": "Una cantina per mobile o per stanza."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "家具や部屋ごとにセラーを作成でき、それぞれにグリッドがあります。"
+            "value": "家具や部屋ごとに1つのセラー。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma adega por móvel ou por divisão."
           }
         }
       }
     },
-    "Une cave par meuble ou par pièce : chacune a sa grille. Plusieurs caves sont incluses dans Vinarium Premium.": {
+    "Une cave par meuble ou par pièce. Passez en Premium pour ajouter des caves.": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "One cellar per cabinet or per room, each with its own grid. Several cellars are included in Vinarium Premium."
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Weinkeller pro Schrank oder Raum, jeder mit eigenem Raster. Mehrere Weinkeller sind in Vinarium Premium enthalten."
+            "value": "Ein Weinkeller pro Schrank oder Raum. Mit Premium lassen sich Weinkeller hinzufügen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One cellar per cabinet or per room. Go Premium to add cellars."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una bodega por mueble o por habitación, cada una con su cuadrícula. Varias bodegas están incluidas en Vinarium Premium."
+            "value": "Una bodega por mueble o por habitación. Pásate a Premium para añadir bodegas."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una cantina per mobile o per stanza, ognuna con la sua griglia. Più cantine sono incluse in Vinarium Premium."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uma adega por móvel ou por divisão, cada uma com a sua grelha. Várias adegas estão incluídas no Vinarium Premium."
+            "value": "Una cantina per mobile o per stanza. Passa a Premium per aggiungere cantine."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "家具や部屋ごとにセラーを作成でき、それぞれにグリッドがあります。複数のセラーは Vinarium Premium に含まれます。"
+            "value": "家具や部屋ごとに1つのセラー。セラーを追加するには Premium にアップグレードしてください。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma adega por móvel ou por divisão. Mude para Premium para adicionar adegas."
           }
         }
       }
     },
-    "Une cave par meuble ou par pièce, chacune avec sa grille. Passez en Premium pour ajouter des caves.": {
+    "Une cave par meuble ou par pièce. Plusieurs caves sont incluses dans Vinarium Premium.": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "One cellar per cabinet or per room, each with its own grid. Go Premium to add cellars."
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Weinkeller pro Schrank oder Raum, jeder mit eigenem Raster. Mit Premium lassen sich Weinkeller hinzufügen."
+            "value": "Ein Weinkeller pro Schrank oder Raum. Mehrere Weinkeller sind in Vinarium Premium enthalten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One cellar per cabinet or per room. Several cellars are included in Vinarium Premium."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una bodega por mueble o por habitación, cada una con su cuadrícula. Pásate a Premium para añadir bodegas."
+            "value": "Una bodega por mueble o por habitación. Varias bodegas están incluidas en Vinarium Premium."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una cantina per mobile o per stanza, ognuna con la sua griglia. Passa a Premium per aggiungere cantine."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uma adega por móvel ou por divisão, cada uma com a sua grelha. Mude para Premium para adicionar adegas."
+            "value": "Una cantina per mobile o per stanza. Più cantine sono incluse in Vinarium Premium."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "家具や部屋ごとにセラーを作成でき、それぞれにグリッドがあります。セラーを追加するには Premium にアップグレードしてください。"
+            "value": "家具や部屋ごとに1つのセラー。複数のセラーは Vinarium Premium に含まれます。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma adega por móvel ou por divisão. Várias adegas estão incluídas no Vinarium Premium."
           }
         }
       }
@@ -22110,6 +22510,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vinho fortificado"
+          }
+        }
+      }
+    },
+    "Vin, domaine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wein, Weingut"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wine, estate"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vino, bodega"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vino, tenuta"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワイン、生産者"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vinho, produtor"
           }
         }
       }
@@ -23530,6 +23970,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "stock"
+          }
+        }
+      }
+    },
+    "« Plus tard » garde cette bouteille hors cave.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Später“ lässt diese Flasche außerhalb des Weinkellers."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Later” keeps this bottle outside the cellar."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Más tarde» deja esta botella fuera de la bodega."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Più tardi» lascia questa bottiglia fuori cantina."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「後で」を選ぶとこのボトルはセラー外のままです。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Mais tarde» deixa esta garrafa fora da adega."
           }
         }
       }
