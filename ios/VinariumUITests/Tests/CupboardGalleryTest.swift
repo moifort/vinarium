@@ -33,6 +33,21 @@ final class CupboardGalleryTest: XCTestCase {
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'cave-free-slot'")).count, 0)
     }
 
+    func testTheCupboardGivesEachWineColourItsRailBeforeTheSpirits() throws {
+        let app = open("cupboardWines", cellar: "placard")
+        let red = try app.staticTexts["cave-kind-Rouge"].waitOrFail()
+        let white = try app.staticTexts["cave-kind-Blanc"].waitOrFail()
+        let rosé = try app.staticTexts["cave-kind-Rosé"].waitOrFail()
+        XCTAssertLessThan(red.frame.minY, white.frame.minY)
+        XCTAssertLessThan(white.frame.minY, rosé.frame.minY)
+        app.swipeUp()
+        // A sparkling rosé goes with the sparkling wines; the whisky came in first and still comes after.
+        let sparkling = try app.staticTexts["cave-kind-Pétillant"].waitOrFail()
+        XCTAssertTrue(app.buttons["cave-rail-card-Pétillant-billecart-1"].exists)
+        let whisky = try app.staticTexts["cave-kind-Whisky"].waitOrFail()
+        XCTAssertLessThan(sparkling.frame.minY, whisky.frame.minY)
+    }
+
     func testEveryCellarListsTheCupboardAsARailAmongTheOthers() throws {
         let app = open("cupboard")
         let header = try app.buttons["cave-cellar-header-placard"].waitOrFail()

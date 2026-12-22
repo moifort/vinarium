@@ -8,6 +8,8 @@ struct DebugCupboard: View {
     enum Screen: String {
         /// The cave tab: every cellar, or `-debugCellar placard | bas | vide | grilleVide`.
         case cupboard
+        /// The cupboard holding wines of every colour beside its spirits.
+        case cupboardWines
         case cupboardJournal, cupboardLayout, cupboardPlacing, cupboardPlacingOne
         case cupboardMove, cupboardMoveOut, cupboardSettings, cupboardSettingsDetail, cupboardDashboard
     }
@@ -16,6 +18,8 @@ struct DebugCupboard: View {
         switch screen {
         case .cupboard:
             DebugCupboardCave(mode: .cave)
+        case .cupboardWines:
+            DebugCupboardCave(mode: .cave, cupboard: CellarCuvee.wineCupboard)
         case .cupboardJournal:
             DebugCupboardCave(mode: .journal)
         case .cupboardLayout:
@@ -83,6 +87,7 @@ struct DebugCupboard: View {
 
 private struct DebugCupboardCave: View {
     @State var mode: CellarDisplayMode
+    var cupboard = CellarCuvee.cupboard
     @State private var search = ""
     @State private var selected: String? = {
         let arguments = ProcessInfo.processInfo.arguments
@@ -112,7 +117,7 @@ private struct DebugCupboardCave: View {
 
     var body: some View {
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let cards = (CellarCuvee.previews + CellarCuvee.cupboard).compactMap { cuvee -> CaveCuveeCard.Item? in
+        let cards = (CellarCuvee.previews + cupboard).compactMap { cuvee -> CaveCuveeCard.Item? in
             let shown = selected.map { [$0] } ?? ["bas", "placard"]
             let slots = cuvee.slots.filter { shown.contains($0.cellarId) }
             guard !slots.isEmpty else { return nil }

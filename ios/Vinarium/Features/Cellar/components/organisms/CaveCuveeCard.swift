@@ -183,14 +183,37 @@ private extension String {
 }
 
 extension CaveCuveeCard.Item {
-    /// The rail the wine goes on in a cellar without slots: a spirit's own kind
-    /// ("Whisky"), "Spiritueux" when it is unknown, else the drink ("Vin", "Bière").
+    /// The rail the wine goes on in a cellar without slots: a wine's colour, or
+    /// "Pétillant" whatever its colour; a spirit's own kind ("Whisky"); else the
+    /// drink ("Bière"), as for a wine or a spirit nothing more is known of.
     var kind: String {
-        artwork.beverageType == .spirit
-            ? artwork.beverageType.kindLabel(artwork.subtype) : artwork.beverageType.label
+        switch artwork.beverageType {
+        case .wine:
+            artwork.subtype == .sparkling
+                ? artwork.beverageType.kindLabel(.sparkling) : artwork.color?.label ?? artwork.beverageType.label
+        case .spirit: artwork.beverageType.kindLabel(artwork.subtype)
+        case .beer, .sake, .cider, .other: artwork.beverageType.label
+        }
+    }
+
+    /// Where that rail stands: the wines first, always in the same order, then the other
+    /// drinks, which share one rank.
+    var kindRank: Int {
+        guard artwork.beverageType == .wine else { return 5 }
+        if artwork.subtype == .sparkling { return 3 }
+        return switch artwork.color {
+        case .red: 0
+        case .white: 1
+        case .rosé: 2
+        case nil: 4
+        }
     }
 
     static let cupboard: [CaveCuveeCard.Item] = CellarCuvee.cupboard.map {
+        CaveCuveeCard.Item(cuvee: $0, cellars: CellarSummary.withCupboard)
+    }
+
+    static let wineCupboard: [CaveCuveeCard.Item] = CellarCuvee.wineCupboard.map {
         CaveCuveeCard.Item(cuvee: $0, cellars: CellarSummary.withCupboard)
     }
 

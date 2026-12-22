@@ -535,13 +535,14 @@ struct CellarPage: View {
             }
         }
 
-        /// The rails of a cellar without slots, one per kind, in the order their first
-        /// bottle came in; the bottles of each in the same order. A few rails stack two lines.
+        /// The rails of a cellar without slots, one per kind: the wines by colour, then
+        /// the other drinks in the order their first bottle came in; the bottles of each in
+        /// that order too. A few rails stack two lines.
         private static func buildKindRails(
             cards: [CaveCuveeCard.Item], activeCellar: CellarSummary?
         ) -> [RowRail] {
             guard let cellar = activeCellar else { return [] }
-            var byKind: [String: [RailEntry]] = [:]
+            var byKind: [String: (rank: Int, entries: [RailEntry])] = [:]
             for item in cards {
                 // Every bottle of the cellar is shown, whatever the server says of its slot.
                 let bottles = item.slots.filter { $0.cellarId == cellar.id }.map { slot in
@@ -550,16 +551,22 @@ struct CellarPage: View {
                     return slot
                 }
                 guard let entry = CellarPage.slotlessEntry(item, bottles, prefix: cellar.id) else { continue }
-                byKind[item.kind, default: []].append(entry)
+                byKind[item.kind, default: (item.kindRank, [])].entries.append(entry)
             }
-            return byKind
-                .map { kind, entries in
-                    RowRail(
-                        id: kind, label: kind, entries: entries.sorted(by: RailEntry.inOrder),
-                        twoLines: byKind.count <= fewRails && entries.count > 2
-                    )
-                }
-                .sorted { RailEntry.inOrder($0.entries[0], $1.entries[0]) }
+            let isFew = byKind.count <= fewRails
+            var ranked: [(rank: Int, row: RowRail)] = []
+            for (kind, rail) in byKind {
+                let entries = rail.entries.sorted(by: RailEntry.inOrder)
+                ranked.append((
+                    rank: rail.rank,
+                    row: RowRail(id: kind, label: kind, entries: entries, twoLines: isFew && entries.count > 2)
+                ))
+            }
+            ranked.sort { lhs, rhs in
+                guard lhs.rank == rhs.rank else { return lhs.rank < rhs.rank }
+                return RailEntry.inOrder(lhs.row.entries[0], rhs.row.entries[0])
+            }
+            return ranked.map(\.row)
         }
 
         /// One cellar's rails: one rail per row for small and wide cellars (column-only
@@ -889,6 +896,18 @@ private struct LandingScroll: ViewModifier {
         CellarPage(
             displayMode: $mode, cellars: CellarSummary.withCupboard, selectedCellarId: $selected, search: $search,
             knowsFreeSlots: true, cards: CaveCuveeCard.Item.cupboard, events: []
+        )
+    }
+}
+
+#Preview("Sans emplacement, vins par couleur") {
+    @Previewable @State var mode: CellarDisplayMode = .cave
+    @Previewable @State var search = ""
+    @Previewable @State var selected: String? = CellarSummary.cupboard.id
+    NavigationStack {
+        CellarPage(
+            displayMode: $mode, cellars: CellarSummary.withCupboard, selectedCellarId: $selected, search: $search,
+            knowsFreeSlots: true, cards: CaveCuveeCard.Item.wineCupboard, events: []
         )
     }
 }

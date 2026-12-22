@@ -35,6 +35,43 @@ extension CellarCuvee {
         spirit("prune", "Vieille Prune", producer: "Louis Roque", nil, from: 12, bottles: 1),
     ]
 
+    /// A cupboard of wines of every colour, filled after two spirits: the wines still come first.
+    static let wineCupboard: [CellarCuvee] = [
+        spirit("lagavulin", "Lagavulin 16 ans", producer: "Lagavulin", .whisky, from: 1, bottles: 1),
+        spirit("citadelle", "Citadelle", producer: "Maison Ferrand", .gin, from: 2, bottles: 1),
+        cupboardWine("bandol", "Bandol Rosé", producer: "Domaine Tempier", 2023, .rosé, .provence, from: 3),
+        cupboardWine("charmes", "Les Charmes", producer: "Domaine Roulot", 2020, .white, .burgundy, from: 4, bottles: 2),
+        cupboardWine("billecart", "Brut Rosé", producer: "Billecart-Salmon", nil, .rosé, .champagne, sparkling: true, from: 6),
+        cupboardWine("latour", "Château Latour", producer: "Pauillac", 2016, .red, .chateau, from: 7, bottles: 2),
+        cupboardWine("blanc", "Blanc de Blancs", producer: "Pierre Péters", 2017, .white, .champagne, sparkling: true, from: 9),
+        cupboardWine("tache", "La Tâche", producer: "Domaine de la Romanée-Conti", 2018, .red, .burgundy, from: 10),
+        cupboardWine("hune", "Clos Sainte Hune", producer: "Trimbach", 2019, .white, .alsace, from: 11),
+        cupboardWine("canon", "Château Canon", producer: "Saint-Émilion", 2018, .red, .chateau, from: 12),
+    ]
+
+    private static func cupboardWine(
+        _ key: String, _ name: String, producer: String, _ vintage: Int?, _ color: WineColor,
+        _ family: BottleArtwork.LabelFamily, sparkling: Bool = false, from rank: Int, bottles: Int = 1
+    ) -> CellarCuvee {
+        CellarCuvee(
+            key: key,
+            wine: Wine(
+                id: "\(key)-1", name: name, color: color, subtype: sparkling ? .sparkling : nil, domain: producer,
+                vintage: vintage, isInCellar: true, labelFamily: family, createdAt: .now, updatedAt: .now
+            ),
+            slots: cupboardSlots(key, from: rank, bottles: bottles)
+        )
+    }
+
+    private static func cupboardSlots(_ key: String, from rank: Int, bottles: Int) -> [CuveeSlot] {
+        (0..<bottles).map { index in
+            CuveeSlot(
+                beverageId: "\(key)-\(index + 1)", cellarId: "placard", row: 0, col: rank + index,
+                rowLabel: "A", colLabel: rank + index + 1, hasSlot: false
+            )
+        }
+    }
+
     private static func spirit(
         _ key: String, _ name: String, producer: String, _ subtype: BeverageSubtype?, from rank: Int, bottles: Int
     ) -> CellarCuvee {
@@ -44,12 +81,7 @@ extension CellarCuvee {
                 id: "\(key)-1", name: name, beverageType: .spirit, color: nil, subtype: subtype, domain: producer,
                 isInCellar: true, createdAt: .now, updatedAt: .now
             ),
-            slots: (0..<bottles).map { index in
-                CuveeSlot(
-                    beverageId: "\(key)-\(index + 1)", cellarId: "placard", row: 0, col: rank + index,
-                    rowLabel: "A", colLabel: rank + index + 1, hasSlot: false
-                )
-            }
+            slots: cupboardSlots(key, from: rank, bottles: bottles)
         )
     }
 
