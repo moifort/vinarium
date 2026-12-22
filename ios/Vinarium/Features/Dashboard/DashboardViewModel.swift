@@ -195,6 +195,7 @@ extension DashboardHistoryEvent {
             domain: ProducerOverline.domain(for: producer, name: wineName),
             position: place,
             hasLeftCellar: hasLeftCellar,
+            memberName: memberName,
             labelFamily: labelFamily,
             labelTraits: labelTraits,
             date: date

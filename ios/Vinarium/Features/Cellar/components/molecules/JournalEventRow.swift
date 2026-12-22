@@ -12,17 +12,15 @@ struct JournalEventRow: View {
             item: row.wine.activityItem(index: row.id), ground: Self.ground,
             first: first, last: last, singleLine: true, exitCount: row.bottles.count
         ) {
-            MemberTagLine(name: row.wine.memberName) {
-                HStack(spacing: 5) {
-                    if let cellar = row.cellar {
-                        CellarTag(name: cellar, cellarID: row.cellarID)
-                    }
-                    ForEach(row.slots.prefix(2).indices, id: \.self) { index in
-                        HomeWinePosition(position: row.slots[index], compact: true)
-                    }
+            HStack(spacing: 5) {
+                if let cellar = row.cellar {
+                    CellarTag(name: cellar, cellarID: row.cellarID)
                 }
-                .foregroundStyle(Color(light: 0x5D5D66, dark: 0xC5C5CE))
+                ForEach(row.slots.prefix(2).indices, id: \.self) { index in
+                    HomeWinePosition(position: row.slots[index], compact: true)
+                }
             }
+            .foregroundStyle(Color(light: 0x5D5D66, dark: 0xC5C5CE))
         }
     }
 }

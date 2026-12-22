@@ -216,8 +216,8 @@ extension DashboardPage.Content {
         ],
         recent: [
             .init(id: "m1", wineId: "w7", color: .red, producer: "Château Canon", name: "Château Canon", vintage: 2018, position: "B3", labelFamily: .chateau, date: .now),
-            .init(id: "m2", wineId: "w2", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, position: "A2", hasLeftCellar: true, labelFamily: .burgundy, date: .now),
-            .init(id: "m3", wineId: "w3", subtype: .sparkling, color: .white, producer: "Pierre Péters", name: "Blanc de Blancs", vintage: 2017, position: "C4", labelFamily: .champagne, date: .now.addingTimeInterval(-86400)),
+            .init(id: "m2", wineId: "w2", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, position: "A2", hasLeftCellar: true, memberName: "Camille", labelFamily: .burgundy, date: .now),
+            .init(id: "m3", wineId: "w3", subtype: .sparkling, color: .white, producer: "Pierre Péters", name: "Blanc de Blancs", vintage: 2017, position: "C4", memberName: "Louise", labelFamily: .champagne, date: .now.addingTimeInterval(-86400)),
         ],
         favorites: [
             .init(id: "f1", wineId: "w2", color: .white, producer: "Domaine Roulot", name: "Les Charmes", vintage: 2020, domain: "Domaine Roulot", position: "C3", labelFamily: .burgundy, price: 89),

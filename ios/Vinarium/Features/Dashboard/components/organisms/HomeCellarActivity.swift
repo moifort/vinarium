@@ -72,15 +72,7 @@ struct CellarActivityRow<Caption: View>: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: item.hasLeftCellar ? "arrow.up.circle.fill" : "arrow.down.circle.fill")
-                .font(.system(size: 21))
-                .foregroundStyle(
-                    item.hasLeftCellar ? Color(light: 0xC83C48, dark: 0xEE6470) : Color(light: 0x218454, dark: 0x37B87B)
-                )
-                .accessibilityLabel(item.hasLeftCellar ? Text("Sortie") : Text("Entrée"))
-                .padding(.vertical, 4)
-                .background(ground)
-                .frame(width: 22)
+            marker.frame(width: 22)
             VStack(alignment: .leading, spacing: 4) {
                 let title = Text(verbatim: item.name + (item.vintage.map { " \($0)" } ?? ""))
                     .font(.callout.weight(.semibold))
@@ -121,6 +113,38 @@ struct CellarActivityRow<Caption: View>: View {
             }
         }
         .contentShape(.rect)
+    }
+
+    /// Your own move is a plain arrow. A housemate's shows their initial, with the
+    /// arrow in its corner; only VoiceOver reads the full name.
+    @ViewBuilder private var marker: some View {
+        let direction = item.hasLeftCellar ? String(localized: "Sortie") : String(localized: "Entrée")
+        if let name = item.memberName, let initial = MemberInitial.letter(of: name) {
+            MemberInitial(name: name, letter: initial)
+                .padding(4)
+                .background(ground, in: Circle())
+                .overlay(alignment: .bottomTrailing) {
+                    arrow(size: 12)
+                        .padding(1.5)
+                        .background(ground, in: Circle())
+                        .offset(x: 1.5, y: 1.5)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: "\(direction), \(name)"))
+        } else {
+            arrow(size: 21)
+                .accessibilityLabel(Text(verbatim: direction))
+                .padding(.vertical, 4)
+                .background(ground)
+        }
+    }
+
+    private func arrow(size: CGFloat) -> some View {
+        Image(systemName: item.hasLeftCellar ? "arrow.up.circle.fill" : "arrow.down.circle.fill")
+            .font(.system(size: size))
+            .foregroundStyle(
+                item.hasLeftCellar ? Color(light: 0xC83C48, dark: 0xEE6470) : Color(light: 0x218454, dark: 0x37B87B)
+            )
     }
 
     private func portrait(_ item: HomeWineList.Item) -> some View {

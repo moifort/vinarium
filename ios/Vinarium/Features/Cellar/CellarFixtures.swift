@@ -190,8 +190,8 @@ extension HistoryPage {
         return HistoryPage(
             events: [
                 move("1", "Pavillon Rouge", 2015, .red, .slot("A5"), 0, 15, producer: "Château Margaux"),
-                move("2", "Les Charmes", 2020, .white, .slot("C3"), 0, 13, out: true),
-                move("3", "Les Charmes", 2020, .white, .slot("C4"), 0, 12, out: true),
+                move("2", "Les Charmes", 2020, .white, .slot("C3"), 0, 13, out: true, member: "Camille"),
+                move("3", "Les Charmes", 2020, .white, .slot("C4"), 0, 12, out: true, member: "Camille"),
                 move("4", "Bandol Rosé", 2023, .rosé, .cellar("Placard"), 0, 10, producer: "Domaine Tempier"),
                 move("5", "Château Canon", 2018, .red, .slot("A1"), 1, 21, out: true),
                 move("6", "Blanc de Blancs", 2017, .white, .slot("A4"), 1, 19, member: "Léa"),

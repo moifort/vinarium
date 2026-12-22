@@ -94,6 +94,8 @@ extension HomeWineList {
         /// The slot, nil when the wine is out of the cellar.
         var position: BottlePlace? = nil
         var hasLeftCellar = false
+        /// The household member behind a cellar move, nil when it was you.
+        var memberName: String? = nil
         var labelFamily: BottleArtwork.LabelFamily? = nil
         var labelTraits: BottleArtwork.LabelTraits? = nil
         var appellation: String? = nil
