@@ -41,6 +41,7 @@ final class AuthSession {
     /// here too.
     func signOut() throws {
         try Auth.auth().signOut()
+        HybridLabelStore.clear()
         SnapshotCaches.clear()
         WineListFilters.clear()
         CellarSelection.clear()

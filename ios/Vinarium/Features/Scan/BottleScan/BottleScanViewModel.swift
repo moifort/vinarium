@@ -33,6 +33,7 @@ final class BottleScanViewModel {
     var paywallShown = false
 
     private let client: BottleScanClient
+    private var labelTask: Task<[Int: Data], Never>?
 
     init(client: BottleScanClient = .live) {
         self.client = client
@@ -41,6 +42,8 @@ final class BottleScanViewModel {
     // MARK: Reading the photo
 
     func detect(jpeg: Data) async {
+        labelTask?.cancel()
+        labelTask = nil
         step = .detecting
         error = nil
         do {
@@ -50,6 +53,25 @@ final class BottleScanViewModel {
                 return
             }
             wines = found
+            if HybridLabelStore.enabled {
+                labelTask = Task {
+                    var labels: [Int: Data] = [:]
+                    // Work one bottle at a time while the checklist is open.
+                    for wine in found where wine.isNamed {
+                        guard let traits = wine.label.hybridLabelTraits else { continue }
+                        for box in wine.boxes {
+                            guard !Task.isCancelled else { return [:] }
+                            if let label = await HybridLabelExtractor.extract(
+                                from: jpeg, traits: traits, bottleBox: box
+                            ) {
+                                labels[wine.id] = label
+                                break
+                            }
+                        }
+                    }
+                    return labels
+                }
+            }
             kept = Set(found.filter(\.isNamed).map(\.id))
             thumbnails = await Self.thumbnails(of: found, in: jpeg)
             step = .checklist
@@ -61,6 +83,8 @@ final class BottleScanViewModel {
 
     /// Back to the camera for another photo.
     func retake() {
+        labelTask?.cancel()
+        labelTask = nil
         wines = []
         kept = []
         thumbnails = [:]
@@ -113,9 +137,18 @@ final class BottleScanViewModel {
         step = .adding
         error = nil
         do {
+            let store = HybridLabelStore()
             let added = try await client.add(keptWines)
             bottles = added
             wineOfBottle = Self.lines(of: added, from: keptWines)
+            if let labels = await labelTask?.value {
+                var byBottle: [String: Data] = [:]
+                for (bottle, line) in zip(added, wineOfBottle) {
+                    byBottle[bottle.id] = labels[line]
+                }
+                await store.save(byBottle)
+            }
+            labelTask = nil
             positions = [:]
             for _ in added { track(.bottleAdded(source: .scan)) }
             step = added.isEmpty ? .done : .placing(0)

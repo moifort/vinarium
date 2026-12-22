@@ -25538,6 +25538,236 @@
           }
         }
       }
+    },
+    "Lab": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Labor"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lab"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lab"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lab"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lab"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ラボ"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lab"
+          }
+        }
+      }
+    },
+    "Fonctionnalités expérimentales": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimentelle Funktionen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimental features"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funciones experimentales"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonctionnalités expérimentales"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funzioni sperimentali"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "試験的な機能"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funcionalidades experimentais"
+          }
+        }
+      }
+    },
+    "Mode hybride": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hybridmodus"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hybrid mode"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo híbrido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode hybride"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modalità ibrida"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ハイブリッドモード"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo híbrido"
+          }
+        }
+      }
+    },
+    "Lors des prochains scans, Vinarium conserve uniquement la photo de l’étiquette sur cet iPhone et la place sur la bouteille dessinée.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei künftigen Scans speichert Vinarium nur das Foto des Etiketts auf diesem iPhone und legt es auf die gezeichnete Flasche."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For future scans, Vinarium saves only the label photo on this iPhone and places it on the illustrated bottle."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En los próximos escaneos, Vinarium guardará en este iPhone solo la foto de la etiqueta y la colocará sobre el dibujo de la botella."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lors des prochains scans, Vinarium conserve uniquement la photo de l’étiquette sur cet iPhone et la place sur la bouteille dessinée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per le prossime scansioni, Vinarium salverà su questo iPhone solo la foto dell’etichetta e la applicherà alla bottiglia disegnata."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次回のスキャンから、Vinarium はラベルの写真だけをこの iPhone に保存し、ボトルのイラストに重ねて表示します。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nas próximas leituras, o Vinarium guarda neste iPhone apenas a fotografia do rótulo e coloca-a sobre a ilustração da garrafa."
+          }
+        }
+      }
+    },
+    "Si l’étiquette est floue ou mal cadrée, elle reste dessinée.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ist das Etikett unscharf oder schlecht im Bild, bleibt es bei der Zeichnung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the label is blurry or poorly framed, the illustrated label stays in place."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si la etiqueta está borrosa o mal encuadrada, se mantiene la etiqueta dibujada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si l’étiquette est floue ou mal cadrée, elle reste dessinée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se l’etichetta è sfocata o inquadrata male, rimane quella disegnata."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ラベルがぼやけていたり、写真にうまく収まっていなかったりする場合は、イラストのまま表示します。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se o rótulo estiver desfocado ou mal enquadrado, mantém-se a ilustração do rótulo."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

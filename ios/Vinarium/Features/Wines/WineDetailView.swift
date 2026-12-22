@@ -478,6 +478,7 @@ struct WineDetailView: View {
                         Task {
                             await actionError.run {
                                 try await WineAPI.delete(id: detail.id)
+                                await HybridLabelStore().remove(for: detail.id)
                                 await photoCache.save([:], for: detail.id)
                                 await photoCache.savePeople(.init(), for: detail.id)
                             } onSuccess: {

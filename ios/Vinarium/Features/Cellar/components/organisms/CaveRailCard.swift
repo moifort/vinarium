@@ -56,22 +56,25 @@ struct CaveRailCard: View {
     /// The backdrop and the tilted bottle, flattened into one cached bitmap: drawn
     /// live, each card cost a blurred shadow, a gradient mask and two elliptical
     /// gradients composited on every frame, and a cave of rails scrolled at 20 fps.
-    @ViewBuilder
     private var art: some View {
-        if !typeSize.isAccessibilitySize,
-           let image = Self.cachedArt(item.artwork, colorScheme: colorScheme, displayScale: displayScale) {
-            Image(uiImage: image)
-                .resizable()
-                .frame(width: Self.width, height: Self.height)
-        } else {
-            Self.liveArt(item.artwork)
+        // ImageRenderer takes a synchronous snapshot. Resolve the label in
+        // the live view first so a new crop also updates the flattened card.
+        HybridBottleStyle(style: item.artwork.style) { style in
+            if !typeSize.isAccessibilitySize,
+               let image = Self.cachedArt(item.artwork, style: style, colorScheme: colorScheme, displayScale: displayScale) {
+                Image(uiImage: image)
+                    .resizable()
+                    .frame(width: Self.width, height: Self.height)
+            } else {
+                Self.liveArt(item.artwork, style: style)
+            }
         }
     }
 
-    private static func liveArt(_ artwork: HomeWineList.Item) -> some View {
+    private static func liveArt(_ artwork: HomeWineList.Item, style: BottleArtwork.Style) -> some View {
         ZStack {
             HomeWineBackdrop(tint: artwork.tint, square: true)
-            illustration(artwork)
+            illustration(artwork, style: style)
         }
     }
 
@@ -103,16 +106,18 @@ struct CaveRailCard: View {
     }()
 
     @MainActor
-    static func cachedArt(_ artwork: HomeWineList.Item, colorScheme: ColorScheme, displayScale: CGFloat) -> UIImage? {
+    private static func cachedArt(
+        _ artwork: HomeWineList.Item, style: BottleArtwork.Style, colorScheme: ColorScheme, displayScale: CGFloat
+    ) -> UIImage? {
         let scale = max(1, Int(displayScale.rounded()))
         let key = ArtKeyBox(ArtKey(
-            style: artwork.style, producer: artwork.producer, name: artwork.name,
+            style: style.bitmapKey, producer: artwork.producer, name: artwork.name,
             vintage: artwork.vintage, appellation: artwork.appellation,
             tint: String(describing: artwork.tint), dark: colorScheme == .dark, scale: scale
         ))
         if let hit = artCache.object(forKey: key) { return hit }
         let renderer = ImageRenderer(
-            content: liveArt(artwork)
+            content: liveArt(artwork, style: style)
                 .frame(width: width, height: height)
                 .clipped()
                 .environment(\.colorScheme, colorScheme)
@@ -131,17 +136,16 @@ struct CaveRailCard: View {
     static func prewarm(_ artworks: [HomeWineList.Item], colorScheme: ColorScheme, displayScale: CGFloat) async {
         for artwork in artworks {
             if Task.isCancelled { return }
-            _ = cachedArt(artwork, colorScheme: colorScheme, displayScale: displayScale)
+            _ = cachedArt(artwork, style: artwork.style, colorScheme: colorScheme, displayScale: displayScale)
             await Task.yield()
         }
     }
 
-    private static func illustration(_ item: HomeWineList.Item) -> some View {
+    private static func illustration(_ item: HomeWineList.Item, style: BottleArtwork.Style) -> some View {
         GeometryReader { geometry in
             let size = geometry.size
             let height = bottleHeight
             let scale = height / 300
-            let style = item.style
             let label = style.labelCenter
             BottleArtwork(
                 style: style, producer: item.producer, name: item.name,
