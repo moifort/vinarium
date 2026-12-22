@@ -15,7 +15,7 @@ struct CellarLayoutPage: View {
             Section {
                 Button(action: onOpen) {
                     row(
-                        icon: "square.stack.3d.up", title: "Sans emplacement",
+                        icon: "bottle.pile", title: "Sans emplacement",
                         caption: "Créer directement « \(cellarName) »"
                     ) {
                         WorkingAccessory()
@@ -61,7 +61,7 @@ struct CellarLayoutPage: View {
         @ViewBuilder accessory: () -> some View
     ) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon)
+            Image(symbol: icon)
                 .font(.title3)
                 .foregroundStyle(Color.accentColor)
                 .frame(width: 29, height: 29)

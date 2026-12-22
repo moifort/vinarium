@@ -61,7 +61,7 @@ struct BottleMovePage: View {
     private var openDestination: some View {
         VStack {
             if case let .place(_, _, isHere) = purpose, isHere {
-                Label("Déjà dans cette cave", systemImage: "square.stack.3d.up")
+                Label("Déjà dans cette cave", image: "bottle.pile")
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 24)

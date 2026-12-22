@@ -260,10 +260,7 @@ private struct CapacityTile: View {
             }
             Spacer(minLength: 4)
             if isOpen {
-                Image(systemName: "square.stack.3d.up")
-                    .font(.system(size: 34))
-                    .opacity(0.87)
-                    .accessibilityHidden(true)
+                BottlePile(lit: .white.opacity(0.87), rest: .white.opacity(0.3))
             } else {
                 rack
                 Spacer(minLength: 5)

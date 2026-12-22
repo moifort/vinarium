@@ -344,7 +344,7 @@ struct CellarPage: View {
                     Label("Caves", systemImage: "square.grid.2x2").tag(String?.none)
                 }
                 ForEach(cellars) { cellar in
-                    Label(cellar.displayName, systemImage: cellar.symbol)
+                    Label { Text(verbatim: cellar.displayName) } icon: { Image(symbol: cellar.symbol) }
                         .tag(cellars.count > 1 ? String?.some(cellar.id) : String?.none)
                 }
             }
@@ -449,7 +449,7 @@ struct CellarPage: View {
     @ViewBuilder
     private var empty: some View {
         if search.isEmpty, isOpenCellar {
-            ContentUnavailableView("Cave vide", systemImage: "square.stack.3d.up", description: Text("Ajouter une bouteille avec le scanner"))
+            ContentUnavailableView("Cave vide", image: "bottle.pile", description: Text("Ajouter une bouteille avec le scanner"))
                 .padding(.top, 60)
         } else if search.isEmpty {
             ContentUnavailableView("Cave vide", systemImage: "cabinet.fill", description: Text("Ajoutez des bouteilles via le scanner"))

@@ -32,7 +32,7 @@ struct CellarsSettingsView: View {
                             }
                         } label: {
                             SettingsRow(
-                                icon: "\(cellar.symbol).fill",
+                                icon: cellar.filledSymbol,
                                 title: "\(cellar.displayName)",
                                 subtitle: cellar.isOpen
                                     ? String(localized: "\(cellar.placedCount) bouteilles")
@@ -180,7 +180,7 @@ struct CellarSettingsView: View {
 
     private var openSection: some View {
         Section {
-            LabeledInfoRow(title: "Rangement", value: String(localized: "Sans emplacement"), icon: "square.stack.3d.up")
+            LabeledInfoRow(title: "Rangement", value: String(localized: "Sans emplacement"), icon: "bottle.pile")
             LabeledInfoRow(title: "Stock", value: String(localized: "\(cellar.placedCount) bouteilles"), icon: "wineglass")
         }
     }

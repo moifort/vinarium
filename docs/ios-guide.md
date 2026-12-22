@@ -210,7 +210,8 @@ The server must expose the new field before the app starts requesting it.
 server still ranks its bottles in `rowLabel` and `colLabel`, only to order them and to keep older
 builds working: nothing shows them. Every place a bottle can be read is a `BottlePlace`
 (`Shared/BottlePlace.swift`), a slot or a cellar's name, built from `hasSlot`; never print
-`position` directly. Debug gallery: `cupboard` (`-debugCellar placard|vide`), `cupboardLayout`,
+`position` directly. Its icon is stacked bottles: `BottlePile` on the tiles and small plans, the
+`bottle.pile` symbol in menus and lists, read by name through `Image(symbol:)`. Debug gallery: `cupboard` (`-debugCellar placard|vide`), `cupboardLayout`,
 `cupboardPlacing`, `cupboardMove`, `cupboardSettings`, `cupboardDashboard`, `wineDetailCupboard`.
 
 ### Buy again

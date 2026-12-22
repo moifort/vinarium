@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A cellar drawn small, its bottles lit: dots for a small cellar, zones for a
-/// large reserve, a pin when its size is unknown, layers for a cellar without slots.
+/// large reserve, a pin when its size is unknown, stacked bottles for a cellar without slots.
 /// Large on a tile, small in a list of cellars.
 struct CellarPlan: View {
     let plan: CellarStock.Plan
@@ -22,10 +22,7 @@ struct CellarPlan: View {
                 .foregroundStyle(Color.winePlanLit)
                 .accessibilityHidden(true)
         case .open:
-            Image(systemName: "square.stack.3d.up")
-                .font(.system(size: size == .tile ? 41 : size == .list ? 22 : 17, weight: size == .tile ? .light : .regular))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
+            BottlePile(pitch: size == .tile ? 18 : size == .list ? 9 : 7.5)
         }
     }
 
@@ -84,6 +81,7 @@ struct CellarPlan: View {
             CellarPlan(plan: .pin, size: .list)
             CellarPlan(plan: .open, size: .list)
         }
+        CellarPlan(plan: .open)
     }
     .padding()
 }

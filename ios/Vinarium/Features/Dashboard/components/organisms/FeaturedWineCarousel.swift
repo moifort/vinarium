@@ -330,7 +330,7 @@ private struct FeaturedWineCard: View {
     /// A cellar without slots: its icon, its name, and how many when there are several.
     private var openPlace: some View {
         HStack(spacing: 9) {
-            Image(systemName: "square.stack.3d.up")
+            Image("bottle.pile")
                 .font(.system(size: 22, weight: .medium))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {

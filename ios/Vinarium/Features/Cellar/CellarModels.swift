@@ -19,8 +19,10 @@ struct CellarSummary: Codable, Hashable, Identifiable, Sendable {
         name ?? String(localized: "Cave principale")
     }
 
-    /// The icon that stands for the cellar in a menu, a list or a tile.
-    var symbol: String { isOpen ? "square.stack.3d.up" : "cabinet" }
+    /// The icon that stands for the cellar in a menu or a list, read by `Image(symbol:)`:
+    /// stacked bottles come from the app's own symbols.
+    var symbol: String { isOpen ? "bottle.pile" : "cabinet" }
+    var filledSymbol: String { isOpen ? "bottle.pile" : "cabinet.fill" }
 }
 
 extension CellarSummary {
