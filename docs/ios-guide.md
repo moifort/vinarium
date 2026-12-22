@@ -211,7 +211,7 @@ server still ranks its bottles in `rowLabel` and `colLabel`, only to order them 
 builds working: nothing shows them. Every place a bottle can be read is a `BottlePlace`
 (`Shared/BottlePlace.swift`), a slot or a cellar's name, built from `hasSlot`; never print
 `position` directly. Its icon is stacked bottles: `BottlePile` on the tiles and small plans, the
-`bottle.pile` symbol in menus and lists, read by name through `Image(symbol:)`. Debug gallery: `cupboard` (`-debugCellar placard|vide`), `cupboardLayout`,
+`bottle.pile` symbol in menus and lists, read by name through `Image(symbol:)`. Debug gallery: `cupboard` (`-debugCellar placard|vide|grilleVide`), `cupboardLayout`,
 `cupboardPlacing`, `cupboardMove`, `cupboardSettings`, `cupboardDashboard`, `wineDetailCupboard`.
 
 ### Buy again

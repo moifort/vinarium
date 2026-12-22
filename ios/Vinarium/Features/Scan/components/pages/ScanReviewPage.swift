@@ -10,6 +10,8 @@ struct ScanReviewPage: View {
     let isSaving: Bool
     /// Where the photo was taken; its name may arrive after the page opened.
     let initialLocation: TastingLocationDraft?
+    /// The cellar the scan was opened from.
+    let cellar: ScanCellar?
     let onSubmit: (ScanSubmission) async -> Void
     let onCancel: () -> Void
 
@@ -53,6 +55,7 @@ struct ScanReviewPage: View {
         enrichment: BeverageEnrichment? = nil,
         isSaving: Bool = false,
         initialLocation: TastingLocationDraft? = nil,
+        cellar: ScanCellar? = nil,
         draft: ScanReviewDraft? = nil,
         onSubmit: @escaping (ScanSubmission) async -> Void,
         onCancel: @escaping () -> Void = {}
@@ -61,6 +64,7 @@ struct ScanReviewPage: View {
         self.enrichment = enrichment
         self.isSaving = isSaving
         self.initialLocation = initialLocation
+        self.cellar = cellar
         self.onSubmit = onSubmit
         self.onCancel = onCancel
         photo = imageData.flatMap(UIImage.init)
@@ -283,10 +287,14 @@ struct ScanReviewPage: View {
 
     // MARK: - Dock
 
+    private func submit(_ choice: ScanDestination) {
+        Task { await onSubmit(draft.submission(choice, traits: scanResult.labelTraits)) }
+    }
+
     private var dock: some View {
         // The dialog hangs off the button that opens it, so it pops out of it rather
         // than floating mid-screen.
-        Button { showChoices = true } label: {
+        Button { if cellar?.isMeantForIt == true { submit(.cellar) } else { showChoices = true } } label: {
             WorkingLabel {
                 Label("Ajouter la bouteille", systemImage: "plus")
                     .font(.system(size: 17, weight: .semibold))
@@ -303,9 +311,7 @@ struct ScanReviewPage: View {
         .accessibilityIdentifier("review-save-button")
         .confirmationDialog("Ajouter cette bouteille", isPresented: $showChoices, titleVisibility: .visible) {
             ForEach(ScanDestination.allCases) { choice in
-                Button(choice.label) {
-                    Task { await onSubmit(draft.submission(choice, traits: scanResult.labelTraits)) }
-                }
+                Button(choice.label(in: cellar?.cellar)) { submit(choice) }
                 .accessibilityIdentifier(choice.accessibilityId)
             }
         } message: {

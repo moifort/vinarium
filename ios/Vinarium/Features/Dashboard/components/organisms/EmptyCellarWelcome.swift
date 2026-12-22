@@ -21,18 +21,9 @@ struct EmptyCellarWelcome: View {
                 .frame(maxWidth: 280)
                 .padding(.top, 6)
 
-            Button(action: onScanTapped) {
-                Label("Scanner une étiquette", image: "tab.scan.fill")
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 52)
-                    .foregroundStyle(Color(.systemBackground))
-                    .background(Color.primary, in: .capsule)
-                    .contentShape(.capsule)
-            }
-            .buttonStyle(.plain)
-            .padding(.top, 26)
-            .accessibilityIdentifier("empty-home-scan")
+            ScanLabelButton(onTap: onScanTapped)
+                .padding(.top, 26)
+                .accessibilityIdentifier("empty-home-scan")
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)

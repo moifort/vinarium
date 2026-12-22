@@ -39,6 +39,8 @@ struct CellarPage: View {
         case loadMoreEvents
         case addCellar
         case openFreeSlot(SlotTarget)
+        /// The empty cellar's button: the bottle scanned goes there.
+        case scan(CellarSummary)
         case refresh
     }
 
@@ -448,9 +450,27 @@ struct CellarPage: View {
 
     @ViewBuilder
     private var empty: some View {
-        if search.isEmpty, isOpenCellar {
-            ContentUnavailableView("Cave vide", image: "bottle.pile", description: Text("Ajouter une bouteille avec le scanner"))
-                .padding(.top, 60)
+        if search.isEmpty, let activeCellar {
+            VStack(spacing: 0) {
+                Image(symbol: activeCellar.filledSymbol)
+                    .font(.system(size: 48))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Text("Cave vide")
+                    .font(.title2.bold())
+                    .padding(.top, 16)
+                Text("La bouteille ira dans \(activeCellar.displayName).")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 6)
+                ScanLabelButton { Task { await onAction(.scan(activeCellar)) } }
+                    .padding(.top, 26)
+                    .accessibilityIdentifier("cave-empty-scan")
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 12)
+            .padding(.top, 90)
         } else if search.isEmpty {
             ContentUnavailableView("Cave vide", systemImage: "cabinet.fill", description: Text("Ajoutez des bouteilles via le scanner"))
                 .padding(.top, 60)

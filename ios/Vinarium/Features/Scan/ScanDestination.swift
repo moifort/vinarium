@@ -16,6 +16,12 @@ enum ScanDestination: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Names the cellar the scan was opened from, unless nobody named it.
+    func label(in cellar: CellarSummary?) -> String {
+        guard self == .cellar, let name = cellar?.name else { return label }
+        return String(localized: "Ranger dans \(name)")
+    }
+
     var icon: String {
         switch self {
         case .cellar: "square.grid.3x3"

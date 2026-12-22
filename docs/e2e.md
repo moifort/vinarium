@@ -20,7 +20,7 @@ Nothing reaches production. The emulators start empty and are discarded when the
 
 Requires `bun`, Xcode, and a JDK for the Firestore emulator (`brew install openjdk` — the script finds Homebrew's keg-only install on its own, no profile to edit).
 
-A run takes about 9 minutes, 6 of them in the four scenarios. They share one emulator run — each test signs in with an account of its own, so none sees another's cellar.
+A run takes about 9 minutes, 6 of them in the scenarios. They share one emulator run — each test signs in with an account of its own, so none sees another's cellar.
 
 ## What the scenarios cover
 
@@ -50,6 +50,10 @@ Scan, place, then give the bottle away with a recipient name. It leaves the cell
 ### Recommendation — `RecommendationFlowTest`
 
 Scan, fill "Conseillé par", save, then find the bottle under the recommended filter with its recommendation section.
+
+### Scan into a cellar — `ScanIntoCellarFlowTest`
+
+From an empty cellar's button: with slots, only the slot is asked; in a cellar without slots, nothing is. Then from the add button with that cellar on screen, where the popup names it.
 
 Together they cover nine domains: user, beverage, cellar, journal, dashboard, tasting, quota, gift, recommendation.
 

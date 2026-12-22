@@ -3417,46 +3417,6 @@
         }
       }
     },
-    "Ajouter une bouteille avec le scanner": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eine Flasche mit dem Scanner hinzufügen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add a bottle with the scanner"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añadir una botella con el escáner"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aggiungere una bottiglia con lo scanner"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "スキャナーでボトルを追加"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adicionar uma garrafa com o scanner"
-          }
-        }
-      }
-    },
     "Ajouter une cave": {
       "localizations": {
         "en": {
@@ -13423,6 +13383,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "A importação substitui todos os seus dados pelos do ficheiro. Continuar?"
+          }
+        }
+      }
+    },
+    "La bouteille ira dans %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Flasche kommt in %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bottle will go in %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La botella irá a %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La bottiglia andrà in %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ボトルは%@に入ります。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A garrafa irá para %@."
           }
         }
       }
@@ -26855,6 +26855,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Garrafa arrumada na adega"
+          }
+        }
+      }
+    },
+    "Rangement dans %@…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird in %@ eingelagert…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Placing in %@…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardando en %@…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sistemazione in %@…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@に収納中…"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A guardar em %@…"
           }
         }
       }

@@ -6,7 +6,7 @@ struct DebugCupboard: View {
     let screen: Screen
 
     enum Screen: String {
-        /// The cave tab: every cellar, or `-debugCellar placard | bas | vide`.
+        /// The cave tab: every cellar, or `-debugCellar placard | bas | vide | grilleVide`.
         case cupboard
         case cupboardJournal, cupboardLayout, cupboardPlacing, cupboardPlacingOne
         case cupboardMove, cupboardMoveOut, cupboardSettings, cupboardSettingsDetail, cupboardDashboard
@@ -87,9 +87,12 @@ private struct DebugCupboardCave: View {
         return arguments[index + 1]
     }()
 
-    /// The grid keeps the first preview cellar's wines; "vide" is a cupboard just created.
-    private static let cellars = CellarSummary.withCupboard + (ProcessInfo.processInfo.arguments.contains("vide")
-        ? [CellarSummary(id: "vide", name: "Placard", isPrimary: false, isOpen: true, rows: 1, cols: 1)] : [])
+    /// The grid keeps the first preview cellar's wines; "vide" is a cupboard just created,
+    /// "grilleVide" a cellar with slots just created.
+    private static let cellars = CellarSummary.withCupboard + [
+        CellarSummary(id: "vide", name: "Placard", isPrimary: false, isOpen: true, rows: 1, cols: 1),
+        CellarSummary(id: "grilleVide", name: "Garage", isPrimary: false, rows: 6, cols: 6, capacity: 36),
+    ].filter { ProcessInfo.processInfo.arguments.contains($0.id) }
 
     static let cupboardGrid = CellarGrid(
         cellars: CellarSummary.withCupboard,

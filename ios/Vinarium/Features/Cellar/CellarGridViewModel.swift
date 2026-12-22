@@ -83,6 +83,13 @@ final class CellarGridViewModel {
         cellars.first { $0.id == selectedCellarId }
     }
 
+    /// The one cellar the cave shows, chosen or the household's only one; nil across them
+    /// all, and in the journal, which spans them.
+    var shownCellar: CellarSummary? {
+        guard displayMode == .cave else { return nil }
+        return cellars.count == 1 ? cellars[0] : selectedCellar
+    }
+
     /// What is typed in the cave's search field; the wines reload a moment after the
     /// last key.
     var search = "" {

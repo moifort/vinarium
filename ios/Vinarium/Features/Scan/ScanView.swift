@@ -23,6 +23,8 @@ struct ScanView: View {
     let start: Start
     /// The free slot the bottle is scanned for: it goes straight there.
     let slot: SlotTarget?
+    /// The cellar the scanner was opened from: the bottle goes there.
+    let cellar: ScanCellar?
     let onFlowCompleted: (ScanFlowResult) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -36,10 +38,12 @@ struct ScanView: View {
         start: Start = .camera,
         description: String? = nil,
         slot: SlotTarget? = nil,
+        cellar: ScanCellar? = nil,
         onFlowCompleted: @escaping (ScanFlowResult) -> Void = { _ in }
     ) {
         self.start = start
         self.slot = slot
+        self.cellar = cellar
         self.onFlowCompleted = onFlowCompleted
         let viewModel = ScanViewModel()
         viewModel.description = description
@@ -205,6 +209,7 @@ struct ScanView: View {
                 enrichment: viewModel.enrichment,
                 isSaving: viewModel.isSaving,
                 initialLocation: viewModel.pendingLocation,
+                cellar: cellar,
                 onSubmit: { submission in await viewModel.submit(submission) },
                 onCancel: { viewModel.reset() }
             )
@@ -218,6 +223,7 @@ struct ScanView: View {
                 wineColor: color,
                 wineVintage: vintage,
                 slot: slot,
+                cellar: cellar?.cellar,
                 onCancel: {
                     viewModel.reset()
                 }

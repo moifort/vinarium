@@ -2,6 +2,10 @@ import SwiftUI
 
 struct CellarView: View {
     var refreshTrigger: UUID = UUID()
+    /// The cellar on screen, nil across them all: what the add button scans for.
+    var onCellarShown: (CellarSummary?) -> Void = { _ in }
+    /// The empty cellar's button.
+    var onScan: (CellarSummary) -> Void = { _ in }
 
     @Environment(SubscriptionStore.self) private var subscriptions
     @Environment(\.displayScale) private var displayScale
@@ -78,12 +82,15 @@ struct CellarView: View {
                             }
                         case let .openFreeSlot(target):
                             freeSlot = target
+                        case let .scan(cellar):
+                            onScan(cellar)
                         case .refresh:
                             await viewModel.load()
                         }
                     }
                 }
             }
+            .onChange(of: viewModel.shownCellar, initial: true) { _, cellar in onCellarShown(cellar) }
             // Over last session's snapshot when the disk had one: the bottles show at
             // once and move into place when the server answers.
             .task(id: refreshTrigger) {

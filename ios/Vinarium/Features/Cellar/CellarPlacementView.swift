@@ -9,6 +9,9 @@ struct CellarPlacementView: View {
     /// A slot already chosen: the bottle goes there without asking. The grid only shows
     /// when the slot was taken meanwhile.
     var slot: SlotTarget? = nil
+    /// The cellar the scan was opened from. Without slots, the bottle goes there without
+    /// asking; the page only shows when that failed. With slots, it opens on that cellar.
+    var cellar: CellarSummary? = nil
     var onCancel: () -> Void = {}
     /// Set while a batch is placed one bottle after another: the batch page
     /// shows instead, a tap places at once and "Plus tard" calls `onLater`.
@@ -24,6 +27,7 @@ struct CellarPlacementView: View {
     @State private var isLoading = true
     @State private var error: String?
     @State private var isPlacing = false
+    /// The slot or the cellar chosen beforehand did not take the bottle.
     @State private var slotRefused = false
     @State private var cellars: [CellarSummary] = []
     /// The slots loaded are those of a cellar that has none: never drawn as a grid.
@@ -47,6 +51,9 @@ struct CellarPlacementView: View {
             if let slot, !slotRefused {
                 LoadingStateView(label: "Rangement en \(slot.label)…")
                     .task { await place(in: slot) }
+            } else if let cellar, isGoingStraight {
+                LoadingStateView(label: "Rangement dans \(cellar.displayName)…")
+                    .task { await place(inOpen: cellar) }
             } else if isLoading || (isLoadedOpen && openCellar == nil && error == nil) {
                 LoadingStateView(label: "Chargement de la cave...")
             } else if error != nil {
@@ -95,10 +102,15 @@ struct CellarPlacementView: View {
                 )
             }
         }
-        .task(id: GridRequest(cellarId: cellarId, isWaiting: slot != nil && !slotRefused)) {
-            guard slot == nil || slotRefused else { return }
+        .task(id: GridRequest(cellarId: cellarId, isWaiting: isGoingStraight)) {
+            guard !isGoingStraight else { return }
             await loadData()
         }
+    }
+
+    /// Where the bottle goes is known: nothing to ask.
+    private var isGoingStraight: Bool {
+        !slotRefused && (slot != nil || cellar?.isOpen == true)
     }
 
     private var availableGroups: [CellarPlacementPage.Group] {
@@ -152,6 +164,16 @@ struct CellarPlacementView: View {
                 wineId: wineId, rowLabel: slot.rowLabel, colLabel: slot.colLabel, cellarId: slot.cellarId
             )
             onPlaced(.slot(slot.position))
+        } catch {
+            _ = reportError(error)
+            slotRefused = true
+        }
+    }
+
+    private func place(inOpen cellar: CellarSummary) async {
+        do {
+            try await CellarAPI.place(wineId: wineId, inOpenCellar: cellar.id)
+            onPlaced(.cellar(cellar.displayName))
         } catch {
             _ = reportError(error)
             slotRefused = true

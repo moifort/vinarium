@@ -4,6 +4,8 @@ import UIKit
 /// A photo of several bottles, from the shutter to the last bottle placed.
 /// Presented full screen from the add-a-wine sheet, Premium only.
 struct BottleScanScreen: View {
+    /// The cellar the scanner was opened from: every bottle goes there.
+    let cellar: CellarSummary?
     /// Called once the reader leaves; `added` says whether bottles were written.
     let onFinished: (_ added: Bool) -> Void
 
@@ -15,7 +17,11 @@ struct BottleScanScreen: View {
     /// The long side the bundled test photo leaves at.
     nonisolated private static let photoSide: CGFloat = 2400
 
-    init(client: BottleScanClient = .live, onFinished: @escaping (_ added: Bool) -> Void) {
+    init(
+        client: BottleScanClient = .live, cellar: CellarSummary? = nil,
+        onFinished: @escaping (_ added: Bool) -> Void
+    ) {
+        self.cellar = cellar
         self.onFinished = onFinished
         _viewModel = State(initialValue: BottleScanViewModel(client: client))
     }
@@ -98,6 +104,7 @@ struct BottleScanScreen: View {
                     beverageType: bottle.beverageType,
                     wineColor: bottle.color,
                     wineVintage: bottle.vintage,
+                    cellar: cellar,
                     onCancel: { viewModel.stopPlacing() },
                     progress: viewModel.progress,
                     onLater: { viewModel.later() }
