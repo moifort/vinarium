@@ -1,11 +1,12 @@
 ---
 name: stack-upgrade
-description: Use when a Renovate pull request bumps @moifort/stack in a project, to sync the rules and apply the version's migrations.
+description: Use when a reviewed inventory or a Renovate pull request bumps @moifort/stack in a project, to sync the rules and apply the version's migrations.
 ---
 
 # Upgrade the stack in a project
 
-1. Confirm the pull request bumps `@moifort/stack`. Otherwise this skill does not apply.
+1. Confirm the recommendation or pull request bumps `@moifort/stack`. If no matching PR exists,
+   verify the registry and main, then prepare a dedicated upgrade PR. Never duplicate one.
 2. In the pull request's branch: `bun install`, `bunx stack sync`, commit
    `chore(stack): sync to <version>`.
 3. Read the **Upgrade** part of every `CHANGELOG.md` section between the two versions

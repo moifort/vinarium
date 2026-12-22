@@ -125,29 +125,11 @@ compared by fingerprint (`printf '%s' "$k" | shasum`), never displayed.
 
 ## Dependencies
 
-Renovate, self-hosted in a nightly workflow: `config:recommended`, non-major updates grouped in
-one pull request automerged when CI is green, weekly lockfile maintenance. Every
-`allowedVersions` bound carries its reason in `description` (a peer dependency the deploy's
-stricter package manager rejects, a framework not yet on the new major). A strict install
-replayed on the build artefact catches what the permissive local install let through.
+Use the [read-only inventory](12-ci.md#renovate-inventory) and keep the reason for each
+local version constraint in the Renovate rule. Preserve compatibility bounds and test the
+production install. Review existing upgrade PRs before opening a new one. Keep staging
+checks for major changes where configured. Never treat missing checks as successful.
 
-**Security fixes go through Renovate too.** The repository has Dependabot alerts on and
-Dependabot security updates off: GitHub detects the vulnerable dependency, Renovate opens the
-fix (its `vulnerabilityAlerts`, labelled `security`, outside any schedule, at the lowest fixed
-version) and merges it under the same rules as any other update, so one bot owns every
-dependency pull request. Renovate's token must read the alerts: a classic token with `repo`, a
-fine-grained token or the GitHub App with **Dependabot alerts: read**; without it Renovate
-skips them silently.
-
-**Every update merges itself once its checks are green, majors included.** Renovate opens one
-pull request per major and one grouped pull request for the rest, and merges each as soon as every
-check is green (`automerge`, `automergeType: pr`). It rebases a branch only when it conflicts
-(`rebaseWhen: conflicted`): rebasing every night restarted the checks after each Renovate run,
-which then never found them green, and updates waited for weeks. GitHub's own auto-merge is off
-(`platformAutomerge: false`): without required checks on the default branch it would merge before
-any check ran. The [ci-autofix](../routines/ci-autofix.md) routine is the backstop: once a day it
-merges any dependency pull request left green, repairs a red one (the code a new major requires),
-and reports for each major what it brings. When the project has a staging environment
-([14-infra.md](14-infra.md#staging)), a major also carries the `staging` label and merges once its
-staging deploy is green too. The package of this stack keeps its own path, label `stack`, through
-the upgrade routine.
+Read Dependabot alerts independently. Local Renovate lookups cannot certify the absence
+of vulnerabilities. Prioritize a verified fix and check the alert after delivery. Report
+unavailable access explicitly and never disable existing protection.

@@ -28,7 +28,7 @@
     "ios:release-check": "scripts/check-ios-release.sh"
   },
   "devDependencies": {
-    "@moifort/stack": "1.0.0",
+    "@moifort/stack": "1.1.0",
     "@types/bun": "1.5.0",
     "@types/lodash-es": "4.17.12",
     "@types/node": "26.6.12",
