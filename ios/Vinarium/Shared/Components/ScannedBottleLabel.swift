@@ -1,6 +1,25 @@
 import SwiftUI
 
 extension BottleArtwork.ScannedBottle {
+    /// The name down the strip of paper, over the brewer's red seal.
+    private func drawVertical(
+        _ name: String, face: LabelPen.Face, in rect: CGRect, ink: Color, seal: Color, context: GraphicsContext
+    ) {
+        let stamp = rect.width * 0.34
+        context.fill(
+            Path(ellipseIn: CGRect(
+                x: rect.midX - stamp / 2, y: rect.maxY - stamp * 1.8, width: stamp, height: stamp
+            )),
+            with: .color(seal)
+        )
+        let room = rect.height - stamp * 2.6
+        var column = context
+        column.translateBy(x: rect.midX, y: rect.minY + stamp * 0.5 + room / 2)
+        column.rotate(by: .degrees(90))
+        let size = rect.width * 0.46
+        LabelPen(context: column).write(name, face, size, ink, x: 0, y: size * 0.34, maxWidth: room)
+    }
+
     func drawPaper(_ text: BottleArtwork.LabelText, legible: Bool, context: GraphicsContext) {
         let photo = labelPhoto.flatMap { UIImage(data: $0) }
         let rect = photo.map { fittedLabel($0.size) } ?? label
@@ -77,6 +96,10 @@ extension BottleArtwork.ScannedBottle {
         let detail = [text.kind, text.appellation, text.classification].compactMap { $0 }
             .first { !$0.isEmpty && !name.localizedCaseInsensitiveContains($0) }
         let motif = traits.metallic ? Color(hex: metal[1]) : ornament
+        if isVertical, h > rect.width * 1.6 {
+            drawVertical(name, face: face, in: rect, ink: ink, seal: ornament, context: print)
+            return
+        }
         if medallion, silhouette == .taperedRose, traits.emblem != .none, !traits.band,
            traits.capitals, (2...12).contains(name.count), (0.8...1.25).contains(rect.width / h) {
             drawRoundel(name, detail: detail, vintage: text.vintage, face: face,

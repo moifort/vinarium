@@ -5,7 +5,8 @@ import UIKit
 /// wine's family (see `BottleLabel.swift`): a framed château label on a Bordeaux
 /// bottle, a domaine label on a Burgundy one, a shield on a Champagne, a veil on a
 /// Provence flute. Scans use the observed label and bottle. Unscanned beers
-/// and spirits use the shipped templates for their subtype.
+/// and spirits use the shipped templates for their subtype; ciders, sakes and
+/// other drinks a bottle of their own (`LabelTraits.drawn`).
 /// Drawn in a 300-unit-tall space scaled to `height`, then cached as a rasterized image so
 /// scrolling, tab switching and pushing detail pages never redraw the glass
 /// slices, five blur filters or custom-font label layout.
@@ -306,7 +307,7 @@ extension BottleArtwork {
             case .sparkling: (.champagne, .green)
             }
             var style = Style(shape: shape, glass: glass, capsule: look.capsule, look: look, kind: kind)
-            if let traits, [.wine, .beer, .spirit].contains(beverageType) {
+            if let traits = traits ?? .drawn(for: beverageType) {
                 style.scan = ScannedBottle(
                     id: id, traits: traits, type: beverageType, subtype: subtype, color: color, family: family, fallback: style
                 )

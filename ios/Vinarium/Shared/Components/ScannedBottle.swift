@@ -19,6 +19,8 @@ extension BottleArtwork {
         let liquid: UInt32?
         let cap: UInt32
         let thickBase: Bool
+        /// A sake's name runs down its narrow label.
+        let isVertical: Bool
 
         struct Proportions: Hashable {
             let bodyWidth, neckWidth, shoulderStart, shoulderEnd, capsuleHeight: CGFloat?
@@ -37,7 +39,9 @@ extension BottleArtwork {
 
         init(id: String, traits: LabelTraits, type: BeverageType, subtype: BeverageSubtype?, color: WineColor?,
              family: LabelFamily, fallback: Style) {
-            wineID = traits.directPrint == true || traits.unreadableLabel == true ? nil : id
+            let hasPhoto = [.wine, .beer, .spirit].contains(type)
+            wineID = !hasPhoto || traits.directPrint == true || traits.unreadableLabel == true ? nil : id
+            isVertical = type == .sake && traits.shape == .portrait && traits.neckLabel != true
             var resolved = traits
             if traits.unreadableLabel == true {
                 resolved.paper = fallback.look.paper
@@ -73,7 +77,22 @@ extension BottleArtwork {
                 tint = subtype == .gin ? 0x207377 : 0xFFFFFF
                 seal = [.vodka, .gin, .liqueur].contains(subtype) ? .screw : .wood
                 contents = [.vodka, .gin, .eauDeVie, .tequila].contains(subtype) ? nil : 0xB75A10
-            default:
+            case .cider:
+                shape = .champagne
+                tint = 0x34491F
+                seal = .cage
+                contents = nil
+            case .sake:
+                shape = .flute
+                tint = 0x1B5277
+                seal = .screw
+                contents = nil
+            case .other:
+                shape = .bordeaux
+                tint = 0xA9BFC5
+                seal = .screw
+                contents = nil
+            case .wine:
                 if subtype == .vinJaune {
                     shape = .clavelin
                 } else if subtype == .porto {
@@ -117,7 +136,7 @@ extension BottleArtwork {
             let defaultClosure: Closure = switch silhouette {
             case .decanter: .stopper
             case .swingTop: .swing
-            case .champagne, .prestige: type == .beer ? .cage : .foil
+            case .champagne, .prestige: [.beer, .cider].contains(type) ? .cage : .foil
             case .largeBeer: .cage
             case .clavelin: .wax
             default: seal
