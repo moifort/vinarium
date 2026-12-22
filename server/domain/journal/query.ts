@@ -98,6 +98,7 @@ export namespace JournalQuery {
     type: 'scan',
     date: wine.createdAt,
     position: '',
+    hasSlot: false,
     actor: { userId: viewerId, isMine: true },
   })
 
@@ -123,6 +124,8 @@ export namespace JournalQuery {
     type: entry.type,
     date: entry.date,
     position: `${CellarRow.toLabel(entry.row)}${CellarCol.toLabel(entry.col)}`,
+    hasSlot: !entry.openCellar,
+    openCellar: entry.openCellar,
     actor: actorOf(entry, viewerId, scope),
   })
 

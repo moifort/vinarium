@@ -108,6 +108,7 @@ export type FavoriteWine = {
   // else one identical to it. Absent once every such bottle is gone.
   cellarId?: CellarId
   position?: string
+  hasSlot?: boolean
   drinkUntil?: Year
   // How many identical bottles the household's cellars hold (see sameWineKey).
   stock: number
@@ -134,6 +135,8 @@ export type ReadyToDrinkWine = {
   isFavorite: boolean
   cellarId: CellarId
   position: string
+  // False in an open cellar: the bottle is found by its cellar, not by `position`.
+  hasSlot: boolean
   urgent: boolean
   drinkFrom?: Year
   drinkUntil?: Year
@@ -152,5 +155,7 @@ export type LastBottle = {
   }
   cellarId: CellarId
   position: string
+  // False in an open cellar: the bottle is found by its cellar, not by `position`.
+  hasSlot: boolean
   date: Date
 }

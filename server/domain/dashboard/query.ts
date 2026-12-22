@@ -10,7 +10,7 @@ import {
 import { Notes } from '~/domain/beverage/primitives'
 import { BeverageQuery } from '~/domain/beverage/query'
 import type { Beverage, BeverageId, Notes as NotesType } from '~/domain/beverage/types'
-import { CellarQuery } from '~/domain/cellar/query'
+import { CellarQuery, slotCount } from '~/domain/cellar/query'
 import type { Cellar, PlacedBottleWithWine } from '~/domain/cellar/types'
 import { commentIdOf, legacyCommentId } from '~/domain/comment/primitives'
 import * as CommentQuery from '~/domain/comment/query'
@@ -44,7 +44,7 @@ const DASHBOARD_SCAN_LIMIT = 5
 // Firestore caps a document at 1 MiB; skip persisting an oversized projection.
 const MAX_PROJECTION_BYTES = 900_000
 // Raised whenever DashboardView gains a field, so cached projections rebuild.
-export const DASHBOARD_PROJECTION_SHAPE = 7
+export const DASHBOARD_PROJECTION_SHAPE = 8
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 
 const pack = (view: DashboardView): string =>
@@ -197,8 +197,9 @@ export namespace DashboardQuery {
       rebuy: await rebuyList(userId, allBottles, favoriteData, pages),
       cellarStatistics: cellarStatistics(cellars, allBottles),
       bottleCount: allBottles.length,
-      // Every cellar of the household counts: the bottles above span them all.
-      capacity: cellars.reduce((sum, { rows, cols }) => sum + rows * cols, 0),
+      // Every cellar of the household counts: the bottles above span them all. An open
+      // one has no slot to add.
+      capacity: cellars.reduce((sum, cellar) => sum + slotCount(cellar), 0),
       totalValue,
       readyToDrink,
       readyToDrinkCount: allReadyBottles.length,
@@ -269,6 +270,7 @@ export namespace DashboardQuery {
       isFavorite: favoriteIds.has(bottle.wine.id),
       cellarId: bottle.cellarId,
       position: `${bottle.rowLabel}${bottle.colLabel}`,
+      hasSlot: bottle.hasSlot,
       urgent: urgentToDrink(details?.drinkWindow ?? {}, currentYear),
       drinkFrom: details?.drinkWindow?.from,
       drinkUntil: details?.drinkWindow?.until,
@@ -290,6 +292,7 @@ export namespace DashboardQuery {
       },
       cellarId: bottle.cellarId,
       position: `${bottle.rowLabel}${bottle.colLabel}`,
+      hasSlot: bottle.hasSlot,
       date: bottle.createdAt,
     }
   }
@@ -338,6 +341,7 @@ export namespace DashboardQuery {
           rating: tasting.rating,
           cellarId: placedBottle?.cellarId,
           position: placedBottle && `${placedBottle.rowLabel}${placedBottle.colLabel}`,
+          hasSlot: placedBottle?.hasSlot,
           drinkUntil: details?.drinkWindow?.until,
           stock: identical.length,
         }

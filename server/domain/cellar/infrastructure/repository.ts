@@ -169,6 +169,21 @@ export const countByCellarForUsers = async (
   return snap.data().count
 }
 
+// Every bottle naming one cellar, a read per bottle: what an open cellar ranks its
+// next bottle from.
+export const findByCellarForUsers = async (
+  memberIds: UserId[],
+  cellarId: CellarId,
+): Promise<CellarBottle[]> => {
+  const snap = await cellar()
+    .where('userId', 'in', memberIds)
+    .where('cellarId', '==', cellarId)
+    .get()
+  const bottles = latestPerBottle(snap.docs)
+  rememberBottles(bottles)
+  return bottles
+}
+
 const findCursorSnapshot = async (memberIds: UserId[], after: BeverageId) => {
   const found = await findUnderIdOrLegacy(
     cellar(),

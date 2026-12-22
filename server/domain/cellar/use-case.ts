@@ -1,6 +1,6 @@
 import type { BeverageId } from '~/domain/beverage/types'
 import { CellarCommand } from '~/domain/cellar/command'
-import type { CellarCols, CellarName, CellarRows, CellarZones } from '~/domain/cellar/types'
+import type { CellarName, NewCellarStorage } from '~/domain/cellar/types'
 import { EntitlementQuery } from '~/domain/entitlement/query'
 import { GiftCommand } from '~/domain/gift/command'
 import type { GiftGiven } from '~/domain/gift/types'
@@ -21,10 +21,10 @@ export namespace CellarUseCase {
   export const createCellar = async (
     userId: UserId,
     name: CellarName,
-    size: { rows: CellarRows; cols: CellarCols; zones: CellarZones },
+    storage: NewCellarStorage,
   ) => {
     if ((await EntitlementQuery.planOf(userId)) !== 'premium') return 'premium-required' as const
-    return CellarCommand.create(userId, name, size)
+    return CellarCommand.create(userId, name, storage)
   }
 
   export const removeBottle = async (

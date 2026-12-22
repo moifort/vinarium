@@ -22,6 +22,10 @@ export type CellarBottle = {
   cellarId?: CellarId
   row: CellarRow
   col: CellarCol
+  // Placed in an open cellar: `row` and `col` only rank the bottle among the others
+  // there, they are never shown. The mark follows the bottle rather than the cellar,
+  // so one that falls back to the primary cellar is not read as standing in A1.
+  slotless?: true
   createdAt: Date
   updatedAt: Date
 }
@@ -29,6 +33,7 @@ export type CellarBottle = {
 export type CellarBottleView = CellarBottle & {
   rowLabel: CellarRowLabel
   colLabel: CellarColLabel
+  hasSlot: boolean
 }
 
 // A beverage paired with its owner — enough to read its bottle at the exact
@@ -62,6 +67,7 @@ export type CuveeSlot = {
   col: CellarCol
   rowLabel: CellarRowLabel
   colLabel: CellarColLabel
+  hasSlot: boolean
 }
 
 // The placed bottles of one wine (see sameWineKey), across the household's
@@ -74,12 +80,22 @@ export type CellarCuvee = { key: string; wine: Beverage; slots: CuveeSlot[] }
 // yet consumed by the grid.
 export type CellarConfig = { rows: CellarRows; cols: CellarCols; zones: CellarZones }
 
+// How a cellar stores its bottles: a grid of slots, or open, a cupboard where the
+// bottles stand without any slot.
+export type CellarLayout = 'grid' | 'open'
+
+// What a new cellar is made of: a grid has dimensions, an open cellar has none.
+export type NewCellarStorage = ({ layout: 'grid' } & CellarConfig) | { layout: 'open' }
+
 // A cellar as stored. Every household (or solo account) has a primary cellar,
 // keyed by its scope (`hh_<householdId>` or `usr_<userId>`), sized at onboarding
 // and falling back to DEFAULT_CELLAR_SIZE until then — the document predates
 // multiple cellars, so it may carry neither a name nor a scope. Every further
-// cellar has a random id and records the scope it belongs to.
+// cellar has a random id and records the scope it belongs to. `layout` is absent on
+// a grid. An open cellar still carries dimensions, OPEN_CELLAR_SIZE, for the apps
+// released before it existed.
 export type StoredCellar = CellarConfig & {
+  layout?: CellarLayout
   scopeKey?: string
   name?: CellarName
   createdAt?: Date
@@ -89,6 +105,7 @@ export type StoredCellar = CellarConfig & {
 // app, in the reader's language.
 export type Cellar = CellarConfig & {
   id: CellarId
+  layout: CellarLayout
   name?: CellarName
   isPrimary: boolean
   isConfigured: boolean

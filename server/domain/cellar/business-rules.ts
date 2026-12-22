@@ -23,17 +23,27 @@ export const effectiveCellarId = (
 ): CellarId =>
   bottle.cellarId !== undefined && cellarIds.has(bottle.cellarId) ? bottle.cellarId : primaryId
 
-// The first empty slot of a grid, reading row by row from the top left.
+// The first empty slot of a grid, reading row by row from the top left. A slotless
+// bottle takes none.
 export const firstFreeSlot = (
-  bottles: Pick<CellarBottle, 'row' | 'col'>[],
+  bottles: Pick<CellarBottle, 'row' | 'col' | 'slotless'>[],
   rows: number,
   cols: number,
 ): { row: number; col: number } | undefined => {
-  const occupied = new Set(bottles.map(({ row, col }) => `${row},${col}`))
+  const occupied = new Set(
+    bottles.filter(({ slotless }) => !slotless).map(({ row, col }) => `${row},${col}`),
+  )
   return range(rows)
     .flatMap((row) => range(cols).map((col) => ({ row, col })))
     .find(({ row, col }) => !occupied.has(`${row},${col}`))
 }
+
+// Where the next bottle of an open cellar ranks: after every other. Two bottles
+// placed at the same instant may share a rank, which only leaves their order open.
+export const nextRank = (bottles: Pick<CellarBottle, 'row' | 'col'>[]) => ({
+  row: 0,
+  col: Math.max(-1, ...bottles.map(({ col }) => col)) + 1,
+})
 
 export const isOutsideGrid = (
   { rows, cols }: { rows: number; cols: number },
@@ -60,14 +70,17 @@ export const cuveesOf = (
         ({ row }) => row,
         ({ col }) => col,
       )
-      const slots = ordered.map(({ beverageId, cellarId, row, col, rowLabel, colLabel }) => ({
-        beverageId,
-        cellarId,
-        row,
-        col,
-        rowLabel,
-        colLabel,
-      }))
+      const slots = ordered.map(
+        ({ beverageId, cellarId, row, col, rowLabel, colLabel, hasSlot }) => ({
+          beverageId,
+          cellarId,
+          row,
+          col,
+          rowLabel,
+          colLabel,
+          hasSlot,
+        }),
+      )
       return { key, wine: ordered[0].wine, slots }
     },
   )
@@ -86,13 +99,15 @@ const slotNamed = (search: string) => {
   return row && col ? { rowLabel: row.toUpperCase(), colLabel: Number(col) } : undefined
 }
 
-// Whether one of the cuvée's bottles stands in the slot the search names.
+// Whether one of the cuvée's bottles stands in the slot the search names. A slotless
+// bottle never does, whatever its rank.
 const standsInSlotNamed = (cuvee: CellarCuvee, search: string) => {
   const slot = slotNamed(search)
   return (
     slot !== undefined &&
     cuvee.slots.some(
-      ({ rowLabel, colLabel }) => rowLabel === slot.rowLabel && colLabel === slot.colLabel,
+      ({ rowLabel, colLabel, hasSlot }) =>
+        hasSlot && rowLabel === slot.rowLabel && colLabel === slot.colLabel,
     )
   )
 }

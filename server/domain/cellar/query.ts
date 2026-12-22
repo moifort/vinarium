@@ -6,6 +6,7 @@ import {
   cuveesOf,
   effectiveCellarId,
   firstFreeSlot,
+  nextRank,
 } from '~/domain/cellar/business-rules'
 import * as repository from '~/domain/cellar/infrastructure/repository'
 import {
@@ -39,6 +40,7 @@ export const bottleView = <B extends CellarBottle>(bottle: B): B & CellarBottleV
   ...bottle,
   rowLabel: CellarRow.toLabel(bottle.row),
   colLabel: CellarCol.toLabel(bottle.col),
+  hasSlot: !bottle.slotless,
 })
 
 // A bottle's owner as seen by the viewer: their own bottles carry no name (the UI
@@ -55,6 +57,7 @@ const ownerOf = (bottle: CellarBottle, viewerId: UserId, scope: CellarScope): Ce
 // `zones` defaults to 1 for cellars written before the field existed.
 const toCellar = (id: string, stored: StoredCellar | undefined, isPrimary: boolean): Cellar => ({
   id: CellarId(id),
+  layout: stored?.layout ?? 'grid',
   rows: stored?.rows ?? CellarRows(DEFAULT_CELLAR_SIZE.rows),
   cols: stored?.cols ?? CellarCols(DEFAULT_CELLAR_SIZE.cols),
   zones: stored?.zones ?? CellarZones(DEFAULT_CELLAR_SIZE.zones),
@@ -62,6 +65,9 @@ const toCellar = (id: string, stored: StoredCellar | undefined, isPrimary: boole
   isPrimary,
   isConfigured: stored !== undefined,
 })
+
+// How many slots a cellar has: none when it is open.
+export const slotCount = ({ layout, rows, cols }: Cellar) => (layout === 'open' ? 0 : rows * cols)
 
 export namespace CellarQuery {
   // A solo user's own primary cellar id. Deterministic, no membership read.
@@ -172,8 +178,16 @@ export namespace CellarQuery {
     return repository.countByCellarForUsers(scope.memberIds, cellarId)
   }
 
-  // The bottle standing at `(row, col)` in one cellar, if any — targeted query
-  // on the (userId, row, col) index instead of scanning the entire cellar.
+  // The rank a bottle entering an open cellar takes.
+  export const nextRankIn = async (userId: UserId, cellarId: CellarIdType) => {
+    const scope = await HouseholdQuery.cellarScope(userId)
+    const { row, col } = nextRank(await repository.findByCellarForUsers(scope.memberIds, cellarId))
+    return { row: CellarRow(row), col: CellarCol(col) }
+  }
+
+  // The bottle standing at `(row, col)` in one cellar, if any (a slotless one stands
+  // in no slot) — targeted query on the (userId, row, col) index instead of scanning
+  // the entire cellar.
   export const occupantAt = async (
     userId: UserId,
     cellarId: CellarIdType,
@@ -184,6 +198,7 @@ export namespace CellarQuery {
     const candidates = await repository.findByPositionForUsers(scope.memberIds, row, col)
     const ids = new Set(all.map(({ id }) => id))
     for (const bottle of candidates) {
+      if (bottle.slotless) continue
       const effective = effectiveCellarId(bottle, ids, all[0].id)
       if (effective === cellarId) return { ...bottle, cellarId: effective }
     }
@@ -352,6 +367,7 @@ export namespace CellarQuery {
   export const suggestPosition = async (userId: UserId, cellarId?: CellarIdType) => {
     const cellar = await byId(userId, cellarId)
     if (cellar === 'not-found') return 'not-found' as const
+    if (cellar.layout === 'open') return 'no-slots' as const
     const slot = firstFreeSlot(await bottlesIn(userId, cellar.id), cellar.rows, cellar.cols)
     if (!slot) return 'cellar-full' as const
     const row = CellarRow(slot.row)
@@ -385,7 +401,7 @@ export namespace CellarQuery {
 
   const withUsage = (cellar: Cellar, placedCount: number) => ({
     ...cellar,
-    capacity: cellar.rows * cellar.cols,
+    capacity: slotCount(cellar),
     placedCount,
   })
 }

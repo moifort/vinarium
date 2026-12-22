@@ -5,6 +5,7 @@ import {
   effectiveCellarId,
   firstFreeSlot,
   isOutsideGrid,
+  nextRank,
 } from '~/domain/cellar/business-rules'
 import type {
   CellarBottle,
@@ -43,6 +44,19 @@ describe('firstFreeSlot', () => {
     const full = [0, 1].flatMap((row) => [0, 1].map((col) => ({ row, col }) as CellarBottle))
     expect(firstFreeSlot(full, 2, 2)).toBeUndefined()
   })
+
+  test('a slotless bottle takes no slot', () => {
+    const slotless = { row: 0, col: 0, slotless: true } as CellarBottle
+    expect(firstFreeSlot([slotless], 1, 1)).toEqual({ row: 0, col: 0 })
+  })
+})
+
+describe('nextRank', () => {
+  test('starts at the first rank, then follows the highest one, gaps left', () => {
+    const at = (col: number) => ({ row: 0, col }) as CellarBottle
+    expect(nextRank([])).toEqual({ row: 0, col: 0 })
+    expect(nextRank([at(4), at(1)])).toEqual({ row: 0, col: 5 })
+  })
 })
 
 describe('isOutsideGrid', () => {
@@ -63,6 +77,7 @@ describe('cuveesOf', () => {
       col,
       rowLabel: 'A',
       colLabel: col + 1,
+      hasSlot: true,
       createdAt: new Date(),
       wine: {
         name,
@@ -119,5 +134,14 @@ describe('cuveesOf', () => {
     const [cuvee] = cuveesOf([placed('Les Charmes', 'garage', 0, 0, 2020)], [id('garage')])
     if (!cuvee) throw new Error('no cuvée')
     expect(cuveeMatches(cuvee, search, new Map())).toBe(found)
+  })
+
+  test('a slot never finds a slotless bottle, which its cellar does find', () => {
+    const slotless = { ...placed('Balvenie', 'placard', 0, 0), hasSlot: false }
+    const [cuvee] = cuveesOf([slotless], [id('placard')])
+    if (!cuvee) throw new Error('no cuvée')
+    const names = new Map([[id('placard'), 'Placard']])
+    expect(cuveeMatches(cuvee, 'A1', names)).toBe(false)
+    expect(cuveeMatches(cuvee, 'placard', names)).toBe(true)
   })
 })

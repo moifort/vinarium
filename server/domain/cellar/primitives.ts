@@ -68,3 +68,11 @@ export const CellarName = (value: unknown) => {
   const v = z.string().trim().min(1).max(40).parse(value)
   return make<CellarNameType>()(v)
 }
+
+// What an open cellar carries as dimensions: never read as a size, it is what an app
+// that only knows grids can draw without failing.
+export const OPEN_CELLAR_SIZE = {
+  rows: CellarRows(1),
+  cols: CellarCols(1),
+  zones: CellarZones(1),
+}

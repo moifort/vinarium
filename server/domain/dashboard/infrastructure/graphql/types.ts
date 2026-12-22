@@ -105,6 +105,12 @@ const FavoriteWineType = builder.objectRef<FavoriteWine>('FavoriteWine').impleme
       description:
         'Cellar grid slot of this wine, or of an identical bottle; null when none is placed',
     }),
+    hasSlot: t.exposeBoolean('hasSlot', {
+      nullable: true,
+      description:
+        'Whether that bottle stands in the slot `position` names; false in an open cellar, ' +
+        'null when none is placed',
+    }),
     drinkUntil: t.expose('drinkUntil', {
       type: 'Year',
       nullable: true,
@@ -196,6 +202,10 @@ const ReadyToDrinkWineType = builder.objectRef<ReadyToDrinkWine>('ReadyToDrinkWi
     position: t.exposeString('position', {
       description: 'Cellar grid slot where the bottle is stored',
     }),
+    hasSlot: t.exposeBoolean('hasSlot', {
+      description:
+        'Whether the bottle stands in the slot `position` names; false in an open cellar',
+    }),
     urgent: t.exposeBoolean('urgent', {
       description:
         'True when the bottle is near or past its drinking window and should be drunk soon',
@@ -264,6 +274,10 @@ const LastBottleType = builder.objectRef<LastBottle>('LastBottle').implement({
     }),
     position: t.exposeString('position', {
       description: 'Cellar grid slot where the bottle was placed',
+    }),
+    hasSlot: t.exposeBoolean('hasSlot', {
+      description:
+        'Whether the bottle stands in the slot `position` names; false in an open cellar',
     }),
     date: t.expose('date', {
       type: 'DateTime',

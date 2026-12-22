@@ -68,14 +68,15 @@ builder.queryField('suggestCellarPosition', (t) =>
     type: CellarPositionType,
     nullable: true,
     description:
-      'Suggest the next free position of a cellar, the primary one by default (null if full)',
+      'Suggest the next free position of a cellar, the primary one by default (null if ' +
+      'full, or if the cellar is open)',
     args: {
       cellarId: t.arg({ type: 'CellarId', description: 'Cellar to look in; primary if absent' }),
     },
     resolve: async (_root, { cellarId }, { userId }) => {
       const result = await CellarQuery.suggestPosition(userId, cellarId ?? undefined)
       if (result === 'not-found') return cellarNotFound()
-      return result === 'cellar-full' ? null : result
+      return typeof result === 'string' ? null : result
     },
   }),
 )
@@ -94,7 +95,7 @@ builder.queryField('cellarCuvees', (t) =>
       search: t.arg.string({
         description:
           'Keep the cuvées where every word is found in the name, producer, appellation, ' +
-          "region, vintage or a cellar's name, or the ones standing in the slot it names (A1, A01)",
+          "region, vintage or a cellar's name, or the ones standing in the slot it names (A1, A01), which an open cellar never answers",
       }),
       limit: t.arg.int({ defaultValue: 30, description: 'Maximum cuvées returned, at most 200' }),
       after: t.arg.string({ description: 'Cursor: the `key` of the last cuvée already shown' }),
