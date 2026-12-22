@@ -137,9 +137,11 @@ final class CellarGridViewModel {
     /// One cellar on screen, chosen or the household's only one.
     private var isSingleCellar: Bool { selectedCellarId != nil || cellars.count <= 1 }
 
-    /// A single cellar is read whole, in the server's largest page: its free slots are
-    /// only known once every bottle is.
-    private var cuveesPageSize: Int { isSingleCellar ? 200 : pageSize }
+    /// The cave is read whole, in the server's largest page. The server orders by name and
+    /// the rails by slot, so a shorter page opens on some of the bottles then reorders
+    /// every rail; and free slots are only known once every bottle is. A search across the
+    /// cellars is a plain list, read page by page.
+    private var cuveesPageSize: Int { isSingleCellar || !isSearching ? 200 : pageSize }
 
     private(set) var cuvees: [CellarCuvee] = []
     private(set) var cuveesHasMore = false

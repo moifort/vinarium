@@ -160,7 +160,7 @@ The rule is in [stack/rules/10-ios.md](../stack/rules/10-ios.md).
 | --------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
 | Wine list | `[Wine]`, `WineListFilters.cacheKey` | Page 0 of each view, sort and filter combination, one file each, capped at one page however far the list was scrolled |
 | Dashboard | `DashboardData`, `dashboard`         | The whole payload, after each successful load                                                                         |
-| Cellar    | `CellarSnapshot`, `cellar-<id>`      | The cellar list and first page of cuvées for the selected scope, after each full reload                               |
+| Cellar    | `CellarSnapshot`, `cellar-<id>`      | The cellar list and first page of cuvées (up to 200, so the whole cave) for the selected scope, after each full reload |
 - **Versioned**: each cache is built with a `version`; a file carrying another one is ignored.
   Bump it whenever the snapshot's type changes shape.
 - **Background refresh** keeps the rows readable while the request runs. The dashboard rolls

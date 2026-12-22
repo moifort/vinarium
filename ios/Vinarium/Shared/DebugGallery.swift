@@ -654,7 +654,9 @@ private struct DebugCellarReturn: View {
             }
             let matching = wines.filter { wine in cellar == nil || wine.slots.first?.cellarId == cellar }
             let start = matching.firstIndex { $0.key == after }.map { $0 + 1 } ?? 0
-            return CuveesPage(cuvees: Array(matching.dropFirst(start).prefix(limit)), hasMore: start + limit < matching.count)
+            // Stands for a cave larger than the server's largest page.
+            let size = min(limit, 20)
+            return CuveesPage(cuvees: Array(matching.dropFirst(start).prefix(size)), hasMore: start + size < matching.count)
         }
     }
 
