@@ -46,6 +46,9 @@ export type CellarStatistics = {
   beers: number
   others: number
   vintages: VintageCount[]
+  // When its newest bottle joined the collection: a move keeps that date. Absent
+  // from an empty cellar.
+  lastAddedAt?: Date
 }
 
 export type RebuyWine = {

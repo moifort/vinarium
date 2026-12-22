@@ -194,9 +194,11 @@ final class DashboardGalleryTest: XCTestCase {
         XCTAssertTrue(capacity.label.filter(\.isNumber).hasSuffix("10008"))
         try app.buttons["cellar-filter-empty"].tapOrFail()
         XCTAssertTrue(capacity.label.contains("0 occupées sur 1"))
+        XCTAssertTrue(app.scrollTo(app.staticTexts["Aucun millésime"]))
         try app.buttons["cellar-filter-beer"].tapOrFail()
         XCTAssertTrue(capacity.label.contains("6 occupées sur 6"))
         XCTAssertTrue(distribution.label.hasPrefix("6,"))
-        XCTAssertTrue(app.scrollTo(app.staticTexts["Aucun millésime"]))
+        XCTAssertTrue(app.scrollTo(app.staticTexts["cellar-last-added"]))
+        XCTAssertFalse(app.staticTexts["Aucun millésime"].exists)
     }
 }

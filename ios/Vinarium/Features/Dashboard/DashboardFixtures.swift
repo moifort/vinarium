@@ -1,6 +1,8 @@
 import Foundation
 
 extension DashboardCellar {
+    static let sampleAddition = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 12))
+
     static let samples = [
         DashboardCellar(id: "main", name: nil, inventory: .init(
             capacity: 30, occupied: 13, bottles: [.red: 7, .white: 3, .rosé: 2, .sparkling: 1],
@@ -18,7 +20,9 @@ extension DashboardCellar {
             vintages: [1945: 1, 2018: 9200, 2022: 299]
         )),
         DashboardCellar(id: "empty", name: "Cave vide", inventory: .init(capacity: 1)),
-        DashboardCellar(id: "beer", name: "Bières", inventory: .init(capacity: 6, occupied: 6, bottles: [.beers: 6])),
+        DashboardCellar(id: "beer", name: "Bières", inventory: .init(
+            capacity: 6, occupied: 6, bottles: [.beers: 6], lastAddedAt: sampleAddition
+        )),
         DashboardCellar(id: "single", name: "La petite cave de la maison de campagne", inventory: .init(
             capacity: 1, occupied: 1, bottles: [.white: 1], vintages: [2019: 1]
         )),
@@ -77,7 +81,8 @@ extension DashboardPage.Content {
         cellars: [
             DashboardCellar.samples[0],
             DashboardCellar(id: "placard", name: "Placard", isOpen: true, inventory: .init(
-                slotless: 12, bottles: [.spirits: 9, .beers: 2, .others: 1]
+                slotless: 12, bottles: [.spirits: 9, .beers: 2, .others: 1],
+                lastAddedAt: DashboardCellar.sampleAddition
             )),
         ],
         featured: [

@@ -1179,6 +1179,11 @@ type CellarStatistics {
   """Identifier in the household’s cellars."""
   cellarId: CellarId!
 
+  """
+  When the newest bottle standing here joined the collection. Moving a bottle keeps its date; null for an empty cellar.
+  """
+  lastAddedAt: DateTime
+
   """Slots occupied by any beverage."""
   occupied: Int!
 

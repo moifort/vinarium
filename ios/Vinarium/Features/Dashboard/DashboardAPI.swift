@@ -88,7 +88,8 @@ enum DashboardAPI {
                         bottles: [.red: stats.red, .white: stats.white, .rosé: stats.rose,
                                   .sparkling: stats.sparkling, .unclassified: stats.unclassified,
                                   .spirits: stats.spirits, .beers: stats.beers, .others: stats.others],
-                        vintages: Dictionary(stats.vintages.map { ($0.year, $0.count) }, uniquingKeysWith: +)
+                        vintages: Dictionary(stats.vintages.map { ($0.year, $0.count) }, uniquingKeysWith: +),
+                        lastAddedAt: stats.lastAddedAt.flatMap(GraphQLHelpers.parseISO8601)
                     ),
                     pendingSetup: cellar.isConfigured || isOpen ? nil : .init(
                         id: cellar.id, rows: cellar.rows, cols: cellar.cols, zones: cellar.zones

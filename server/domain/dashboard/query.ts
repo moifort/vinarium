@@ -1,5 +1,5 @@
 import { gunzipSync, gzipSync } from 'node:zlib'
-import { groupBy, keyBy, sortBy } from 'lodash-es'
+import { groupBy, keyBy, maxBy, sortBy } from 'lodash-es'
 import {
   labelFamily,
   readyToDrink as isReadyToDrink,
@@ -42,7 +42,7 @@ const DASHBOARD_SCAN_LIMIT = 5
 // Firestore caps a document at 1 MiB; skip persisting an oversized projection.
 const MAX_PROJECTION_BYTES = 900_000
 // Raised whenever DashboardView gains a field, so cached projections rebuild.
-export const DASHBOARD_PROJECTION_SHAPE = 10
+export const DASHBOARD_PROJECTION_SHAPE = 11
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 
 const pack = (view: DashboardView): string =>
@@ -88,7 +88,14 @@ const cellarStatistics = (
       if (vintage != null) years.set(vintage, (years.get(vintage) ?? 0) + 1)
     }
     const vintages = Array.from(years, ([year, count]) => ({ year, count }))
-    return { cellarId: id, occupied: contents.length, ...counts, vintages }
+    const lastAddedAt = maxBy(contents, ({ createdAt }) => createdAt.getTime())?.createdAt
+    return {
+      cellarId: id,
+      occupied: contents.length,
+      ...counts,
+      vintages,
+      ...(lastAddedAt && { lastAddedAt }),
+    }
   })
 }
 

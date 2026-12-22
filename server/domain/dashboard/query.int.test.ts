@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import type { BeverageId } from '~/domain/beverage/types'
 import { CellarId } from '~/domain/cellar/primitives'
+import type { CellarCol, CellarRow } from '~/domain/cellar/types'
 import type { HouseholdId, HouseholdMember } from '~/domain/household/types'
 import { Year } from '~/domain/shared/primitives'
 import type { PersonName, UserId } from '~/domain/shared/types'
@@ -217,8 +218,33 @@ describe('DashboardQuery.view', () => {
           { year: Year(2018), count: 2 },
           { year: Year(2020), count: 1 },
         ],
+        lastAddedAt: expect.any(Date),
       },
     ])
+  })
+
+  test('dates each cellar by its newest bottle, a move keeping the date', async () => {
+    seedDashboardData()
+    fake.seed('beverages', 'whisky', {
+      id: 'whisky',
+      userId,
+      name: 'Nikka',
+      beverageType: 'spirit',
+    })
+    const added = new Date('2026-02-14')
+    fake.seed('cellar', `${userId}~whisky`, {
+      userId,
+      beverageId: 'whisky',
+      row: 1,
+      col: 1,
+      createdAt: added,
+      updatedAt: added,
+    })
+    await CellarCommand.moveBottle(userId, 'whisky' as BeverageId, 2 as CellarRow, 2 as CellarCol)
+
+    const [statistics] = (await DashboardQuery.view(userId)).cellarStatistics
+
+    expect(statistics?.lastAddedAt).toEqual(added)
   })
 
   test('assembles the dashboard view', async () => {
@@ -556,6 +582,7 @@ describe('DashboardQuery.projected (read model)', () => {
     )
 
     expect(cached).toEqual(computed)
+    expect(cached.cellarStatistics[0]?.lastAddedAt).toEqual(new Date('2026-01-10'))
     expect(cached.lastBottle?.date).toEqual(computed.lastBottle?.date)
     expect(cached.lastExit?.date).toEqual(computed.lastExit?.date)
     expect(cached.favorites[0]?.tastingDate).toEqual(computed.favorites[0]?.tastingDate)

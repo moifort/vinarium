@@ -322,6 +322,13 @@ const CellarStatisticsType = builder.objectRef<CellarStatistics>('CellarStatisti
       description: 'Wines with a known vintage, grouped by year.',
       resolve: (stats) => stats.vintages,
     }),
+    lastAddedAt: t.expose('lastAddedAt', {
+      type: 'DateTime',
+      nullable: true,
+      description:
+        'When the newest bottle standing here joined the collection. Moving a bottle keeps its ' +
+        'date; null for an empty cellar.',
+    }),
   }),
 })
 

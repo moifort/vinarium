@@ -24,6 +24,7 @@ query Dashboard {
         year
         count
       }
+      lastAddedAt
     }
     bottleCount
     capacity

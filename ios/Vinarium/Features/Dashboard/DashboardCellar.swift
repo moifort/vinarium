@@ -34,6 +34,8 @@ struct DashboardCellar: Identifiable, Codable, Equatable, Sendable {
         var slotless = 0
         var bottles: [BottleGroup: Int] = [:]
         var vintages: [Int: Int] = [:]
+        /// When the newest bottle joined the collection; a move keeps that date.
+        var lastAddedAt: Date?
 
         var free: Int { max(0, capacity - occupied) }
         var bottleCount: Int { bottles.values.reduce(0, +) }
@@ -55,6 +57,7 @@ struct DashboardCellar: Identifiable, Codable, Equatable, Sendable {
                 sum.slotless += cellar.inventory.slotless
                 sum.bottles.merge(cellar.inventory.bottles, uniquingKeysWith: +)
                 sum.vintages.merge(cellar.inventory.vintages, uniquingKeysWith: +)
+                sum.lastAddedAt = [sum.lastAddedAt, cellar.inventory.lastAddedAt].compactMap(\.self).max()
             }
         }
     }
