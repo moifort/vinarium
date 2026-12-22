@@ -63,6 +63,10 @@ final class CellarGridViewModel {
     var selectedCellarId: String? {
         didSet {
             guard oldValue != selectedCellarId else { return }
+            // The new scope loads immediately, including any query still being typed.
+            // Invalidate the previous scope before its response can win the next turn.
+            searchTask?.cancel()
+            generation += 1
             CellarSelection.save(selectedCellarId)
             // The cellar's wines from its last visit show at once; without any, the
             // list empties rather than show another cellar's wines under its name.

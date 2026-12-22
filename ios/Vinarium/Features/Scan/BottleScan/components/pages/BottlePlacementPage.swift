@@ -81,10 +81,10 @@ struct BottlePlacementPage: View {
 
     private var cellarMenu: some View {
         Menu {
-            Picker("Cave", selection: Binding(get: { cellarId }, set: { onAction(.cellar($0)) })) {
+            Picker("Cave", selection: Binding(get: { shownCellar?.placementID }, set: { onAction(.cellar($0)) })) {
                 ForEach(cellars) { cellar in
                     Label { Text(verbatim: cellar.displayName) } icon: { Image(symbol: cellar.symbol) }
-                        .tag(cellar.isPrimary ? String?.none : String?.some(cellar.id))
+                        .tag(cellar.placementID)
                 }
             }
         } label: {

@@ -44,7 +44,7 @@ Two pieces make it work:
   history. An empty cellar photographs badly, and a screenshot of a wizard sells
   nothing.
 - **`ios/VinariumUITests/Tests/ScreenshotTest.swift`** signs into that account
-  and walks the seven screens. It deliberately avoids the page objects the
+  and walks the six screens. It deliberately avoids the page objects the
   scenarios use: those assert on English copy, and this runs in each shipped
   language. Navigation goes by accessibility identifier, falling back to tab
   position, both of which say the same thing in every language.
@@ -54,19 +54,14 @@ The language travels from the script to the test through
 variable: `TEST_RUNNER_<NAME>=value` on the xcodebuild command line does not
 reach the test process here. The failure it caused is worth remembering — the
 run captured the default language while reporting the one it was asked for, and
-overwrote the captures it should have sat beside. The script now also refuses a
-run that produced fewer than seven files, so a green test that wrote nothing
-cannot pass for a success.
+overwrote the captures it should have sat beside. The script checks that the current run refreshed each
+of the six expected files, even when the directory contains older captures.
 
 If a capture comes out on a loading state, the fix is to wait on an
 identifier that only exists once the screen has its data — not to add a sleep.
 
-One known limitation: every journal entry carries the day the seed ran, because
-the journal timestamps the movement and the public API has no way to backdate
-one. The screen is real, its history is just one day deep. Spreading it would
-mean seeding through the portability envelope instead of the mutations, which
-trades a readable seed for a hand-built internal payload — not worth it for one
-date header.
+The cellar no longer opens the journal. Its old capture stays outside the
+refresh performed by `scripts/site-screens.sh`.
 
 ## The App Store panels
 

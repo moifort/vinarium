@@ -4,7 +4,7 @@ import SwiftUI
 /// by cellar across every cellar), with a left-edge row tab perched above each rail.
 /// A cellar without slots has one rail per kind of drink (Whisky, Rhum, Gin).
 /// Typing a search switches to the two-column grid with mini-plans and unfoldable
-/// reserve maps; the clock opens the journal.
+/// reserve maps.
 struct CellarPage: View {
     @Binding var displayMode: CellarDisplayMode
     /// The household's cellars, in its order.
@@ -16,6 +16,8 @@ struct CellarPage: View {
     var filter: Binding<CaveFilter> = .constant(.all)
     /// Every bottle of the cellar is known: the slots left are free.
     var knowsFreeSlots = false
+    var isLoading = false
+    var loadFailed = false
     /// The slot a bottle just landed in ("A2"), scrolled to and outlined for a moment.
     var landed: Landing?
     let cards: [CaveCuveeCard.Item]
@@ -83,7 +85,7 @@ struct CellarPage: View {
         // A large title takes the scroll view's refresh control into its bar: with the bar
         // hidden, the cave pulled without a spinner and snapped shut in one frame.
         .navigationBarTitleDisplayMode(displayMode == .cave ? .inline : .large)
-        // The cave draws its own title, the cellar menu under it; the journal keeps
+        // The cave draws its own title above the cellar strip; the journal keeps
         // the bar and its way back.
         .toolbarVisibility(displayMode == .cave ? .hidden : .automatic, for: .navigationBar)
         .pullToRefresh { await onAction(.refresh) }
@@ -155,17 +157,27 @@ struct CellarPage: View {
     private func caveScroll(_ activeRails: Rails) -> some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    header
-                    Spacer(minLength: 0)
-                    if singleCellar, !isOpenCellar { scopeOrFilter }
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 13)
-                searchRow
+                header
                     .padding(.horizontal, 20)
-                    .padding(.bottom, 17)
-                if cards.isEmpty, isSearching || filter.wrappedValue != .free || !knowsFreeSlots {
+                    .padding(.bottom, 7)
+                CellarStrip(cellars: cellars, selection: selectedCellarId) {
+                    Task { await onAction(.addCellar) }
+                }
+                .padding(.bottom, 7)
+                CaveSearchField(
+                    prompt: isOpenCellar ? "Vin, domaine" : singleCellar ? "Vin, domaine ou place (A1)" : "Vin, domaine, cave",
+                    text: $search
+                )
+                .padding(.horizontal, 20)
+                .padding(.bottom, 17)
+                if cards.isEmpty, isLoading {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 100)
+                } else if cards.isEmpty, loadFailed {
+                    // Pull to retry, or choose another cellar without leaving the tab.
+                    Color.clear.frame(height: 1)
+                } else if cards.isEmpty, isSearching || filter.wrappedValue != .free || !knowsFreeSlots {
                     empty
                         .padding(.horizontal, 20)
                 } else if isSearching {
@@ -357,42 +369,20 @@ struct CellarPage: View {
         }
     }
 
-    /// The title, and the menu of cellars it opens: every cellar, each one, and a
-    /// cellar to add.
     private var header: some View {
-        Menu {
-            Picker("Cave", selection: selectedCellarId) {
-                if cellars.count > 1 {
-                    Label("Caves", systemImage: "square.grid.2x2").tag(String?.none)
-                }
-                ForEach(cellars) { cellar in
-                    Label { Text(verbatim: cellar.displayName) } icon: { Image(symbol: cellar.symbol) }
-                        .tag(cellars.count > 1 ? String?.some(cellar.id) : String?.none)
-                }
-            }
-            Divider()
-            Button("Ajouter une cave", systemImage: "plus") {
-                Task { await onAction(.addCellar) }
-            }
-            .accessibilityIdentifier("cellar-picker-add")
-        } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(title)
-                    .font(.largeTitle.bold())
-                    .foregroundStyle(Color.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.secondary)
-            }
-            .foregroundStyle(.primary)
-            .contentShape(.rect)
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            Text(verbatim: title)
+                .font(.largeTitle.bold())
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("cellar-title")
+            if singleCellar, !isOpenCellar { scopeOrFilter }
         }
-        .tint(.primary)
-        .accessibilityAddTraits(.isHeader)
-        .accessibilityHint(Text("Changer de cave"))
-        .accessibilityIdentifier("cellar-picker")
         .padding(.top, 6)
     }
 
@@ -414,7 +404,6 @@ struct CellarPage: View {
         }
         .frame(minHeight: 44)
         .fixedSize()
-        .padding(.top, 6)
         .animation(.easeOut(duration: 0.2), value: isSearching)
     }
 
@@ -445,27 +434,6 @@ struct CellarPage: View {
         .accessibilityLabel(Text("Filtrer"))
         .accessibilityValue(Text(verbatim: current.label))
         .accessibilityIdentifier("cave-filter")
-    }
-
-    private var searchRow: some View {
-        HStack(spacing: 10) {
-            CaveSearchField(
-                prompt: isOpenCellar ? "Vin, domaine" : singleCellar ? "Vin, domaine ou place (A1)" : "Vin, domaine, cave",
-                text: $search
-            )
-            Button {
-                displayMode = .journal
-            } label: {
-                Image(systemName: "clock.arrow.circlepath")
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(.primary)
-                    .frame(width: 44, height: 44)
-                    .background(Color(.secondarySystemFill), in: .circle)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("Journal"))
-            .accessibilityIdentifier("cellar-mode-Journal")
-        }
     }
 
     @ViewBuilder

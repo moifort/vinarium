@@ -56,12 +56,23 @@ final class CaveGalleryTest: XCTestCase {
         XCTAssertTrue(app.buttons["cave-reserve-fold"].waitForNonExistence(timeout: 3))
     }
 
-    func testTheClockOpensTheJournalAndComesBack() throws {
-        let app = open(cellar: "bas")
-        XCTAssertTrue(app.staticTexts["Cave du bas"].waitForExistence(timeout: 5))
-        try app.buttons["cellar-mode-Journal"].tapOrFail()
-        try app.buttons["cellar-mode-Cave"].tapOrFail()
-        XCTAssertTrue(app.descendants(matching: .any)["cellar-picker"].waitForExistence(timeout: 3))
+    func testChangingCellarsKeepsTheQueryAndUpdatesTheTitleAndResults() throws {
+        let app = open()
+        let field = try app.textFields["cave-search"].waitOrFail()
+        XCTAssertFalse(app.buttons["cellar-mode-Journal"].exists)
+        XCTAssertTrue(app.buttons["cellar-picker-all"].isSelected)
+        field.tap()
+        field.typeText("Bandol")
+        let bandol = try app.buttons["cave-card-bandol-1"].waitOrFail()
+        let garage = try app.buttons["cellar-picker-garage"].waitOrFail()
+        garage.tap()
+        XCTAssertTrue(bandol.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(garage.isSelected)
+        XCTAssertEqual(app.staticTexts["cellar-title"].label, "Garage")
+        XCTAssertEqual(field.value as? String, "Bandol")
+        try app.buttons["cellar-picker-all"].tapOrFail()
+        XCTAssertTrue(bandol.waitForExistence(timeout: 3))
+        XCTAssertEqual(app.staticTexts["cellar-title"].label, "Caves")
     }
 
     func testAFreeSlotOffersToScanOrToMoveABottleIntoIt() throws {

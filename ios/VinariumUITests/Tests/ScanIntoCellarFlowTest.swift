@@ -17,7 +17,7 @@ final class ScanIntoCellarFlowTest: BaseUITest {
         try app.buttons["cave-free-slot-A2"].waitOrFail("the cellar is not back with its free slots")
 
         // 2. A cupboard just created: nothing is asked, the bottle stands there.
-        try app.descendants(matching: .any)["cellar-picker"].firstMatch.tapOrFail()
+        XCTAssertFalse(app.buttons["cellar-picker-all"].exists)
         try app.buttons["cellar-picker-add"].firstMatch.tapOrFail()
         let name = try app.textFields["new-cellar-name"].waitOrFail()
         name.tap()
@@ -25,6 +25,8 @@ final class ScanIntoCellarFlowTest: BaseUITest {
         try app.buttons["new-cellar-name-next"].tapOrFail()
         try app.buttons["cellar-layout-open"].tapOrFail()
         try app.staticTexts["The bottle will go in Cupboard."].waitOrFail()
+        XCTAssertTrue(app.buttons["cellar-picker-all"].exists)
+        XCTAssertEqual(app.staticTexts["cellar-title"].label, "Cupboard")
         let openReview = try scanFromEmptyCellar()
         try openReview.saveWithoutChoosing()
         try verifyConfirmed(in: "Cupboard")

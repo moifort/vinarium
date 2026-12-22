@@ -32,16 +32,6 @@ final class CellarFlowTest: BaseUITest {
         try cellarDetail.verifyCellarSection()
         try cellarDetail.close()
 
-        // Cave Journal: switch to Journal, verify the entry row
-        let journal = try cellar.switchToJournal()
-        try journal.verifyJournalShowsEntry()
-
-        // Tap journal entry → detail → close
-        let journalDetail = try journal.tapWine(named: wineName)
-        try journalDetail.verify()
-        try journalDetail.verifyWineName(wineName)
-        try journalDetail.close()
-
         // 4. WINE LIST: go to Vins tab, verify wine visible, tap → detail → close
         let wineList = try tabBar.goToWineList().verify()
         try wineList.verifyWineVisible(wineName)
@@ -57,9 +47,7 @@ final class CellarFlowTest: BaseUITest {
         try dashboard.verifyJournalShowsEntry()
 
         // 6. CONSUMPTION: back to Cave, tap wine, remove, rate 5 stars + comment
-        // The tab is still on the journal from step 3: switch back to the cave first.
-        _ = try tabBar.goToCellar()
-        try cellar.switchToCave().verify()
+        try tabBar.goToCellar().verify()
         let detailForRemoval = try cellar.tapWine(named: wineName)
         try detailForRemoval.verify()
         let consumption = try detailForRemoval.tapRemoveFromCellar()

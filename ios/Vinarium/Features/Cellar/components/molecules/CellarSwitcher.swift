@@ -6,15 +6,22 @@ struct CellarSwitcher: View {
     let cellars: [CellarSummary]
     @Binding var selection: String?
 
+    private var placementSelection: Binding<String?> {
+        Binding(
+            get: { cellars.first { $0.id == selection }?.placementID },
+            set: { selection = $0 }
+        )
+    }
+
     var body: some View {
         HStack {
             Label("Cave", systemImage: "cabinet")
                 .foregroundStyle(.secondary)
             Spacer()
-            Picker("Cave", selection: $selection) {
+            Picker("Cave", selection: placementSelection) {
                 ForEach(cellars) { cellar in
                     Text(cellar.displayName)
-                        .tag(cellar.isPrimary ? String?.none : String?.some(cellar.id))
+                        .tag(cellar.placementID)
                 }
             }
             .pickerStyle(.menu)
@@ -26,7 +33,7 @@ struct CellarSwitcher: View {
 }
 
 #Preview {
-    @Previewable @State var selection: String?
+    @Previewable @State var selection: String? = "hh_1"
     CellarSwitcher(
         cellars: [
             CellarSummary(id: "hh_1", name: nil, isPrimary: true),

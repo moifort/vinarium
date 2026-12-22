@@ -36,11 +36,11 @@ struct CellarView: View {
     var body: some View {
         NavigationStack {
             Group {
-                // Check `cuvees.isEmpty` first so `@Observable` does not register
-                // `isLoading` or `error` as dependencies while content is on screen.
-                if viewModel.cuvees.isEmpty && viewModel.search.isEmpty && viewModel.isLoading {
+                // Once the cellars are known, keep the strip and search field mounted
+                // even when a selection has no cached bottles.
+                if viewModel.cellars.isEmpty && viewModel.isLoading {
                     LoadingStateView()
-                } else if viewModel.cuvees.isEmpty, viewModel.search.isEmpty, viewModel.error != nil {
+                } else if viewModel.cellars.isEmpty, viewModel.error != nil {
                     // Nothing from last time and the load failed: nothing shows, and a
                     // pull tries again.
                     PullToRefreshSpace()
@@ -53,6 +53,8 @@ struct CellarView: View {
                         search: $viewModel.search,
                         filter: $viewModel.filter,
                         knowsFreeSlots: viewModel.knowsFreeSlots,
+                        isLoading: viewModel.cuvees.isEmpty && viewModel.isLoading,
+                        loadFailed: viewModel.cuvees.isEmpty && viewModel.error != nil,
                         landed: landed,
                         cards: viewModel.cards,
                         rails: viewModel.rails,
@@ -116,7 +118,10 @@ struct CellarView: View {
             .sheet(isPresented: $cellarCreationShown) {
                 NewCellarView(
                     // Opens on the new cellar; switching reloads the list of cellars.
-                    onCreated: { viewModel.selectedCellarId = $0.id },
+                    onCreated: { cellar in
+                        viewModel.search = ""
+                        viewModel.selectedCellarId = cellar.id
+                    },
                     onPremiumRequired: {
                         cellarCreationShown = false
                         premiumShown = true

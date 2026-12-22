@@ -19,6 +19,10 @@ struct CellarSummary: Codable, Hashable, Identifiable, Sendable {
         name ?? String(localized: "Cave principale")
     }
 
+    /// Placement pickers use nil for the primary cellar. The cave can also pass
+    /// its actual ID when the user explicitly selected the primary cellar.
+    var placementID: String? { isPrimary ? nil : id }
+
     /// The icon that stands for the cellar in a menu or a list, read by `Image(symbol:)`:
     /// stacked bottles come from the app's own symbols.
     var symbol: String { isOpen ? "bottle.pile" : "cabinet" }
@@ -42,7 +46,8 @@ extension CellarSummary {
 }
 
 /// The cellar the cave tab was left on, kept like the wine list's filters and
-/// forgotten with them when the session ends. Nil means the primary cellar.
+/// forgotten with them when the session ends. Nil shows every cellar, or the
+/// only one when there is just one.
 enum CellarSelection {
     private static let key = "cellar-selected"
 
