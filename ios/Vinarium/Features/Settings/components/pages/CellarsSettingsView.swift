@@ -61,7 +61,7 @@ struct CellarsSettingsView: View {
         .navigationTitle("Caves")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
-        .refreshable { await load() }
+        .pullToRefresh { await load() }
         .sheet(isPresented: $showCreation) {
             NewCellarView(
                 onCreated: { created in cellars.append(created) },

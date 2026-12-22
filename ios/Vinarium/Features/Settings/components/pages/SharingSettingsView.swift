@@ -42,7 +42,7 @@ struct SharingSettingsView: View {
         .navigationTitle("Partage")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
-        .refreshable { await load() }
+        .pullToRefresh { await load() }
         .overlay {
             if actionError.isRunning {
                 ZStack {

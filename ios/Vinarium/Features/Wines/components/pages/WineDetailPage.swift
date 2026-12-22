@@ -112,7 +112,7 @@ struct WineDetailPage: View {
         }
         .ignoresSafeArea(edges: .top)
         .background(Color(.systemBackground))
-        .refreshable { await onRefresh() }
+        .pullToRefresh { await onRefresh() }
         .safeAreaInset(edge: .bottom) {
             if isComposing {
                 WineCommentComposer(

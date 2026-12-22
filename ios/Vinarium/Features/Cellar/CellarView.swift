@@ -38,7 +38,7 @@ struct CellarView: View {
                     // Nothing from last time and the load failed: nothing shows, and a
                     // pull tries again.
                     PullToRefreshSpace()
-                        .refreshable { await viewModel.load() }
+                        .pullToRefresh { await viewModel.load() }
                 } else {
                     CellarPage(
                         displayMode: $viewModel.displayMode,

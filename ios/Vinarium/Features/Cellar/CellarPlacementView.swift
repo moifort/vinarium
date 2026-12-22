@@ -44,7 +44,7 @@ struct CellarPlacementView: View {
             } else if error != nil {
                 // Nothing shows, and a pull tries again.
                 PullToRefreshSpace()
-                    .refreshable { await loadData() }
+                    .pullToRefresh { await loadData() }
                     // A way out: without it a failed grid leaves nothing to tap.
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {

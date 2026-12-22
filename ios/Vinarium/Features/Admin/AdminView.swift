@@ -19,7 +19,7 @@ struct AdminView: View {
         .task {
             if viewModel.metrics == nil { await viewModel.load() }
         }
-        .refreshable { await viewModel.load() }
+        .pullToRefresh { await viewModel.load() }
     }
 }
 

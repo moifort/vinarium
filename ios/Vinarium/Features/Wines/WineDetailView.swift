@@ -108,7 +108,7 @@ struct WineDetailView: View {
             } else if error != nil {
                 // Nothing shows, and a pull tries again.
                 PullToRefreshSpace()
-                    .refreshable { await loadData(showScrim: true) }
+                    .pullToRefresh { await loadData(showScrim: true) }
             }
         }
         .navigationBarTitleDisplayMode(.inline)

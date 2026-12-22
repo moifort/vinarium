@@ -57,7 +57,7 @@ struct DashboardView: View {
                     LoadingStateView()
                 }
             }
-            .refreshable {
+            .pullToRefresh {
                 needsReload = false
                 await viewModel.load()
             }

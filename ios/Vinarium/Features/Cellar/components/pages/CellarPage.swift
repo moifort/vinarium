@@ -74,11 +74,13 @@ struct CellarPage: View {
             }
         }
         .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.large)
+        // A large title takes the scroll view's refresh control into its bar: with the bar
+        // hidden, the cave pulled without a spinner and snapped shut in one frame.
+        .navigationBarTitleDisplayMode(displayMode == .cave ? .inline : .large)
         // The cave draws its own title, the cellar menu under it; the journal keeps
         // the bar and its way back.
         .toolbarVisibility(displayMode == .cave ? .hidden : .automatic, for: .navigationBar)
-        .refreshable { await onAction(.refresh) }
+        .pullToRefresh { await onAction(.refresh) }
     }
 
     /// "Caves" across them all, the cellar's name once one is chosen or the household
@@ -291,6 +293,7 @@ struct CellarPage: View {
                         .transition(.opacity)
                 }
             }
+            .transition(.cardSwap)
         }
     }
 
@@ -661,6 +664,18 @@ struct CellarPage: View {
         }
         if let first = pending { result.append(.pair(first, nil)) }
         return result
+    }
+}
+
+private extension AnyTransition {
+    /// A slot filled or freed changes its card in place. Two cards fading across each other
+    /// are both see-through halfway, and the rail blinked to the page's ground: the old card
+    /// stays whole until the new one is there.
+    static var cardSwap: AnyTransition {
+        .asymmetric(
+            insertion: .opacity.animation(.easeOut(duration: 0.25)),
+            removal: .opacity.animation(.easeOut(duration: 0.2).delay(0.25))
+        )
     }
 }
 

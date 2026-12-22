@@ -64,7 +64,7 @@ struct BottleMoveView: View {
             } else if loadFailed {
                 // Nothing shows, and a pull tries again.
                 PullToRefreshSpace()
-                    .refreshable { await loadData() }
+                    .pullToRefresh { await loadData() }
             } else {
                 LoadingStateView(label: "Chargement de la cave...")
             }
