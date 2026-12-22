@@ -127,7 +127,10 @@ struct CellarActivityRow<Caption: View>: View {
         GeometryReader { proxy in
             let style = item.style
             let label = style.labelCenter
-            let height: CGFloat = 198
+            // At the same height a flask can be twice as wide as a wine bottle and run under
+            // the text: past 100 drawing units it is scaled down. Wines keep their size.
+            let fit = item.beverageType == .wine ? 1 : min(1, 100 / style.outline.width)
+            let height = 198 * fit
             let scale = height / 300
             ZStack {
                 HomeWineBackdrop(tint: item.tint, square: true)
@@ -140,7 +143,7 @@ struct CellarActivityRow<Caption: View>: View {
                 )
                 .rotationEffect(.degrees(28), anchor: UnitPoint(x: label.x / style.canvasWidth, y: label.y / 300))
                 .position(
-                    x: proxy.size.width - 48 + (style.canvasWidth / 2 - label.x) * scale,
+                    x: proxy.size.width - (fit < 1 ? 42 : 48) + (style.canvasWidth / 2 - label.x) * scale,
                     y: proxy.size.height / 2 + height / 2 - label.y * scale
                 )
             }
