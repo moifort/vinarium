@@ -81,6 +81,12 @@ final class JournalTests: XCTestCase {
         XCTAssertEqual(JournalDay.group([movement]).first?.rows.first?.cellar, place.text)
     }
 
+    func testASlotOfTheUnnamedPrimaryCellarKeepsItsDefaultLabel() {
+        let row = JournalDay.group([movement("a", cellarID: "one", cellarName: nil)]).first?.rows.first
+        XCTAssertEqual(row?.cellar, CellarSummary(id: "one", name: nil, isPrimary: true).displayName)
+        XCTAssertEqual(row?.slots, [.slot("A1")])
+    }
+
     func testSameNameAndSlotDoNotMergeGridsButARenameKeepsTheSameIdentity() {
         let rows = JournalDay.group([
             movement("a", cellarID: "one", cellarName: "Garage"),

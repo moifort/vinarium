@@ -6,10 +6,11 @@ struct JournalMovement: Sendable {
     let cellarID: String?
     let cellarName: String?
 
-    // An unnamed open cellar still has a localized place even when no name was recorded.
+    // Only the primary cellar can go unnamed: a known cellar without a name is that
+    // one. A slot whose cellar was never recorded keeps its position alone.
     var label: String? {
         if case let .cellar(name) = wine.place { return name }
-        return cellarName
+        return cellarName ?? (cellarID == nil ? nil : String(localized: "Cave principale"))
     }
 }
 
