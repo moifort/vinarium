@@ -3,14 +3,40 @@ import XCTest
 /// The cave on its preview cellars, through the debug gallery: no account needed.
 @MainActor
 final class CaveGalleryTest: XCTestCase {
-    private func open(cellar: String? = nil) -> XCUIApplication {
+    private func open(cellar: String? = nil, screen: String = "cellar") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
-            "-debugGallery", "-debugScreen", "cellar", "-debugAppearance", "light",
+            "-debugGallery", "-debugScreen", screen, "-debugAppearance", "light",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
         ] + (cellar.map { ["-debugCellar", $0] } ?? [])
         app.launch()
         return app
+    }
+
+    func testCachedCellarRefreshesInPlaceAndSurvivesAConnectionLoss() throws {
+        let app = open(screen: "cellarRefresh")
+        let pavillon = try app.buttons["cave-rail-card-bas-pavillon-1"].waitOrFail()
+        let blanc = app.buttons["cave-rail-card-bas-blanc-1"]
+        let original = pavillon.frame
+        XCTAssertTrue(pavillon.label.contains("A05"))
+        XCTAssertFalse(blanc.exists)
+        capture("Cached cellar", app)
+        pavillon.tap()
+        XCTAssertTrue(blanc.waitForExistence(timeout: 3))
+        XCTAssertTrue(pavillon.label.contains("A05–06"))
+        XCTAssertEqual(pavillon.frame, original)
+        capture("Refreshed cellar", app)
+        pavillon.tap()
+        XCTAssertTrue(app.otherElements["cave-refresh-offline"].waitForExistence(timeout: 3))
+        XCTAssertTrue(blanc.exists)
+        XCTAssertTrue(pavillon.label.contains("A05–06"))
+    }
+
+    private func capture(_ name: String, _ app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     func testEveryCellarShowsOneRailPerCellarAndHeaderOpensIt() throws {

@@ -2,7 +2,7 @@ import SwiftUI
 
 struct CellarView: View {
     @Binding var requestedCellarMode: CellarDisplayMode?
-    var refreshTrigger: UUID = UUID()
+    var refreshTrigger: UUID? = UUID()
     /// The cellar on screen, nil across them all: what the add button scans for.
     var onCellarShown: (CellarSummary?) -> Void = { _ in }
     /// The empty cellar's button.
@@ -39,9 +39,9 @@ struct CellarView: View {
             Group {
                 // Once the cellars are known, keep the strip and search field mounted
                 // even when a selection has no cached bottles.
-                if viewModel.cellars.isEmpty && viewModel.isLoading {
+                if !viewModel.hasContent && viewModel.cellars.isEmpty && viewModel.isLoading {
                     LoadingStateView()
-                } else if viewModel.cellars.isEmpty, viewModel.error != nil {
+                } else if !viewModel.hasContent, viewModel.cellars.isEmpty, viewModel.error != nil {
                     // Nothing from last time and the load failed: nothing shows, and a
                     // pull tries again.
                     PullToRefreshSpace()
@@ -54,16 +54,16 @@ struct CellarView: View {
                         search: $viewModel.search,
                         filter: $viewModel.filter,
                         knowsFreeSlots: viewModel.knowsFreeSlots,
-                        isLoading: viewModel.cuvees.isEmpty && viewModel.isLoading,
-                        loadFailed: viewModel.cuvees.isEmpty && viewModel.error != nil,
+                        isLoading: !viewModel.hasContent && viewModel.isLoading,
+                        loadFailed: !viewModel.hasContent && viewModel.error != nil,
                         movesForward: viewModel.movesForward,
                         landed: landed,
                         cards: viewModel.cards,
                         rails: viewModel.rails,
                         events: viewModel.mappedEvents,
-                        cuveesHasMore: viewModel.cuveesHasMore,
+                        cuveesHasMore: viewModel.cuveesHasMore && !viewModel.isLoading,
                         cuveesLoadMoreFailed: viewModel.cuveesLoadMoreFailed,
-                        historyHasMore: viewModel.historyHasMore,
+                        historyHasMore: viewModel.historyHasMore && !viewModel.isLoading,
                         historyLoadMoreFailed: viewModel.historyLoadMoreFailed
                     ) { action in
                         switch action {
@@ -106,11 +106,11 @@ struct CellarView: View {
             // Over last session's snapshot when the disk had one: the bottles show at
             // once and move into place when the server answers.
             .task(id: refreshTrigger) {
-                guard loadedTrigger != refreshTrigger else { return }
+                guard let refreshTrigger, loadedTrigger != refreshTrigger else { return }
                 loadedTrigger = refreshTrigger
                 await viewModel.load()
                 // Left before the answer (a sheet pushed at once): ask again next time.
-                if Task.isCancelled { loadedTrigger = nil }
+                if Task.isCancelled, loadedTrigger == refreshTrigger { loadedTrigger = nil }
             }
             // Flatten the upcoming rail cards ahead, genuinely paced to at most one per
             // frame, so neither scrolling the cave nor a swipe along a row stops to draw them.

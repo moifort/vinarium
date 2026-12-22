@@ -35,7 +35,8 @@ struct ContentView: View {
     @Environment(SubscriptionStore.self) private var subscriptions
     @State private var showPhotoPicker = false
     @State private var pickedPhoto: PhotosPickerItem?
-    @State private var cellarRefreshTrigger = UUID()
+    // A visit starts on tab selection, never on a detail sheet's dismissal.
+    @State private var cellarRefreshTrigger: UUID?
     @State private var wineListRefreshTrigger = UUID()
     @State private var requestedCellarMode: CellarDisplayMode?
     @State private var showTastings = false
@@ -127,6 +128,12 @@ struct ContentView: View {
                 openAddSheet(for: lastContentTab == .cellar ? shownCellar.map { ScanCellar(cellar: $0) } : nil)
             } else {
                 lastContentTab = newValue
+                if newValue != .cellar {
+                    cellarRefreshTrigger = nil
+                } else if cellarRefreshTrigger == nil {
+                    // A scan that opened the cave already supplied its own trigger.
+                    cellarRefreshTrigger = UUID()
+                }
             }
         }
         .sheet(isPresented: $showAddSheet, onDismiss: actOnPendingSource) {
@@ -189,7 +196,7 @@ struct ContentView: View {
                 // The guest now shares the cave: refresh both the grid and the wine
                 // list so the joined household's bottles appear without a manual
                 // reload (the list and search now span the shared cellar too).
-                cellarRefreshTrigger = UUID()
+                if lastContentTab == .cellar { cellarRefreshTrigger = UUID() }
                 wineListRefreshTrigger = UUID()
             }
         }

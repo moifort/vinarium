@@ -163,10 +163,11 @@ The rule is in [stack/rules/10-ios.md](../stack/rules/10-ios.md).
 | Cellar    | `CellarSnapshot`, `cellar-<id>`      | The first page of bottles and of the journal, one file per cellar, after each full reload                             |
 - **Versioned**: each cache is built with a `version`; a file carrying another one is ignored.
   Bump it whenever the snapshot's type changes shape.
-- **The refresh that follows** draws nothing: the rows stay readable and the view model assigns
-  the answer inside `withAnimation(rows.isEmpty ? nil : .smooth)`, so rows move, slide in or out
-  in place (the dashboard rolls its figures with `.numericText()`). A first fill, over an empty
-  screen, is not animated.
+- **Background refresh** keeps the rows readable while the request runs. The dashboard rolls
+  its figures with `.numericText()`. The cellar refreshes on each return to the tab, showing
+  the last successful result even when a cellar was empty. Unchanged results leave the rails
+  still. Changed cards and slot labels animate in place over 300 ms. The slide between cellars
+  is separate. A first load without a snapshot can show a loader.
 - **Switching view, sort, filter or cellar** reads the new one's snapshot and shows it at once;
   without one, the wine list keeps the rows on screen until the answer replaces them. The loader
   only ever shows over an empty list. After a mutation or a scan the wine list calls

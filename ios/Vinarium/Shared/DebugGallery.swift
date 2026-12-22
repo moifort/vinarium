@@ -48,6 +48,8 @@ struct DebugGallery: View {
             NavigationStack { wineList }
         case "cellar":
             producerCellar(.cave)
+        case "cellarRefresh":
+            DebugCellarRefresh()
         case "journal":
             producerCellar(.journal)
         case "dashboard":
@@ -563,6 +565,56 @@ extension DebugGallery {
             producer: "Château Margaux", vintage: 2015, appellation: "Margaux", region: "Bordeaux",
             country: "France", classification: "Premier Grand Cru Classé", isInCellar: true, rating: 4, isFavorite: true
         ))
+    }
+}
+
+/// A tap on any card simulates a fast refresh over cached data and then a lost
+/// connection. Neither response reads or writes the signed-in household's cache.
+private struct DebugCellarRefresh: View {
+    private static func wines(updated: Bool) -> [CellarCuvee] {
+        let grid = CellarCuvee.previews.prefix(updated ? 4 : 3).enumerated().map { index, cuvee in
+            let row = index < 2 ? 0 : 1
+            let col = [4, 1, 1, 3][index]
+            let slots = (col...(updated && index == 0 ? 5 : col)).map { column in
+                CuveeSlot(
+                    beverageId: "\(cuvee.key)-\(column - col + 1)", cellarId: "bas",
+                    row: row, col: column, rowLabel: row == 0 ? "A" : "B", colLabel: column + 1
+                )
+            }
+            return CellarCuvee(key: cuvee.key, wine: cuvee.wine, slots: slots)
+        }
+        return grid + CellarCuvee.cupboard
+    }
+
+    @State private var model = CellarGridViewModel(preview: CellarSnapshot(
+        cuvees: wines(updated: false), history: [], cellars: CellarSummary.withCupboard, isComplete: true
+    ))
+
+    var body: some View {
+        NavigationStack {
+            CellarPage(
+                displayMode: .constant(.cave), cellars: model.cellars, search: .constant(""),
+                cards: model.cards, rails: model.rails, events: []
+            ) { action in
+                guard case .openWine = action else { return }
+                let offline = model.cuvees.contains { $0.key == "blanc" }
+                await model.load { _, _, _, _ in
+                    if offline { throw URLError(.notConnectedToInternet) }
+                    return CellarOverview(
+                        cellars: CellarSummary.withCupboard,
+                        cuvees: CuveesPage(cuvees: Self.wines(updated: true), hasMore: false),
+                        history: HistoryPage(events: [], hasMore: false, endCursor: nil)
+                    )
+                }
+            }
+            .overlay {
+                if model.error != nil {
+                    Color.clear.frame(width: 1, height: 1)
+                        .accessibilityElement()
+                        .accessibilityIdentifier("cave-refresh-offline")
+                }
+            }
+        }
     }
 }
 

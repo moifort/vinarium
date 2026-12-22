@@ -21,6 +21,7 @@ struct CaveRailCard: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     static let width: CGFloat = 166
     static let height: CGFloat = 110
@@ -36,12 +37,16 @@ struct CaveRailCard: View {
             .overlay(alignment: .topTrailing) {
                 if !positions.isEmpty {
                     tags
+                        .id(positions)
+                        .transition(.cellarUpdate(reduceMotion: reduceMotion))
                         .frame(maxWidth: Self.width * 0.60, alignment: .trailing)
                         .padding(.top, 9)
                         .padding(.trailing, 9)
                         .accessibilityHidden(true)
                 } else if let count, count > 1 {
                     CellarCountTag(count: count)
+                        .id(count)
+                        .transition(.cellarUpdate(reduceMotion: reduceMotion))
                         .padding(.top, 9)
                         .padding(.trailing, 9)
                 }

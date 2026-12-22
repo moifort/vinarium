@@ -34,6 +34,7 @@ struct CellarPage: View {
     var onAction: (Action) async -> Void = { _ in }
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     enum Action {
         /// A bottle's page: a card's first bottle, or one picked on a reserve's map.
@@ -376,7 +377,7 @@ struct CellarPage: View {
                         .transition(.opacity)
                 }
             }
-            .transition(.cardSwap)
+            .transition(.cardSwap(reduceMotion: reduceMotion))
         }
     }
 
@@ -855,16 +856,24 @@ struct CellarPage: View {
     }
 }
 
-private extension AnyTransition {
-    /// A slot filled or freed changes its card in place. Two cards fading across each other
-    /// are both see-through halfway, and the rail blinked to the page's ground: the old card
-    /// stays whole until the new one is there.
-    static var cardSwap: AnyTransition {
+extension AnyTransition {
+    static func cellarUpdate(reduceMotion: Bool) -> AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .opacity.combined(with: .offset(y: 6)).combined(with: .scale(scale: 0.97))
+    }
+
+    /// Keep a replaced slot opaque behind its new card to avoid a flash of the ground.
+    static func cardSwap(reduceMotion: Bool) -> AnyTransition {
         .asymmetric(
-            insertion: .opacity.animation(.easeOut(duration: 0.25)),
-            removal: .opacity.animation(.easeOut(duration: 0.2).delay(0.25))
+            insertion: .cellarUpdate(reduceMotion: reduceMotion).animation(.easeOut(duration: 0.24)),
+            removal: .opacity.animation(.easeOut(duration: 0.06).delay(0.24))
         )
     }
+}
+
+extension Transaction {
+    /// Let a fast network update animate independently of the page's arrival.
+    @Entry var isCellarRefresh = false
 }
 
 private extension EnvironmentValues {
@@ -906,7 +915,7 @@ private struct StillOnArrival: ViewModifier {
     func body(content: Content) -> some View {
         content
             .transaction { transaction in
-                guard !hasArrived else { return }
+                guard !hasArrived, !transaction.isCellarRefresh else { return }
                 transaction.animation = nil
                 transaction.disablesAnimations = true
             }
