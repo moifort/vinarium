@@ -63,25 +63,37 @@ struct CaveRailCard: View {
     /// The backdrop and the tilted bottle, flattened into one cached bitmap: drawn
     /// live, each card cost a blurred shadow, a gradient mask and two elliptical
     /// gradients composited on every frame, and a cave of rails scrolled at 20 fps.
+    @ViewBuilder
     private var art: some View {
         // ImageRenderer takes a synchronous snapshot. Resolve the label in
         // the live view first so a new crop also updates the flattened card.
-        HybridBottleStyle(style: item.artwork.style) { style in
-            if !typeSize.isAccessibilitySize,
-               let image = Self.cachedArt(item.artwork, style: style, colorScheme: colorScheme, displayScale: displayScale) {
-                Image(uiImage: image)
-                    .resizable()
-                    .frame(width: Self.width, height: Self.height)
-            } else {
-                Self.liveArt(item.artwork, style: style)
+        if item.style.scan?.wineID != nil {
+            HybridBottleStyle(style: item.style) { style in
+                artContent(style: style)
             }
+        } else {
+            artContent(style: item.style)
         }
     }
 
-    private static func liveArt(_ artwork: HomeWineList.Item, style: BottleArtwork.Style) -> some View {
+    @ViewBuilder
+    private func artContent(style: BottleArtwork.Style) -> some View {
+        if !typeSize.isAccessibilitySize,
+           let image = Self.cachedArt(item.artwork, style: style, colorScheme: colorScheme, displayScale: displayScale) {
+            Image(uiImage: image)
+                .resizable()
+                .frame(width: Self.width, height: Self.height)
+        } else {
+            Self.liveArt(item.artwork, style: style)
+        }
+    }
+
+    private static func liveArt(
+        _ artwork: HomeWineList.Item, style: BottleArtwork.Style, rasterizeBottle: Bool = true
+    ) -> some View {
         ZStack {
             HomeWineBackdrop(tint: artwork.tint, square: true)
-            illustration(artwork, style: style)
+            illustration(artwork, style: style, rasterizeBottle: rasterizeBottle)
         }
     }
 
@@ -123,8 +135,12 @@ struct CaveRailCard: View {
             tint: String(describing: artwork.tint), dark: colorScheme == .dark, scale: scale
         ))
         if let hit = artCache.object(forKey: key) { return hit }
+        // Strip wineID and draw the bottle directly into Canvas so the outer
+        // ImageRenderer never triggers a nested ImageRenderer or a duplicate bottle bitmap.
+        var renderStyle = style
+        renderStyle.scan?.wineID = nil
         let renderer = ImageRenderer(
-            content: liveArt(artwork, style: style)
+            content: liveArt(artwork, style: renderStyle, rasterizeBottle: false)
                 .frame(width: width, height: height)
                 .clipped()
                 .environment(\.colorScheme, colorScheme)
@@ -137,18 +153,41 @@ struct CaveRailCard: View {
         return image
     }
 
-    /// Flattens the cards a cave is about to show, one per frame, so neither the first
-    /// scroll nor a swipe along a row stops to draw them.
+    /// Flattens the upcoming cards of a cave at most one per display frame so neither
+    /// the first scroll nor a swipe along a row stops to draw them, without starving
+    /// scroll gestures on `@MainActor`.
     @MainActor
-    static func prewarm(_ artworks: [HomeWineList.Item], colorScheme: ColorScheme, displayScale: CGFloat) async {
-        for artwork in artworks {
+    static func prewarm(
+        _ cards: [CaveCuveeCard.Item],
+        colorScheme: ColorScheme,
+        displayScale: CGFloat,
+        skipScanned: Bool = false,
+        limit: Int = 36
+    ) async {
+        let scale = max(1, Int(displayScale.rounded()))
+        let dark = colorScheme == .dark
+        var rendered = 0
+        for card in cards.prefix(limit) {
             if Task.isCancelled { return }
-            _ = cachedArt(artwork, style: artwork.style, colorScheme: colorScheme, displayScale: displayScale)
-            await Task.yield()
+            if skipScanned, card.style.scan?.wineID != nil { continue }
+            let key = ArtKeyBox(ArtKey(
+                style: card.style.bitmapKey, producer: card.artwork.producer, name: card.artwork.name,
+                vintage: card.artwork.vintage, appellation: card.artwork.appellation,
+                tint: String(describing: card.artwork.tint), dark: dark, scale: scale
+            ))
+            if artCache.object(forKey: key) != nil { continue }
+            _ = cachedArt(card.artwork, style: card.style, colorScheme: colorScheme, displayScale: displayScale)
+            rendered += 1
+            // Yield a real frame (~20 ms) rather than `Task.yield()`, which immediately
+            // re-enters `@MainActor` and monopolizes the main thread across dozens of cards.
+            try? await Task.sleep(for: .milliseconds(20))
         }
+        _ = rendered
     }
 
-    private static func illustration(_ item: HomeWineList.Item, style: BottleArtwork.Style) -> some View {
+    private static func illustration(
+        _ item: HomeWineList.Item, style: BottleArtwork.Style, rasterizeBottle: Bool = true
+    ) -> some View {
         GeometryReader { geometry in
             let size = geometry.size
             let height = bottleHeight
@@ -157,7 +196,7 @@ struct CaveRailCard: View {
             BottleArtwork(
                 style: style, producer: item.producer, name: item.name,
                 vintage: item.vintage, appellation: item.appellation,
-                height: height, legible: true
+                height: height, legible: true, rasterize: rasterizeBottle
             )
             .rotationEffect(
                 .degrees(12),
@@ -208,33 +247,41 @@ struct CaveRailCard: View {
         .padding(.bottom, 9)
     }
 
+    @ViewBuilder
     private var tags: some View {
-        let shown = min(2, positions.count)
         let tint = Color(light: 0x68182F, dark: 0xFFFFFF)
         let fill = colorScheme == .dark ? Color.black.opacity(0.32) : Color.white.opacity(0.34)
-        return ViewThatFits(in: .horizontal) {
-            ForEach((1...max(1, shown)).reversed(), id: \.self) { count in
-                HStack(spacing: 3) {
-                    ForEach(positions.prefix(count), id: \.self) { position in
-                        HomeWinePosition(position: .slot(position), compact: true, dense: true)
-                            .background(fill, in: .rect(cornerRadius: 4))
+        if positions.count == 1, let only = positions.first {
+            // Skip `ViewThatFits` multi-pass layout in the common single-tag case.
+            HomeWinePosition(position: .slot(only), compact: true, dense: true)
+                .background(fill, in: .rect(cornerRadius: 4))
+                .foregroundStyle(tint)
+        } else {
+            let shown = min(2, positions.count)
+            ViewThatFits(in: .horizontal) {
+                ForEach((1...max(1, shown)).reversed(), id: \.self) { count in
+                    HStack(spacing: 3) {
+                        ForEach(positions.prefix(count), id: \.self) { position in
+                            HomeWinePosition(position: .slot(position), compact: true, dense: true)
+                                .background(fill, in: .rect(cornerRadius: 4))
+                        }
+                        if positions.count > count {
+                            Text(verbatim: "+\(positions.count - count)")
+                                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                                .padding(.horizontal, 4)
+                                .frame(minHeight: 20)
+                                .background(fill, in: .rect(cornerRadius: 4))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 4)
+                                        .strokeBorder(tint.opacity(0.56), lineWidth: 1)
+                                }
+                        }
                     }
-                    if positions.count > count {
-                        Text(verbatim: "+\(positions.count - count)")
-                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                            .padding(.horizontal, 4)
-                            .frame(minHeight: 20)
-                            .background(fill, in: .rect(cornerRadius: 4))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 4)
-                                    .strokeBorder(tint.opacity(0.56), lineWidth: 1)
-                            }
-                    }
+                    .fixedSize()
                 }
-                .fixedSize()
             }
+            .foregroundStyle(tint)
         }
-        .foregroundStyle(tint)
     }
 
     private var accessibilityText: String {
@@ -251,18 +298,39 @@ struct CaveRailCard: View {
 
 /// The row index tab perched on the leading edge of a rail (variant B): flush with
 /// the screen's left border, rounded on the right, and echoing the bordered column tags.
+/// Flattened once per label/appearance so scrolling rails never pay a live `.shadow`
+/// offscreen pass per row.
 struct CaveRowTab: View {
     let label: String
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.displayScale) private var displayScale
+
+    private static let shadowPadLeading: CGFloat = 0
+    private static let shadowPadTop: CGFloat = 3
+    private static let shadowPadTrailing: CGFloat = 5
+    private static let shadowPadBottom: CGFloat = 6
 
     var body: some View {
+        Group {
+            if let image = Self.cachedImage(label: label, colorScheme: colorScheme, displayScale: displayScale) {
+                Image(uiImage: image)
+                    .padding(.top, -Self.shadowPadTop)
+            } else {
+                Self.liveTab(label: label, colorScheme: colorScheme)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private static func liveTab(label: String, colorScheme: ColorScheme) -> some View {
         let tint = Color(light: 0x68182F, dark: 0xFFFFFF)
         let shape = UnevenRoundedRectangle(
             topLeadingRadius: 0, bottomLeadingRadius: 0,
             bottomTrailingRadius: 6, topTrailingRadius: 6, style: .continuous
         )
-        Text(verbatim: label)
+        return Text(verbatim: label)
             .font(.system(size: 11.5, weight: .bold, design: .monospaced))
             .tracking(-0.2)
             .foregroundStyle(tint)
@@ -277,8 +345,35 @@ struct CaveRowTab: View {
             }
             .clipShape(shape)
             .shadow(color: .black.opacity(colorScheme == .dark ? 0.35 : 0.08), radius: 3, x: 1, y: 1.5)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+    }
+
+    private struct CacheKey: Hashable {
+        let label: String
+        let dark: Bool
+        let scale: Int
+    }
+
+    @MainActor private static var imageCache: [CacheKey: UIImage] = [:]
+
+    @MainActor
+    private static func cachedImage(label: String, colorScheme: ColorScheme, displayScale: CGFloat) -> UIImage? {
+        let scale = max(1, Int(displayScale.rounded()))
+        let key = CacheKey(label: label, dark: colorScheme == .dark, scale: scale)
+        if let hit = imageCache[key] { return hit }
+        let renderer = ImageRenderer(
+            content: liveTab(label: label, colorScheme: colorScheme)
+                .padding(.leading, shadowPadLeading)
+                .padding(.top, shadowPadTop)
+                .padding(.trailing, shadowPadTrailing)
+                .padding(.bottom, shadowPadBottom)
+                .environment(\.colorScheme, colorScheme)
+                .environment(\.displayScale, CGFloat(scale))
+        )
+        renderer.scale = CGFloat(scale)
+        guard let image = renderer.uiImage else { return nil }
+        if imageCache.count >= 128 { imageCache.removeAll(keepingCapacity: true) }
+        imageCache[key] = image
+        return image
     }
 }
 

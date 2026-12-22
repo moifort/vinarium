@@ -8,11 +8,15 @@ struct JournalEventList: View {
     var onPrefetch: (String) -> Void = { _ in }
     var onLoadMore: () async -> Void = {}
 
-    private var groupedByDate: [(date: String, events: [Event])] {
+    @MainActor private static let dateFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
         formatter.timeStyle = .none
+        return formatter
+    }()
 
+    private var groupedByDate: [(date: String, events: [Event])] {
+        let formatter = Self.dateFormatter
         let grouped = Dictionary(grouping: events) { event in
             formatter.string(from: event.date)
         }

@@ -36,9 +36,11 @@ struct CellarView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if viewModel.isLoading && viewModel.cuvees.isEmpty && viewModel.search.isEmpty {
+                // Check `cuvees.isEmpty` first so `@Observable` does not register
+                // `isLoading` or `error` as dependencies while content is on screen.
+                if viewModel.cuvees.isEmpty && viewModel.search.isEmpty && viewModel.isLoading {
                     LoadingStateView()
-                } else if viewModel.error != nil, viewModel.cuvees.isEmpty, viewModel.search.isEmpty {
+                } else if viewModel.cuvees.isEmpty, viewModel.search.isEmpty, viewModel.error != nil {
                     // Nothing from last time and the load failed: nothing shows, and a
                     // pull tries again.
                     PullToRefreshSpace()
@@ -53,6 +55,7 @@ struct CellarView: View {
                         knowsFreeSlots: viewModel.knowsFreeSlots,
                         landed: landed,
                         cards: viewModel.cards,
+                        rails: viewModel.rails,
                         events: viewModel.mappedEvents,
                         cuveesHasMore: viewModel.cuveesHasMore,
                         cuveesLoadMoreFailed: viewModel.cuveesLoadMoreFailed,
@@ -100,11 +103,14 @@ struct CellarView: View {
                 // Left before the answer (a sheet pushed at once): ask again next time.
                 if Task.isCancelled { loadedTrigger = nil }
             }
-            // Flatten the rail cards ahead, one per frame, so neither scrolling the cave
-            // nor a swipe along a row stops to draw the cards it brings in.
+            // Flatten the upcoming rail cards ahead, genuinely paced to at most one per
+            // frame, so neither scrolling the cave nor a swipe along a row stops to draw them.
             .task(id: CardsWarmup(ids: viewModel.cards.map(\.id), dark: colorScheme == .dark)) {
                 await CaveRailCard.prewarm(
-                    viewModel.cards.map(\.artwork), colorScheme: colorScheme, displayScale: displayScale
+                    viewModel.cards,
+                    colorScheme: colorScheme,
+                    displayScale: displayScale,
+                    skipScanned: HybridLabelStore.enabled
                 )
             }
             .sheet(isPresented: $cellarCreationShown) {

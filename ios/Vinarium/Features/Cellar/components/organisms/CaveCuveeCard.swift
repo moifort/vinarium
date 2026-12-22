@@ -16,6 +16,8 @@ struct CaveCuveeCard: View {
         /// The bottle the card opens.
         let wineId: String
         let artwork: HomeWineList.Item
+        /// Precomputed bottle style so scrolling cards never recompute it or hit `Calendar.current`.
+        let style: BottleArtwork.Style
         let title: String
         let subtitle: String?
         let count: Int
@@ -126,7 +128,7 @@ struct CaveCuveeCard: View {
 
 extension CaveCuveeCard.Item {
     /// A wine of the cave, its stock split by cellar in the household's order.
-    init(cuvee: CellarCuvee, cellars: [CellarSummary]) {
+    init(cuvee: CellarCuvee, cellars: [CellarSummary], year: Int = Calendar.current.component(.year, from: .now)) {
         let wine = cuvee.wine
         let byCellar = Dictionary(grouping: cuvee.slots, by: \.cellarId)
         let order = cellars.map(\.id).filter { byCellar[$0] != nil }
@@ -150,6 +152,10 @@ extension CaveCuveeCard.Item {
             }
         }
         let producer = wine.listDomain
+        let style = BottleArtwork.Style.of(
+            id: wine.id, beverageType: wine.beverageType, subtype: wine.subtype, color: wine.color,
+            family: wine.labelFamily, traits: wine.labelTraits, vintage: wine.vintage, year: year
+        )
         self.init(
             id: cuvee.key,
             wineId: wine.id,
@@ -159,6 +165,7 @@ extension CaveCuveeCard.Item {
                 domain: producer, labelFamily: wine.labelFamily, labelTraits: wine.labelTraits,
                 appellation: wine.appellation, classification: wine.classification
             ),
+            style: style,
             title: wine.name,
             subtitle: [wine.vintage.map(String.init), producer].compactMap(\.self).joined(separator: " · ").nilIfEmpty,
             count: cuvee.slots.count,
@@ -166,7 +173,7 @@ extension CaveCuveeCard.Item {
             stocks: stocks,
             reserves: reserves,
             isFavorite: wine.isFavorite,
-            isReadyToDrink: wine.isReadyToDrink(in: Calendar.current.component(.year, from: .now))
+            isReadyToDrink: wine.isReadyToDrink(in: year)
         )
     }
 }

@@ -16,6 +16,41 @@ struct HybridLabelStore: Sendable {
 
     @MainActor static let changes = Changes()
 
+    struct CachedCrop: Sendable {
+        let jpeg: Data
+        let fingerprint: Data
+    }
+
+    enum CacheLookup: Sendable {
+        case hit(CachedCrop)
+        case missing
+    }
+
+    private final class CacheBox: NSObject {
+        let lookup: CacheLookup
+        init(_ lookup: CacheLookup) { self.lookup = lookup }
+    }
+
+    @MainActor private static let memoryCache: NSCache<NSString, CacheBox> = {
+        let cache = NSCache<NSString, CacheBox>()
+        cache.countLimit = 400
+        cache.totalCostLimit = 24 * 1024 * 1024
+        return cache
+    }()
+
+    @MainActor static func cached(for wineID: String) -> CacheLookup? {
+        memoryCache.object(forKey: wineID as NSString)?.lookup
+    }
+
+    @MainActor static func remember(_ data: Data?, for wineID: String) -> CacheLookup {
+        let lookup: CacheLookup = data.map {
+            .hit(CachedCrop(jpeg: $0, fingerprint: Data(SHA256.hash(data: $0))))
+        } ?? .missing
+        let cost = data?.count ?? 16
+        memoryCache.setObject(CacheBox(lookup), forKey: wineID as NSString, cost: cost)
+        return lookup
+    }
+
     private let userID = Auth.auth().currentUser?.uid
     private static let folder = URL.applicationSupportDirectory
         .appending(path: "HybridLabels", directoryHint: .isDirectory)
@@ -49,17 +84,24 @@ struct HybridLabelStore: Sendable {
         } catch {
             // A local storage failure must never turn a completed add into a retry.
         }
-        await MainActor.run { Self.changes.revision &+= 1 }
+        await MainActor.run {
+            Self.memoryCache.removeAllObjects()
+            Self.changes.revision &+= 1
+        }
     }
 
     @concurrent func remove(for wineID: String) async {
         guard let url = file(for: wineID) else { return }
         try? FileManager.default.removeItem(at: url)
-        await MainActor.run { Self.changes.revision &+= 1 }
+        await MainActor.run {
+            Self.memoryCache.removeObject(forKey: wineID as NSString)
+            Self.changes.revision &+= 1
+        }
     }
 
     @MainActor static func clear() {
         try? FileManager.default.removeItem(at: folder)
+        memoryCache.removeAllObjects()
         changes.revision &+= 1
     }
 }

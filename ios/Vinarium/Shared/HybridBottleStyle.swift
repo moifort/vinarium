@@ -1,4 +1,3 @@
-import CryptoKit
 import SwiftUI
 
 /// Resolves the local label before either a bottle or a whole rail card is rasterized.
@@ -7,43 +6,47 @@ struct HybridBottleStyle<Content: View>: View {
     @ViewBuilder let content: (BottleArtwork.Style) -> Content
 
     @AppStorage(HybridLabelStore.preferenceKey) private var enabled = false
-    @State private var loaded: Crop?
+    @State private var loaded: Loaded?
 
     private struct Request: Equatable {
         let wineID: String
         let revision: Int
     }
 
-    private struct Crop {
+    private struct Loaded {
         let request: Request
-        let jpeg: Data
-        let fingerprint: Data
+        let lookup: HybridLabelStore.CacheLookup
     }
 
     var body: some View {
         let request = enabled ? style.scan?.wineID.map {
             Request(wineID: $0, revision: HybridLabelStore.changes.revision)
         } : nil
-        content(resolvedStyle(for: request))
-            .task(id: request) {
+        // Check the in-memory cache synchronously so recycled cells never flash
+        // back to the fallback label or re-hash the JPEG on scroll-back.
+        let cached = request.flatMap { HybridLabelStore.cached(for: $0.wineID) }
+        let effective = cached ?? (loaded?.request == request ? loaded?.lookup : nil)
+        content(resolvedStyle(for: effective))
+            .task(id: cached == nil ? request : nil) {
                 guard let request else {
                     loaded = nil
                     return
                 }
                 let data = await HybridLabelStore().read(for: request.wineID)
                 guard !Task.isCancelled else { return }
-                loaded = data.map { Crop(request: request, jpeg: $0, fingerprint: Data(SHA256.hash(data: $0))) }
+                let lookup = HybridLabelStore.remember(data, for: request.wineID)
+                loaded = Loaded(request: request, lookup: lookup)
             }
     }
 
-    private func resolvedStyle(for request: Request?) -> BottleArtwork.Style {
+    private func resolvedStyle(for lookup: HybridLabelStore.CacheLookup?) -> BottleArtwork.Style {
         var resolved = style
         // A bottle embedded in a rail receives the already resolved style.
         // Even a missing crop should only be looked up once per card.
         resolved.scan?.wineID = nil
-        if let loaded, loaded.request == request {
-            resolved.scan?.labelPhoto = loaded.jpeg
-            resolved.scan?.labelFingerprint = loaded.fingerprint
+        if case let .hit(crop) = lookup {
+            resolved.scan?.labelPhoto = crop.jpeg
+            resolved.scan?.labelFingerprint = crop.fingerprint
         }
         return resolved
     }

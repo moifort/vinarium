@@ -20,12 +20,20 @@ struct BottleArtwork: View {
     /// The label set large enough to read on a home vignette, where the bottle is
     /// cropped to its label; a whole bottle keeps the finer one, its name beside it.
     var legible = false
+    /// When already inside an outer `ImageRenderer` (such as a flattened rail card),
+    /// draw directly into `Canvas` instead of running a nested `ImageRenderer` and
+    /// caching a second bitmap.
+    var rasterize = true
 
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        HybridBottleStyle(style: style) { resolved in
-            artwork(resolved)
+        if style.scan?.wineID != nil {
+            HybridBottleStyle(style: style) { resolved in
+                artwork(resolved)
+            }
+        } else {
+            artwork(style)
         }
     }
 
@@ -37,7 +45,7 @@ struct BottleArtwork: View {
             appellation: appellation, classification: classification, kind: style.kind
         )
         return Group {
-            if let image = Self.cachedImage(
+            if rasterize, let image = Self.cachedImage(
                 style: style, text: text, height: height, legible: legible, displayScale: displayScale
             ) {
                 Image(uiImage: image)

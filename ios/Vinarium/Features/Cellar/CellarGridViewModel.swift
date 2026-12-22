@@ -70,12 +70,13 @@ final class CellarGridViewModel {
             withAnimation(cuvees.isEmpty ? nil : .smooth) {
                 cuvees = cached?.cuvees ?? []
                 knowsFreeSlots = cached?.isComplete ?? false
+                filter = .all
                 rebuildCuveesPresentation()
             }
             cuveesHasMore = false
             browsed = cached.map { ($0.cuvees, !$0.isComplete) }
-            filter = .all
-            Task { await load() }
+            let isKnownCellar = selectedCellarId == nil || cellars.contains { $0.id == selectedCellarId }
+            Task { await load(includeOverview: cellars.isEmpty || !isKnownCellar) }
         }
     }
 
@@ -107,7 +108,7 @@ final class CellarGridViewModel {
             searchTask = Task {
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
-                await load()
+                await load(includeOverview: false)
             }
         }
     }
@@ -118,7 +119,12 @@ final class CellarGridViewModel {
     }
 
     /// What the rails keep of the cellar; put aside while a search runs.
-    var filter: CaveFilter = .all
+    var filter: CaveFilter = .all {
+        didSet {
+            guard oldValue != filter else { return }
+            rebuildRails()
+        }
+    }
     /// Every wine of the cellar shown is loaded, so what no bottle fills is free.
     private(set) var knowsFreeSlots = false
     /// The cellar as last read without a search.
@@ -160,11 +166,27 @@ final class CellarGridViewModel {
     private var generation = 0
 
     private(set) var cards: [CaveCuveeCard.Item] = []
+    private(set) var rails = CellarPage.Rails.empty
     private(set) var mappedEvents: [JournalEventList.Event] = []
 
+    private func mapCards(_ items: [CellarCuvee], cellars: [CellarSummary]) -> [CaveCuveeCard.Item] {
+        let year = Calendar.current.component(.year, from: .now)
+        return items.map { CaveCuveeCard.Item(cuvee: $0, cellars: cellars, year: year) }
+    }
+
     private func rebuildCuveesPresentation() {
-        let cellars = cellars
-        cards = cuvees.map { CaveCuveeCard.Item(cuvee: $0, cellars: cellars) }
+        cards = mapCards(cuvees, cellars: cellars)
+        rebuildRails()
+    }
+
+    private func rebuildRails() {
+        rails = CellarPage.Rails.build(
+            cards: cards,
+            cellars: cellars,
+            selectedCellarId: selectedCellarId,
+            filter: filter,
+            knowsFreeSlots: knowsFreeSlots
+        )
     }
 
     /// The wine behind a card, for the sheets that take a bottle out of the cellar.
@@ -194,8 +216,8 @@ final class CellarGridViewModel {
         }
     }
 
-    private func rebuildHistoryPresentation() {
-        mappedEvents = history.map { event in
+    private func mapEvents(_ items: [HistoryEvent]) -> [JournalEventList.Event] {
+        items.map { event in
             .init(
                 id: event.id,
                 date: event.date,
@@ -209,7 +231,11 @@ final class CellarGridViewModel {
         }
     }
 
-    func load() async {
+    private func rebuildHistoryPresentation() {
+        mappedEvents = mapEvents(history)
+    }
+
+    func load(includeOverview: Bool = true) async {
         generation += 1
         let requested = generation
         isLoadingMoreCuvees = false
@@ -219,13 +245,28 @@ final class CellarGridViewModel {
         isLoading = true
         error = nil
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fetchOverview = includeOverview && query.isEmpty
         do {
-            let overview: CellarOverview
+            let page: CuveesPage
+            let fetchedCellars: [CellarSummary]
+            let fetchedHistory: HistoryPage?
             do {
-                overview = try await CellarAPI.overview(
-                    limit: pageSize, cuveesLimit: cuveesPageSize, cellarId: selectedCellarId,
-                    search: query.isEmpty ? nil : query
-                )
+                if fetchOverview {
+                    let overview = try await CellarAPI.overview(
+                        limit: pageSize, cuveesLimit: cuveesPageSize, cellarId: selectedCellarId,
+                        search: nil
+                    )
+                    page = overview.cuvees
+                    fetchedCellars = overview.cellars
+                    fetchedHistory = overview.history
+                } else {
+                    page = try await CellarAPI.getCuvees(
+                        limit: cuveesPageSize, after: nil, cellarId: selectedCellarId,
+                        search: query.isEmpty ? nil : query
+                    )
+                    fetchedCellars = cellars
+                    fetchedHistory = nil
+                }
             } catch let error as APIError where error.domainCode == "NOT_FOUND" && selectedCellarId != nil {
                 // The cellar left on was deleted, or left behind with a household:
                 // fall back on every cellar rather than on an error.
@@ -234,26 +275,54 @@ final class CellarGridViewModel {
                 return
             }
             guard requested == generation else { return } // a more recent reload took over
-            let (page, h) = (overview.cuvees, overview.history)
-            cellars = overview.cellars
-            WineDetailCache.shared.updateCellars(overview.cellars)
-            // Over cards already on screen, the new ones slide into place and push the
-            // others aside rather than the whole grid redrawing at once.
-            withAnimation(cuvees.isEmpty && history.isEmpty ? nil : .smooth) {
-                cuvees = page.cuvees
-                cuveesHasMore = page.hasMore
-                if query.isEmpty { rememberBrowsed() } else if browsed == nil { knowsFreeSlots = false }
-                history = h.events
-                historyHasMore = h.hasMore
-                rebuildCuveesPresentation()
-                rebuildHistoryPresentation()
+            if fetchOverview {
+                WineDetailCache.shared.updateCellars(fetchedCellars)
             }
-            historyCursor = h.endCursor
+
+            let newCards = mapCards(page.cuvees, cellars: fetchedCellars)
+            let newKnowsFreeSlots = query.isEmpty ? !page.hasMore : (browsed == nil ? false : knowsFreeSlots)
+            let cuveesChanged = newCards != cards
+                || page.hasMore != cuveesHasMore
+                || fetchedCellars != cellars
+                || newKnowsFreeSlots != knowsFreeSlots
+
+            let newMappedEvents = fetchedHistory.map { mapEvents($0.events) }
+            let historyChanged = if let fetchedHistory, let newMappedEvents {
+                newMappedEvents != mappedEvents || fetchedHistory.hasMore != historyHasMore
+            } else {
+                false
+            }
+
+            // Skip animated SwiftUI diffs and rail rebuilds when the server answer matches
+            // what is already on screen (e.g. a fresh launch whose disk snapshot is current).
+            if cuveesChanged || historyChanged {
+                let animate = !(cuvees.isEmpty && history.isEmpty)
+                withAnimation(animate ? .smooth : nil) {
+                    if fetchedCellars != cellars { cellars = fetchedCellars }
+                    if cuveesChanged {
+                        cuvees = page.cuvees
+                        cuveesHasMore = page.hasMore
+                        if query.isEmpty { rememberBrowsed() } else if browsed == nil { knowsFreeSlots = false }
+                        cards = newCards
+                        rebuildRails()
+                    }
+                    if let fetchedHistory, let newMappedEvents, historyChanged {
+                        history = fetchedHistory.events
+                        historyHasMore = fetchedHistory.hasMore
+                        mappedEvents = newMappedEvents
+                    }
+                }
+            } else {
+                cuvees = page.cuvees
+                if query.isEmpty { rememberBrowsed() }
+                if let fetchedHistory { history = fetchedHistory.events }
+            }
+            if let fetchedHistory { historyCursor = fetchedHistory.endCursor }
             // A search's answer is not what the cave opens on.
             if query.isEmpty {
                 let snapshot = CellarSnapshot(
-                    cuvees: Array(page.cuvees), history: h.events,
-                    cellars: overview.cellars, cellarId: selectedCellarId,
+                    cuvees: Array(page.cuvees), history: fetchedHistory?.events ?? history,
+                    cellars: fetchedCellars, cellarId: selectedCellarId,
                     isComplete: !page.hasMore
                 )
                 let cache = cache
@@ -285,7 +354,8 @@ final class CellarGridViewModel {
             cuvees.append(contentsOf: page.cuvees)
             cuveesHasMore = page.hasMore
             if query.isEmpty { rememberBrowsed() }
-            rebuildCuveesPresentation()
+            cards.append(contentsOf: mapCards(page.cuvees, cellars: cellars))
+            rebuildRails()
         } catch {
             guard requested == generation else { return }
             cuveesLoadMoreFailed = true
@@ -331,7 +401,7 @@ final class CellarGridViewModel {
             history.append(contentsOf: page.events)
             historyHasMore = page.hasMore
             historyCursor = page.endCursor
-            rebuildHistoryPresentation()
+            mappedEvents.append(contentsOf: mapEvents(page.events))
         } catch {
             guard requested == generation else { return }
             historyLoadMoreFailed = true
