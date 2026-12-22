@@ -112,6 +112,7 @@ struct WineDetailPage: View {
         }
         .ignoresSafeArea(edges: .top)
         .background(Color(.systemBackground))
+        .modifier(ClearBarOverHero(heroHeight: Self.heroHeight))
         .pullToRefresh { await onRefresh() }
         .safeAreaInset(edge: .bottom) {
             if isComposing {
@@ -545,6 +546,30 @@ extension WineDetailPage.Content {
         canEdit: true,
         canAttach: true
     )
+}
+
+/// Keeps the bar clear while the photo stands under it: iOS otherwise draws its scroll edge
+/// effect as a grey band during the push, then takes it away. The effect comes back once the
+/// card reaches the status bar, so the title never runs into the clock.
+/// The state lives here, so crossing the line does not rebuild the page.
+private struct ClearBarOverHero: ViewModifier {
+    let heroHeight: CGFloat
+    @State private var isOverHero = true
+
+    /// The card overlaps the photo's foot, and meets the status bar a little lower still.
+    private static let cardOverlap: CGFloat = 38
+    private static let statusBarReach: CGFloat = 40
+
+    func body(content: Content) -> some View {
+        content
+            .scrollEdgeEffectHidden(isOverHero, for: .top)
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top
+                    < heroHeight - Self.cardOverlap - Self.statusBarReach
+            } action: { _, overHero in
+                isOverHero = overHero
+            }
+    }
 }
 
 #Preview("In cellar") {
