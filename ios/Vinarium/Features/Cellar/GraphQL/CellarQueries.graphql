@@ -131,22 +131,10 @@ query CellarCuvees($limit: Int, $after: String, $cellarId: CellarId, $search: St
   }
 }
 
-query CellarHistory($limit: Int, $after: JournalEntryId) {
-  journalEvents(limit: $limit, after: $after) {
+query CellarHistory($limit: Int, $after: JournalEntryId, $cellarId: CellarId) {
+  journalEvents(limit: $limit, after: $after, cellarId: $cellarId) {
     items {
       cellarId
-      ...JournalEventFields
-    }
-    hasMore
-    endCursor
-  }
-}
-
-# Older servers reject cellarId before execution. Retain the common fields
-# for a rolling deployment without trying to infer a grid from today's list.
-query LegacyCellarHistory($limit: Int, $after: JournalEntryId) {
-  journalEvents(limit: $limit, after: $after) {
-    items {
       ...JournalEventFields
     }
     hasMore

@@ -705,7 +705,7 @@ private struct DebugCellarReturn: View {
 private struct DebugCellarHost: View {
     @State private var journalShown = false
     @State private var search = ""
-    @State private var filter = CaveFilter.all
+    @State private var freeOnly = ProcessInfo.processInfo.arguments.contains("-debugFreeOnly")
     @State private var freeSlot: SlotTarget?
     @State private var filling: SlotTarget?
     @State private var selected: String? = {
@@ -737,12 +737,14 @@ private struct DebugCellarHost: View {
         NavigationStack {
             CellarPage(
                 cellars: CellarSummary.previews, selectedCellarId: $selected,
-                search: $search, filter: $filter, knowsFreeSlots: selected != nil && query.isEmpty, cards: cards
+                search: $search, freeOnly: $freeOnly, knowsFreeSlots: query.isEmpty, cards: cards
             ) { action in
                 if case .showJournal = action { journalShown = true }
                 if case let .openFreeSlot(target) = action { freeSlot = target }
             }
-            .sheet(isPresented: $journalShown) { JournalScreen(preview: .sample) }
+            .sheet(isPresented: $journalShown) {
+                JournalScreen(cellar: CellarSummary.previews.first { $0.id == selected }, preview: .sample(cellarID: selected))
+            }
             .sheet(item: $freeSlot) { target in
                 FreeSlotPage(label: target.label, cellarName: target.cellarName) { action in
                     freeSlot = nil

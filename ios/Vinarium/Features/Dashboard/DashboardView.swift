@@ -100,7 +100,13 @@ struct DashboardView: View {
                 }
                 .errorAlert(favoriteError)
             }
-            .sheet(isPresented: $journalShown) { JournalScreen(onMutation: reloadHome) }
+            .sheet(isPresented: $journalShown) {
+                // The only cellar of a household names its journal, as it does in the cave.
+                let cellars = WineDetailCache.shared.latestCellars
+                JournalScreen(
+                    cellar: cellars.count == 1 ? cellars[0] : nil, isOnlyCellar: cellars.count == 1, onMutation: reloadHome
+                )
+            }
             .sheet(isPresented: $showSettings) {
                 SettingsHomeView()
             }

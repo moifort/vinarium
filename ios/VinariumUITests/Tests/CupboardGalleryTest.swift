@@ -25,7 +25,7 @@ final class CupboardGalleryTest: XCTestCase {
         let lagavulin = try app.buttons["cave-rail-card-Whisky-lagavulin-1"].waitOrFail()
         XCTAssertFalse(lagavulin.label.contains("bouteille"))
         XCTAssertFalse(lagavulin.label.contains("A2"))
-        XCTAssertFalse(app.buttons["cave-filter"].exists)
+        XCTAssertFalse(app.buttons["cave-free-only"].exists)
         XCTAssertEqual(app.textFields["cave-search"].placeholderValue, "Vin, domaine")
         app.swipeUp()
         // A spirit of no known kind keeps a rail of its own.

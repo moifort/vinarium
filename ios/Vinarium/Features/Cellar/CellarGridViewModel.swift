@@ -60,7 +60,6 @@ final class CellarGridViewModel {
             cuvees = cached?.cuvees ?? []
             cuveesHasMore = cached?.hasMore ?? false
             knowsFreeSlots = cached?.hasMore == false
-            filter = .all
             // Set before the load starts: until then an empty list would read "Cave vide".
             isLoading = true
             error = nil
@@ -100,8 +99,8 @@ final class CellarGridViewModel {
             // The previous query cannot publish during the debounce window.
             generation += 1
             isLoading = true
-            // The rails left for the search come back at once when it is cleared, with the
-            // filter they had: its results are not the cellar's whole content.
+            // The rails left for the search come back at once when it is cleared, as
+            // they were: its results are not the cellar's whole content.
             if !isSearching, let browsed {
                 cuvees = browsed.cuvees
                 cuveesHasMore = browsed.hasMore
@@ -121,11 +120,15 @@ final class CellarGridViewModel {
         !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    /// What the rails keep of the cellar; put aside while a search runs.
-    var filter: CaveFilter = .all {
+    /// Only the free slots stay on the rails, in every cellar until it is turned off; put
+    /// aside while a search runs.
+    var freeOnly = false {
         didSet {
-            guard oldValue != filter else { return }
+            guard oldValue != freeOnly else { return }
             rebuildRails()
+            guard freeOnly, !isSearching, !isLoading else { return }
+            let requested = generation
+            Task { await completeCuvees(requested) }
         }
     }
     /// Every wine of the cellar shown is loaded, so what no bottle fills is free.
@@ -179,7 +182,7 @@ final class CellarGridViewModel {
             cards: cards,
             cellars: cellars,
             selectedCellarId: selectedCellarId,
-            filter: filter,
+            freeOnly: freeOnly,
             knowsFreeSlots: knowsFreeSlots
         )
     }
@@ -302,7 +305,7 @@ final class CellarGridViewModel {
                 )
                 let cache = cache
                 Task.detached { cache.write(snapshot) }
-                if isSingleCellar, page.hasMore {
+                if isSingleCellar || freeOnly, page.hasMore {
                     Task { await completeCuvees(requested) }
                 }
             }
@@ -345,7 +348,7 @@ final class CellarGridViewModel {
         knowsFreeSlots = !cuveesHasMore
     }
 
-    /// The rest of a cellar too large for one page, for its free slots.
+    /// The rest of what one page cannot hold, for its free slots.
     private func completeCuvees(_ requested: Int) async {
         while requested == generation, cuveesHasMore, !cuveesLoadMoreFailed {
             if isLoadingMoreCuvees {

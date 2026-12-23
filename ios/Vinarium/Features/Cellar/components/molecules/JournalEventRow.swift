@@ -4,6 +4,7 @@ struct JournalEventRow: View {
     let row: JournalRow
     let first: Bool
     let last: Bool
+    var showsCellar = true
 
     static let ground = Color(light: 0xFFFFFF, dark: 0x2C2C2E)
 
@@ -13,7 +14,7 @@ struct JournalEventRow: View {
             first: first, last: last, singleLine: true, exitCount: row.bottles.count
         ) {
             HStack(spacing: 5) {
-                if let cellar = row.cellar {
+                if showsCellar, let cellar = row.cellar {
                     CellarTag(name: cellar, cellarID: row.cellarID)
                 }
                 ForEach(row.slots.prefix(2).indices, id: \.self) { index in

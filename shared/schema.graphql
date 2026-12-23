@@ -3170,6 +3170,11 @@ type Query {
     """
     after: JournalEntryId
 
+    """
+    Keep the movements of this cellar only; every cellar if absent. An older movement whose cellar was not recorded only shows without it.
+    """
+    cellarId: CellarId
+
     """Maximum events returned in the page, at most 100"""
     limit: Int = 15
 

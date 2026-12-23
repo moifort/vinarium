@@ -121,6 +121,30 @@ describe('journalEvents query', () => {
     })
   })
 
+  test('keeps one cellar’s movements when asked for it', async () => {
+    seedSharedCellar()
+    const garage = 'b3b1f0f4-6a0e-4c55-9a0b-0d5a3c1f7e21'
+    fake.seed('journal', 'j-garage', {
+      userId: 'owner',
+      beverageId: 'o1',
+      type: 'out',
+      row: 1,
+      col: 2,
+      date: new Date('2026-02-01'),
+      gridCellar: { id: garage, name: 'Garage' },
+    })
+
+    const result = await execute(
+      `{ journalEvents(cellarId: "${garage}") { items { type position cellarId } hasMore } }`,
+    )
+
+    expect(result.errors).toBeUndefined()
+    expect(result.data?.journalEvents).toEqual({
+      items: [{ type: 'OUT', position: 'B3', cellarId: garage }],
+      hasMore: false,
+    })
+  })
+
   test('the owner’s own movements carry no name to badge', async () => {
     seedSharedCellar()
 

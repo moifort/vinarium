@@ -86,6 +86,7 @@ struct DebugCupboard: View {
 }
 
 private struct DebugCupboardCave: View {
+    @State private var freeOnly = false
     @State var journalShown = false
     var cupboard = CellarCuvee.cupboard
     @State private var search = ""
@@ -129,11 +130,13 @@ private struct DebugCupboardCave: View {
         NavigationStack {
             CellarPage(
                 cellars: cellars, selectedCellarId: $selected, search: $search,
-                knowsFreeSlots: selected != nil && query.isEmpty, cards: cards
+                freeOnly: $freeOnly, knowsFreeSlots: query.isEmpty, cards: cards
             ) { action in
                 if case .showJournal = action { journalShown = true }
             }
-            .sheet(isPresented: $journalShown) { JournalScreen(preview: .sample) }
+            .sheet(isPresented: $journalShown) {
+                JournalScreen(cellar: cellars.first { $0.id == selected }, preview: .sample(cellarID: selected))
+            }
         }
     }
 }

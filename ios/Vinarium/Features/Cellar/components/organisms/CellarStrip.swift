@@ -1,19 +1,20 @@
 import SwiftUI
 
-/// The cave's selection follows the title, when a section header changes it.
+/// The household's cellars, for the one shown to be picked, or all of them. The selection
+/// follows the title, when a section header changes it.
 struct CellarStrip: View {
     let cellars: [CellarSummary]
     @Binding var selection: String?
 
     private var selectedID: String? {
-        cellars.count == 1 ? cellars[0].id : cellars.first { $0.id == selection }?.id
+        cellars.first { $0.id == selection }?.id
     }
 
     var body: some View {
         ScrollViewReader { strip in
             ScrollView(.horizontal) {
                 HStack(spacing: 7) {
-                    if cellars.count > 1 { chip(nil) }
+                    chip(nil)
                     ForEach(cellars) { cellar in chip(cellar) }
                 }
                 .buttonStyle(.plain)

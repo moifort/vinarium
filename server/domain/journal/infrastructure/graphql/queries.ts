@@ -8,6 +8,12 @@ builder.queryField('journalEvents', (t) =>
     type: JournalEventsType,
     description: 'A page of entry/exit events for the shared cellar, most recent first',
     args: {
+      cellarId: t.arg({
+        type: 'CellarId',
+        description:
+          'Keep the movements of this cellar only; every cellar if absent. An older ' +
+          'movement whose cellar was not recorded only shows without it.',
+      }),
       limit: t.arg.int({
         defaultValue: 15,
         description: 'Maximum events returned in the page, at most 100',
@@ -28,6 +34,7 @@ builder.queryField('journalEvents', (t) =>
         limit: pageSizeOf(args.limit, { fallback: 15, ceiling: 100 }),
         offset: args.offset ?? 0,
         after: args.after ?? undefined,
+        cellarId: args.cellarId ?? undefined,
       }),
   }),
 )

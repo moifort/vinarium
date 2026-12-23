@@ -1,4 +1,6 @@
 import { match, P } from 'ts-pattern'
+import { CellarQuery } from '~/domain/cellar/query'
+import { DashboardCommand } from '~/domain/dashboard/command'
 import { HouseholdCommand } from '~/domain/household/command'
 import {
   HouseholdInvitationType,
@@ -129,6 +131,10 @@ builder.mutationField('removeHouseholdMember', (t) =>
     },
     resolve: async (_root, args, { userId }) => {
       const result = await HouseholdCommand.removeMember(userId, args.userId)
+      // The removed member falls back to their solo scope; stamp it so a
+      // pre-household cached projection rebuilds with their current bottles.
+      if (typeof result !== 'string')
+        await DashboardCommand.stampScope(CellarQuery.soloConfigKey(args.userId))
       return match(result)
         .with(P.string, householdError)
         .with({ outcome: 'removed' }, () => householdView(userId))

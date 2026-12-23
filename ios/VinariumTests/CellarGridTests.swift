@@ -6,7 +6,7 @@ final class CellarGridTests: XCTestCase {
     /// The server orders by name and the rails by slot: a partial page would open the
     /// cave on some of its bottles, then reorder every rail once the rest arrived.
     func testEveryCellarIsReadWholeAtOnce() async {
-        let wines = (0 ..< 45).map(Self.cuvee)
+        let wines = (0 ..< 45).map { Self.cuvee($0) }
         let model = CellarGridViewModel(
             preview: CellarSnapshot(cuvees: [], cellars: CellarSummary.withCupboard),
             fetchPage: { _, _, _, _ in
@@ -27,12 +27,97 @@ final class CellarGridTests: XCTestCase {
         XCTAssertFalse(model.cuveesHasMore)
     }
 
-    private static func cuvee(_ index: Int) -> CellarCuvee {
+    // MARK: - Free slots
+
+    private static let racks = CellarSummary(id: "racks", name: "Cuisine", isPrimary: true, rows: 2, cols: 3, placedCount: 2)
+    private static let full = CellarSummary(id: "full", name: "Garage", isPrimary: false, rows: 1, cols: 1, placedCount: 1)
+    private static let empty = CellarSummary(id: "empty", name: "Neuve", isPrimary: false, rows: 1, cols: 2)
+    private static let filled = [("racks", 0, 0), ("racks", 1, 1), ("full", 0, 0)]
+
+    private func rails(
+        _ cellars: [CellarSummary], selected: String? = nil, freeOnly: Bool, knows: Bool = true,
+        filled: [(String, Int, Int)] = CellarGridTests.filled
+    ) -> CellarPage.Rails {
+        let cards = filled.enumerated()
+            .filter { selected == nil || $0.element.0 == selected }
+            .map { index, slot in
+                let bottle = CuveeSlot(
+                    beverageId: "wine-\(index)", cellarId: slot.0, row: slot.1, col: slot.2,
+                    rowLabel: ["A", "B"][slot.1], colLabel: slot.2 + 1
+                )
+                return CaveCuveeCard.Item(cuvee: Self.cuvee(index, slots: [bottle]), cellars: cellars)
+            }
+        return .build(
+            cards: cards, cellars: cellars, selectedCellarId: selected, freeOnly: freeOnly, knowsFreeSlots: knows
+        )
+    }
+
+    func testFreeOnlyKeepsEachRowWithItsFreeSlots() {
+        let all = rails([Self.racks, Self.full], selected: "racks", freeOnly: false)
+        XCTAssertEqual(all.rows.map(\.entries.count), [3, 3])
+        let free = rails([Self.racks, Self.full], selected: "racks", freeOnly: true)
+        XCTAssertEqual(free.freeSlots, .count(4))
+        XCTAssertEqual(free.rows.map(\.label), ["A", "B"])
+        XCTAssertEqual(free.rows.map { $0.entries.flatMap(\.positions) }, [["02", "03"], ["01", "03"]])
+    }
+
+    func testAcrossCellarsFreeSlotsAddUpAndEachCellarSaysWhyItHasNone() {
+        let free = rails([Self.racks, Self.full, .cupboard, Self.empty], freeOnly: true)
+        XCTAssertEqual(free.freeSlots, .count(6))
+        XCTAssertEqual(free.cellars.map(\.note), [nil, .full, .slotless, nil])
+        XCTAssertEqual(free.cellars[0].entries.flatMap(\.positions), ["A02–03", "B01", "B03"])
+    }
+
+    func testAFullCellarKeepsItsBottlesWhenOnlyFreeSlotsAreAsked() {
+        let shown = rails([Self.racks, Self.full], selected: "full", freeOnly: true)
+        XCTAssertEqual(shown.freeSlots, .full)
+        XCTAssertEqual(shown.rows.first?.entries.count, 1)
+    }
+
+    func testNothingIsCountedInAnEmptyCellarNorInOneWithoutSlots() {
+        XCTAssertEqual(rails([Self.empty], freeOnly: false, filled: []).freeSlots, .uncounted)
+        XCTAssertEqual(rails([.cupboard, Self.racks], selected: "placard", freeOnly: true).freeSlots, .uncounted)
+    }
+
+    func testTheServersCountStandsInUntilEveryBottleIsKnown() {
+        let partial = rails([Self.racks, Self.full], freeOnly: true, knows: false, filled: [("racks", 0, 0)])
+        XCTAssertEqual(partial.freeSlots, .count(4))
+        XCTAssertTrue(partial.cellars.isEmpty)
+    }
+
+    func testAWideCellarGathersNeighbouringFreeSlots() {
+        let wide = CellarSummary(id: "wide", name: "Large", isPrimary: true, rows: 1, cols: 16)
+        let free = rails([wide], freeOnly: true, filled: [("wide", 0, 3)])
+        XCTAssertEqual(free.freeSlots, .count(15))
+        XCTAssertEqual(free.rows.first?.entries.map(\.positions), [["01–03"], ["05–16"]])
+    }
+
+    /// Hiding the bottles needs them all, or a slot not loaded yet would pass for free.
+    func testFreeOnlyAcrossCellarsLoadsTheRestFirst() async throws {
+        let wines = (0 ..< 3).map { Self.cuvee($0) }
+        let model = CellarGridViewModel(
+            preview: CellarSnapshot(cuvees: [], cellars: [Self.racks, Self.full]),
+            fetchPage: { _, after, _, _ in
+                XCTAssertEqual(after, "wine-0")
+                return CuveesPage(cuvees: Array(wines.dropFirst()), hasMore: false)
+            }
+        )
+        await model.load { _, _, _ in
+            CellarOverview(cellars: [Self.racks, Self.full], cuvees: CuveesPage(cuvees: [wines[0]], hasMore: true))
+        }
+        XCTAssertFalse(model.knowsFreeSlots)
+        model.freeOnly = true
+        for _ in 0 ..< 100 where !model.knowsFreeSlots { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(model.knowsFreeSlots)
+        XCTAssertEqual(model.cuvees.count, 3)
+    }
+
+    private static func cuvee(_ index: Int, slots: [CuveeSlot] = []) -> CellarCuvee {
         let id = "wine-\(index)"
         return CellarCuvee(
             key: id,
             wine: Wine(id: id, name: id, isInCellar: true, createdAt: .now, updatedAt: .now),
-            slots: []
+            slots: slots
         )
     }
 }
