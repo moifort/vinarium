@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// The two calls of a photo of several bottles: reading it, then adding the
-/// wines kept. The only file of the flow that sees Apollo types.
+/// The calls of a photo of several bottles: reading it, adding the bottles kept,
+/// then placing them. The only file of the flow that sees Apollo types.
 enum BottleScanAPI {
     /// Throws `APIError` with `PREMIUM_REQUIRED`, `QUOTA_EXHAUSTED` or
     /// `DAILY_LIMIT_REACHED` when the photo cannot be read.
@@ -39,6 +39,31 @@ enum BottleScanAPI {
                 color: details?.color.map { WineColor(graphql: $0) },
                 vintage: details?.vintage
             )
+        }
+    }
+
+    static func plan(cellarId: String?) async throws -> CellarSlots? {
+        do {
+            let grid = try await CellarAPI.grid(withSuggestion: false, cellarId: cellarId)
+            return CellarSlots(
+                cellars: grid.cellars, isOpen: grid.isOpen, rows: grid.rows, columns: grid.cols,
+                occupied: Set(grid.bottles.filter(\.hasSlot).map(\.position))
+            )
+        } catch let error as APIError where error.domainCode == "NOT_FOUND" && cellarId != nil {
+            return nil
+        }
+    }
+
+    static func place(_ bottleId: String, in spot: BottleSpot, isMove: Bool) async throws {
+        switch (spot, isMove) {
+        case let (.slot(row, column, cellarId), false):
+            try await CellarAPI.place(wineId: bottleId, rowLabel: row, colLabel: column, cellarId: cellarId)
+        case let (.slot(row, column, cellarId), true):
+            try await CellarAPI.move(wineId: bottleId, rowLabel: row, colLabel: column, cellarId: cellarId)
+        case let (.open(cellarId), false):
+            try await CellarAPI.place(wineId: bottleId, inOpenCellar: cellarId)
+        case let (.open(cellarId), true):
+            try await CellarAPI.move(wineId: bottleId, toOpenCellar: cellarId)
         }
     }
 

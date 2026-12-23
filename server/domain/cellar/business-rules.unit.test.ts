@@ -1,10 +1,13 @@
 import { describe, expect, test } from 'bun:test'
+import type { Beverage } from '~/domain/beverage/types'
 import {
   cuveeMatches,
+  cuveeSearchTerm,
   cuveesOf,
   effectiveCellarId,
   firstFreeSlot,
   isOutsideGrid,
+  nextRank,
 } from '~/domain/cellar/business-rules'
 import type {
   CellarBottle,
@@ -13,6 +16,7 @@ import type {
   CellarRow,
   PlacedBottleWithWine,
 } from '~/domain/cellar/types'
+import { searchIndexOf } from '~/domain/search/tokens'
 
 const id = (value: string) => value as CellarId
 const bottle = (cellarId?: string) =>
@@ -43,6 +47,19 @@ describe('firstFreeSlot', () => {
     const full = [0, 1].flatMap((row) => [0, 1].map((col) => ({ row, col }) as CellarBottle))
     expect(firstFreeSlot(full, 2, 2)).toBeUndefined()
   })
+
+  test('a slotless bottle takes no slot', () => {
+    const slotless = { row: 0, col: 0, slotless: true } as CellarBottle
+    expect(firstFreeSlot([slotless], 1, 1)).toEqual({ row: 0, col: 0 })
+  })
+})
+
+describe('nextRank', () => {
+  test('starts at the first rank, then follows the highest one, gaps left', () => {
+    const at = (col: number) => ({ row: 0, col }) as CellarBottle
+    expect(nextRank([])).toEqual({ row: 0, col: 0 })
+    expect(nextRank([at(4), at(1)])).toEqual({ row: 0, col: 5 })
+  })
 })
 
 describe('isOutsideGrid', () => {
@@ -63,6 +80,7 @@ describe('cuveesOf', () => {
       col,
       rowLabel: 'A',
       colLabel: col + 1,
+      hasSlot: true,
       createdAt: new Date(),
       wine: {
         name,
@@ -105,5 +123,72 @@ describe('cuveesOf', () => {
     expect(cuveeMatches(cuvee, 'GÀRAGE roulot', names)).toBe(true)
     expect(cuveeMatches(cuvee, 'charmes 2019', names)).toBe(false)
     expect(cuveeMatches(cuvee, '  ', names)).toBe(true)
+  })
+
+  test.each([
+    ['A1', true],
+    ['a01', true],
+    ['A 1', true],
+    ['A-1', true],
+    ['A2', false],
+    ['B1', false],
+    ['A11', false],
+  ])('a slot finds the bottle standing there: %s', (search, found) => {
+    const [cuvee] = cuveesOf([placed('Les Charmes', 'garage', 0, 0, 2020)], [id('garage')])
+    if (!cuvee) throw new Error('no cuvée')
+    expect(cuveeMatches(cuvee, search, new Map())).toBe(found)
+  })
+
+  test('a slot never finds a slotless bottle, which its cellar does find', () => {
+    const slotless = { ...placed('Balvenie', 'placard', 0, 0), hasSlot: false }
+    const [cuvee] = cuveesOf([slotless], [id('placard')])
+    if (!cuvee) throw new Error('no cuvée')
+    const names = new Map([[id('placard'), 'Placard']])
+    expect(cuveeMatches(cuvee, 'A1', names)).toBe(false)
+    expect(cuveeMatches(cuvee, 'placard', names)).toBe(true)
+  })
+})
+
+describe('cuveeSearchTerm', () => {
+  const wineOf = (
+    name: string,
+    opts: { producer?: string; vintage?: number; beverageType?: Beverage['beverageType'] } = {},
+  ): Beverage =>
+    ({
+      id: 'w-1',
+      userId: 'u-1',
+      name,
+      ...(opts.producer ? { producer: opts.producer } : {}),
+      beverageType: opts.beverageType ?? 'wine',
+      ...((opts.beverageType ?? 'wine') === 'wine'
+        ? { wine: { color: 'red', ...(opts.vintage ? { vintage: opts.vintage } : {}) } }
+        : {}),
+      createdAt: new Date('2026-01-01'),
+      updatedAt: new Date('2026-01-01'),
+    }) as Beverage
+
+  test('skips generic wine prefixes and picks the longest distinctive word', () => {
+    expect(cuveeSearchTerm(wineOf('Château Pétrus', { producer: 'Château Pétrus' }))).toBe('petru')
+    expect(cuveeSearchTerm(wineOf("Château d'Yquem"))).toBe('yquem')
+    expect(cuveeSearchTerm(wineOf('Clos des Papes', { producer: 'Domaine Paul Avril' }))).toBe(
+      'avril',
+    )
+  })
+
+  test('falls back to generic word, then vintage, then beverage type', () => {
+    expect(cuveeSearchTerm(wineOf('Grand Cru', { producer: 'Château' }))).toBe('chateau')
+    expect(cuveeSearchTerm(wineOf('---', { vintage: 2018 }))).toBe('2018')
+    expect(cuveeSearchTerm(wineOf('---', { beverageType: 'spirit' }))).toBe('type:spirit')
+  })
+
+  test.each([
+    wineOf('Château Margaux', { producer: 'Château Margaux', vintage: 2015 }),
+    wineOf("L'Angélus", { producer: 'Domaine de Bouärd', vintage: 2019 }),
+    wineOf('Saint-Émilion Grand Cru', { vintage: 2020 }),
+    wineOf('Grand Cru', { producer: 'Château' }),
+    wineOf('---', { vintage: 2018 }),
+    wineOf('---', { beverageType: 'beer' }),
+  ])('always produces a token present in searchIndexOf: $name', (sample) => {
+    expect(searchIndexOf(sample)).toContain(cuveeSearchTerm(sample))
   })
 })

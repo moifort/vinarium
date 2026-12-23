@@ -8,7 +8,7 @@
  * does not matter:
  *   mock.module('~/system/firebase', () => ({ db: fakeDb }))
  */
-import { FieldPath, FieldValue, type Firestore } from 'firebase-admin/firestore'
+import { FieldPath, FieldValue, Filter, type Firestore } from 'firebase-admin/firestore'
 
 type Doc = Record<string, unknown>
 type Converter = {
@@ -53,7 +53,7 @@ export type DirectWrite = { type: 'set' | 'update' | 'delete'; collection: strin
 type FieldKey = string | FieldPath
 
 type FakeQuery = {
-  where: (field: FieldKey, op: string, value: unknown) => FakeQuery
+  where: (field: FieldKey | Filter, op?: string, value?: unknown) => FakeQuery
   orderBy: (field: FieldKey, direction?: 'asc' | 'desc') => FakeQuery
   limit: (count: number) => FakeQuery
   offset: (count: number) => FakeQuery
@@ -195,10 +195,11 @@ export const createFakeFirestore = () => {
     return a < b ? -1 : a > b ? 1 : 0
   }
 
-  type Filter = [field: FieldKey, op: string, value: unknown]
+  type FieldFilter = [field: FieldKey, op: string, value: unknown]
+  type Condition = FieldFilter | { or: FieldFilter[] }
   type OrderSpec = { field: FieldKey; direction: 'asc' | 'desc' }
   type QueryState = {
-    filters: Filter[]
+    filters: Condition[]
     orders: OrderSpec[]
     limit?: number
     offset?: number
@@ -207,7 +208,7 @@ export const createFakeFirestore = () => {
   }
 
   // Only the operators production code actually uses — fail loudly otherwise.
-  const matchesFilter = (id: string, data: Doc, [field, op, value]: Filter) => {
+  const matchesFilter = (id: string, data: Doc, [field, op, value]: FieldFilter) => {
     const held = fieldValue(id, data, field)
     if (op === '==') return held === value
     if (op === '!=') return held !== undefined && held !== value
@@ -227,11 +228,38 @@ export const createFakeFirestore = () => {
     )
   }
 
+  // A Filter hides its parts behind private accessors. Only an OR of plain field
+  // filters is read, the one shape production code builds.
+  type FilterParts = {
+    _getOperator: () => string
+    _getFilters?: () => FilterParts[]
+    _getField?: () => FieldKey
+    _getValue?: () => unknown
+  }
+  const conditionOf = (field: FieldKey | Filter, op?: string, value?: unknown): Condition => {
+    if (!(field instanceof Filter)) return [field, op ?? '', value]
+    const parts = field as unknown as FilterParts
+    if (parts._getOperator() !== 'OR' || !parts._getFilters)
+      throw new Error('fake-firestore only supports Filter.or of field filters')
+    return {
+      or: parts._getFilters().map((part) => {
+        if (!part._getField || !part._getValue)
+          throw new Error('fake-firestore only supports Filter.or of field filters')
+        return [part._getField(), part._getOperator(), part._getValue()]
+      }),
+    }
+  }
+
+  const matches = (id: string, data: Doc, condition: Condition) =>
+    Array.isArray(condition)
+      ? matchesFilter(id, data, condition)
+      : condition.or.some((filter) => matchesFilter(id, data, filter))
+
   const makeQuery = (collection: string, state: QueryState, converter?: Converter): FakeQuery => ({
     where: (field, op, value) =>
       makeQuery(
         collection,
-        { ...state, filters: [...state.filters, [field, op, value]] },
+        { ...state, filters: [...state.filters, conditionOf(field, op, value)] },
         converter,
       ),
     orderBy: (field, direction = 'asc') =>
@@ -260,7 +288,7 @@ export const createFakeFirestore = () => {
     get: async () => {
       queryReads += 1
       let matching = [...docsOf(collection).entries()].filter(([id, data]) => {
-        if (!state.filters.every((filter) => matchesFilter(id, data, filter))) return false
+        if (!state.filters.every((filter) => matches(id, data, filter))) return false
         // Firestore's orderBy drops any document missing an ordered field (null is kept).
         return state.orders.every(({ field }) => fieldValue(id, data, field) !== undefined)
       })
@@ -300,7 +328,7 @@ export const createFakeFirestore = () => {
       get: async () => {
         queryReads += 1
         const matching = [...docsOf(collection).entries()].filter(([id, data]) =>
-          state.filters.every((filter) => matchesFilter(id, data, filter)),
+          state.filters.every((filter) => matches(id, data, filter)),
         )
         return { data: () => ({ count: matching.length }) }
       },
@@ -316,7 +344,7 @@ export const createFakeFirestore = () => {
       return ref
     },
     where: (field, op, value) =>
-      makeQuery(name, { filters: [[field, op, value]], orders: [] }, converter),
+      makeQuery(name, { filters: [conditionOf(field, op, value)], orders: [] }, converter),
     orderBy: (field, direction) =>
       makeQuery(name, { filters: [], orders: [] }, converter).orderBy(field, direction),
     limit: (count) => makeQuery(name, { filters: [], orders: [] }, converter).limit(count),

@@ -15,7 +15,7 @@ struct ProducerOverline: View {
 
     /// The producer to set above `name`, nil when the name already carries it, case
     /// and accents aside: a "Château Margaux" made by Château Margaux needs no overline.
-    static func text(for producer: String?, name: String) -> String? {
+    nonisolated static func text(for producer: String?, name: String) -> String? {
         guard let producer = producer?.trimmingCharacters(in: .whitespacesAndNewlines),
               !producer.isEmpty else { return nil }
         return name.localizedStandardContains(producer) ? nil : producer

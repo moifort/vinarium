@@ -9,20 +9,24 @@ extension ScanResult {
         vintage: Int?,
         appellation: String?,
         color: WineColor?,
-        recognized: Bool = true
+        recognized: Bool = true,
+        type: BeverageType = .wine,
+        subtype: BeverageSubtype? = nil,
+        region: String? = nil,
+        country: String? = "France"
     ) -> ScanResult {
         ScanResult(
             recognized: recognized,
             name: name,
-            beverageType: .wine,
+            beverageType: type,
             domain: domain,
             vintage: vintage,
             appellation: appellation,
             cuvee: nil,
-            region: nil,
-            country: "France",
+            region: region,
+            country: country,
             color: color,
-            subtype: nil,
+            subtype: subtype,
             grapeVarieties: [],
             alcoholContent: nil,
             classification: nil,
@@ -94,4 +98,109 @@ extension DetectedWine {
             inCellar: 0
         ),
     ]
+    /// A shelf of every kind of drink but one: a wine, a whisky, a beer, a cider, a sake.
+    static let mixed: [DetectedWine] = [
+        line(0, .shelfLabel(
+            name: "Les Pierrelles", domain: "Domaine Belle", vintage: 2020, appellation: "Crozes-Hermitage", color: .red
+        ), count: 3, inCellar: 2),
+        line(1, .shelfLabel(
+            name: "46 French Oaked", domain: "Maker's Mark", vintage: nil, appellation: nil, color: nil,
+            type: .spirit, subtype: .whisky, region: "Kentucky", country: "États-Unis"
+        )),
+        line(2, .shelfLabel(
+            name: "La Chouffe", domain: "Brasserie d'Achouffe", vintage: nil, appellation: nil, color: nil,
+            type: .beer, subtype: .blonde, country: "Belgique"
+        )),
+        line(3, .shelfLabel(
+            name: "Sidre Original", domain: "Éric Bordelet", vintage: nil, appellation: nil, color: nil,
+            type: .cider, region: "Normandie"
+        )),
+        line(4, .shelfLabel(
+            name: "Dassai 45", domain: "Asahi Shuzo", vintage: nil, appellation: nil, color: nil,
+            type: .sake, subtype: .daiginjo, country: "Japon"
+        )),
+    ]
+
+    /// Names that take several lines, and a drink of the last kind.
+    static let longNames: [DetectedWine] = [
+        line(0, .shelfLabel(
+            name: "Romanée-Saint-Vivant Grand Cru Marey-Monge", domain: "Domaine de la Romanée-Conti", vintage: 2017,
+            appellation: "Romanée-Saint-Vivant", color: .red
+        ), count: 21),
+        line(1, .shelfLabel(
+            name: "Single Barrel Kentucky Straight Bourbon Whisky Private Selection", domain: "Maker's Mark",
+            vintage: nil, appellation: nil, color: nil, type: .spirit, subtype: .whisky, region: "Kentucky"
+        ), count: 3),
+        line(2, .shelfLabel(
+            name: "Original", domain: "Maison Gimber", vintage: nil, appellation: nil, color: nil,
+            type: .other, country: "Belgique"
+        )),
+    ]
+
+    /// Three labels, none of them read.
+    static let unreadable: [DetectedWine] = (0 ..< 3).map {
+        line($0, .shelfLabel(
+            name: "", domain: nil, vintage: nil, appellation: nil, color: nil, recognized: false, type: .other,
+            country: nil
+        ))
+    }
+
+    private static func line(_ id: Int, _ label: ScanResult, count: Int = 1, inCellar: Int = 0) -> DetectedWine {
+        DetectedWine(id: id, label: label, count: count, boxes: [], inCellar: inCellar)
+    }
+}
+
+extension BottleToPlace {
+    static let preview = BottleToPlace(
+        AddedBottle(id: "a", name: "Les Pierrelles", beverageType: .wine, color: .red, vintage: 2020),
+        of: DetectedWine.mixed[0]
+    )
+}
+
+extension CellarSlots {
+    static let preview = CellarSlots(
+        cellars: CellarSummary.withCupboard, isOpen: false, rows: 4, columns: 6,
+        occupied: ["A1", "A4", "A5", "B2", "B3", "B6", "C1", "C3", "C4", "D3", "D4", "D6"]
+    )
+
+    static let large = CellarSlots(
+        cellars: CellarSummary.withCupboard, isOpen: false, rows: 12, columns: 20,
+        occupied: Set((0 ..< 12).flatMap { row in
+            stride(from: 1, through: 20, by: 3).map { "\(String(UnicodeScalar(UInt8(65 + row))))\($0)" }
+        })
+    )
+}
+
+extension BottlePlacementPage.Cellar {
+    static let preview = Self.slots(of: .preview)
+    static let previewLarge = Self.slots(of: .large)
+
+    private static func slots(of plan: CellarSlots) -> Self {
+        .slots(plan.slots, free: Set(plan.slots.joined()).subtracting(plan.occupied), selected: plan.firstFree)
+    }
+}
+
+extension PlacedWine {
+    /// Bottles in two cellars, one of them without slots, and one left outside.
+    static let mixed: [PlacedWine] = [
+        placed(0, ["A2", "A3", "A6"]), placed(1, [], open: 1), placed(2, ["B1"]), placed(3, ["B4"]), placed(4, []),
+    ]
+
+    static let outside: [PlacedWine] = DetectedWine.mixed.indices.map { placed($0, []) }
+
+    private static func placed(_ index: Int, _ slots: [String], open: Int = 0) -> PlacedWine {
+        let wine = DetectedWine.mixed[index]
+        let main = CellarSummary.withCupboard[0].displayName
+        return PlacedWine(
+            id: "\(index)", producer: wine.producer, look: wine.look, bottles: wine.count,
+            placements: slots.map {
+                BottlePlacement(
+                    spot: .slot(row: String($0.prefix(1)), column: Int($0.dropFirst()) ?? 1, cellarId: "bas"),
+                    place: .slot($0), cellarName: main
+                )
+            } + (0 ..< open).map { _ in
+                BottlePlacement(spot: .open(cellarId: "placard"), place: .cellar("Placard"), cellarName: "Placard")
+            }
+        )
+    }
 }

@@ -1,6 +1,8 @@
 # Vinarium - Project Directives
 
 <!-- stack:rules -->
+Read the relevant indexed rules below before working. Local product constraints and device policy take precedence.
+Propose reusable improvements with evidence, scope, risks and a check in the final report. Await explicit approval only for propagation. Finish the original task independently. Never publish a version without permission.
 @stack/rules/00-collaboration.md
 @stack/rules/01-workflow.md
 @stack/rules/02-commits.md
@@ -43,7 +45,7 @@ certificats, travaux en attente) sont dans [project-context.md](project-context.
 | Build backend                  | `bun run build`                                                                                                                                                                           |
 | Build iOS                      | `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project ios/Vinarium.xcodeproj -scheme Vinarium -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.0' build` |
 | Release iOS avant un commit qui touche `ios/` | `bun run ios:release-check` (compile Release, non signé : attrape un symbole `#if DEBUG` utilisé ailleurs) |
-| Scénarios de bout en bout      | `./scripts/e2e.sh` (voir [docs/e2e.md](docs/e2e.md))                                                                                                                                      |
+| Scénarios de bout en bout      | `./scripts/e2e.sh`, la nuit seulement : jamais dans une session, même avant un push ([docs/e2e.md](docs/e2e.md))                                                                                                                                      |
 | Captures                       | `./scripts/screenshots.sh [all\|<lang>…]` puis `bun scripts/generate-appstore-previews.ts`                                                                                                |
 | Schéma GraphQL                 | `bun run generate:graphql`, puis `cd ios && apollo-ios-cli generate`                                                                                                                      |
 | Installation sur l'iPhone      | `scripts/install-device.sh` (proposer, ne jamais lancer sans accord)                                                                                                                      |

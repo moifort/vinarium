@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="3300" height="2200">
+ <!--glyph: "bottle.fill", point size: 100.0, template writer version: "8"-->
+ <g id="Notes">
+  <rect height="2200" id="artboard" style="fill:white;opacity:1" width="3300" x="0" y="0"/>
+  <line id="" style="fill:none;stroke:black;opacity:0.5;stroke-width:0.5;" x1="263" x2="3036" y1="292" y2="292"/>
+  <text id="template-version" style="stroke:none;fill:black;font-family:sans-serif;font-size:13px;font-weight:bold;" transform="matrix(1 0 0 1 263 322)">Template v.3.0</text>
+  <text id="descriptive-name" style="stroke:none;fill:black;font-family:sans-serif;font-size:13px;" transform="matrix(1 0 0 1 263 1953)">bottle.fill</text>
+  <text style="stroke:none;fill:black;font-family:sans-serif;font-size:13px;" transform="matrix(1 0 0 1 559.219 1993)">Ultralight</text>
+  <text style="stroke:none;fill:black;font-family:sans-serif;font-size:13px;" transform="matrix(1 0 0 1 1575.99 1993)">Regular</text>
+  <text style="stroke:none;fill:black;font-family:sans-serif;font-size:13px;" transform="matrix(1 0 0 1 2592.28 1993)">Black</text>
+ </g>
+ <g id="Guides">
+  <line id="Capline-S" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="696" y2="696"/>
+  <line id="Baseline-S" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="1088" y2="1088"/>
+  <line id="Capline-M" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="696" y2="696"/>
+  <line id="Baseline-M" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="1088" y2="1088"/>
+  <line id="Capline-L" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="696" y2="696"/>
+  <line id="Baseline-L" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="1088" y2="1088"/>
+  <line id="left-margin" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="1443.39" x2="1443.39" y1="600.785" y2="1183.21"/>
+  <line id="right-margin" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="1708.59" x2="1708.59" y1="600.785" y2="1183.21"/>
+ </g>
+ <g id="Symbols">
+  <g id="Ultralight-M" transform="matrix(1 0 0 1 559.219 892.0)">
+   <path d="M 44.71,-301.77 L 44.71,-123.67 C 44.71,-74.20 111.78,-62.66 111.78,-8.24 L 111.78,273.73 C 111.78,300.12 99.00,313.31 73.45,313.31 L -73.45,313.31 C -99.00,313.31 -111.78,300.12 -111.78,273.73 L -111.78,-8.24 C -111.78,-62.66 -44.71,-74.20 -44.71,-123.67 L -44.71,-301.77 C -44.71,-309.46 -40.98,-313.31 -33.53,-313.31 L 33.53,-313.31 C 40.98,-313.31 44.71,-309.46 44.71,-301.77 Z M -52.70,6.80 C -65.84,6.80 -76.50,17.46 -76.50,30.60 L -76.50,170.00 C -76.50,183.14 -65.84,193.80 -52.70,193.80 L 52.70,193.80 C 65.84,193.80 76.50,183.14 76.50,170.00 L 76.50,30.60 C 76.50,17.46 65.84,6.80 52.70,6.80 Z" style="fill:black;stroke:none;"/>
+  </g>
+  <g id="Regular-M" transform="matrix(1 0 0 1 1575.99 892.0)">
+   <path d="M 48.08,-301.77 L 48.08,-123.67 C 48.08,-74.20 120.19,-62.66 120.19,-8.24 L 120.19,273.73 C 120.19,300.12 106.45,313.31 78.98,313.31 L -78.98,313.31 C -106.45,313.31 -120.19,300.12 -120.19,273.73 L -120.19,-8.24 C -120.19,-62.66 -48.08,-74.20 -48.08,-123.67 L -48.08,-301.77 C -48.08,-309.46 -44.07,-313.31 -36.06,-313.31 L 36.06,-313.31 C 44.07,-313.31 48.08,-309.46 48.08,-301.77 Z M -51.00,10.20 C -64.14,10.20 -74.80,20.86 -74.80,34.00 L -74.80,166.60 C -74.80,179.74 -64.14,190.40 -51.00,190.40 L 51.00,190.40 C 64.14,190.40 74.80,179.74 74.80,166.60 L 74.80,34.00 C 74.80,20.86 64.14,10.20 51.00,10.20 Z" style="fill:black;stroke:none;"/>
+  </g>
+  <g id="Black-M" transform="matrix(1 0 0 1 2592.28 892.0)">
+   <path d="M 50.96,-301.77 L 50.96,-123.67 C 50.96,-74.20 127.40,-62.66 127.40,-8.24 L 127.40,273.73 C 127.40,300.12 112.84,313.31 83.72,313.31 L -83.72,313.31 C -112.84,313.31 -127.40,300.12 -127.40,273.73 L -127.40,-8.24 C -127.40,-62.66 -50.96,-74.20 -50.96,-123.67 L -50.96,-301.77 C -50.96,-309.46 -46.71,-313.31 -38.22,-313.31 L 38.22,-313.31 C 46.71,-313.31 50.96,-309.46 50.96,-301.77 Z M -45.90,15.30 C -59.04,15.30 -69.70,25.96 -69.70,39.10 L -69.70,161.50 C -69.70,174.64 -59.04,185.30 -45.90,185.30 L 45.90,185.30 C 59.04,185.30 69.70,174.64 69.70,161.50 L 69.70,39.10 C 69.70,25.96 59.04,15.30 45.90,15.30 Z" style="fill:black;stroke:none;"/>
+  </g>
+ </g>
+</svg>

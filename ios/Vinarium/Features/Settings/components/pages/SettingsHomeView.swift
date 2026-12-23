@@ -74,6 +74,17 @@ struct SettingsHomeView: View {
 
                 Section("Application") {
                     NavigationLink {
+                        LabSettingsView()
+                    } label: {
+                        SettingsRow(
+                            icon: "flask.fill",
+                            title: "Lab",
+                            subtitle: String(localized: "Fonctionnalités expérimentales"),
+                            tint: .teal
+                        )
+                    }
+                    .accessibilityIdentifier("settings.lab")
+                    NavigationLink {
                         ChangelogListView()
                     } label: {
                         SettingsRow(

@@ -40,7 +40,7 @@ struct WineLocationMap: View {
                 }
             }
             Spacer(minLength: coordinate == nil ? 8 : 26)
-            Text(verbatim: name)
+            Text(verbatim: title)
                 .font(fullWidth ? .title3.weight(.semibold) : .body.weight(.semibold))
                 .tracking(-0.5)
         }
@@ -87,6 +87,13 @@ struct WineLocationMap: View {
                         }
                     }
             }
+    }
+
+    /// The city, else the short name when the address gives none. The full address
+    /// stays on the map sheet and in VoiceOver.
+    private var title: String {
+        guard let placeName, !placeName.isEmpty else { return name }
+        return PlaceLabel.city(placeName) ?? PlaceLabel.short(placeName)
     }
 
     private var name: String {
@@ -278,6 +285,13 @@ private final class MapSnapshotCache: @unchecked Sendable {
 
 #Preview("Place") {
     WineLocationMap(placeName: "Margaux, France", latitude: 45.0436, longitude: -0.6731, fullWidth: true, onTap: {})
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(20)
+}
+
+#Preview("Street address") {
+    WineLocationMap(placeName: "38 Rue de Bellefond, 75009 Paris, France", latitude: 48.8785, longitude: 2.3459, onTap: {})
+        .frame(width: 171)
         .fixedSize(horizontal: false, vertical: true)
         .padding(20)
 }

@@ -37,7 +37,7 @@ enum PremiumTrigger {
         case .discover:
             return String(localized: "Le scan d’étiquette reconnaît vos bouteilles et enrichit leur fiche. Passez en Premium pour scanner sans limite.")
         case .moreCellars:
-            return String(localized: "Une cave par meuble ou par pièce, chacune avec sa grille. Passez en Premium pour ajouter des caves.")
+            return String(localized: "Une cave par meuble ou par pièce. Passez en Premium pour ajouter des caves.")
         case .severalBottles:
             return String(localized: "Une photo de l’étagère et chaque bouteille est reconnue. Passez en Premium pour ajouter plusieurs vins d’un coup.")
         }
@@ -134,7 +134,7 @@ struct PremiumView: View {
     private var benefits: some View {
         VStack(alignment: .leading, spacing: 14) {
             BenefitRow(icon: "camera.viewfinder", text: "Scans illimités")
-            BenefitRow(icon: "square.stack.3d.up", text: "Plusieurs caves, chacune avec sa grille")
+            BenefitRow(icon: "square.stack.3d.up", text: "Plusieurs caves, avec ou sans emplacements")
             BenefitRow(
                 icon: "eurosign.circle",
                 text: "Données supplémentaires sur la bouteille : estimation du prix, période de garde, région"

@@ -40,6 +40,8 @@ extension Wine {
             cellarColLabel: w.cellar?.colLabel,
             cellarRow: w.cellar?.row,
             cellarCol: w.cellar?.col,
+            cellarId: w.cellar?.cellarId,
+            cellarHasSlot: w.cellar?.hasSlot,
             recommendationComment: w.recommendation?.comment,
             consumedDate: w.consumption?.consumedDate.flatMap { GraphQLHelpers.parseISO8601($0) },
             // The gifted view means gifts received, carried by the gift's received

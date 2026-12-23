@@ -108,7 +108,7 @@ struct WineDetailView: View {
             } else if error != nil {
                 // Nothing shows, and a pull tries again.
                 PullToRefreshSpace()
-                    .refreshable { await loadData(showScrim: true) }
+                    .pullToRefresh { await loadData(showScrim: true) }
             }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -269,14 +269,12 @@ struct WineDetailView: View {
                 BottleMoveView(
                     wineId: detail.id,
                     wineName: detail.name,
-                    wineBeverageType: detail.beverageType,
-                    wineColor: detail.color,
-                    wineVintage: detail.vintage,
                     currentRow: cellar.row,
                     currentCol: cellar.col,
                     currentCellarId: cellar.cellarId,
+                    hasSlot: cellar.hasSlot,
                     onCancel: { showMove = false }
-                ) { _, _ in
+                ) {
                     showMove = false
                     // The bottle may have changed cellar as well as slot: the
                     // sheet reads it back rather than guess.
@@ -478,6 +476,7 @@ struct WineDetailView: View {
                         Task {
                             await actionError.run {
                                 try await WineAPI.delete(id: detail.id)
+                                await HybridLabelStore().remove(for: detail.id)
                                 await photoCache.save([:], for: detail.id)
                                 await photoCache.savePeople(.init(), for: detail.id)
                             } onSuccess: {
@@ -842,7 +841,7 @@ struct WineDetailView: View {
         let own = cellar.cellarId ?? cellars.first?.id ?? ""
         var slots = detail.cuveeSlots
         if slots.isEmpty, let row = cellar.rowIndex, let col = cellar.colIndex {
-            slots = [CuveeSlot(beverageId: detail.id, cellarId: own, row: row, col: col, rowLabel: cellar.row, colLabel: cellar.col)]
+            slots = [CuveeSlot(beverageId: detail.id, cellarId: own, row: row, col: col, rowLabel: cellar.row, colLabel: cellar.col, hasSlot: cellar.hasSlot)]
         }
         func summary(_ id: String) -> CellarSummary? {
             cellars.first { $0.id == id } ?? (cellars.count == 1 ? cellars.first : nil)
@@ -853,6 +852,9 @@ struct WineDetailView: View {
                 ?? String(localized: "Cave")
         }
         guard !slots.isEmpty else {
+            guard cellar.hasSlot else {
+                return [CellarStock(id: own, name: name(own), rows: 0, cols: 0, slots: [], slotless: 1)]
+            }
             return [CellarStock(id: own, name: name(own), count: 1, plan: .pin, positions: ["\(cellar.row)\(cellar.col)"])]
         }
         let order = [own] + cellars.map(\.id).filter { $0 != own }
@@ -862,7 +864,7 @@ struct WineDetailView: View {
             CellarStock(
                 id: id, name: name(id),
                 rows: summary(id)?.rows ?? 0, cols: summary(id)?.cols ?? 0,
-                slots: (byCellar[id] ?? []).map { .init(row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel) }
+                bottles: byCellar[id] ?? []
             )
         }
     }
@@ -929,7 +931,9 @@ struct WineDetailView: View {
             }
             slot = .init(
                 status: preview.slotDateIn.map { Self.timeInCellar(since: $0, now: now) },
-                stocks: slots.isEmpty
+                stocks: preview.isSlotless
+                    ? [CellarStock(id: preview.slotCellarId ?? "", name: cellarName, rows: rows, cols: cols, slots: [], slotless: 1)]
+                    : slots.isEmpty
                     ? [CellarStock(id: preview.slotCellarId ?? "", name: cellarName, count: 1, plan: .pin, positions: [position])]
                     : [CellarStock(id: preview.slotCellarId ?? "", name: cellarName, rows: rows, cols: cols, slots: slots)]
             )

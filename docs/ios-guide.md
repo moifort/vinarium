@@ -160,15 +160,18 @@ The rule is in [stack/rules/10-ios.md](../stack/rules/10-ios.md).
 | --------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
 | Wine list | `[Wine]`, `WineListFilters.cacheKey` | Page 0 of each view, sort and filter combination, one file each, capped at one page however far the list was scrolled |
 | Dashboard | `DashboardData`, `dashboard`         | The whole payload, after each successful load                                                                         |
-| Cellar    | `CellarSnapshot`, `cellar-<id>`      | The first page of bottles and of the journal, one file per cellar, after each full reload                             |
+| Cellar    | `CellarSnapshot`, `cellar-<id>`      | The cellar list and first page of cuvées (up to 200, so the whole cave) for the selected scope, after each full reload |
 - **Versioned**: each cache is built with a `version`; a file carrying another one is ignored.
   Bump it whenever the snapshot's type changes shape.
-- **The refresh that follows** draws nothing: the rows stay readable and the view model assigns
-  the answer inside `withAnimation(rows.isEmpty ? nil : .smooth)`, so rows move, slide in or out
-  in place (the dashboard rolls its figures with `.numericText()`). A first fill, over an empty
-  screen, is not animated.
-- **Switching view, sort, filter or cellar** reads the new one's snapshot and shows it at once;
-  without one, the wine list keeps the rows on screen until the answer replaces them. The loader
+- **Background refresh** keeps the rows readable while the request runs. The dashboard rolls
+  its figures with `.numericText()`. The cellar refreshes on each return to the tab, showing
+  the last successful result even when a cellar was empty. Unchanged results leave the rails
+  still. Changed cards and slot labels animate in place over 300 ms. The slide between cellars
+  is separate. A first load without a snapshot can show a loader.
+- **Switching cellars** restores all unfiltered pages already loaded for that selection, including
+  All, from the current view model. Only the first page is saved on disk for relaunch.
+- **Switching view, sort or filter** reads the wine list's corresponding snapshot and shows it at
+  once. Without one, the wine list keeps the rows on screen until the answer replaces them. The loader
   only ever shows over an empty list. After a mutation or a scan the wine list calls
   `reloadInPlace()`, which also keeps the rows.
 - **A failure says nothing**: no error message, no "Réessayer" button. Rows already on screen stay
@@ -186,7 +189,8 @@ refresh failed.
 ### Home cellar statistics
 
 `Dashboard.cellarStatistics` groups the household placements already loaded by the dashboard.
-Every beverage occupies a slot. The wine ring counts sparkling wines once, regardless of color,
+Every beverage occupies a slot, except in a cellar without slots, which counts in the bottles and
+never in the capacity nor the free slots. The wine ring counts sparkling wines once, regardless of color,
 and gives still wines without a known color their own group. Only known harvest years appear in
 the chart. The app combines the per-cellar counts locally for “Toutes” and keeps both selections
 inside `HomeCellarSection`. Above 72 slots the dots show a proportion while the figures stay exact.
@@ -203,13 +207,83 @@ Use `dashboardRack` for 38 occupied slots out of 48, `dashboardLarge` for 1,248 
 two-digit years keep full spoken labels for VoiceOver, including each vintage's bottle count.
 The server must expose the new field before the app starts requesting it.
 
+### Free slots of the cave
+
+The line under the search field (`CaveToolsLine`) counts the free slots of what is on screen,
+one cellar or all of them. Checked, it hides the bottles and leaves the free slots on their
+rows. It stays checked from one cellar to the next and steps aside during a search. A full
+cellar says so instead and shows its bottles; an empty one, or one without slots, has nothing
+to check. `CellarPage.Rails.build` works out the count with the rails. A slot is free only once
+every bottle is loaded: until then the count comes from each cellar's `placedCount`, and
+checking the line across the cellars loads the remaining pages first.
+
+### Cellar journal
+
+The recent activity heading on Home and the Journal button on Caves present the same
+sheet over the current tab. From Home, or from Caves showing every cellar, it spans the
+household. From one cellar it is titled after it and asks `journalEvents` for its
+`cellarId` alone; its rows then leave out the cellar's tag. A household's only cellar reads
+the whole journal under its own name, because older movements never recorded their cellar and
+the filter would hide them. The presenting tab keeps its own selection, search and free
+slots. Opening the sheet goes through `CellarHistoryQuery`. The journal pages live in the sheet, outside the cellar snapshot.
+
+The server returns one movement per bottle, newest first. Follow `endCursor` even if a
+page has no matches for the selected direction. An empty filtered page alone cannot
+establish that the journal has no entries or exits. When there is another page, hold
+back the last day until its boundary is known so an exit count cannot be understated.
+Limit automatic page requests when a filter has few matches.
+
+Each entry keeps its own row. Multiple exits can share a row on the same local day for
+the same cuvée, member and cellar. A beverage ID identifies a bottle. Compare cuvées
+using the type, normalized producer and name, and vintage, as in
+[`sameWineKey`](../server/domain/beverage/business-rules.ts). The member comes from
+`actor.userId`. For a shared bottle the server can attribute the movement to its owner.
+
+Use the movement's `cellarId` for identity and its recorded `cellarName` for display.
+The server stores both sides of a transfer, including the names at that time. A rename
+or deletion must not rewrite this history. A primary cellar can have an ID without a
+name. The `hasSlot` flag determines whether to show a position. Older grid records
+have no cellar ID. Keep their slots and leave those exits separate, even when only
+one grid exists today. Never infer the source from the currently selected chip.
+
+The journal, Home, wine timeline and scan results use the same `CellarTag`. Its
+colour is a local visual aid. Keep the cellar's spelling and use the ID for grouping.
+The palette cache remembers a colour per ID on this device. A name-only location
+falls back to the known cellar list, then to a deterministic colour for that name.
+An independent device or an emptied cache can assign a different colour.
+
+Tapping a grouped exit lets the reader choose a bottle by location and time before
+opening its details. A single movement opens the bottle directly.
+
+Explain the sharing scope before someone joins a household. Members see the journal,
+including movements that predate their arrival. Shared bottle details can show other
+members' ratings, comments and favorites. Keep the invitation, sharing settings,
+website, privacy notice and store descriptions consistent with the
+[journal tests](../server/domain/journal/infrastructure/graphql/queries.feat.test.ts)
+and [opinion tests](../server/domain/comment/infrastructure/graphql/comments.feat.test.ts).
+
+The `VinariumTests` target exercises the grouping and pagination code with in-memory
+pages. Select `-only-testing:VinariumTests/JournalTests` to run these checks alone.
+The separate gallery test in `VinariumUITests/CaveGalleryTest` verifies the sheet
+over a filtered cellar without a server.
+
+### Cellars without slots
+
+`CellarSummary.isOpen` marks a cellar whose bottles have no row and no column (a cupboard). The
+server still ranks its bottles in `rowLabel` and `colLabel`, only to order them and to keep older
+builds working: nothing shows them. Every place a bottle can be read is a `BottlePlace`
+(`Shared/BottlePlace.swift`), a slot or a cellar's name, built from `hasSlot`; never print
+`position` directly. Its icon is stacked bottles: `BottlePile` on the tiles and small plans, the
+`bottle.pile` symbol in menus and lists, read by name through `Image(symbol:)`. Debug gallery: `cupboard` (`-debugCellar placard|vide|grilleVide`), `cupboardLayout`,
+`cupboardPlacing`, `cupboardMove`, `cupboardSettings`, `cupboardDashboard`, `wineDetailCupboard`.
+
 ### Buy again
 
 `Dashboard.rebuy` returns up to three distinct wines missing from every cellar in the
 household. The viewer’s own favorites take priority, followed by their consumed tastings
 rated at least four stars. The first page reuses the favorites shelf. Further pages scan
 30 personal notes at a time and batch-load only unplaced records. Another member’s private
-wine is never suggested. The server projection (version 5) and iOS snapshot (version 6) include
+wine is never suggested. The server projection (version 5) and iOS snapshot (version 7) include
 `isFavorite` and `estimatedPrice` (the wine's `purchase?.price` in EUR, possibly an estimate).
 
 The horizontal rail fits two square cards and the edge of a third. A single wine takes the

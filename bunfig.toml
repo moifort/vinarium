@@ -5,6 +5,8 @@ exact = true
 # Other branches' code: the git worktrees other sessions keep under build/ and
 # .claude/worktrees/, whose tests are not this checkout's.
 pathIgnorePatterns = ["build/**", ".claude/**"]
+# No test reaches the network: see scripts/offline-tests.ts.
+preload = ["./scripts/offline-tests.ts"]
 
 # `bun lint`: ESLint and typescript-eslint recommended rules, plus the stack's own.
 [lint]

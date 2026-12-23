@@ -1,0 +1,95 @@
+name: Docker actions
+
+# Only Deploy runs the Docker actions, so a new version of them would first run in
+# production. This runs the versions deploy.yml names, read from it, on a throwaway
+# image: no secret, no registry, no Terraform.
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/deploy.yml'
+      - '.github/workflows/docker-actions.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-actions-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: 🐳 Docker actions
+    # The runner of the deploy job: the actions need its Node version.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Read the versions Deploy uses
+        id: versions
+        run: |
+          set -euo pipefail
+          for action in setup-buildx-action build-push-action; do
+            ref=$(sed -nE "s|^.*uses: docker/${action}@([A-Za-z0-9._-]+).*$|\1|p" .github/workflows/deploy.yml)
+            if [ "$(printf '%s' "$ref" | grep -c .)" -ne 1 ]; then
+              echo "::error::deploy.yml must use docker/${action} exactly once"
+              exit 1
+            fi
+            echo "${action}=${ref}" >> "$GITHUB_OUTPUT"
+            echo "docker/${action}@${ref}"
+          done
+
+      # `uses:` takes no expression, so each action is checked out and run from its folder.
+      - uses: actions/checkout@v7
+        with:
+          repository: docker/setup-buildx-action
+          ref: ${{ steps.versions.outputs.setup-buildx-action }}
+          path: .docker-actions/setup-buildx-action
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: docker/build-push-action
+          ref: ${{ steps.versions.outputs.build-push-action }}
+          path: .docker-actions/build-push-action
+          persist-credentials: false
+
+      - name: Write a minimal image
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/image"
+          cat > "$RUNNER_TEMP/image/Dockerfile" <<'DOCKERFILE'
+          FROM scratch AS files
+          COPY Dockerfile /Dockerfile
+          FROM scratch
+          ARG BUN_VERSION
+          LABEL bun=$BUN_VERSION
+          COPY --from=files /Dockerfile /Dockerfile
+          DOCKERFILE
+
+      - uses: ./.docker-actions/setup-buildx-action
+
+      # The inputs of Deploy, with the image and its cache written to the runner's disk.
+      - name: Build the minimal image
+        id: docker
+        uses: ./.docker-actions/build-push-action
+        with:
+          context: ${{ runner.temp }}/image
+          platforms: linux/amd64
+          build-args: BUN_VERSION=check
+          push: false
+          tags: docker-actions-check:${{ github.sha }}
+          outputs: type=oci,dest=${{ runner.temp }}/image.tar
+          cache-to: type=local,dest=${{ runner.temp }}/cache,mode=max
+
+      # Deploy rolls out the digest this action returns.
+      - name: Check the digest, the image and the cache
+        env:
+          DIGEST: ${{ steps.docker.outputs.digest }}
+        run: |
+          set -euo pipefail
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::no digest returned"; exit 1; }
+          tar -xOf "$RUNNER_TEMP/image.tar" index.json | grep -q "$DIGEST"
+          test -s "$RUNNER_TEMP/cache/index.json"
+          echo "$DIGEST"

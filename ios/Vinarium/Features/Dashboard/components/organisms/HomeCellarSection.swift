@@ -6,6 +6,7 @@ struct HomeCellarSection: View {
     let cellars: [DashboardCellar]
     var onConfigure: (DashboardCellar.Setup) -> Void = { _ in }
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedID: String?
     @ScaledMetric(relativeTo: .subheadline) private var pillSize: CGFloat = 14
 
@@ -40,15 +41,23 @@ struct HomeCellarSection: View {
                 ? AnyLayout(VStackLayout(spacing: 10))
                 : AnyLayout(HStackLayout(spacing: 10))
             layout {
-                DistributionTile(inventory: inventory)
+                DistributionTile(
+                    inventory: inventory, selection: selected?.id,
+                    // Every filter's legend takes its room, so none moves the ring.
+                    legends: cellars.map(\.inventory.legend) + [household.legend]
+                )
                 VStack(spacing: 10) {
                     if let setup = current?.pendingSetup {
                         ConfigureCellarTile { onConfigure(setup) }
+                            .transition(.opacity)
                     } else {
-                        CapacityTile(inventory: inventory)
+                        CapacityTile(inventory: inventory, isOpen: current?.isOpen == true)
+                            .transition(.opacity)
                     }
-                    VintageTile(vintages: inventory.vintages, householdYears: household.vintages.keys.sorted())
-                        .id(selected?.id)
+                    VintageTile(
+                        vintages: inventory.vintages, householdYears: household.vintages.keys.sorted(),
+                        lastAddedAt: inventory.lastAddedAt, selection: selected?.id
+                    )
                 }
                 .frame(minWidth: 0, maxWidth: .infinity)
             }
@@ -64,7 +73,9 @@ struct HomeCellarSection: View {
     private func pill(_ name: String, id: String?) -> some View {
         let active = selected?.id == id
         return Button {
-            selectedID = id
+            withAnimation(reduceMotion ? .easeInOut(duration: 0.18) : .timingCurve(0.33, 0, 0.2, 1, duration: 0.4)) {
+                selectedID = id
+            }
         } label: {
             Text(name)
                 .font(.system(size: pillSize, weight: .semibold))
@@ -89,7 +100,7 @@ private extension Color {
     static let vintageAccent = Color(light: 0x8B2442, dark: 0xF17B96)
 }
 
-private extension DashboardCellar.WineGroup {
+private extension DashboardCellar.BottleGroup {
     var label: LocalizedStringKey {
         switch self {
         case .red: "Rouges"
@@ -97,6 +108,9 @@ private extension DashboardCellar.WineGroup {
         case .rosé: "Rosés"
         case .sparkling: "Bulles"
         case .unclassified: "Sans teinte"
+        case .spirits: "Spiritueux"
+        case .beers: "Bières"
+        case .others: "Autres"
         }
     }
 
@@ -107,28 +121,36 @@ private extension DashboardCellar.WineGroup {
         case .rosé: Color(light: 0xED9488, dark: 0xF5A298)
         case .sparkling: Color(light: 0x82ADBF, dark: 0x98C4DA)
         case .unclassified: .secondary
+        case .spirits: Color(light: 0x7450AD, dark: 0xB69AEF)
+        case .beers: Color(light: 0x168268, dark: 0x54C79B)
+        case .others: Color(light: 0x7A5C48, dark: 0xB08968)
         }
     }
 }
 
 private struct DistributionTile: View {
     let inventory: DashboardCellar.Inventory
+    let selection: String?
+    let legends: [[DashboardCellar.BottleGroup]]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var diameter: CGFloat = 114
 
     @ScaledMetric(relativeTo: .subheadline) private var legendSize: CGFloat = 14
 
     var body: some View {
-        let total = inventory.wineCount
+        let total = inventory.bottleCount
         let size = min(230, max(114, diameter))
         VStack(alignment: .leading, spacing: 0) {
             Text("Répartition").font(.callout.weight(.semibold))
-            Spacer(minLength: 8.5)
             ZStack {
                 ring(total: total)
+                    .id(reduceMotion ? selection : nil)
+                    .transition(.opacity)
                 VStack(spacing: 0) {
                     Text(total, format: .number)
                         .font(.title.weight(.semibold))
                         .tracking(-1)
+                        .contentTransition(reduceMotion ? .opacity : .numericText(value: Double(total)))
                     Text(total == 1 ? "bouteille" : "bouteilles")
                         .font(.caption)
                         .foregroundStyle(Color.cellarSecondary)
@@ -140,54 +162,73 @@ private struct DistributionTile: View {
             .frame(width: size, height: size)
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("cellar-wine-total")
-            Spacer(minLength: 8.5)
-            VStack(spacing: 4) {
-                ForEach(DashboardCellar.WineGroup.allCases, id: \.self) { group in
-                    let count = inventory.wines[group, default: 0]
-                    if group != .unclassified || count > 0 {
-                        HStack(spacing: 7) {
-                            Circle().fill(group.color).frame(width: 9, height: 9)
-                            Text(group.label)
-                            Spacer(minLength: 0)
-                            Text(count, format: .number).fontWeight(.semibold).monospacedDigit()
-                        }
-                        .font(.system(size: legendSize))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityElement(children: .combine)
-                    }
-                }
+            .accessibilityIdentifier("cellar-bottle-total")
+            .padding(.vertical, 8.5)
+            ZStack {
+                ForEach(Array(Set(legends)), id: \.self) { legend($0).hidden() }
+                legend(inventory.legend)
+                    .id(selection)
+                    .transition(.opacity)
             }
+            .frame(maxHeight: .infinity)
         }
         .padding(14)
         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.cellarTile, in: RoundedRectangle(cornerRadius: 19))
     }
 
-    private func ring(total: Int) -> some View {
-        Canvas { context, size in
-            let center = CGPoint(x: size.width / 2, y: size.height / 2)
-            let width = size.width * 0.1
-            if total == 0 {
-                let rect = CGRect(origin: .zero, size: size).insetBy(dx: width / 2, dy: width / 2)
-                context.stroke(Path(ellipseIn: rect), with: .color(.secondary.opacity(0.2)), lineWidth: width)
-                return
+    private func legend(_ groups: [DashboardCellar.BottleGroup]) -> some View {
+        VStack(spacing: 4) {
+            ForEach(groups, id: \.self) { group in
+                HStack(spacing: 7) {
+                    Circle().fill(group.color).frame(width: 9, height: 9)
+                    Text(group.label)
+                    Spacer(minLength: 0)
+                    Text(inventory.bottles[group, default: 0], format: .number)
+                        .fontWeight(.semibold).monospacedDigit()
+                }
+                .font(.system(size: legendSize))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
             }
-            var angle = -90.0
-            for group in DashboardCellar.WineGroup.allCases {
-                let count = inventory.wines[group, default: 0]
-                guard count > 0 else { continue }
-                let span = 360 * Double(count) / Double(total)
-                let gap = count == total ? 0 : min(1.8, span / 4)
-                var arc = Path()
-                arc.addArc(center: center, radius: (size.width - width) / 2,
-                           startAngle: .degrees(angle + gap), endAngle: .degrees(angle + span - gap),
-                           clockwise: false)
-                context.stroke(arc, with: .color(group.color), lineWidth: width)
-                angle += span
+        }
+    }
+
+    /// One arc per group, empty ones included: a group the next cellar lacks closes
+    /// in place, and the others slide to their new share.
+    private func ring(total: Int) -> some View {
+        let groups = DashboardCellar.BottleGroup.allCases
+        let shares = groups.map { total == 0 ? 0 : 360 * Double(inventory.bottles[$0, default: 0]) / Double(total) }
+        return ZStack {
+            RingArc(start: 0, span: 360).fill(.secondary.opacity(total == 0 ? 0.2 : 0))
+            ForEach(groups.indices, id: \.self) { index in
+                RingArc(start: shares[..<index].reduce(0, +), span: shares[index]).fill(groups[index].color)
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// An arc of the ring, in degrees from the top, with a thin gap at each end that closes
+/// on a full circle.
+private struct RingArc: Shape {
+    var start: Double
+    var span: Double
+
+    var animatableData: AnimatablePair<Double, Double> {
+        get { AnimatablePair(start, span) }
+        set { (start, span) = (newValue.first, newValue.second) }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        guard span > 0.01 else { return Path() }
+        let width = rect.width * 0.1
+        let gap = max(0, min(1.8, span / 4, (360 - span) / 4))
+        var arc = Path()
+        arc.addArc(center: CGPoint(x: rect.midX, y: rect.midY), radius: (rect.width - width) / 2,
+                   startAngle: .degrees(start - 90 + gap), endAngle: .degrees(start - 90 + span - gap),
+                   clockwise: false)
+        return arc.strokedPath(StrokeStyle(lineWidth: width))
     }
 }
 
@@ -244,26 +285,43 @@ private struct ConfigureCellarTile: View {
 
 private struct CapacityTile: View {
     let inventory: DashboardCellar.Inventory
+    /// A cellar without slots: how many bottles it holds, no slot to count.
+    var isOpen = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let free = inventory.free
+        let figure = isOpen ? inventory.slotless : inventory.free
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(free, format: .number)
+                Text(figure, format: .number)
                     .font(.title.weight(.bold)).tracking(-1)
                     .lineLimit(1).minimumScaleFactor(0.65)
-                Text(free == 1 ? "place libre" : "places libres")
+                    .contentTransition(reduceMotion ? .opacity : .numericText(value: Double(figure)))
+                Text(caption(figure))
                     .font(.subheadline.weight(.medium)).tracking(-0.4)
                     .fixedSize(horizontal: false, vertical: true)
+                    .contentTransition(.opacity)
             }
             Spacer(minLength: 4)
-            rack
-            Spacer(minLength: 5)
-            Text(verbatim: "\(inventory.occupied.formatted())/\(inventory.capacity.formatted())")
-                .font(.footnote).opacity(0.87)
-                .lineLimit(1).minimumScaleFactor(0.65)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .accessibilityLabel(occupancyLabel)
+            ZStack(alignment: .bottomLeading) {
+                Group {
+                    if isOpen {
+                        BottlePile(lit: .white.opacity(0.87), rest: .white.opacity(0.3))
+                    } else {
+                        VStack(spacing: 5) {
+                            rack
+                            Text(verbatim: "\(inventory.occupied.formatted())/\(inventory.capacity.formatted())")
+                                .font(.footnote).opacity(0.87)
+                                .lineLimit(1).minimumScaleFactor(0.65)
+                                .frame(maxWidth: .infinity, alignment: .trailing)
+                                .accessibilityLabel(occupancyLabel)
+                        }
+                    }
+                }
+                // The dots only fade when they change.
+                .id([inventory.occupied, inventory.capacity])
+                .transition(.opacity)
+            }
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 14)
@@ -281,6 +339,11 @@ private struct CapacityTile: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("cellar-capacity")
+    }
+
+    private func caption(_ figure: Int) -> LocalizedStringKey {
+        if isOpen { return figure == 1 ? "bouteille" : "bouteilles" }
+        return figure == 1 ? "place libre" : "places libres"
     }
 
     private var occupancyLabel: Text {
@@ -316,19 +379,43 @@ private struct CapacityTile: View {
     }
 }
 
+/// The harvests of the cellar, or the day its newest bottle came in when none is known.
 private struct VintageTile: View {
     let vintages: [Int: Int]
     let householdYears: [Int]
+    let lastAddedAt: Date?
+    let selection: String?
     @State private var picked: Int?
 
     var body: some View {
+        ZStack(alignment: .leading) {
+            // Two cellars with the same harvests share their bars: nothing fades.
+            content
+                .id(Contents(vintages: vintages, years: chartYears, lastAddedAt: vintages.isEmpty ? lastAddedAt : nil))
+                .transition(.opacity)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: 119, maxHeight: .infinity, alignment: .leading)
+        .background(Color.cellarTile, in: RoundedRectangle(cornerRadius: 19))
+        .onChange(of: selection) { picked = nil }
+    }
+
+    private struct Contents: Hashable {
+        let vintages: [Int: Int]
+        let years: [Int]
+        let lastAddedAt: Date?
+    }
+
+    private var content: some View {
         let selection = picked.flatMap { year in
             vintages[year].map { (year: year, count: $0) }
         }
-        VStack(alignment: .leading, spacing: 0) {
+        return VStack(alignment: .leading, spacing: 0) {
             Group {
                 if let selection {
                     Text("\(selection.count) bouteilles de \(String(selection.year))")
+                } else if vintages.isEmpty, lastAddedAt != nil {
+                    Text("Dernier ajout")
                 } else {
                     Text("Millésimes")
                 }
@@ -341,6 +428,19 @@ private struct VintageTile: View {
                let firstPeak = vintages.filter({ $0.value == peak }).keys.min() {
                 Spacer(minLength: 6)
                 chart(peak: peak, selected: selection?.year ?? firstPeak)
+            } else if let lastAddedAt {
+                Spacer(minLength: 8)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(lastAddedAt, format: .dateTime.day().month(.abbreviated))
+                        .font(.title.weight(.semibold)).tracking(-1)
+                        .foregroundStyle(Color.vintageAccent)
+                    Text(lastAddedAt, format: .dateTime.year())
+                        .font(.subheadline)
+                        .foregroundStyle(Color.cellarSecondary)
+                }
+                .lineLimit(1).minimumScaleFactor(0.65)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("cellar-last-added")
             } else {
                 Spacer(minLength: 8)
                 Text("Aucun millésime")
@@ -349,9 +449,7 @@ private struct VintageTile: View {
                 Spacer(minLength: 8)
             }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 119, maxHeight: .infinity, alignment: .leading)
-        .background(Color.cellarTile, in: RoundedRectangle(cornerRadius: 19))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
     // A common short axis makes the cellars directly comparable.
@@ -432,6 +530,7 @@ private struct VintageTile: View {
 #Preview("One cellar") { HomeCellarSection(cellars: [DashboardCellar.samples[0]]) }
 #if DEBUG
 #Preview("Before setup") { HomeCellarSection(cellars: DashboardPage.Content.unconfiguredCellar.cellars) }
+#Preview("Spirits and beers") { HomeCellarSection(cellars: DashboardPage.Content.withCupboard.cellars) }
 #endif
 #Preview("Large text") {
     ScrollView { HomeCellarSection(cellars: DashboardCellar.mixed) }

@@ -41,6 +41,7 @@ struct AddWineSheet: View {
     @ScaledMetric(relativeTo: .body) private var tileSide: CGFloat = 116
     @ScaledMetric(relativeTo: .title3) private var closeSide: CGFloat = 36
     @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 60
+    @ScaledMetric(relativeTo: .body) private var symbolSize: CGFloat = 30
     private let tileRadius: CGFloat = 16
     private static let maxDescriptionLength = 300
     private let padding: CGFloat = 20
@@ -117,13 +118,13 @@ struct AddWineSheet: View {
                 if hasCamera {
                     cameraTile(
                         title: "Une bouteille",
-                        bottles: 1,
+                        symbol: "bottle.fill",
                         identifier: "add-wine-camera",
                         action: onCamera
                     )
                     cameraTile(
                         title: "Plusieurs bouteilles",
-                        bottles: 2,
+                        symbol: "tab.wines.fill",
                         identifier: "add-wine-several",
                         action: onSeveral
                     )
@@ -145,16 +146,16 @@ struct AddWineSheet: View {
 
     private func cameraTile(
         title: LocalizedStringKey,
-        bottles: Int,
+        symbol: String,
         identifier: String,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             tileBackground {
                 VStack(spacing: 8) {
-                    BottleOutlines(count: bottles)
-                        .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1.6, lineJoin: .round))
-                        .frame(width: 36, height: 34)
+                    Image(symbol)
+                        .font(.system(size: symbolSize))
+                        .frame(height: symbolSize * 1.3)
                         .accessibilityHidden(true)
                     Text(title)
                         .font(.footnote)
@@ -290,39 +291,6 @@ struct AddWineSheet: View {
             guard let jpeg else { return }
             onPickedPhoto(jpeg, recentPhotos.coordinate(id: photo.id))
         }
-    }
-}
-
-/// One bottle, or two side by side, drawn as an outline for the tiles.
-private struct BottleOutlines: Shape {
-    let count: Int
-
-    func path(in rect: CGRect) -> Path {
-        // Drawn on a 42 × 40 grid, one bottle 13 wide, the pair 30 wide.
-        let scale = min(rect.width / 42, rect.height / 40)
-        let width = (count > 1 ? 30 : 13) * scale
-        let startX = rect.midX - width / 2
-        var path = Path()
-        for index in 0 ..< count {
-            let x = startX + CGFloat(index) * 17 * scale
-            func p(_ px: CGFloat, _ py: CGFloat) -> CGPoint {
-                CGPoint(x: x + (px - 8) * scale, y: rect.minY + py * scale)
-            }
-            path.move(to: p(12, 3))
-            path.addLine(to: p(17, 3))
-            path.addLine(to: p(17, 12))
-            path.addQuadCurve(to: p(21, 19), control: p(17, 15))
-            path.addLine(to: p(21, 36))
-            path.addLine(to: p(8, 36))
-            path.addLine(to: p(8, 19))
-            path.addQuadCurve(to: p(12, 12), control: p(12, 15))
-            path.closeSubpath()
-            path.move(to: p(8, 23))
-            path.addLine(to: p(21, 23))
-            path.move(to: p(8, 31))
-            path.addLine(to: p(21, 31))
-        }
-        return path
     }
 }
 

@@ -38,6 +38,7 @@ fragment CellarBottleFields on CellarBottleWithWine {
   col
   rowLabel
   colLabel
+  hasSlot
   createdAt
   owner {
     displayName
@@ -59,6 +60,7 @@ fragment CellarCuveeFields on CellarCuvee {
     col
     rowLabel
     colLabel
+    hasSlot
   }
   wine {
     ...CellarWineFields
@@ -69,6 +71,7 @@ fragment CellarFields on Cellar {
   id
   name
   isPrimary
+  layout
   rows
   cols
   zones
@@ -90,31 +93,32 @@ fragment JournalEventFields on JournalEvent {
   beverageProducer
   wineBeverageType
   wineColor
+  wineSubtype
+  wineVintage
+  wineLabelFamily
+  wineLabelTraits {
+    ...LabelTraitsFields
+  }
+  winePrice
   position
+  hasSlot
+  cellarName
   actor {
+    userId
     displayName
     isMine
   }
 }
 
-# The cave as it opens: the household's cellars, the first page of its wines (every
-# cellar, or one), and of the journal, in one round trip.
-query CellarOverview($limit: Int, $cellarId: CellarId, $search: String) {
+query CellarOverview($cuveesLimit: Int, $cellarId: CellarId, $search: String) {
   cellars {
     ...CellarFields
   }
-  cellarCuvees(limit: $limit, cellarId: $cellarId, search: $search) {
+  cellarCuvees(limit: $cuveesLimit, cellarId: $cellarId, search: $search) {
     items {
       ...CellarCuveeFields
     }
     hasMore
-  }
-  journalEvents(limit: $limit) {
-    items {
-      ...JournalEventFields
-    }
-    hasMore
-    endCursor
   }
 }
 
@@ -127,9 +131,10 @@ query CellarCuvees($limit: Int, $after: String, $cellarId: CellarId, $search: St
   }
 }
 
-query CellarHistory($limit: Int, $after: JournalEntryId) {
-  journalEvents(limit: $limit, after: $after) {
+query CellarHistory($limit: Int, $after: JournalEntryId, $cellarId: CellarId) {
+  journalEvents(limit: $limit, after: $after, cellarId: $cellarId) {
     items {
+      cellarId
       ...JournalEventFields
     }
     hasMore

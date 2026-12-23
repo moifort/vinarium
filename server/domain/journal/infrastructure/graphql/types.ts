@@ -107,6 +107,23 @@ export const JournalEventType = builder.objectRef<JournalEventView>('JournalEven
     position: t.exposeString('position', {
       description: 'Human-facing grid slot the bottle occupied (e.g. "A1").',
     }),
+    hasSlot: t.exposeBoolean('hasSlot', {
+      description:
+        'Whether the bottle stood in the slot `position` names. False in an open cellar, and ' +
+        'for a scan: `position` is then not shown.',
+    }),
+    cellarId: t.expose('cellarId', {
+      type: 'CellarId',
+      nullable: true,
+      description:
+        'Cellar the bottle entered or left, even after deletion. Absent for scans and older grid movements.',
+    }),
+    cellarName: t.expose('cellarName', {
+      type: 'CellarName',
+      nullable: true,
+      description:
+        'Name of the cellar at the time of the movement. Absent for unnamed cellars, scans and older grid movements.',
+    }),
     actor: t.field({
       type: JournalEventActorType,
       description: 'Which household member performed the movement.',

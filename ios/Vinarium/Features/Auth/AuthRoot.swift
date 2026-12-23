@@ -106,7 +106,7 @@ struct AuthRoot: View {
         case .failed:
             // Nothing shows: a pull runs the launch query again, behind the curtain.
             PullToRefreshSpace()
-                .refreshable { await launch() }
+                .pullToRefresh { await launch() }
         }
     }
 

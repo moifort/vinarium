@@ -1,4 +1,4 @@
-mutation PlaceBottle($beverageId: BeverageId!, $row: Int!, $col: Int!, $cellarId: CellarId) {
+mutation PlaceBottle($beverageId: BeverageId!, $row: Int, $col: Int, $cellarId: CellarId) {
   placeBottle(beverageId: $beverageId, row: $row, col: $col, cellarId: $cellarId) {
     beverageId
     row
@@ -8,7 +8,7 @@ mutation PlaceBottle($beverageId: BeverageId!, $row: Int!, $col: Int!, $cellarId
   }
 }
 
-mutation MoveBottle($beverageId: BeverageId!, $row: Int!, $col: Int!, $cellarId: CellarId) {
+mutation MoveBottle($beverageId: BeverageId!, $row: Int, $col: Int, $cellarId: CellarId) {
   moveBottle(beverageId: $beverageId, row: $row, col: $col, cellarId: $cellarId) {
     beverageId
     row
@@ -30,8 +30,14 @@ mutation RemoveBottle($beverageId: BeverageId!) {
   removeBottle(beverageId: $beverageId)
 }
 
-mutation CreateCellar($name: CellarName!, $rows: Int!, $cols: Int!, $zones: Int) {
-  createCellar(name: $name, rows: $rows, cols: $cols, zones: $zones) {
+mutation CreateCellar(
+  $name: CellarName!
+  $layout: CellarLayout
+  $rows: Int
+  $cols: Int
+  $zones: Int
+) {
+  createCellar(name: $name, layout: $layout, rows: $rows, cols: $cols, zones: $zones) {
     ...CellarFields
   }
 }

@@ -49,6 +49,7 @@ fragment WineDetailFields on Beverage {
     col
     rowLabel
     colLabel
+    hasSlot
     createdAt
     updatedAt
   }
@@ -60,6 +61,7 @@ fragment WineDetailFields on Beverage {
     col
     rowLabel
     colLabel
+    hasSlot
   }
   consumption {
     rating
@@ -93,6 +95,8 @@ fragment WineDetailFields on Beverage {
     type
     date
     position
+    hasSlot
+    cellarName
     actor {
       displayName
       isMine
@@ -120,6 +124,7 @@ query WineDetail($id: BeverageId!) {
     id
     name
     isPrimary
+    layout
     rows
     cols
   }

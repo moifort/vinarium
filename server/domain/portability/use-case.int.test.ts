@@ -179,3 +179,50 @@ describe('PortabilityUseCase.importAll', () => {
     expect(fake.snapshot('cellar').has(`marie_${wid(50)}`)).toBe(true)
   })
 })
+
+describe('the recorded cellar of a journal movement', () => {
+  test('preserves a named grid and leaves an unknown legacy grid unknown', async () => {
+    seedWine(wid(1))
+    const entry = { userId, beverageId: wid(1), row: 0, col: 0, date: new Date('2026-01-02') }
+    const gridCellar = { id: 'garage', name: 'Garage' }
+    fake.seed('journal', 'old', { ...entry, type: 'in' })
+    fake.seed('journal', 'new', { ...entry, type: 'out', gridCellar })
+    const envelope = JSON.parse(JSON.stringify(await PortabilityUseCase.exportAll(userId)))
+    await PortabilityUseCase.importAll(userId, envelope)
+    const restored = [...fake.snapshot('journal').values()]
+    expect(restored.find(({ type }) => type === 'out')?.gridCellar).toEqual(gridCellar)
+    expect(restored.find(({ type }) => type === 'in')).not.toHaveProperty('gridCellar')
+  })
+
+  test('keeps its mark and its journal cellar through an export and an import', async () => {
+    seedWine(wid(1))
+    const at = new Date('2026-01-02')
+    fake.seed('cellar', `${userId}~${wid(1)}`, {
+      userId,
+      beverageId: wid(1),
+      cellarId: 'placard',
+      row: 0,
+      col: 3,
+      slotless: true,
+      createdAt: at,
+      updatedAt: at,
+    })
+    fake.seed('journal', 'j1', {
+      type: 'in',
+      userId,
+      beverageId: wid(1),
+      row: 0,
+      col: 3,
+      openCellar: { id: 'placard', name: 'Placard' },
+      date: at,
+    })
+
+    const envelope = JSON.parse(JSON.stringify(await PortabilityUseCase.exportAll(userId)))
+    await PortabilityUseCase.importAll(userId, envelope)
+
+    expect([...fake.snapshot('cellar').values()]).toMatchObject([{ slotless: true, col: 3 }])
+    expect([...fake.snapshot('journal').values()]).toMatchObject([
+      { openCellar: { id: 'placard', name: 'Placard' } },
+    ])
+  })
+})

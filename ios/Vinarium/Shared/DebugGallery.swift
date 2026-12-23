@@ -11,6 +11,7 @@ struct DebugGallery: View {
     @State private var rebuyWine: RebuyWine?
     @State private var cellarSetup: DashboardCellar.Setup?
     @State private var feedbackShown = false
+    @State private var journalShown = false
 
     /// The appearance asked with `-debugAppearance dark|light`; the system's otherwise.
     static var appearance: ColorScheme? {
@@ -47,9 +48,13 @@ struct DebugGallery: View {
         case "wineList":
             NavigationStack { wineList }
         case "cellar":
-            producerCellar(.cave)
+            DebugCellarHost()
+        case "cellarRefresh":
+            DebugCellarRefresh()
+        case "cellarReturn":
+            DebugCellarReturn()
         case "journal":
-            producerCellar(.journal)
+            DebugCupboard(screen: .cupboardJournal)
         case "dashboard":
             NavigationStack { producerDashboard }
         case "dashboardRebuy":
@@ -79,41 +84,23 @@ struct DebugGallery: View {
             DebugScannedBottles(detailed: true)
         case "scannedBottles":
             DebugScannedBottles()
+        case "otherDrinks":
+            DebugScannedBottles(drawn: true)
         case "bottleLabels":
             DebugBottleLabels()
         case "labelMatch":
             DebugLabelMatch()
-        case "bottleChecklist":
-            NavigationStack {
-                BottleChecklistPage(
-                    wines: DetectedWine.shelf, kept: [0, 1, 2, 3], thumbnails: [:], onAction: { _ in }
-                )
-            }
-        case "bottlePlacing":
-            NavigationStack {
-                BottlePlacementPage(
-                    progress: .init(bottle: 2, bottles: 7, ofWine: 2, wineBottles: 3),
-                    wineName: "Les Pierrelles", wineColor: .red, wineVintage: 2020,
-                    groups: [
-                        .init(row: "A", positions: [.init(label: "A2"), .init(label: "A3"), .init(label: "A6")]),
-                        .init(row: "B", positions: [.init(label: "B1"), .init(label: "B5"), .init(label: "B7")]),
-                    ],
-                    suggestedPosition: "A2", isPlacing: false,
-                    onLater: {}, onPlace: { _ in }
-                )
-            }
-        case "bottleDone":
-            NavigationStack {
-                BottleScanDonePage(
-                    wines: [
-                        PlacedWine(id: "a", name: "Les Pierrelles", beverageType: .wine, color: .red, bottles: 3, positions: ["A2", "A3", "A6"]),
-                        PlacedWine(id: "b", name: "Clos des Mouches", beverageType: .wine, color: .white, bottles: 2, positions: ["B1"]),
-                        PlacedWine(id: "c", name: "Whispering Angel", beverageType: .wine, color: .rosé, bottles: 1, positions: ["B5"]),
-                        PlacedWine(id: "d", name: "Brut Réserve", beverageType: .wine, color: .white, bottles: 1, positions: []),
-                    ],
-                    placed: 5, later: 2, onDone: {}
-                )
-            }
+        case let name? where name.hasPrefix("bottleScan"):
+            DebugBottleScan(name: name)
+        case "bottleMove":
+            Color(.systemBackground)
+                .sheet(isPresented: .constant(true)) {
+                    BottleMovePage(
+                        purpose: .place(wine: SlotChoice.previews[0].bottle!, position: "A01", isHere: true),
+                        choices: SlotChoice.previews, cellarName: "Cave du bas",
+                        mover: ErrorPresenter(), onClose: {}, onConfirm: { _ in }
+                    )
+                }
         case "addWineSheet":
             Color(.systemGroupedBackground)
                 .sheet(isPresented: .constant(true)) { AddWineSheet(description: .constant(""), showsCameraTiles: true) }
@@ -175,8 +162,16 @@ struct DebugGallery: View {
         case "profile":
             NavigationStack { ProfileSettingsView() }
                 .environment(AuthSession())
+        case "wineDetailCupboard":
+            WinePageHost(content: Self.cupboardWine(inTwoCellars: false))
+        case "wineDetailCupboardTwo":
+            WinePageHost(content: Self.cupboardWine(inTwoCellars: true))
         default:
-            gallery
+            if let screen = Self.directScreen.flatMap(DebugCupboard.Screen.init) {
+                DebugCupboard(screen: screen)
+            } else {
+                gallery
+            }
         }
     }
 
@@ -205,10 +200,10 @@ struct DebugGallery: View {
                         wineList
                     }
                     NavigationLink("Cave, domaines en surtitre") {
-                        producerCellar(.cave)
+                        DebugCellarHost()
                     }
                     NavigationLink("Journal, domaines en surtitre") {
-                        producerCellar(.journal)
+                        DebugCupboard(screen: .cupboardJournal)
                     }
                     NavigationLink("Accueil, journal avec domaines") {
                         producerDashboard
@@ -307,15 +302,10 @@ extension DebugGallery {
         .navigationTitle("Mes Vins")
     }
 
-    /// The cellar tab on either side, the producer above the name where it adds
-    /// something (not on Château Margaux).
-    private func producerCellar(_ mode: CellarDisplayMode) -> some View {
-        DebugCellarHost(mode: mode)
-    }
-
     /// The home tab's recent moves, the producer written on each bottle's label.
     private var producerDashboard: some View {
-        DashboardPage(content: .sample)
+        DashboardPage(content: .sample, onRecentTapped: { journalShown = true })
+            .sheet(isPresented: $journalShown) { JournalScreen(preview: .sample) }
     }
 
     /// A relaunch on last session's wines, before the server has answered.
@@ -360,7 +350,7 @@ extension DebugGallery {
 
     /// The cellar tab reopened on last session's wines.
     private var cachedCellar: some View {
-        DebugCellarHost(mode: .cave)
+        DebugCellarHost()
     }
 }
 
@@ -435,8 +425,8 @@ extension DebugGallery {
             gift: nil, recommendation: RecommendationInfo(recommenderName: "Marie", comment: "Garde-le pour un gigot d'agneau, il est superbe."),
             latitude: 45.0436, longitude: -0.6731, placeName: "Margaux, France",
             moves: [
-                CellarMove(kind: .removed, date: day(2026, 11, 8), position: "A1"),
-                CellarMove(kind: .placed, date: day(2026, 10, 4), position: "A1"),
+                CellarMove(kind: .removed, date: day(2026, 11, 8), place: "A1"),
+                CellarMove(kind: .placed, date: day(2026, 10, 4), place: "A1"),
             ]
         )
         return WineDetailView.mapContent(wine, cellars: [], isUploadingAttachment: false)
@@ -525,9 +515,9 @@ extension DebugGallery {
             // Placed in B3, then moved to A1 by a housemate: a removal and a placement
             // on the same day, most recent first as the journal gives them.
             moves: [
-                CellarMove(kind: .placed, date: day(2026, 11, 2), position: "A1", byName: "Marie"),
-                CellarMove(kind: .removed, date: day(2026, 11, 2), position: "B3", byName: "Marie"),
-                CellarMove(kind: .placed, date: day(2026, 10, 4), position: "B3"),
+                CellarMove(kind: .placed, date: day(2026, 11, 2), place: "A1", byName: "Marie"),
+                CellarMove(kind: .removed, date: day(2026, 11, 2), place: "B3", byName: "Marie"),
+                CellarMove(kind: .placed, date: day(2026, 10, 4), place: "B3"),
             ],
             opinions: WineOpinion.previewThread,
             cuveeSlots: cuveeSlots
@@ -576,11 +566,148 @@ extension DebugGallery {
     }
 }
 
+/// A tap on any card simulates a fast refresh over cached data and then a lost
+/// connection. Neither response reads or writes the signed-in household's cache.
+private struct DebugCellarRefresh: View {
+    private static func wines(updated: Bool) -> [CellarCuvee] {
+        let grid = CellarCuvee.previews.prefix(updated ? 4 : 3).enumerated().map { index, cuvee in
+            let row = index < 2 ? 0 : 1
+            let col = [4, 1, 1, 3][index]
+            let slots = (col...(updated && index == 0 ? 5 : col)).map { column in
+                CuveeSlot(
+                    beverageId: "\(cuvee.key)-\(column - col + 1)", cellarId: "bas",
+                    row: row, col: column, rowLabel: row == 0 ? "A" : "B", colLabel: column + 1
+                )
+            }
+            return CellarCuvee(key: cuvee.key, wine: cuvee.wine, slots: slots)
+        }
+        return grid + CellarCuvee.cupboard
+    }
+
+    @State private var model = CellarGridViewModel(preview: CellarSnapshot(
+        cuvees: wines(updated: false), cellars: CellarSummary.withCupboard, isComplete: true
+    ))
+
+    var body: some View {
+        NavigationStack {
+            CellarPage(
+                cellars: model.cellars, search: .constant(""),
+                cards: model.cards, rails: model.rails
+            ) { action in
+                guard case .openWine = action else { return }
+                let offline = model.cuvees.contains { $0.key == "blanc" }
+                await model.load { _, _, _ in
+                    if offline { throw URLError(.notConnectedToInternet) }
+                    return CellarOverview(
+                        cellars: CellarSummary.withCupboard,
+                        cuvees: CuveesPage(cuvees: Self.wines(updated: true), hasMore: false)
+                    )
+                }
+            }
+            .overlay {
+                if model.error != nil {
+                    Color.clear.frame(width: 1, height: 1)
+                        .accessibilityElement()
+                        .accessibilityIdentifier("cave-refresh-offline")
+                }
+            }
+        }
+    }
+}
+
+/// Page one has only Ardbeg in the cupboard. The first two wines on its rail
+/// arrive on page two, since the API orders by name and the rail by position.
+private struct DebugCellarReturn: View {
+    @MainActor @Observable
+    final class Feed {
+        let wines: [CellarCuvee]
+        var pending: CheckedContinuation<Void, Never>?
+        private var opened = false
+
+        init() {
+            let names = [
+                "Aloxe-Corton", "Bandol", "Beaune", "Brouilly", "Cahors", "Cairanne",
+                "Chablis", "Chambolle", "Champagne", "Chassagne", "Chinon", "Chiroubles",
+                "Chorey", "Château Canon", "Château Figeac", "Château Haut-Brion", "Château Latour",
+                "Château Margaux", "Château Palmer",
+            ]
+            let grid = names.enumerated().map { index, name in
+                let id = "kitchen-\(index)"
+                let row = index / 5
+                let slot = CuveeSlot(
+                    beverageId: id, cellarId: "kitchen", row: row, col: index % 5,
+                    rowLabel: ["A", "B", "C", "D"][row], colLabel: index % 5 + 1
+                )
+                let wine = Wine(
+                    id: id, name: name, color: index % 3 == 0 ? .white : .red,
+                    vintage: 2018 + index % 6, isInCellar: true, createdAt: .now, updatedAt: .now
+                )
+                return CellarCuvee(key: id, wine: wine, slots: [slot])
+            }
+            wines = (grid + CellarCuvee.cupboard).sorted { $0.wine.name < $1.wine.name }
+        }
+
+        func page(limit: Int, after: String?, cellar: String?, search: String?) async -> CuveesPage {
+            if cellar == nil, after == nil {
+                if opened { await withCheckedContinuation { pending = $0 } }
+                opened = true
+            }
+            let matching = wines.filter { wine in cellar == nil || wine.slots.first?.cellarId == cellar }
+            let start = matching.firstIndex { $0.key == after }.map { $0 + 1 } ?? 0
+            // Stands for a cave larger than the server's largest page.
+            let size = min(limit, 20)
+            return CuveesPage(cuvees: Array(matching.dropFirst(start).prefix(size)), hasMore: start + size < matching.count)
+        }
+    }
+
+    @State private var feed: Feed
+    @State private var model: CellarGridViewModel
+
+    init() {
+        let feed = Feed()
+        let snapshot = CellarSnapshot(cuvees: Array(feed.wines.prefix(20)), cellars: [
+            CellarSummary(id: "kitchen", name: "Cuisine", isPrimary: true, rows: 4, cols: 5, placedCount: 19),
+            .cupboard,
+        ])
+        _feed = State(initialValue: feed)
+        _model = State(initialValue: CellarGridViewModel(preview: snapshot, fetchPage: feed.page))
+    }
+
+    var body: some View {
+        NavigationStack {
+            CellarPage(
+                cellars: model.cellars, selectedCellarId: $model.selectedCellarId, search: .constant(""),
+                knowsFreeSlots: model.knowsFreeSlots, isLoading: !model.hasContent && model.isLoading,
+                movesForward: model.movesForward, cards: model.cards, rails: model.rails,
+                cuveesHasMore: model.cuveesHasMore && !model.isLoading
+            ) { action in
+                switch action {
+                case .loadMoreCuvees: await model.loadMoreCuvees()
+                case .openWine:
+                    feed.pending?.resume()
+                    feed.pending = nil
+                default: break
+                }
+            }
+            .task { await model.load(includeOverview: false) }
+            .overlay {
+                let state = feed.pending != nil ? "waiting" : model.isLoading ? "loading" : "ready"
+                Color.clear.frame(width: 1, height: 1)
+                    .accessibilityElement()
+                    .accessibilityIdentifier("cave-return-\(model.selectedCellarId ?? "all")-\(model.cards.count)-\(state)")
+            }
+        }
+    }
+}
+
 /// The cave on its preview cellars: every cellar, or the one given with
 /// `-debugCellar <id>`.
 private struct DebugCellarHost: View {
-    @State var mode: CellarDisplayMode
+    @State private var journalShown = false
     @State private var search = ""
+    @State private var freeOnly = ProcessInfo.processInfo.arguments.contains("-debugFreeOnly")
+    @State private var freeSlot: SlotTarget?
+    @State private var filling: SlotTarget?
     @State private var selected: String? = {
         let arguments = ProcessInfo.processInfo.arguments
         guard let index = arguments.firstIndex(of: "-debugCellar"), index + 1 < arguments.count else { return nil }
@@ -596,7 +723,12 @@ private struct DebugCellarHost: View {
                 let haystack = [cuvee.wine.name, cuvee.wine.domain ?? "", cuvee.wine.vintage.map(String.init) ?? ""]
                     .joined(separator: " ")
                     .lowercased()
-                guard haystack.contains(query) else { return nil }
+                // As the server does: "a01" and "A1" name the slot.
+                let named = slots.contains { (slot: CuveeSlot) -> Bool in
+                    let label = SlotChoice.label(row: slot.rowLabel, col: slot.colLabel)
+                    return ["\(slot.rowLabel)\(slot.colLabel)", label].contains(query.uppercased())
+                }
+                guard named || haystack.contains(query) else { return nil }
             }
             return CaveCuveeCard.Item(
                 cuvee: CellarCuvee(key: cuvee.key, wine: cuvee.wine, slots: slots), cellars: CellarSummary.previews
@@ -604,14 +736,28 @@ private struct DebugCellarHost: View {
         }
         NavigationStack {
             CellarPage(
-                displayMode: $mode, cellars: CellarSummary.previews, selectedCellarId: $selected,
-                search: $search, cards: cards,
-                events: [
-                    .init(id: "2-in", date: .now, isEntry: true, wineId: "2", title: "Les Pucelles", position: "A2", producer: "Domaine Leflaive"),
-                    .init(id: "1-in", date: .now, isEntry: true, wineId: "1", title: "Château Margaux", position: "A1"),
-                    .init(id: "4-out", date: .now.addingTimeInterval(-86400), isEntry: false, wineId: "4", title: "Pouilly-Fumé Silex", position: "C5", memberName: "Marie", producer: "Didier Dagueneau"),
-                ]
-            )
+                cellars: CellarSummary.previews, selectedCellarId: $selected,
+                search: $search, freeOnly: $freeOnly, knowsFreeSlots: query.isEmpty, cards: cards
+            ) { action in
+                if case .showJournal = action { journalShown = true }
+                if case let .openFreeSlot(target) = action { freeSlot = target }
+            }
+            .sheet(isPresented: $journalShown) {
+                JournalScreen(cellar: CellarSummary.previews.first { $0.id == selected }, preview: .sample(cellarID: selected))
+            }
+            .sheet(item: $freeSlot) { target in
+                FreeSlotPage(label: target.label, cellarName: target.cellarName) { action in
+                    freeSlot = nil
+                    if case .move = action { filling = target }
+                }
+            }
+            .sheet(item: $filling) { target in
+                BottleMovePage(
+                    purpose: .fill(label: target.label), choices: SlotChoice.previews,
+                    cellarName: target.cellarName, mover: ErrorPresenter(),
+                    onClose: { filling = nil }, onConfirm: { _ in filling = nil }
+                )
+            }
         }
     }
 }

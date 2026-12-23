@@ -1,11 +1,14 @@
 import { keyBy, sortBy } from 'lodash-es'
+import { sameWineKey } from '~/domain/beverage/business-rules'
 import { BeverageQuery } from '~/domain/beverage/query'
-import type { BeverageId } from '~/domain/beverage/types'
+import type { Beverage, BeverageId } from '~/domain/beverage/types'
 import {
   cuveeMatches,
+  cuveeSearchTerm,
   cuveesOf,
   effectiveCellarId,
   firstFreeSlot,
+  nextRank,
 } from '~/domain/cellar/business-rules'
 import * as repository from '~/domain/cellar/infrastructure/repository'
 import {
@@ -28,7 +31,7 @@ import {
   type StoredCellar,
 } from '~/domain/cellar/types'
 import { HouseholdQuery } from '~/domain/household/query'
-import type { CellarScope } from '~/domain/household/types'
+import type { CellarScope, HouseholdId } from '~/domain/household/types'
 import type { UserId } from '~/domain/shared/types'
 import { memoizedPerRequest } from '~/system/request-cache'
 
@@ -39,6 +42,7 @@ export const bottleView = <B extends CellarBottle>(bottle: B): B & CellarBottleV
   ...bottle,
   rowLabel: CellarRow.toLabel(bottle.row),
   colLabel: CellarCol.toLabel(bottle.col),
+  hasSlot: !bottle.slotless,
 })
 
 // A bottle's owner as seen by the viewer: their own bottles carry no name (the UI
@@ -55,6 +59,7 @@ const ownerOf = (bottle: CellarBottle, viewerId: UserId, scope: CellarScope): Ce
 // `zones` defaults to 1 for cellars written before the field existed.
 const toCellar = (id: string, stored: StoredCellar | undefined, isPrimary: boolean): Cellar => ({
   id: CellarId(id),
+  layout: stored?.layout ?? 'grid',
   rows: stored?.rows ?? CellarRows(DEFAULT_CELLAR_SIZE.rows),
   cols: stored?.cols ?? CellarCols(DEFAULT_CELLAR_SIZE.cols),
   zones: stored?.zones ?? CellarZones(DEFAULT_CELLAR_SIZE.zones),
@@ -63,16 +68,22 @@ const toCellar = (id: string, stored: StoredCellar | undefined, isPrimary: boole
   isConfigured: stored !== undefined,
 })
 
+// How many slots a cellar has: none when it is open.
+export const slotCount = ({ layout, rows, cols }: Cellar) => (layout === 'open' ? 0 : rows * cols)
+
 export namespace CellarQuery {
   // A solo user's own primary cellar id. Deterministic, no membership read.
   export const soloConfigKey = (userId: UserId) => `usr_${userId}`
+
+  // A household's shared primary cellar id. Deterministic, no membership read.
+  export const householdConfigKey = (householdId: HouseholdId) => `hh_${householdId}`
 
   // The primary cellar's id, which is also the key every other cellar of the
   // household records: the whole household shares it, a solo user has their own.
   // Resolve this before opening a batch — it reads the membership doc.
   export const configKey = async (userId: UserId) => {
     const membership = await HouseholdQuery.membershipOf(userId)
-    return membership ? `hh_${membership.householdId}` : soloConfigKey(userId)
+    return membership ? householdConfigKey(membership.householdId) : soloConfigKey(userId)
   }
 
   // Every cellar of the viewer's household, the primary first, then the others in
@@ -90,7 +101,7 @@ export namespace CellarQuery {
     soloPrimary.catch(noop)
     soloOthers.catch(noop)
     const membership = await HouseholdQuery.membershipOf(userId)
-    const key = membership ? `hh_${membership.householdId}` : soloKey
+    const key = membership ? householdConfigKey(membership.householdId) : soloKey
     const [primary, others] =
       key === soloKey
         ? await Promise.all([soloPrimary, soloOthers])
@@ -112,10 +123,14 @@ export namespace CellarQuery {
 
   // The cellar a bottle stands in, from the viewer's household (see
   // effectiveCellarId).
-  export const cellarOf = async (userId: UserId, bottle: CellarBottle) => {
+  export const holding = async (userId: UserId, bottle: CellarBottle) => {
     const all = await cellars(userId)
-    return effectiveCellarId(bottle, new Set(all.map(({ id }) => id)), all[0].id)
+    const id = effectiveCellarId(bottle, new Set(all.map(({ id }) => id)), all[0].id)
+    return all.find((cellar) => cellar.id === id) ?? all[0]
   }
+
+  export const cellarOf = async (userId: UserId, bottle: CellarBottle) =>
+    (await holding(userId, bottle)).id
 
   // The primary cellar's grid, as it was the only one before.
   export const config = async (userId: UserId) => {
@@ -172,8 +187,16 @@ export namespace CellarQuery {
     return repository.countByCellarForUsers(scope.memberIds, cellarId)
   }
 
-  // The bottle standing at `(row, col)` in one cellar, if any — targeted query
-  // on the (userId, row, col) index instead of scanning the entire cellar.
+  // The rank a bottle entering an open cellar takes.
+  export const nextRankIn = async (userId: UserId, cellarId: CellarIdType) => {
+    const scope = await HouseholdQuery.cellarScope(userId)
+    const { row, col } = nextRank(await repository.findByCellarForUsers(scope.memberIds, cellarId))
+    return { row: CellarRow(row), col: CellarCol(col) }
+  }
+
+  // The bottle standing at `(row, col)` in one cellar, if any (a slotless one stands
+  // in no slot) — targeted query on the (userId, row, col) index instead of scanning
+  // the entire cellar.
   export const occupantAt = async (
     userId: UserId,
     cellarId: CellarIdType,
@@ -184,23 +207,19 @@ export namespace CellarQuery {
     const candidates = await repository.findByPositionForUsers(scope.memberIds, row, col)
     const ids = new Set(all.map(({ id }) => id))
     for (const bottle of candidates) {
+      if (bottle.slotless) continue
       const effective = effectiveCellarId(bottle, ids, all[0].id)
       if (effective === cellarId) return { ...bottle, cellarId: effective }
     }
     return undefined
   }
 
-  // Every bottle standing in any cellar of the household, joined with its wine and
-  // tagged with its owner — what the dashboard sums, sorts and dates. The wines are
-  // loaded by id (one read per bottle), never through a library scan: a placed
-  // bottle's wine always belongs to a household member, so the keyed batch holds.
-  export const householdBottlesWithWine = async (
+  const withWines = async (
     userId: UserId,
+    scope: CellarScope,
+    bottles: (CellarBottle & { cellarId: CellarIdType })[],
   ): Promise<PlacedBottleWithWine[]> => {
-    const [scope, bottles] = await Promise.all([
-      HouseholdQuery.cellarScope(userId),
-      placedBottles(userId),
-    ])
+    if (bottles.length === 0) return []
     const wines = await BeverageQuery.byBeverageIdsForUsers(
       scope.memberIds,
       bottles.map(({ beverageId }) => beverageId),
@@ -216,11 +235,26 @@ export namespace CellarQuery {
     })
   }
 
+  // Every bottle standing in any cellar of the household, joined with its wine and
+  // tagged with its owner — what the dashboard sums, sorts and dates. The wines are
+  // loaded by id (one read per bottle), never through a library scan: a placed
+  // bottle's wine always belongs to a household member, so the keyed batch holds.
+  export const householdBottlesWithWine = async (
+    userId: UserId,
+  ): Promise<PlacedBottleWithWine[]> => {
+    const [scope, bottles] = await Promise.all([
+      HouseholdQuery.cellarScope(userId),
+      placedBottles(userId),
+    ])
+    return withWines(userId, scope, bottles)
+  }
+
   // Every cuvée standing in the household's cellars, or in one of them, its
-  // bottles located: what the cave screen shows, one card per wine. One read per
-  // placed bottle and one per wine, shared with the dashboard in a request. A
-  // page follows the cuvée named by `after`; `search` keeps the cuvées whose every
-  // word is found (see cuveeMatches).
+  // bottles located: what the cave screen shows, one card per wine. Filters to the
+  // requested cellar before loading beverage documents (and queries only that cellar
+  // directly for a secondary cellar), so opening one cellar never pays reads for the
+  // others. A page follows the cuvée named by `after`; `search` keeps the cuvées
+  // whose every word is found (see cuveeMatches).
   export const cuvees = async (
     userId: UserId,
     {
@@ -230,12 +264,20 @@ export namespace CellarQuery {
       after,
     }: { cellarId?: CellarIdType; search?: string; limit: number; after?: string },
   ) => {
-    const all = await cellars(userId)
-    if (cellarId !== undefined && !all.some(({ id }) => id === cellarId))
-      return 'not-found' as const
-    const bottles = (await householdBottlesWithWine(userId)).filter(
-      (bottle) => cellarId === undefined || bottle.cellarId === cellarId,
-    )
+    const [all, scope] = await Promise.all([cellars(userId), HouseholdQuery.cellarScope(userId)])
+    const target = cellarId !== undefined ? all.find(({ id }) => id === cellarId) : undefined
+    if (cellarId !== undefined && !target) return 'not-found' as const
+
+    let scoped: (CellarBottle & { cellarId: CellarIdType })[]
+    if (target && !target.isPrimary && !repository.isAllLoadedForUsers(scope.memberIds)) {
+      const inCellar = await repository.findByCellarForUsers(scope.memberIds, target.id)
+      scoped = inCellar.map((bottle) => ({ ...bottle, cellarId: target.id }))
+    } else {
+      const placed = await placedBottles(userId)
+      scoped = target ? placed.filter((bottle) => bottle.cellarId === target.id) : placed
+    }
+
+    const bottles = await withWines(userId, scope, scoped)
     const names = new Map(all.flatMap(({ id, name }) => (name ? [[id, name as string]] : [])))
     const matching = cuveesOf(
       bottles,
@@ -247,12 +289,75 @@ export namespace CellarQuery {
 
   // Where every bottle of a wine stands, across the household's cellars: the
   // stock the wine's page shows. Empty once the bottle has left the cellar.
-  export const cuveeSlots = async (userId: UserId, beverageId: BeverageId) => {
-    const [all, bottles] = await Promise.all([cellars(userId), householdBottlesWithWine(userId)])
-    const own = bottles.find((bottle) => bottle.beverageId === beverageId)
-    if (!own) return []
+  // Checks this bottle's placement first (short-circuiting unplaced wines at no
+  // scan cost), then narrows via `searchIndex` so opening one wine sheet reads
+  // only that cuvée's bottles instead of scanning the entire household cellar.
+  export const cuveeSlots = async (
+    userId: UserId,
+    beverageId: BeverageId,
+    knownBeverage?: Beverage,
+  ) => {
+    const scope = await HouseholdQuery.cellarScope(userId)
+    if (repository.isAllLoadedForUsers(scope.memberIds)) {
+      const [all, bottles] = await Promise.all([cellars(userId), householdBottlesWithWine(userId)])
+      const own = bottles.find((bottle) => bottle.beverageId === beverageId)
+      if (!own) return []
+      const cuvee = cuveesOf(
+        bottles,
+        all.map(({ id }) => id),
+      ).find(({ slots }) => slots.some((slot) => slot.beverageId === beverageId))
+      return cuvee?.slots ?? []
+    }
+
+    const ownPlacement = knownBeverage
+      ? (
+          await repository.findManyByExactIds([
+            { id: knownBeverage.id, userId: knownBeverage.userId },
+          ])
+        )[0]
+      : await repository.findByForUsers(scope.memberIds, beverageId)
+    if (!ownPlacement) return []
+
+    const target =
+      knownBeverage ??
+      (await BeverageQuery.byBeverageIdsForUsers([ownPlacement.userId], [beverageId]))[0]
+    if (!target) return []
+
+    const term = cuveeSearchTerm(target)
+    const [all, candidates] = await Promise.all([
+      cellars(userId),
+      Promise.all(
+        scope.memberIds.map((memberId) => BeverageQuery.bySearchTerms(memberId, [term])),
+      ).then((lists) => lists.flat()),
+    ])
+
+    // Unindexed fixtures (e.g. direct test seeds without searchIndex) will not
+    // surface the target itself under its own term; fall back to the full scan
+    // rather than dropping sibling bottles.
+    if (!candidates.some((wine) => wine.id === beverageId)) {
+      const bottles = await householdBottlesWithWine(userId)
+      const cuvee = cuveesOf(
+        bottles,
+        all.map(({ id }) => id),
+      ).find(({ slots }) => slots.some((slot) => slot.beverageId === beverageId))
+      return cuvee?.slots ?? []
+    }
+
+    const targetKey = sameWineKey(target)
+    const matching = candidates.filter((wine) => sameWineKey(wine) === targetKey)
+    const placements = await repository.findManyByExactIds(matching)
+    const beverageById = keyBy(matching, 'id')
+    const cellarIds = new Set(all.map(({ id }) => id))
+    const placed: PlacedBottleWithWine[] = placements.flatMap((bottle) => {
+      const wine = beverageById[bottle.beverageId]
+      if (!wine) return []
+      const cellarId = effectiveCellarId(bottle, cellarIds, all[0].id)
+      return [
+        { ...bottleView({ ...bottle, cellarId }), wine, owner: ownerOf(bottle, userId, scope) },
+      ]
+    })
     const cuvee = cuveesOf(
-      bottles,
+      placed,
       all.map(({ id }) => id),
     ).find(({ slots }) => slots.some((slot) => slot.beverageId === beverageId))
     return cuvee?.slots ?? []
@@ -346,12 +451,22 @@ export namespace CellarQuery {
     (await repository.findManyByExactIds(wines)).map(bottleView)
 
   // The household's bottles standing in one cellar, each carrying that cellar.
-  export const bottlesIn = async (userId: UserId, cellarId: CellarIdType) =>
-    (await placedBottles(userId)).filter((bottle) => bottle.cellarId === cellarId)
+  // For a secondary cellar (whose bottles always carry `cellarId`), queries
+  // only that cellar directly instead of scanning every household cellar.
+  export const bottlesIn = async (userId: UserId, cellarId: CellarIdType) => {
+    const [all, scope] = await Promise.all([cellars(userId), HouseholdQuery.cellarScope(userId)])
+    const target = all.find(({ id }) => id === cellarId)
+    if (target && !target.isPrimary && !repository.isAllLoadedForUsers(scope.memberIds)) {
+      const inCellar = await repository.findByCellarForUsers(scope.memberIds, target.id)
+      return inCellar.map((bottle) => ({ ...bottle, cellarId: target.id }))
+    }
+    return (await placedBottles(userId)).filter((bottle) => bottle.cellarId === cellarId)
+  }
 
   export const suggestPosition = async (userId: UserId, cellarId?: CellarIdType) => {
     const cellar = await byId(userId, cellarId)
     if (cellar === 'not-found') return 'not-found' as const
+    if (cellar.layout === 'open') return 'no-slots' as const
     const slot = firstFreeSlot(await bottlesIn(userId, cellar.id), cellar.rows, cellar.cols)
     if (!slot) return 'cellar-full' as const
     const row = CellarRow(slot.row)
@@ -385,7 +500,7 @@ export namespace CellarQuery {
 
   const withUsage = (cellar: Cellar, placedCount: number) => ({
     ...cellar,
-    capacity: cellar.rows * cellar.cols,
+    capacity: slotCount(cellar),
     placedCount,
   })
 }

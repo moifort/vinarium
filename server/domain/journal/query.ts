@@ -3,6 +3,7 @@ import { labelFamily, wineDetails } from '~/domain/beverage/business-rules'
 import { BeverageQuery } from '~/domain/beverage/query'
 import type { Beverage, BeverageId } from '~/domain/beverage/types'
 import { CellarCol, CellarRow } from '~/domain/cellar/primitives'
+import type { CellarId } from '~/domain/cellar/types'
 import { HouseholdQuery } from '~/domain/household/query'
 import type { CellarScope } from '~/domain/household/types'
 import * as repository from '~/domain/journal/infrastructure/repository'
@@ -42,10 +43,11 @@ export namespace JournalQuery {
   }
 
   // One page of journal events, resumed after the previous page's `endCursor`
-  // (or skipped by `offset`, for older clients). Loads only the page's wines by id.
+  // (or skipped by `offset`, for older clients), of every cellar or of `cellarId`
+  // alone. Loads only the page's wines by id.
   export const page = async (
     userId: UserId,
-    window: { limit: number; offset?: number; after?: JournalEntryId },
+    window: { limit: number; offset?: number; after?: JournalEntryId; cellarId?: CellarId },
   ) => {
     const scope = await HouseholdQuery.cellarScope(userId)
     const { entries, hasMore, endCursor } = await repository.findPageForUsers(
@@ -98,6 +100,7 @@ export namespace JournalQuery {
     type: 'scan',
     date: wine.createdAt,
     position: '',
+    hasSlot: false,
     actor: { userId: viewerId, isMine: true },
   })
 
@@ -123,6 +126,9 @@ export namespace JournalQuery {
     type: entry.type,
     date: entry.date,
     position: `${CellarRow.toLabel(entry.row)}${CellarCol.toLabel(entry.col)}`,
+    hasSlot: !entry.openCellar,
+    cellarId: (entry.openCellar ?? entry.gridCellar)?.id,
+    cellarName: (entry.openCellar ?? entry.gridCellar)?.name,
     actor: actorOf(entry, viewerId, scope),
   })
 

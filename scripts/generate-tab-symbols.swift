@@ -1,4 +1,5 @@
-// Generates the custom SF Symbol templates (Accueil, Cave, Vins, Scanner and Add tabs) into
+// Generates the custom SF Symbol templates (Accueil, Cave, Vins, Scanner and Add tabs, and the
+// single bottle of the add sheet) into
 // ios/Vinarium/Assets.xcassets/<name>.symbolset/.
 // Run from the repo root: swift scripts/generate-tab-symbols.swift
 //
@@ -246,6 +247,24 @@ func winesElements(for weight: String) -> [Element] {
   ]
 }
 
+/// One bottle (`bottle.fill`): the labelled front bottle of `tab.wines.fill`
+/// alone, centered, so the two read as one and several side by side.
+func bottleElements(for weight: String) -> [Element] {
+  let (widthScale, labelWidth, labelHeight): (CGFloat, CGFloat, CGFloat) =
+    switch weight {
+    case "Ultralight": (0.93, 90, 110)
+    case "Black": (1.06, 82, 100)
+    default: (1.00, 88, 106)
+    }
+
+  let bottle = bottlePath(sx: 1.01 * widthScale, sy: 0.97, neckCorner: 7)
+  let labelCutout = CGPath(
+    roundedRect: CGRect(
+      x: -labelWidth / 2, y: 59 - labelHeight / 2, width: labelWidth, height: labelHeight),
+    cornerWidth: 14, cornerHeight: 14, transform: nil)
+  return [.filled(bottle.subtracting(labelCutout), evenOdd: false)]
+}
+
 /// Option 2 (`tab.add.fill`): staggered pair of Bordeaux bottles with a clean
 /// depth cutout between them and a knocked-out SF `+` badge in the lower right.
 func addBottlesElements(for weight: String) -> [Element] {
@@ -303,6 +322,9 @@ let glyphs: [Glyph] = [
   Glyph(
     name: "tab.wines.fill", halfWidth: 145,
     elementsForWeight: winesElements(for:)),
+  Glyph(
+    name: "bottle.fill", halfWidth: 78,
+    elementsForWeight: bottleElements(for:)),
   Glyph(
     name: "tab.scan.fill", halfWidth: 197,
     elementsForWeight: { _ in

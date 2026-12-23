@@ -3,9 +3,10 @@ import { BeverageQuery } from '~/domain/beverage/query'
 import type { BeverageId } from '~/domain/beverage/types'
 import { isOutsideGrid } from '~/domain/cellar/business-rules'
 import * as repository from '~/domain/cellar/infrastructure/repository'
-import { randomCellarId } from '~/domain/cellar/primitives'
+import { OPEN_CELLAR_SIZE, randomCellarId } from '~/domain/cellar/primitives'
 import { CellarQuery } from '~/domain/cellar/query'
 import {
+  type Cellar,
   type CellarBottle,
   type CellarCol,
   type CellarCols,
@@ -15,6 +16,7 @@ import {
   type CellarRows,
   type CellarZones,
   MAX_CELLARS,
+  type NewCellarStorage,
 } from '~/domain/cellar/types'
 import { HouseholdQuery } from '~/domain/household/query'
 import { JournalCommand } from '~/domain/journal/command'
@@ -43,7 +45,8 @@ export namespace CellarCommand {
   // onboarding no-op, this is a deliberate action, so it OVERWRITES the shared
   // grid. Refuses to shrink below a placed bottle: positions are 0-based, so any
   // bottle at row >= rows or col >= cols would fall outside the new grid and be
-  // stranded. The check spans every household member's bottles in that cellar.
+  // stranded. The check spans every household member's bottles in that cellar; a
+  // slotless one has no slot to lose. An open cellar has no grid to resize.
   export const reconfigure = async (
     userId: UserId,
     rows: CellarRows,
@@ -53,8 +56,11 @@ export namespace CellarCommand {
   ) => {
     const cellar = await CellarQuery.byId(userId, cellarId)
     if (cellar === 'not-found') return 'not-found' as const
+    if (cellar.layout === 'open') return 'open-cellar' as const
     const bottles = await CellarQuery.bottlesIn(userId, cellar.id)
-    const outOfBounds = bottles.filter((b) => b.row >= rows || b.col >= cols).length
+    const outOfBounds = bottles.filter(
+      (b) => !b.slotless && (b.row >= rows || b.col >= cols),
+    ).length
     if (outOfBounds > 0) return { outOfBounds } as const
     const stored = await repository.findConfig(cellar.id)
     return repository.saveConfig(cellar.id, { ...stored, rows, cols, zones })
@@ -62,16 +68,24 @@ export namespace CellarCommand {
 
   // Add a cellar to the household. Whether the caller may (Premium) is the
   // use-case's call; the count cap holds whoever asks.
-  export const create = async (
-    userId: UserId,
-    name: CellarName,
-    { rows, cols, zones }: { rows: CellarRows; cols: CellarCols; zones: CellarZones },
-  ) => {
+  export const create = async (userId: UserId, name: CellarName, storage: NewCellarStorage) => {
     if ((await CellarQuery.cellars(userId)).length >= MAX_CELLARS)
       return 'too-many-cellars' as const
     const id = randomCellarId()
     const scopeKey = await CellarQuery.configKey(userId)
-    await repository.saveConfig(id, { scopeKey, name, rows, cols, zones, createdAt: new Date() })
+    const createdAt = new Date()
+    if (storage.layout === 'open') {
+      await repository.saveConfig(id, {
+        ...OPEN_CELLAR_SIZE,
+        scopeKey,
+        name,
+        layout: 'open',
+        createdAt,
+      })
+      return id
+    }
+    const { rows, cols, zones } = storage
+    await repository.saveConfig(id, { scopeKey, name, rows, cols, zones, createdAt })
     return id
   }
 
@@ -98,11 +112,13 @@ export namespace CellarCommand {
     return undefined
   }
 
+  // Place a bottle in a slot of a grid, or simply in an open cellar, which takes no
+  // slot: the one given is ignored there.
   export const placeBeverage = async (
     userId: UserId,
     beverageId: BeverageId,
-    row: CellarRow,
-    col: CellarCol,
+    row?: CellarRow,
+    col?: CellarCol,
     cellarId?: CellarId,
   ) => {
     // You only place your own wine into the shared grid — placing a housemate's
@@ -112,11 +128,12 @@ export namespace CellarCommand {
 
     const cellar = await CellarQuery.byId(userId, cellarId)
     if (cellar === 'not-found') return 'cellar-not-found' as const
-    if (isOutsideGrid(cellar, row, col)) return 'out-of-grid' as const
+    const place = await placeIn(userId, cellar, row, col)
+    if (typeof place === 'string') return place
 
     // The grid is shared: a slot filled by any household member is taken. The
     // bottle's owner stays the caller (their own wine).
-    const occupant = await CellarQuery.occupantAt(userId, cellar.id, row, col)
+    const occupant = await occupantOf(userId, cellar, place)
     if (occupant && occupant.beverageId !== beverageId) return 'position-occupied' as const
 
     const now = new Date()
@@ -124,16 +141,14 @@ export namespace CellarCommand {
       userId,
       beverageId,
       cellarId: cellar.id,
-      row,
-      col,
+      ...place,
       createdAt: now,
       updatedAt: now,
     })
     await JournalCommand.bottleIn(userId, {
       type: 'in',
       beverageId,
-      row,
-      col,
+      ...journaled(cellar, entry),
       date: now,
     })
     return entry
@@ -149,8 +164,7 @@ export namespace CellarCommand {
     await JournalCommand.bottleOut(existing.userId, {
       type: 'out',
       beverageId: existing.beverageId,
-      row: existing.row,
-      col: existing.col,
+      ...journaled(await CellarQuery.holding(actorId, existing), existing),
       date: new Date(),
     })
     await repository.remove(existing.userId, beverageId)
@@ -158,12 +172,13 @@ export namespace CellarCommand {
   }
 
   // Move a bottle to a slot of the same cellar, or of another one when `cellarId`
-  // names it. A bottle already standing there swaps places with the moved one.
+  // names it. A bottle already standing there swaps places with the moved one. An
+  // open cellar takes the bottle without a slot, so without a swap.
   export const moveBottle = async (
     actorId: UserId,
     beverageId: BeverageId,
-    targetRow: CellarRow,
-    targetCol: CellarCol,
+    targetRow?: CellarRow,
+    targetCol?: CellarCol,
     targetCellarId?: CellarId,
   ) => {
     // Both the moved bottle and the target's occupant may belong to a housemate,
@@ -171,16 +186,23 @@ export namespace CellarCommand {
     const scope = await HouseholdQuery.cellarScope(actorId)
     const found = await repository.findByForUsers(scope.memberIds, beverageId)
     if (!found) return 'not-in-cellar' as const
-    const source: CellarBottle = { ...found, cellarId: await CellarQuery.cellarOf(actorId, found) }
+    const origin = await CellarQuery.holding(actorId, found)
+    const source: CellarBottle = { ...found, cellarId: origin.id }
     const cellar = await CellarQuery.byId(actorId, targetCellarId ?? source.cellarId)
     if (cellar === 'not-found') return 'cellar-not-found' as const
-    if (isOutsideGrid(cellar, targetRow, targetCol)) return 'out-of-grid' as const
-    if (source.cellarId === cellar.id && source.row === targetRow && source.col === targetCol)
+    if (cellar.layout === 'open' && source.cellarId === cellar.id) return source
+    const target = await placeIn(actorId, cellar, targetRow, targetCol)
+    if (typeof target === 'string') return target
+    if (source.cellarId === cellar.id && !source.slotless && samePlace(source, target))
       return source
 
-    const atTarget = await CellarQuery.occupantAt(actorId, cellar.id, targetRow, targetCol)
+    const atTarget = await occupantOf(actorId, cellar, target)
     const now = new Date()
     const occupant = atTarget && atTarget.beverageId !== beverageId ? atTarget : undefined
+    const { slotless: _left, ...bottle } = source
+    const moved: CellarBottle = { ...bottle, cellarId: cellar.id, ...target, updatedAt: now }
+    const from = journaled(origin, source)
+    const to = journaled(cellar, moved)
 
     // The swap (cellar saves) and its journal trail commit as one batch: a
     // partial failure can no longer leave the cellar half-moved or the journal
@@ -191,60 +213,68 @@ export namespace CellarCommand {
     return await atomically(async (batch) => {
       await JournalCommand.bottleOut(
         source.userId,
-        { type: 'out', beverageId: source.beverageId, row: source.row, col: source.col, date: now },
+        { type: 'out', beverageId, ...from, date: now },
         batch,
       )
-      const movedSource = await repository.save(
-        { ...source, cellarId: cellar.id, row: targetRow, col: targetCol, updatedAt: now },
-        batch,
-      )
+      const movedSource = await repository.save(moved, batch)
       await JournalCommand.bottleIn(
         source.userId,
-        {
-          type: 'in',
-          beverageId: movedSource.beverageId,
-          row: targetRow,
-          col: targetCol,
-          date: now,
-        },
+        { type: 'in', beverageId, ...to, date: now },
         batch,
       )
       if (occupant) {
         await JournalCommand.bottleOut(
           occupant.userId,
-          {
-            type: 'out',
-            beverageId: occupant.beverageId,
-            row: occupant.row,
-            col: occupant.col,
-            date: now,
-          },
+          { type: 'out', beverageId: occupant.beverageId, ...to, date: now },
           batch,
         )
+        // It takes the moved bottle's place whole: its slot, or its rank in an open
+        // cellar.
         await repository.save(
           {
             ...occupant,
             cellarId: source.cellarId,
             row: source.row,
             col: source.col,
+            ...(source.slotless ? { slotless: true } : {}),
             updatedAt: now,
           },
           batch,
         )
         await JournalCommand.bottleIn(
           occupant.userId,
-          {
-            type: 'in',
-            beverageId: occupant.beverageId,
-            row: source.row,
-            col: source.col,
-            date: now,
-          },
+          { type: 'in', beverageId: occupant.beverageId, ...from, date: now },
           batch,
         )
       }
       return movedSource
     })
+  }
+
+  type Place = Pick<CellarBottle, 'row' | 'col' | 'slotless'>
+
+  const samePlace = (a: Place, b: Place) => a.row === b.row && a.col === b.col
+
+  // Where a bottle goes in a cellar: the slot asked in a grid, the next rank in an
+  // open one.
+  const placeIn = async (userId: UserId, cellar: Cellar, row?: CellarRow, col?: CellarCol) => {
+    if (cellar.layout === 'open') {
+      const rank = await CellarQuery.nextRankIn(userId, cellar.id)
+      return { ...rank, slotless: true as const }
+    }
+    if (row === undefined || col === undefined) return 'slot-required' as const
+    if (isOutsideGrid(cellar, row, col)) return 'out-of-grid' as const
+    return { row, col }
+  }
+
+  const occupantOf = async (userId: UserId, cellar: Cellar, { row, col }: Place) =>
+    cellar.layout === 'open' ? undefined : CellarQuery.occupantAt(userId, cellar.id, row, col)
+
+  // Freeze each side of the movement before a rename or deletion can change it.
+  // Slotless follows the bottle even when it fell back to the primary grid.
+  const journaled = ({ id, name }: Cellar, { row, col, slotless }: Place) => {
+    const recorded = name ? { id, name } : { id }
+    return slotless ? { row, col, openCellar: recorded } : { row, col, gridCellar: recorded }
   }
 
   // Deletes the wine's bottle without journaling a bottle-out movement: used when

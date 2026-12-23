@@ -34,7 +34,7 @@ struct JoinHouseholdSheet: View {
                 } header: {
                     Text("Code d'invitation")
                 } footer: {
-                    Text("Rejoignez ce foyer pour partager la cave commune : les vins placés en cave sont visibles par tous ses membres. Votre bibliothèque, vos notes et votre journal restent personnels.")
+                    Text("En rejoignant ce foyer, vous partagez les bouteilles de la cave commune et l’historique des entrées et sorties. Les autres membres peuvent aussi voir vos notes, vos commentaires et vos favoris sur ces bouteilles.")
                 }
 
                 if joined {

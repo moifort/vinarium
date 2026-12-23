@@ -70,6 +70,12 @@ struct ScanReviewPage {
         return PlacementPage(app: app)
     }
 
+    /// Opened from an empty cellar's button: the bottle is meant for it, no popup.
+    func saveWithoutChoosing() throws {
+        try app.buttons["review-save-button"].tapOrFail()
+        XCTAssertFalse(app.buttons["choice-cellar"].firstMatch.waitForExistence(timeout: 1))
+    }
+
     /// Marks the bottle as a favorite with the heart in the bar.
     func markAsFavorite() throws -> Self {
         try app.buttons["toolbar-favorite-button"].firstMatch.tapOrFail()

@@ -16,6 +16,8 @@ struct CaveCuveeCard: View {
         /// The bottle the card opens.
         let wineId: String
         let artwork: HomeWineList.Item
+        /// Precomputed bottle style so scrolling cards never recompute it or hit `Calendar.current`.
+        let style: BottleArtwork.Style
         let title: String
         let subtitle: String?
         let count: Int
@@ -77,6 +79,15 @@ struct CaveCuveeCard: View {
             .accessibilityLabel(Text(verbatim: ([stock.name] + stock.positions).joined(separator: ", ")))
             .accessibilityHint(Text("Déplier la réserve"))
             .accessibilityIdentifier("cave-reserve-\(item.wineId)-\(stock.id)")
+        case .open:
+            HStack(spacing: 8) {
+                name(stock)
+                if stock.count > 1 { CellarCountTag(count: stock.count) }
+                Spacer(minLength: 0)
+                CellarPlan(plan: stock.plan, size: .compact)
+            }
+            .padding(12)
+            .accessibilityElement(children: .combine)
         case .dots, .pin:
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 5) {
@@ -115,7 +126,7 @@ struct CaveCuveeCard: View {
 
 extension CaveCuveeCard.Item {
     /// A wine of the cave, its stock split by cellar in the household's order.
-    init(cuvee: CellarCuvee, cellars: [CellarSummary]) {
+    init(cuvee: CellarCuvee, cellars: [CellarSummary], year: Int = Calendar.current.component(.year, from: .now)) {
         let wine = cuvee.wine
         let byCellar = Dictionary(grouping: cuvee.slots, by: \.cellarId)
         let order = cellars.map(\.id).filter { byCellar[$0] != nil }
@@ -128,17 +139,21 @@ extension CaveCuveeCard.Item {
             let stock = CellarStock(
                 id: id, name: summary?.displayName ?? String(localized: "Cave"),
                 rows: summary?.rows ?? 0, cols: summary?.cols ?? 0,
-                slots: slots.map { .init(row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel) }
+                bottles: slots
             )
             stocks.append(stock)
             if case .zones = stock.plan, let summary {
                 reserves[id] = .init(
                     cellarId: id, name: stock.name, rows: summary.rows, cols: summary.cols,
-                    bottles: slots.map { .init(id: $0.beverageId, row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel) }
+                    bottles: slots.filter(\.hasSlot).map { .init(id: $0.beverageId, row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel) }
                 )
             }
         }
         let producer = wine.listDomain
+        let style = BottleArtwork.Style.of(
+            id: wine.id, beverageType: wine.beverageType, subtype: wine.subtype, color: wine.color,
+            family: wine.labelFamily, traits: wine.labelTraits, vintage: wine.vintage, year: year
+        )
         self.init(
             id: cuvee.key,
             wineId: wine.id,
@@ -148,6 +163,7 @@ extension CaveCuveeCard.Item {
                 domain: producer, labelFamily: wine.labelFamily, labelTraits: wine.labelTraits,
                 appellation: wine.appellation, classification: wine.classification
             ),
+            style: style,
             title: wine.name,
             subtitle: [wine.vintage.map(String.init), producer].compactMap(\.self).joined(separator: " · ").nilIfEmpty,
             count: cuvee.slots.count,
@@ -164,6 +180,40 @@ private extension String {
 }
 
 extension CaveCuveeCard.Item {
+    /// The rail the wine goes on in a cellar without slots: a wine's colour, or
+    /// "Pétillant" whatever its colour; a spirit's own kind ("Whisky"); else the
+    /// drink ("Bière"), as for a wine or a spirit nothing more is known of.
+    var kind: String {
+        switch artwork.beverageType {
+        case .wine:
+            artwork.subtype == .sparkling
+                ? artwork.beverageType.kindLabel(.sparkling) : artwork.color?.label ?? artwork.beverageType.label
+        case .spirit: artwork.beverageType.kindLabel(artwork.subtype)
+        case .beer, .sake, .cider, .other: artwork.beverageType.label
+        }
+    }
+
+    /// Where that rail stands: the wines first, always in the same order, then the other
+    /// drinks, which share one rank.
+    var kindRank: Int {
+        guard artwork.beverageType == .wine else { return 5 }
+        if artwork.subtype == .sparkling { return 3 }
+        return switch artwork.color {
+        case .red: 0
+        case .white: 1
+        case .rosé: 2
+        case nil: 4
+        }
+    }
+
+    static let cupboard: [CaveCuveeCard.Item] = CellarCuvee.cupboard.map {
+        CaveCuveeCard.Item(cuvee: $0, cellars: CellarSummary.withCupboard)
+    }
+
+    static let wineCupboard: [CaveCuveeCard.Item] = CellarCuvee.wineCupboard.map {
+        CaveCuveeCard.Item(cuvee: $0, cellars: CellarSummary.withCupboard)
+    }
+
     static let previews: [CaveCuveeCard.Item] = CellarCuvee.previews.map {
         CaveCuveeCard.Item(cuvee: $0, cellars: CellarSummary.previews)
     }
@@ -201,7 +251,7 @@ private struct PositionStrip: View {
         ScrollView(.horizontal) {
             HStack(spacing: 3) {
                 ForEach(positions, id: \.self) { position in
-                    HomeWinePosition(position: position, compact: true, dense: true)
+                    HomeWinePosition(position: .slot(position), compact: true, dense: true)
                 }
             }
         }

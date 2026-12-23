@@ -10,7 +10,81 @@ extension CellarSummary {
     ]
 }
 
+extension CellarSummary {
+    /// A cellar without slots: the cupboard that keeps the spirits.
+    static let cupboard = CellarSummary(
+        id: "placard", name: "Placard", isPrimary: false, isOpen: true, rows: 1, cols: 1, placedCount: 12
+    )
+    /// A grid and the cupboard, as a household with both has them.
+    static let withCupboard: [CellarSummary] = [
+        CellarSummary(id: "bas", name: nil, isPrimary: true, rows: 6, cols: 6, capacity: 36, placedCount: 18),
+        cupboard,
+    ]
+}
+
 extension CellarCuvee {
+    /// What the cupboard holds: spirits of several kinds, some in several bottles.
+    static let cupboard: [CellarCuvee] = [
+        spirit("lagavulin", "Lagavulin 16 ans", producer: "Lagavulin", .whisky, from: 1, bottles: 1),
+        spirit("nikka", "Nikka From The Barrel", producer: "Nikka", .whisky, from: 2, bottles: 2),
+        spirit("ardbeg", "Ardbeg 10 ans", producer: "Ardbeg", .whisky, from: 4, bottles: 1),
+        spirit("diplomatico", "Reserva Exclusiva", producer: "Diplomático", .rum, from: 5, bottles: 1),
+        spirit("trois-rivieres", "Cuvée de l’Océan", producer: "Trois Rivières", .rum, from: 6, bottles: 3),
+        spirit("citadelle", "Citadelle", producer: "Maison Ferrand", .gin, from: 9, bottles: 1),
+        spirit("monkey", "Monkey 47", producer: "Black Forest Distillers", .gin, from: 10, bottles: 2),
+        spirit("prune", "Vieille Prune", producer: "Louis Roque", nil, from: 12, bottles: 1),
+    ]
+
+    /// A cupboard of wines of every colour, filled after two spirits: the wines still come first.
+    static let wineCupboard: [CellarCuvee] = [
+        spirit("lagavulin", "Lagavulin 16 ans", producer: "Lagavulin", .whisky, from: 1, bottles: 1),
+        spirit("citadelle", "Citadelle", producer: "Maison Ferrand", .gin, from: 2, bottles: 1),
+        cupboardWine("bandol", "Bandol Rosé", producer: "Domaine Tempier", 2023, .rosé, .provence, from: 3),
+        cupboardWine("charmes", "Les Charmes", producer: "Domaine Roulot", 2020, .white, .burgundy, from: 4, bottles: 2),
+        cupboardWine("billecart", "Brut Rosé", producer: "Billecart-Salmon", nil, .rosé, .champagne, sparkling: true, from: 6),
+        cupboardWine("latour", "Château Latour", producer: "Pauillac", 2016, .red, .chateau, from: 7, bottles: 2),
+        cupboardWine("blanc", "Blanc de Blancs", producer: "Pierre Péters", 2017, .white, .champagne, sparkling: true, from: 9),
+        cupboardWine("tache", "La Tâche", producer: "Domaine de la Romanée-Conti", 2018, .red, .burgundy, from: 10),
+        cupboardWine("hune", "Clos Sainte Hune", producer: "Trimbach", 2019, .white, .alsace, from: 11),
+        cupboardWine("canon", "Château Canon", producer: "Saint-Émilion", 2018, .red, .chateau, from: 12),
+    ]
+
+    private static func cupboardWine(
+        _ key: String, _ name: String, producer: String, _ vintage: Int?, _ color: WineColor,
+        _ family: BottleArtwork.LabelFamily, sparkling: Bool = false, from rank: Int, bottles: Int = 1
+    ) -> CellarCuvee {
+        CellarCuvee(
+            key: key,
+            wine: Wine(
+                id: "\(key)-1", name: name, color: color, subtype: sparkling ? .sparkling : nil, domain: producer,
+                vintage: vintage, isInCellar: true, labelFamily: family, createdAt: .now, updatedAt: .now
+            ),
+            slots: cupboardSlots(key, from: rank, bottles: bottles)
+        )
+    }
+
+    private static func cupboardSlots(_ key: String, from rank: Int, bottles: Int) -> [CuveeSlot] {
+        (0..<bottles).map { index in
+            CuveeSlot(
+                beverageId: "\(key)-\(index + 1)", cellarId: "placard", row: 0, col: rank + index,
+                rowLabel: "A", colLabel: rank + index + 1, hasSlot: false
+            )
+        }
+    }
+
+    private static func spirit(
+        _ key: String, _ name: String, producer: String, _ subtype: BeverageSubtype?, from rank: Int, bottles: Int
+    ) -> CellarCuvee {
+        CellarCuvee(
+            key: key,
+            wine: Wine(
+                id: "\(key)-1", name: name, beverageType: .spirit, color: nil, subtype: subtype, domain: producer,
+                isInCellar: true, createdAt: .now, updatedAt: .now
+            ),
+            slots: cupboardSlots(key, from: rank, bottles: bottles)
+        )
+    }
+
     /// Wines spread over the preview cellars.
     static let previews: [CellarCuvee] = [
         make("pavillon", "Pavillon Rouge", producer: "Château Margaux", vintage: 2015, color: .red, family: .chateau, favorite: true, slots: [
@@ -59,6 +133,7 @@ extension CellarCuvee {
             key: key,
             wine: Wine(
                 id: "\(key)-1", name: name, color: color, domain: producer, vintage: vintage,
+                drinkFrom: vintage + 5, drinkUntil: vintage + 15,
                 isFavorite: favorite,
                 isInCellar: true, labelFamily: family, createdAt: .now, updatedAt: .now
             ),
@@ -71,3 +146,67 @@ extension CellarCuvee {
         )
     }
 }
+
+extension SlotChoice {
+    /// The slots of the first preview cellar, with their bottles.
+    static let previews: [SlotChoice] = {
+        let cellar = CellarSummary.previews[0]
+        let filled = CellarCuvee.previews.flatMap { cuvee in
+            cuvee.slots.filter { $0.cellarId == cellar.id }.map { slot in
+                CellarBottle(
+                    wineId: slot.beverageId, cellarId: cellar.id, wine: cuvee.wine,
+                    rowLabel: slot.rowLabel, colLabel: slot.colLabel, createdAt: .now
+                )
+            }
+        }
+        return all(in: CellarGrid(
+            cellars: [cellar], bottles: filled, rows: cellar.rows, cols: cellar.cols, suggestion: nil
+        ))
+    }()
+}
+
+#if DEBUG
+extension HistoryPage {
+    static let sampleCellars = [CellarSummary.previews[0], CellarSummary.cupboard]
+
+    /// The sample as the server answers it for one cellar.
+    static func sample(cellarID: String?) -> HistoryPage {
+        guard let cellarID else { return sample }
+        return HistoryPage(events: sample.events.filter { $0.cellarID == cellarID }, hasMore: false, endCursor: nil)
+    }
+
+    static var sample: HistoryPage {
+        let calendar = Calendar.current
+        func move(
+            _ id: String, _ name: String, _ vintage: Int?, _ color: WineColor?, _ place: BottlePlace,
+            _ day: Int, _ hour: Int, out: Bool = false, member: String? = nil, producer: String? = nil
+        ) -> JournalMovement {
+            let start = calendar.startOfDay(for: .now)
+            let date = calendar.date(byAdding: DateComponents(day: -day, hour: hour), to: start) ?? start
+            let cellar = if case .slot = place { sampleCellars[0] } else { sampleCellars[1] }
+            return JournalMovement(
+                wine: DashboardHistoryEvent(
+                    type: out ? "out" : "in", date: date, wineId: id, wineName: name, wineBeverageType: .wine,
+                    wineSubtype: nil, wineColor: color, wineVintage: vintage, place: place, rating: nil, memberName: member,
+                    producer: producer
+                ),
+                actorID: member ?? "me", cellarID: cellar.id, cellarName: cellar.name
+            )
+        }
+        return HistoryPage(
+            events: [
+                move("1", "Pavillon Rouge", 2015, .red, .slot("A5"), 0, 15, producer: "Château Margaux"),
+                move("2", "Les Charmes", 2020, .white, .slot("C3"), 0, 13, out: true, member: "Camille"),
+                move("3", "Les Charmes", 2020, .white, .slot("C4"), 0, 12, out: true, member: "Camille"),
+                move("4", "Bandol Rosé", 2023, .rosé, .cellar("Placard"), 0, 10, producer: "Domaine Tempier"),
+                move("5", "Château Canon", 2018, .red, .slot("A1"), 1, 21, out: true),
+                move("6", "Blanc de Blancs", 2017, .white, .slot("A4"), 1, 19, member: "Léa"),
+                move("7", "Clos Sainte Hune", 2019, .white, .slot("C2"), 1, 16, producer: "Trimbach"),
+                move("8", "Châteauneuf-du-Pape Cuvée Réservée", 2015, .red, .cellar("Placard"), 3, 18, out: true),
+                move("9", "Châteauneuf-du-Pape Cuvée Réservée", 2015, .red, .cellar("Placard"), 3, 17, out: true),
+            ],
+            hasMore: false, endCursor: nil
+        )
+    }
+}
+#endif

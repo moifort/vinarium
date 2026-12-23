@@ -896,12 +896,12 @@ An attachment may not exceed 10485760 bytes (10 MB). Example: 248312.
 scalar ByteSize
 
 """
-One cellar of the household: a named grid of slots.
+One cellar of the household: a named grid of slots, or an open one without slots.
 
 Every household has a primary cellar, the one sized at onboarding; Premium adds more. Listed by `cellars`, the primary first. A bottle stands in exactly one cellar (`CellarBottle.cellarId`).
 """
 type Cellar {
-  """Total number of slots (`rows` x `cols`)."""
+  """Total number of slots (`rows` x `cols`); 0 for an open cellar."""
   capacity: Int!
 
   """Number of slots per row."""
@@ -919,6 +919,9 @@ type Cellar {
   Whether this is the primary cellar: it cannot be deleted, and receives every bottle that names no cellar of the household.
   """
   isPrimary: Boolean!
+
+  """Whether the bottles stand in slots (`GRID`) or not (`OPEN`)."""
+  layout: CellarLayout!
 
   """
   Name given by the household; null for a primary cellar never named, which the app names in the reader's language.
@@ -963,6 +966,11 @@ type CellarBottle {
 
   """When the bottle was first placed in the cellar."""
   createdAt: DateTime!
+
+  """
+  Whether the bottle stands in a slot. False in an open cellar, where `row`, `col` and their labels only rank the bottle and are never shown.
+  """
+  hasSlot: Boolean!
 
   """Grid row index, 0-based (top to bottom)."""
   row: Int!
@@ -1012,6 +1020,11 @@ type CellarBottleWithWine {
 
   """When the bottle was first placed in the cellar."""
   createdAt: DateTime!
+
+  """
+  Whether the bottle stands in a slot. False in an open cellar, where `row`, `col` and their labels only rank the bottle and are never shown.
+  """
+  hasSlot: Boolean!
 
   """Which household member the bottle belongs to."""
   owner: CellarBottleOwner!
@@ -1088,7 +1101,7 @@ Dimensions and current usage of the cellar grid.
 The configured grid size (`rows` x `cols`), its temperature `zones`, the total `capacity`, and how many slots are currently filled (`placedCount`). Also returned as the success arm of `ReconfigureCellarResult`.
 """
 type CellarInfo {
-  """Total number of slots (`rows` x `cols`)."""
+  """Total number of slots (`rows` x `cols`); 0 for an open cellar."""
   capacity: Int!
 
   """Number of slots per row."""
@@ -1102,6 +1115,19 @@ type CellarInfo {
 
   """Number of temperature zones (1..3)."""
   zones: Int!
+}
+
+"""
+How a cellar stores its bottles: in the slots of a grid, or without any slot.
+"""
+enum CellarLayout {
+  """Rows and columns: each bottle stands in one slot."""
+  GRID
+
+  """
+  A cupboard: the bottles stand there without a slot. Its `rows` and `cols` mean nothing, and it has no capacity.
+  """
+  OPEN
 }
 
 """
@@ -1144,14 +1170,25 @@ type CellarReconfigureBlocked {
 }
 
 """
-Occupancy for all beverages and mutually exclusive wine counts for one cellar.
+Bottles of one cellar, counted by kind: every bottle is in exactly one count.
 """
 type CellarStatistics {
+  """Beers."""
+  beers: Int!
+
   """Identifier in the household’s cellars."""
   cellarId: CellarId!
 
+  """
+  When the newest bottle standing here joined the collection. Moving a bottle keeps its date; null for an empty cellar.
+  """
+  lastAddedAt: DateTime
+
   """Slots occupied by any beverage."""
   occupied: Int!
+
+  """Every other beverage: sake, cider and the ones that fit no kind."""
+  others: Int!
 
   """Still red wines."""
   red: Int!
@@ -1161,6 +1198,9 @@ type CellarStatistics {
 
   """Sparkling wines of any color."""
   sparkling: Int!
+
+  """Spirits (rum, whisky, gin, ...)."""
+  spirits: Int!
 
   """Still wines without a known color."""
   unclassified: Int!
@@ -1313,6 +1353,11 @@ type CuveeSlot {
   """Human-facing column label derived from `col` (1-based number)."""
   colLabel: Int!
 
+  """
+  Whether the bottle stands in a slot. False in an open cellar, where `row`, `col` and their labels only rank the bottle and are never shown.
+  """
+  hasSlot: Boolean!
+
   """Grid row index, 0-based."""
   row: Int!
 
@@ -1377,6 +1422,11 @@ type Dashboard {
   Up to three distinct wines to buy again, absent from every cellar in the household.
   """
   rebuy: [RebuyWine!]!
+
+  """
+  The viewer’s five most recent dated tastings, newest first, including unrated beverages
+  """
+  recentTastings: [FavoriteWine!]!
 
   """Sum of the estimated values of all cellared bottles, in euros"""
   totalValue: Float!
@@ -1508,7 +1558,7 @@ Used for a bottle purchase price. Example: 24.9.
 scalar Eur
 
 """
-A wine the user flagged as a favorite, summarized for the dashboard.
+A favorite or recently tasted beverage summarized for the dashboard.
 
 Carries the identity fields plus the latest tasting metadata (`tastingDate`, `rating`) so the home screen can surface the highest-rated bottles without a second query.
 """
@@ -1543,8 +1593,16 @@ type FavoriteWine {
   """Estimated unit value in euros; null when unpriced"""
   estimatedPrice: Eur
 
-  """Identifier of the favorite beverage"""
+  """
+  Whether that bottle stands in the slot `position` names; false in an open cellar, null when none is placed
+  """
+  hasSlot: Boolean
+
+  """Identifier of the beverage"""
   id: BeverageId!
+
+  """Whether this beverage is a favorite of the viewer"""
+  isFavorite: Boolean!
 
   """House style the bottle label is drawn in"""
   labelFamily: LabelFamily!
@@ -1819,8 +1877,23 @@ type JournalEvent {
   """Producer of the wine (estate, distillery, brewery); null when unknown."""
   beverageProducer: Producer
 
+  """
+  Cellar the bottle entered or left, even after deletion. Absent for scans and older grid movements.
+  """
+  cellarId: CellarId
+
+  """
+  Name of the cellar at the time of the movement. Absent for unnamed cellars, scans and older grid movements.
+  """
+  cellarName: CellarName
+
   """When the movement happened."""
   date: DateTime!
+
+  """
+  Whether the bottle stood in the slot `position` names. False in an open cellar, and for a scan: `position` is then not shown.
+  """
+  hasSlot: Boolean!
 
   """Human-facing grid slot the bottle occupied (e.g. "A1")."""
   position: String!
@@ -2302,6 +2375,11 @@ type LastBottle {
   """When the bottle was added to the cellar"""
   date: DateTime!
 
+  """
+  Whether the bottle stands in the slot `position` names; false in an open cellar
+  """
+  hasSlot: Boolean!
+
   """Cellar grid slot where the bottle was placed"""
   position: String!
 
@@ -2438,14 +2516,17 @@ type Mutation {
   Fails with PREMIUM_REQUIRED on the free plan, and with TOO_MANY_CELLARS past ten cellars. A cellar created while subscribed stays usable once Premium ends.
   """
   createCellar(
-    """Number of slots per row (1..100)"""
-    cols: Int!
+    """Number of slots per row (1..100); required for a grid"""
+    cols: Int
+
+    """Whether the cellar has slots; an open one takes no dimensions"""
+    layout: CellarLayout = GRID
 
     """Name of the cellar"""
     name: CellarName!
 
-    """Number of rows, labelled A.. (1..100)"""
-    rows: Int!
+    """Number of rows, labelled A.. (1..100); required for a grid"""
+    rows: Int
 
     """Number of temperature zones (1..3)"""
     zones: Int = 1
@@ -2577,7 +2658,7 @@ type Mutation {
   ): Boolean!
 
   """
-  Move a bottle to another position, in its cellar or in another one. A bottle already standing there swaps places with it
+  Move a bottle to another position, in its cellar or in another one. A bottle already standing there swaps places with it. An open cellar takes it without a slot
   """
   moveBottle(
     """Bottle to move"""
@@ -2586,14 +2667,16 @@ type Mutation {
     """Destination cellar; the bottle's own if absent"""
     cellarId: CellarId
 
-    """Destination grid column (0-based)"""
-    col: Int!
+    """Destination grid column (0-based); required unless the cellar is open"""
+    col: Int
 
-    """Destination grid row (0-based)"""
-    row: Int!
+    """Destination grid row (0-based); required unless the cellar is open"""
+    row: Int
   ): CellarBottle!
 
-  """Place a wine in the cellar grid"""
+  """
+  Place a wine in a cellar: in the slot named by `row` and `col`, or without any in an open cellar
+  """
   placeBottle(
     """Wine to place"""
     beverageId: BeverageId!
@@ -2601,11 +2684,11 @@ type Mutation {
     """Target cellar; primary if absent"""
     cellarId: CellarId
 
-    """Target grid column (0-based)"""
-    col: Int!
+    """Target grid column (0-based); required unless the cellar is open"""
+    col: Int
 
-    """Target grid row (0-based)"""
-    row: Int!
+    """Target grid row (0-based); required unless the cellar is open"""
+    row: Int
   ): CellarBottle!
 
   """
@@ -3017,7 +3100,7 @@ type Query {
     limit: Int = 30
 
     """
-    Keep the cuvées where every word is found in the name, producer, appellation, region, vintage or a cellar's name
+    Keep the cuvées where every word is found in the name, producer, appellation, region, vintage or a cellar's name, or the ones standing in the slot it names (A1, A01), which an open cellar never answers
     """
     search: String
   ): CellarCuvees!
@@ -3087,6 +3170,11 @@ type Query {
     """
     after: JournalEntryId
 
+    """
+    Keep the movements of this cellar only; every cellar if absent. An older movement whose cellar was not recorded only shows without it.
+    """
+    cellarId: CellarId
+
     """Maximum events returned in the page, at most 100"""
     limit: Int = 15
 
@@ -3146,7 +3234,7 @@ type Query {
   ): SearchResults!
 
   """
-  Suggest the next free position of a cellar, the primary one by default (null if full)
+  Suggest the next free position of a cellar, the primary one by default (null if full, or if the cellar is open)
   """
   suggestCellarPosition(
     """Cellar to look in; primary if absent"""
@@ -3233,6 +3321,11 @@ type ReadyToDrinkWine {
 
   """Estimated unit value in euros; null when unpriced"""
   estimatedPrice: Eur
+
+  """
+  Whether the bottle stands in the slot `position` names; false in an open cellar
+  """
+  hasSlot: Boolean!
 
   """Identifier of the beverage"""
   id: BeverageId!

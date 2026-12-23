@@ -15,9 +15,10 @@ const logger = createLogger('graphql')
 // (or deleteAccount, which wipes the projection and stamp itself). Everything
 // else stamps the scope once the mutation finishes so the next dashboard read
 // rebuilds cleanly.
-const DASHBOARD_NEUTRAL_MUTATIONS = new Set([
+export const DASHBOARD_NEUTRAL_MUTATIONS = new Set([
   'scanBeverage',
   'identifyBeverage',
+  'detectBottles',
   'deleteAccount',
   'syncEntitlement',
   'addRecommendation',
@@ -41,7 +42,8 @@ const dashboardStamping: ApolloServerPlugin<GraphQLContext> = {
         if (fields.every((name) => DASHBOARD_NEUTRAL_MUTATIONS.has(name))) return
         // Capture the scope before the mutation in case leaving a household
         // changes the user's scope while remaining members still share it.
-        if (fields.some((name) => name === 'leaveHousehold' || name === 'removeHouseholdMember')) {
+        // (`removeHouseholdMember` stamps the removed member's solo scope in its resolver.)
+        if (fields.some((name) => name === 'leaveHousehold')) {
           previousScopeKey = await CellarQuery.configKey(contextValue.userId)
         }
         return {

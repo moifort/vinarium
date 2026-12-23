@@ -97,11 +97,8 @@ final class ScreenshotTest: XCTestCase {
         save("dashboard")
 
         try open("cellar", at: 1)
-        try app.descendants(matching: .any)["cellar-picker"].waitOrFail()
+        try app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'cave-rail-card-'")).firstMatch.waitOrFail()
         save("cellar")
-
-        try app.buttons["cellar-mode-Journal"].tapOrFail()
-        save("journal")
 
         try open("wines", at: 2)
         let firstWine = app.collectionViews.buttons.firstMatch

@@ -112,7 +112,7 @@ final class DashboardGalleryTest: XCTestCase {
         try app.buttons["cellar-filter-garage"].tapOrFail()
         XCTAssertEqual(title.label, "Millésimes")
         XCTAssertTrue(capacity.label.contains("5 occupées sur 12"))
-        XCTAssertEqual(app.staticTexts["cellar-wine-total"].label, "5, bouteilles")
+        XCTAssertEqual(app.staticTexts["cellar-bottle-total"].label, "5, bouteilles")
         XCTAssertEqual(hero.label, original)
         XCTAssertTrue(app.buttons["stat-bottles"].label.contains("18"))
         try app.buttons["cellar-filter-all"].tapOrFail()
@@ -125,7 +125,7 @@ final class DashboardGalleryTest: XCTestCase {
         let configure = try app.buttons["cellar-configure"].waitOrFail()
         XCTAssertEqual(configure.label, "Configurer une cave")
         XCTAssertFalse(app.staticTexts["cellar-capacity"].exists)
-        XCTAssertTrue(app.staticTexts["cellar-wine-total"].label.contains("38"))
+        XCTAssertTrue(app.staticTexts["cellar-bottle-total"].label.contains("38"))
         XCTAssertTrue(app.buttons["cellar-vintage-2016"].isSelected)
         try configure.tapOrFail()
         try app.buttons["onboarding-preset-custom"].waitOrFail()
@@ -160,7 +160,7 @@ final class DashboardGalleryTest: XCTestCase {
     func testLargeWineCountsKeepTheirFullValue() throws {
         for (screen, count) in [("dashboardLarge", "1248"), ("dashboardDeep", "12345")] {
             let app = open(screen)
-            let total = try app.staticTexts["cellar-wine-total"].waitOrFail()
+            let total = try app.staticTexts["cellar-bottle-total"].waitOrFail()
             XCTAssertEqual(total.label.filter(\.isNumber), count)
             XCTAssertTrue(total.label.contains("bouteilles"))
             XCTAssertTrue(app.buttons["cellar-vintage-2019"].isHittable)
@@ -180,7 +180,7 @@ final class DashboardGalleryTest: XCTestCase {
 
     func testLargestTextStacksTheTiles() throws {
         let app = open("dashboardSingle", largeText: true)
-        let distribution = try app.staticTexts["cellar-wine-total"].waitOrFail()
+        let distribution = try app.staticTexts["cellar-bottle-total"].waitOrFail()
         let capacity = app.staticTexts["cellar-capacity"]
         XCTAssertTrue(app.scrollTo(capacity))
         XCTAssertLessThan(distribution.frame.maxY, capacity.frame.minY)
@@ -190,13 +190,15 @@ final class DashboardGalleryTest: XCTestCase {
     func testEmptyAndNonWineCellars() throws {
         let app = open("dashboardCellars")
         let capacity = try app.staticTexts["cellar-capacity"].waitOrFail()
-        let distribution = app.staticTexts["cellar-wine-total"]
+        let distribution = app.staticTexts["cellar-bottle-total"]
         XCTAssertTrue(capacity.label.filter(\.isNumber).hasSuffix("10008"))
         try app.buttons["cellar-filter-empty"].tapOrFail()
         XCTAssertTrue(capacity.label.contains("0 occupées sur 1"))
+        XCTAssertTrue(app.scrollTo(app.staticTexts["Aucun millésime"]))
         try app.buttons["cellar-filter-beer"].tapOrFail()
         XCTAssertTrue(capacity.label.contains("6 occupées sur 6"))
-        XCTAssertTrue(distribution.label.hasPrefix("0,"))
-        XCTAssertTrue(app.scrollTo(app.staticTexts["Aucun millésime"]))
+        XCTAssertTrue(distribution.label.hasPrefix("6,"))
+        XCTAssertTrue(app.scrollTo(app.staticTexts["cellar-last-added"]))
+        XCTAssertFalse(app.staticTexts["Aucun millésime"].exists)
     }
 }

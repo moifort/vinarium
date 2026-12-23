@@ -24,15 +24,16 @@ https://claude.ai/artifact/A2GU9AgwrjxJM1c8Nb6jGA. It is not the SwiftUI preview
 
 SwiftUI and the board are always in sync.
 
-- Astra creates and presents each mockup. Thibaut explicitly approves it before Astra
-  assigns the change to Claude. This applies to small adjustments, direct messages and
-  comments on existing work. The comment routing below starts after design approval.
-- Claude updates every affected Vinarium Board artboard in both appearances for each
+- Astra creates and presents each [interactive mockup](#building-an-interactive-mockup).
+  Thibaut explicitly approves the design before the board or app changes. This applies to
+  small adjustments, direct messages and comments on existing work. The comment routing
+  below starts after design approval. Keep visual work in Codex throughout.
+- Update every affected Vinarium Board artboard in both appearances for each
   approved change. Report the artboards updated and flag any missing access. Keep the
   board task open until the update is verified.
 - **Outside the prototyping zone** (`Zone-Prototypage.dc.html`, page "App"): the change goes to
-  iOS after design approval and the board update. Claude implements the approved mockup,
-  checks the native result against it and sends a simulator capture for the second validation.
+  iOS after design approval and the board update. Implement the approved mockup,
+  check the native result against it and send a simulator capture for the second validation.
 - **Inside the prototyping zone**: board-only loops (edit, show, ask again), never iOS until the
   user says to build it.
 - Every child's brief names the zone of the anchored artboard, and so where the child stops.
@@ -41,8 +42,115 @@ SwiftUI and the board are always in sync.
 - **One element, every screen**: changing a badge, label, button or component on one artboard
   means changing it on every artboard that shows it.
 - A rail holding a single card draws it full width (353 px on a 393 px phone), as iOS does.
+- **No total beside a section title** ("Whisky", never "Whisky 5"), and a quantity shows from
+  two bottles: one bottle carries no "×1".
+- **Tags are drawn as the app draws them**, on mockups too: a slot from `HomeWinePosition`, a rail
+  card's slots from `CaveRailCard`, a quantity from `CellarCountTag` (red, on cards as on the wine
+  page), a bottle's label from `BottleArtwork`. Never an approximation.
 - A prod component is drawn from its SwiftUI source and a real capture, never copied from an
   older artboard, which may lag.
+
+## Building an interactive mockup
+
+Follow the [shared mockup rules](../stack/rules/18-design.md#mockups). For Vinarium,
+use the case picker to jump to a preview while keeping the other cases visible.
+Show **all cases together** in a scrollable gallery. Put the change under review first.
+The cellar journal below illustrates the method. Its examples describe a prototype and
+make no claim about what has shipped.
+
+### Start with the action
+
+1. Trace the tap from the screen that owns it to the content it opens. Identify what
+   should still be there on return. For the journal, open the sheet over Home or Caves,
+   then dismiss it and check the same tab, selected cellar, search, filter and scroll position.
+2. Read the SwiftUI view, its shared components and the data it receives. Compare them
+   with a recent capture in each appearance. For the journal, compare
+   [the home timeline](../ios/Vinarium/Features/Dashboard/components/organisms/HomeCellarActivity.swift)
+   with [the journal row](../ios/Vinarium/Features/Cellar/components/molecules/JournalEventRow.swift)
+   and [the cellar selector](../ios/Vinarium/Features/Cellar/components/organisms/CellarStrip.swift).
+   Check nearby actions too. Removing the selector's add button should leave the buttons
+   on free slots intact.
+3. Check what the current query supplies. Record any gap in the review message. For
+   example, a filter over a few sample movements demonstrates the interaction. Filtering
+   a paginated journal in the app must account for movements beyond the loaded page.
+
+### Compare designs and show every state
+
+A **variant** answers a design question. A **case** shows how that design behaves with
+particular data or an interaction in progress.
+
+- When comparing A and B, use one switch for the whole gallery. Keep the fixtures,
+  selected filters, appearance and framing identical. In the journal, A illustrates
+  each wine and B fits more movements on screen. Judge both by how quickly someone
+  can identify a bottle and scan a long history. Once a direction is chosen, keep it
+  visible through later edits and remove the switch.
+- Render every relevant case at once. Avoid a dropdown, carousel or sequence of clicks
+  to discover them. Give each preview a number, a short title and one line saying what
+  to inspect. Put the changed case beside the usual case. Keep the other cases below.
+- Show the complete phone when the entry point, navigation or sheet height matters.
+  For repeated states, crop the unchanged background and keep the sheet's top edge,
+  handle and controls visible. Let the preview expand when the sheet opens further.
+- Use a responsive grid with one column on a phone and side-by-side previews where
+  space permits. Scale each phone from its own container. Keep the controls for
+  **Clair**, **Sombre** and **Réinitialiser** outside the simulated app.
+
+### Build one component and vary its data
+
+Use the project's existing artwork and validated mockup components after checking them
+against the app. Define light and dark colour tokens once. Keep the phone's content,
+the dimming layer and the sheet separate so the user can dismiss the sheet and try the
+real entry point. Use a single row renderer across the gallery.
+
+For the journal, a `<template>` holds the phone and sheet. Mount one copy per case.
+Set `container-type: inline-size` on each frame and size the phone with `aspect-ratio`.
+Use `cqw` for dimensions inside it so changing the number of columns preserves the
+proportions. In a row, reserve space for the arrow and bottle, give the text column
+`min-width: 0` and apply `white-space: nowrap`, `overflow: hidden` and
+`text-overflow: ellipsis` to the title. Keep its full text in the DOM and detail view.
+
+Prepare small, deterministic fixtures with a fixed reference date. Include only states
+the screen can reach. Choose examples that expose different layout or behaviour risks.
+
+| Case | What to inspect in the journal |
+|---|---|
+| Usual, one movement, empty | Check day boundaries, a single heading per day without a subtitle, the line ending at the last arrow and the empty state. |
+| One cellar, several cellars, no slots | Compare a slot on its own, a coloured cellar tag beside a slot and names such as Placard and Réserve without slots. Check two cellars that both have an A1. |
+| Shared cellar, missing vintage | Show the other member's name only when known. Omit missing values and their separators. |
+| Long names, large text | Keep the wine title on one line. Truncate only the title with an ellipsis and keep the full quantity visible. Leave the cellar and slots on the next line. |
+| Multiple bottles | Compare a single exit with two exits of the same cuvée on the same day by the same member in the same cellar. Only the pair shows ×2, immediately after the wine name and vintage. Split the pair across two pages to check the count. |
+| Entries, exits, no match | Check arrow direction and its accessible name. Clear the filter to recover the list. |
+| Long history, loading, first request failed, next page failed | Check scrolling, dismissal and retry. A failed next page leaves earlier movements visible. |
+
+For other screens, compare a single drink type with a mix of types. Use the same
+content in both appearances.
+
+Give each preview its own selection, scroll position and handlers. Scope DOM queries
+to its root. Only the gallery controls affect every preview. For example, selecting
+**Sorties** in one sheet should leave its neighbour on **Tous**. Switching to dark
+mode should preserve both selections. Reset restores each case's initial state.
+
+### Verify, present and revise
+
+1. Exercise every case in light and dark at narrow and wide widths. The journal used
+   360 and 728 CSS pixels for the gallery. Inspect the render as well as the DOM.
+   Check overflow, clipping, separators, contrast and focus after closing a detail.
+   For an ellipsis, confirm the long fixture exceeds the available width, occupies one
+   line and still exposes the full value on tap.
+2. Try the entire path. Tap the entry point, drag the handle, scroll, filter, open a
+   row, go back, dismiss and reopen. Check retry and reset independently. Verify the
+   meaning of a movement survives without colour. Reserve native gesture, Dynamic Type
+   and VoiceOver verification for the iOS build.
+3. Keep the working files under `build/maquettes/`. Inline styles, scripts and assets
+   in the standalone file. Check its size with `wc -c` and keep it under 512 KB.
+   In T3 Code, run `html_preview` on the final file, inspect the image and console,
+   then use `html_render` to show it inline in the thread. Link the same file.
+   State the recommendation, its trade-off and any behaviour simulated by the fixtures.
+4. On feedback, change the shared component once, move the affected examples to the
+   top and recheck the full gallery. Preserve earlier decisions. In the journal,
+   changing the cellar names to solid price tags kept the original spelling, the
+   outlined positions, the red quantity and the one-line wine titles. Check that the
+   arrows still have accessible direction labels. Ask for approval of the revised design
+   before continuing with the board and native validation above.
 
 ## Validated prototype = production screen
 

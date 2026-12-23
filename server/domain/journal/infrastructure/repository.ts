@@ -1,6 +1,7 @@
-import type { WriteBatch } from 'firebase-admin/firestore'
+import { Filter, type WriteBatch } from 'firebase-admin/firestore'
 import { chunk } from 'lodash-es'
 import type { BeverageId } from '~/domain/beverage/types'
+import type { CellarId } from '~/domain/cellar/types'
 import type { JournalEntry, JournalEntryId } from '~/domain/journal/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
@@ -69,11 +70,28 @@ export const findLatestExitForUsers = async (
 // last entry of the previous page: Firestore resumes right after it and bills
 // only the page. `offset` stays for the app versions that page by count — every
 // skipped entry is billed as a read, so a deep page costs the whole way down.
+// `cellarId` keeps one cellar's movements, whichever field recorded it: a cellar
+// turned from racks into an open one has entries under both. An older entry that
+// names no cellar belongs to none and only shows in the whole journal.
 export const findPageForUsers = async (
   memberIds: UserId[],
-  { limit, offset, after }: { limit: number; offset?: number; after?: JournalEntryId },
+  {
+    limit,
+    offset,
+    after,
+    cellarId,
+  }: { limit: number; offset?: number; after?: JournalEntryId; cellarId?: CellarId },
 ): Promise<{ entries: JournalEntry[]; hasMore: boolean; endCursor?: JournalEntryId }> => {
-  let query = journal().where('userId', 'in', memberIds).orderBy('date', 'desc')
+  const shared = journal().where('userId', 'in', memberIds)
+  const scoped = cellarId
+    ? shared.where(
+        Filter.or(
+          Filter.where('gridCellar.id', '==', cellarId),
+          Filter.where('openCellar.id', '==', cellarId),
+        ),
+      )
+    : shared
+  let query = scoped.orderBy('date', 'desc')
   if (after) {
     const cursor = await journal().doc(after).get()
     if (cursor.exists) query = query.startAfter(cursor)

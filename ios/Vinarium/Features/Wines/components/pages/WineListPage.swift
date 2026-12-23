@@ -32,7 +32,7 @@ struct WineListPage: View {
         .navigationTitle(mode.title)
         .navigationSubtitle(mode.subtitle)
         .navigationBarTitleDisplayMode(.large)
-        .refreshable { await onRefresh() }
+        .pullToRefresh { await onRefresh() }
         .toolbar {
             ToolbarItemGroup {
                 ForEach(WineListMode.allCases) { item in

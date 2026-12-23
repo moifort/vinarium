@@ -1,14 +1,17 @@
 import SwiftUI
 
 struct CellarView: View {
-    var refreshTrigger: UUID = UUID()
+    var refreshTrigger: UUID? = UUID()
+    /// The cellar on screen, nil across them all: what the add button scans for.
+    var onCellarShown: (CellarSummary?) -> Void = { _ in }
+    /// The empty cellar's button.
+    var onScan: (CellarSummary) -> Void = { _ in }
 
     @Environment(SubscriptionStore.self) private var subscriptions
     @Environment(\.displayScale) private var displayScale
     @Environment(\.colorScheme) private var colorScheme
     @State private var viewModel = CellarGridViewModel()
-    @State private var cellarCreationShown = false
-    @State private var premiumShown = false
+    @State private var journalShown = false
     @State private var selectedWineId: String?
     /// The trigger last loaded for: a task restarts each time the cellar reappears,
     /// on the way back from a wine's sheet too, which asks nothing unless the
@@ -18,32 +21,47 @@ struct CellarView: View {
     @State private var wineForGift: CellarRowItem?
     @State private var wineForRemovalChoice: CellarRowItem?
     @State private var sheetError = ErrorPresenter()
+    /// The free slot tapped, what was chosen for it, and where its bottle landed.
+    @State private var freeSlot: SlotTarget?
+    @State private var slotChoice: SlotStep?
+    @State private var filling: SlotTarget?
+    @State private var scanning: SlotTarget?
+    @State private var landed: CellarPage.Landing?
+
+    private enum SlotStep {
+        case scan(SlotTarget), move(SlotTarget)
+    }
 
     var body: some View {
         NavigationStack {
             Group {
-                if viewModel.isLoading && viewModel.cuvees.isEmpty && viewModel.search.isEmpty {
+                // Once the cellars are known, keep the strip and search field mounted
+                // even when a selection has no cached bottles.
+                if !viewModel.hasContent && viewModel.cellars.isEmpty && viewModel.isLoading {
                     LoadingStateView()
-                } else if viewModel.error != nil, viewModel.cuvees.isEmpty, viewModel.search.isEmpty {
+                } else if !viewModel.hasContent, viewModel.cellars.isEmpty, viewModel.error != nil {
                     // Nothing from last time and the load failed: nothing shows, and a
                     // pull tries again.
                     PullToRefreshSpace()
-                        .refreshable { await viewModel.load() }
+                        .pullToRefresh { await viewModel.load() }
                 } else {
                     CellarPage(
-                        displayMode: $viewModel.displayMode,
                         cellars: viewModel.cellars,
                         selectedCellarId: $viewModel.selectedCellarId,
                         search: $viewModel.search,
+                        freeOnly: $viewModel.freeOnly,
+                        knowsFreeSlots: viewModel.knowsFreeSlots,
+                        isLoading: !viewModel.hasContent && viewModel.isLoading,
+                        loadFailed: !viewModel.hasContent && viewModel.error != nil,
+                        movesForward: viewModel.movesForward,
+                        landed: landed,
                         cards: viewModel.cards,
-                        events: viewModel.mappedEvents,
-                        cuveesHasMore: viewModel.cuveesHasMore,
-                        cuveesLoadMoreFailed: viewModel.cuveesLoadMoreFailed,
-                        historyHasMore: viewModel.historyHasMore,
-                        historyLoadMoreFailed: viewModel.historyLoadMoreFailed
+                        rails: viewModel.rails,
+                        cuveesHasMore: viewModel.cuveesHasMore && !viewModel.isLoading,
+                        cuveesLoadMoreFailed: viewModel.cuveesLoadMoreFailed
                     ) { action in
                         switch action {
-                        case let .openWine(id), let .openEvent(id):
+                        case let .openWine(id):
                             WineDetailCache.shared.prefetch(id: id)
                             selectedWineId = id
                         case let .takeOut(id):
@@ -52,51 +70,69 @@ struct CellarView: View {
                             viewModel.prefetchCuveesIfNeeded(for: key)
                         case .loadMoreCuvees:
                             await viewModel.loadMoreCuvees()
-                        case let .prefetchEvents(after: id):
-                            viewModel.prefetchHistoryIfNeeded(for: id)
-                        case .loadMoreEvents:
-                            await viewModel.loadMoreHistory()
-                        case .addCellar:
-                            // A second cellar is Premium: the others meet the offer.
-                            if subscriptions.isPremium == true {
-                                cellarCreationShown = true
-                            } else {
-                                premiumShown = true
-                            }
+                        case .showJournal:
+                            journalShown = true
+                        case let .openFreeSlot(target):
+                            freeSlot = target
+                        case let .scan(cellar):
+                            onScan(cellar)
                         case .refresh:
                             await viewModel.load()
                         }
                     }
                 }
             }
+            .onChange(of: viewModel.shownCellar, initial: true) { _, cellar in onCellarShown(cellar) }
             // Over last session's snapshot when the disk had one: the bottles show at
             // once and move into place when the server answers.
             .task(id: refreshTrigger) {
-                guard loadedTrigger != refreshTrigger else { return }
+                guard let refreshTrigger, loadedTrigger != refreshTrigger else { return }
                 loadedTrigger = refreshTrigger
                 await viewModel.load()
                 // Left before the answer (a sheet pushed at once): ask again next time.
-                if Task.isCancelled { loadedTrigger = nil }
+                if Task.isCancelled, loadedTrigger == refreshTrigger { loadedTrigger = nil }
             }
-            // Flatten the rail cards ahead, one per frame, so neither scrolling the cave
-            // nor a swipe along a row stops to draw the cards it brings in.
+            // Flatten the upcoming rail cards ahead, genuinely paced to at most one per
+            // frame, so neither scrolling the cave nor a swipe along a row stops to draw them.
             .task(id: CardsWarmup(ids: viewModel.cards.map(\.id), dark: colorScheme == .dark)) {
                 await CaveRailCard.prewarm(
-                    viewModel.cards.map(\.artwork), colorScheme: colorScheme, displayScale: displayScale
+                    viewModel.cards,
+                    colorScheme: colorScheme,
+                    displayScale: displayScale,
+                    skipScanned: HybridLabelStore.enabled
                 )
             }
-            .sheet(isPresented: $cellarCreationShown) {
-                NewCellarView(
-                    // Opens on the new cellar; switching reloads the list of cellars.
-                    onCreated: { viewModel.selectedCellarId = $0.id },
-                    onPremiumRequired: {
-                        cellarCreationShown = false
-                        premiumShown = true
+            .sheet(isPresented: $journalShown) {
+                JournalScreen(cellar: viewModel.shownCellar, isOnlyCellar: viewModel.cellars.count == 1) {
+                    Task { await viewModel.load() }
+                }
+            }
+            // The next step opens once this sheet is gone: a cover and a sheet would fight it
+            // on its way out.
+            .sheet(item: $freeSlot, onDismiss: openSlotStep) { target in
+                FreeSlotPage(label: target.label, cellarName: target.cellarName) { action in
+                    switch action {
+                    case .scan: slotChoice = .scan(target)
+                    case .move: slotChoice = .move(target)
+                    case .close: break
                     }
-                )
+                    freeSlot = nil
+                }
             }
-            .sheet(isPresented: $premiumShown) {
-                PremiumSheet(trigger: .moreCellars)
+            .sheet(item: $filling) { target in
+                SlotFillView(target: target, onClose: { filling = nil }) { from in
+                    filling = nil
+                    land(target, String(localized: "Bouteille déplacée de \(from) en \(target.label)"))
+                }
+            }
+            .fullScreenCover(item: $scanning) { target in
+                ScanView(slot: target) { result in
+                    scanning = nil
+                    if case .addedToCellar = result {
+                        // Placed elsewhere when the slot was taken meanwhile: the reload shows it.
+                        land(target, String(localized: "Bouteille rangée en cave"))
+                    }
+                }
             }
             // Choice raised by the "take out" swipe: drink it or give it away.
             .confirmationDialog(
@@ -121,7 +157,6 @@ struct CellarView: View {
             )) { wrapper in
                 WineDetailView(
                     wineId: wrapper.id,
-                    // A bottle of the cave; a journal event names a wine it may not hold.
                     preview: viewModel.preview(for: wrapper.id),
                     onRemoved: { Task { await viewModel.load() } },
                     onUpdated: { Task { await viewModel.load() } }
@@ -167,6 +202,34 @@ struct CellarView: View {
                 }
                 .errorAlert(sheetError)
             }
+        }
+    }
+
+    private func openSlotStep() {
+        guard let step = slotChoice else { return }
+        slotChoice = nil
+        switch step {
+        case let .move(target): filling = target
+        case let .scan(target):
+            // Looking at a cellar without a plan: adding a bottle is the wall's offer.
+            if subscriptions.isBrowsing {
+                subscriptions.stopBrowsing()
+            } else {
+                scanning = target
+            }
+        }
+    }
+
+    /// Shows the cave again with the bottle where it was put, every slot around it.
+    private func land(_ target: SlotTarget, _ message: String) {
+        Task {
+            viewModel.freeOnly = false
+            await viewModel.load()
+            let landing = CellarPage.Landing(cellarId: target.cellarId, position: target.position, message: message)
+            landed = landing
+            AccessibilityNotification.Announcement(message).post()
+            try? await Task.sleep(for: .seconds(2.6))
+            if landed == landing { landed = nil }
         }
     }
 }

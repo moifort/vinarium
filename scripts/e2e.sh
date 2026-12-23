@@ -34,7 +34,7 @@ SIMULATOR="${E2E_SIMULATOR:-iPhone 17}"
 SIMULATOR_OS="${E2E_SIMULATOR_OS:-27.0}"
 # The scenarios that gate a release, space-separated. They share one emulator
 # run: each test signs in with an account of its own, so they stay isolated.
-TESTS="${E2E_TESTS:-VinariumUITests/CellarFlowTest VinariumUITests/FavoriteFlowTest VinariumUITests/GiveAsGiftFlowTest VinariumUITests/RecommendationFlowTest}"
+TESTS="${E2E_TESTS:-VinariumUITests/CellarFlowTest VinariumUITests/FavoriteFlowTest VinariumUITests/GiveAsGiftFlowTest VinariumUITests/RecommendationFlowTest VinariumUITests/ScanIntoCellarFlowTest}"
 
 # The Firestore emulator runs on the JVM. Homebrew's openjdk is keg-only, so it
 # is not on the PATH unless the shell profile puts it there — find it rather than

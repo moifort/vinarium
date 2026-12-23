@@ -1,12 +1,14 @@
 import Foundation
 
-/// One cellar of the household: a named grid. Every household has a primary one,
-/// sized at onboarding; Premium adds more.
+/// One cellar of the household: a named grid, or a place that keeps its bottles without
+/// slots. Every household has a primary one, sized at onboarding; Premium adds more.
 struct CellarSummary: Codable, Hashable, Identifiable, Sendable {
     let id: String
     /// Nil for a primary cellar nobody named: the app names it.
     let name: String?
     let isPrimary: Bool
+    /// A cellar without slots (a cupboard): no row, no column, no capacity.
+    var isOpen = false
     var rows: Int = 0
     var cols: Int = 0
     var zones: Int = 1
@@ -16,6 +18,15 @@ struct CellarSummary: Codable, Hashable, Identifiable, Sendable {
     var displayName: String {
         name ?? String(localized: "Cave principale")
     }
+
+    /// Placement pickers use nil for the primary cellar. The cave can also pass
+    /// its actual ID when the user explicitly selected the primary cellar.
+    var placementID: String? { isPrimary ? nil : id }
+
+    /// The icon that stands for the cellar in a menu or a list, read by `Image(symbol:)`:
+    /// stacked bottles come from the app's own symbols.
+    var symbol: String { isOpen ? "bottle.pile" : "cabinet" }
+    var filledSymbol: String { isOpen ? "bottle.pile" : "cabinet.fill" }
 }
 
 extension CellarSummary {
@@ -24,6 +35,7 @@ extension CellarSummary {
             id: c.id,
             name: c.name,
             isPrimary: c.isPrimary,
+            isOpen: c.layout == .open,
             rows: c.rows,
             cols: c.cols,
             zones: c.zones,
@@ -34,7 +46,8 @@ extension CellarSummary {
 }
 
 /// The cellar the cave tab was left on, kept like the wine list's filters and
-/// forgotten with them when the session ends. Nil means the primary cellar.
+/// forgotten with them when the session ends. Nil shows every cellar, or the
+/// only one when there is just one.
 enum CellarSelection {
     private static let key = "cellar-selected"
 
@@ -56,8 +69,20 @@ enum CellarSelection {
 }
 
 /// A slot as the household reads it: "B4" while it has one cellar, "Garage · B4"
-/// once it has several, so a position never leaves its cellar in doubt.
+/// once it has several, so a position never leaves its cellar in doubt. A bottle without
+/// a slot reads as its cellar's name alone, however many cellars there are.
 enum CellarPositionLabel {
+    static func place(
+        _ position: String,
+        hasSlot: Bool,
+        cellarId: String?,
+        cellars: [(id: String, name: String?)]
+    ) -> BottlePlace {
+        guard !hasSlot else { return .slot(text(position, cellarId: cellarId, cellars: cellars)) }
+        let cellar = cellars.first { $0.id == cellarId } ?? cellars.first
+        return .cellar(cellar?.name ?? String(localized: "Cave principale"))
+    }
+
     static func text(
         _ position: String,
         cellarId: String?,
@@ -86,6 +111,8 @@ struct CellarBottle: Codable, Identifiable, Sendable {
     let wine: Wine
     let rowLabel: String
     let colLabel: Int
+    /// False in a cellar without slots: the labels are then never shown.
+    var hasSlot = true
     let createdAt: Date
     /// The household member who owns this bottle, or nil when it is the viewer's own.
     var ownerName: String?
@@ -104,27 +131,6 @@ struct CellarSuggestion: Codable, Sendable {
     }
 }
 
-enum HistoryEventType: String, Codable, Sendable {
-    case entry = "in"
-    case exit = "out"
-}
-
-struct HistoryEvent: Codable, Identifiable, Sendable {
-    let type: HistoryEventType
-    let date: Date
-    let wineId: String
-    let wineName: String
-    let wineBeverageType: BeverageType
-    let wineColor: WineColor?
-    let position: String
-    /// The household member behind the move, nil when it was you.
-    let memberName: String?
-    /// The wine's producer; optional so a journal cached before it existed still decodes.
-    var producer: String? = nil
-
-    var id: String { "\(wineId)-\(type.rawValue)-\(date.timeIntervalSince1970)" }
-}
-
 /// One wine of the cave and where each of its bottles stands, in the cellars read.
 /// `wine` is its first bottle, the one its card opens.
 struct CellarCuvee: Codable, Identifiable, Sendable {
@@ -135,14 +141,14 @@ struct CellarCuvee: Codable, Identifiable, Sendable {
     var id: String { key }
 }
 
-/// What the cellar tab showed last time — the first page of wines and of the
-/// journal — kept on disk so a relaunch opens on it.
+/// The first page of wines kept on disk so a relaunch opens on it.
 struct CellarSnapshot: Codable, Sendable {
     let cuvees: [CellarCuvee]
-    let history: [HistoryEvent]
     var cellars: [CellarSummary] = []
     /// The cellar the wines were read in, nil for every cellar.
     var cellarId: String? = nil
+    /// Every wine of the cellar is here: what is not filled is free.
+    var isComplete = false
 }
 
 struct CellarRowGroup: Identifiable, Sendable {

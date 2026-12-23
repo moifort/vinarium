@@ -8,8 +8,8 @@ import { LabelTraitsType } from '~/domain/beverage/infrastructure/graphql/label-
 import { RebuyWineType } from '~/domain/dashboard/infrastructure/graphql/rebuy'
 import type {
   CellarStatistics,
+  DashboardShelfWine,
   DashboardView,
-  FavoriteWine,
   LastBottle,
   ReadyToDrinkWine,
   VintageCount,
@@ -17,13 +17,13 @@ import type {
 import { JournalEventType } from '~/domain/journal/infrastructure/graphql/types'
 import { builder } from '~/domain/shared/graphql/builder'
 
-const FavoriteWineType = builder.objectRef<FavoriteWine>('FavoriteWine').implement({
+const FavoriteWineType = builder.objectRef<DashboardShelfWine>('FavoriteWine').implement({
   description:
-    'A wine the user flagged as a favorite, summarized for the dashboard.\n\n' +
+    'A favorite or recently tasted beverage summarized for the dashboard.\n\n' +
     'Carries the identity fields plus the latest tasting metadata (`tastingDate`, `rating`) ' +
     'so the home screen can surface the highest-rated bottles without a second query.',
   fields: (t) => ({
-    id: t.expose('id', { type: 'BeverageId', description: 'Identifier of the favorite beverage' }),
+    id: t.expose('id', { type: 'BeverageId', description: 'Identifier of the beverage' }),
     name: t.expose('name', { type: 'BeverageName', description: 'Display name of the beverage' }),
     beverageType: t.expose('beverageType', {
       type: BeverageTypeEnum,
@@ -85,6 +85,9 @@ const FavoriteWineType = builder.objectRef<FavoriteWine>('FavoriteWine').impleme
       nullable: true,
       description: 'Estimated unit value in euros; null when unpriced',
     }),
+    isFavorite: t.exposeBoolean('isFavorite', {
+      description: 'Whether this beverage is a favorite of the viewer',
+    }),
     tastingDate: t.expose('tastingDate', {
       type: 'DateTime',
       nullable: true,
@@ -104,6 +107,12 @@ const FavoriteWineType = builder.objectRef<FavoriteWine>('FavoriteWine').impleme
       nullable: true,
       description:
         'Cellar grid slot of this wine, or of an identical bottle; null when none is placed',
+    }),
+    hasSlot: t.exposeBoolean('hasSlot', {
+      nullable: true,
+      description:
+        'Whether that bottle stands in the slot `position` names; false in an open cellar, ' +
+        'null when none is placed',
     }),
     drinkUntil: t.expose('drinkUntil', {
       type: 'Year',
@@ -196,6 +205,10 @@ const ReadyToDrinkWineType = builder.objectRef<ReadyToDrinkWine>('ReadyToDrinkWi
     position: t.exposeString('position', {
       description: 'Cellar grid slot where the bottle is stored',
     }),
+    hasSlot: t.exposeBoolean('hasSlot', {
+      description:
+        'Whether the bottle stands in the slot `position` names; false in an open cellar',
+    }),
     urgent: t.exposeBoolean('urgent', {
       description:
         'True when the bottle is near or past its drinking window and should be drunk soon',
@@ -265,6 +278,10 @@ const LastBottleType = builder.objectRef<LastBottle>('LastBottle').implement({
     position: t.exposeString('position', {
       description: 'Cellar grid slot where the bottle was placed',
     }),
+    hasSlot: t.exposeBoolean('hasSlot', {
+      description:
+        'Whether the bottle stands in the slot `position` names; false in an open cellar',
+    }),
     date: t.expose('date', {
       type: 'DateTime',
       description: 'When the bottle was added to the cellar',
@@ -281,7 +298,7 @@ const VintageCountType = builder.objectRef<VintageCount>('VintageCount').impleme
 })
 
 const CellarStatisticsType = builder.objectRef<CellarStatistics>('CellarStatistics').implement({
-  description: 'Occupancy for all beverages and mutually exclusive wine counts for one cellar.',
+  description: 'Bottles of one cellar, counted by kind: every bottle is in exactly one count.',
   fields: (t) => ({
     cellarId: t.expose('cellarId', {
       type: 'CellarId',
@@ -295,10 +312,22 @@ const CellarStatisticsType = builder.objectRef<CellarStatistics>('CellarStatisti
     unclassified: t.exposeInt('unclassified', {
       description: 'Still wines without a known color.',
     }),
+    spirits: t.exposeInt('spirits', { description: 'Spirits (rum, whisky, gin, ...).' }),
+    beers: t.exposeInt('beers', { description: 'Beers.' }),
+    others: t.exposeInt('others', {
+      description: 'Every other beverage: sake, cider and the ones that fit no kind.',
+    }),
     vintages: t.field({
       type: [VintageCountType],
       description: 'Wines with a known vintage, grouped by year.',
       resolve: (stats) => stats.vintages,
+    }),
+    lastAddedAt: t.expose('lastAddedAt', {
+      type: 'DateTime',
+      nullable: true,
+      description:
+        'When the newest bottle standing here joined the collection. Moving a bottle keeps its ' +
+        'date; null for an empty cellar.',
     }),
   }),
 })
@@ -353,6 +382,12 @@ export const DashboardType = builder.objectRef<DashboardView>('Dashboard').imple
     }),
     favoriteCount: t.exposeInt('favoriteCount', {
       description: 'How many wines the user flagged as favorites, `favorites` being capped',
+    }),
+    recentTastings: t.field({
+      type: [FavoriteWineType],
+      description:
+        'The viewer’s five most recent dated tastings, newest first, including unrated beverages',
+      resolve: (d) => d.recentTastings,
     }),
     favorites: t.field({
       type: [FavoriteWineType],

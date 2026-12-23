@@ -175,7 +175,21 @@ final class WineListViewModel {
         )
     }
 
+    // Apply the home shortcut as one change, even if several filters were active.
+    private var applyingShortcut = false
+
+    func openTastings() {
+        applyingShortcut = true
+        mode = .all
+        statusFilter = .consumed
+        colorFilter = nil
+        beverageTypeFilter = nil
+        applyingShortcut = false
+        filtersChanged()
+    }
+
     private func filtersChanged() {
+        guard !applyingShortcut else { return }
         filters.save()
         scheduleReload()
     }

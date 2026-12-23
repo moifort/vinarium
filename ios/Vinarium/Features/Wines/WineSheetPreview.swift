@@ -49,6 +49,8 @@ struct WineSheetPreview: Sendable {
     var slotCellarName: String? = nil
     var slotCellarRows: Int? = nil
     var slotCellarCols: Int? = nil
+    /// The bottle stands in a cellar without slots: the sheet shows its name alone.
+    var isSlotless = false
     var isMine: Bool = true
     /// True when the originating screen supplied rich detail fields so the sheet
     /// can render facts, slot and notes on frame zero instead of a blank spinner.
@@ -107,8 +109,10 @@ extension WineSheetPreview {
             drinkUntil: wine.drinkUntil,
             consumedDate: wine.consumedDate,
             slotPosition: position,
+            slotCellarId: wine.cellarId,
             slotRowIndex: wine.cellarRow,
             slotColIndex: wine.cellarCol,
+            isSlotless: wine.cellarHasSlot == false,
             isMine: wine.ownerName == nil,
             showsPreliminaryDetails: true
         )
@@ -142,6 +146,7 @@ extension WineSheetPreview {
             slotCellarId: slot?.cellarId,
             slotRowIndex: slot?.row,
             slotColIndex: slot?.col,
+            isSlotless: slot?.hasSlot == false,
             showsPreliminaryDetails: true
         )
     }
@@ -176,6 +181,7 @@ extension WineSheetPreview {
             slotCellarId: bottle.cellarId,
             slotRowIndex: indices?.row,
             slotColIndex: indices?.col,
+            isSlotless: !bottle.hasSlot,
             isMine: bottle.ownerName == nil,
             showsPreliminaryDetails: true
         )
@@ -210,13 +216,14 @@ extension WineSheetPreview {
             slotCellarName: wine.cellarName,
             slotCellarRows: wine.cellarRows,
             slotCellarCols: wine.cellarCols,
+            isSlotless: !wine.hasSlot,
             showsPreliminaryDetails: true
         )
     }
 
-    /// A favourite on the home. Whether a bottle of it still stands in the cellar
+    /// A favorite or a recent tasting on the home. Whether a bottle of it still stands in the cellar
     /// is reflected when its stock is positive; the server confirms once it answers.
-    init(favorite wine: DashboardFavorite) {
+    init(shelf wine: DashboardShelfWine) {
         let inCellar = (wine.stock ?? 0) > 0
         let position = inCellar ? wine.position : nil
         let indices = position.flatMap(Self.slotIndices(from:))
@@ -236,13 +243,15 @@ extension WineSheetPreview {
             labelTraits: wine.labelTraits,
             isInCellar: inCellar,
             rating: wine.rating,
-            isFavorite: true,
+            isFavorite: wine.isFavorite,
             purchasePrice: wine.estimatedPrice,
             drinkUntil: wine.drinkUntil,
             consumedDate: wine.tastingDate,
             slotPosition: position,
             slotRowIndex: indices?.row,
             slotColIndex: indices?.col,
+            slotCellarName: wine.cellarName,
+            isSlotless: !wine.hasSlot,
             showsPreliminaryDetails: true
         )
     }
@@ -267,11 +276,12 @@ extension WineSheetPreview {
 
 extension DashboardData {
     /// The hero of a wine the home shows, for the sheet it opens: checks ready
-    /// wines, favorites, and recent activity so every row on the home draws its
+    /// wines, favorites, tastings and recent activity so every row on the home draws its
     /// hero immediately on frame zero.
     func sheetPreview(for id: String) -> WineSheetPreview? {
         if let wine = readyToDrink.first(where: { $0.id == id }) { return .init(ready: wine) }
-        if let wine = favorites.first(where: { $0.id == id }) { return .init(favorite: wine) }
+        if let wine = favorites.first(where: { $0.id == id }) { return .init(shelf: wine) }
+        if let wine = recentTastings.first(where: { $0.id == id }) { return .init(shelf: wine) }
         if let event = history.first(where: { $0.wineId == id }) { return .init(history: event) }
         return nil
     }

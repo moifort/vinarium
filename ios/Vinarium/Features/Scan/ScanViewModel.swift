@@ -6,7 +6,7 @@ enum ScanStep {
     /// The photo read, absent when the beverage was named in words.
     case review(ScanResult, Data?)
     case placing(id: String, name: String, beverageType: BeverageType, color: WineColor?, vintage: Int?)
-    case confirmed(name: String, beverageType: BeverageType, color: WineColor?, position: String)
+    case confirmed(name: String, beverageType: BeverageType, color: WineColor?, position: BottlePlace)
     case favoriteSaved
     case recommendationSaved
     case saved
@@ -53,27 +53,33 @@ final class ScanViewModel {
     /// Web-enriched metadata arriving asynchronously while the review form is open.
     var enrichment: BeverageEnrichment?
     private var enrichmentTask: Task<Void, Never>?
+    private var labelTask: Task<Data?, Never>?
 
-    func capturePhoto(_ imageData: Data) {
+    /// `original` is the shot before it was sized for the reading: the label kept
+    /// on the drawn bottle is cut from it, and it never leaves the phone.
+    func capturePhoto(_ imageData: Data, original: Data? = nil) {
         let description = description
-        analyze(imageData: imageData, enrichAfterward: true, description: description) {
+        analyze(imageData: imageData, original: original, enrichAfterward: true, description: description) {
             try await WineAPI.scan(imageData: imageData, description: description, enrich: false)
         }
     }
 
     /// Names the beverage from the typed description alone, no photo.
     func identify(_ description: String) {
-        analyze(imageData: nil, enrichAfterward: false, description: description) {
+        analyze(imageData: nil, original: nil, enrichAfterward: false, description: description) {
             try await WineAPI.identify(description: description)
         }
     }
 
     private func analyze(
         imageData: Data?,
+        original: Data?,
         enrichAfterward: Bool,
         description: String?,
         request: @escaping () async throws -> ScanResult
     ) {
+        labelTask?.cancel()
+        labelTask = nil
         enrichmentTask?.cancel()
         enrichmentTask = nil
         enrichment = nil
@@ -90,6 +96,11 @@ final class ScanViewModel {
                     // Inside the flow sheet, the analysis overlay fades out to reveal
                     // the review: the sheet stays open (step is no longer the camera).
                     self.step = .review(result, imageData)
+                    if HybridLabelStore.enabled, let photo = original ?? imageData, let traits = result.hybridLabelTraits {
+                        labelTask = Task {
+                            await HybridLabelExtractor.extract(from: photo, traits: traits)
+                        }
+                    }
                     self.isAnalyzing = false
                     if enrichAfterward {
                         self.startEnrichment(for: result, description: description)
@@ -181,11 +192,16 @@ final class ScanViewModel {
             // mutation: a failure leaves nothing behind, so a retry starts over.
             let formatter = ISO8601DateFormatter()
             let photos = CompanionPhotoCache()
+            let labels = HybridLabelStore()
             let wine = try await WineAPI.create(
                 submission.request,
                 tasting: tastingEntry(submission, formatter: formatter),
                 recommendation: recommendationEntry(submission)
             )
+            if let crop = await labelTask?.value {
+                await labels.save([wine.id: crop])
+            }
+            labelTask = nil
             if submission.peoplePhotos != WineContactPhotos() {
                 await photos.savePeople(submission.peoplePhotos, for: wine.id)
             }
@@ -266,6 +282,8 @@ final class ScanViewModel {
     /// sheet's binding while it closes, which lands here *before* `onDismiss`, so
     /// clearing the paywall here would erase the very thing that closed the sheet.
     func reset() {
+        labelTask?.cancel()
+        labelTask = nil
         enrichmentTask?.cancel()
         enrichmentTask = nil
         enrichment = nil

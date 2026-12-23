@@ -42,7 +42,13 @@ export type CellarStatistics = {
   rose: number
   sparkling: number
   unclassified: number
+  spirits: number
+  beers: number
+  others: number
   vintages: VintageCount[]
+  // When its newest bottle joined the collection: a move keeps that date. Absent
+  // from an empty cellar.
+  lastAddedAt?: Date
 }
 
 export type RebuyWine = {
@@ -79,13 +85,14 @@ export type DashboardView = {
   // shortlists above being capped.
   readyToDrinkCount: number
   favoriteCount: number
-  favorites: FavoriteWine[]
+  favorites: DashboardShelfWine[]
+  recentTastings: DashboardShelfWine[]
   lastBottle?: LastBottle
   lastExit?: JournalEventView
   history: JournalEventView[]
 }
 
-export type FavoriteWine = {
+export type DashboardShelfWine = {
   id: BeverageId
   name: BeverageName
   beverageType: BeverageType
@@ -102,12 +109,14 @@ export type FavoriteWine = {
   labelFamily: LabelFamily
   labelTraits?: LabelTraits
   estimatedPrice?: Eur
+  isFavorite: boolean
   tastingDate?: Date
   rating?: number
   // Where the wine stands when it is in the household's cellars: its own bottle,
   // else one identical to it. Absent once every such bottle is gone.
   cellarId?: CellarId
   position?: string
+  hasSlot?: boolean
   drinkUntil?: Year
   // How many identical bottles the household's cellars hold (see sameWineKey).
   stock: number
@@ -134,6 +143,8 @@ export type ReadyToDrinkWine = {
   isFavorite: boolean
   cellarId: CellarId
   position: string
+  // False in an open cellar: the bottle is found by its cellar, not by `position`.
+  hasSlot: boolean
   urgent: boolean
   drinkFrom?: Year
   drinkUntil?: Year
@@ -152,5 +163,7 @@ export type LastBottle = {
   }
   cellarId: CellarId
   position: string
+  // False in an open cellar: the bottle is found by its cellar, not by `position`.
+  hasSlot: boolean
   date: Date
 }

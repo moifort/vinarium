@@ -17,12 +17,12 @@ struct CellarNamePage: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Comment s'appelle cette cave ?")
                     .font(.title.bold())
-                Text("Une cave par meuble ou par pièce : chacune a sa grille.")
+                Text("Une cave par meuble ou par pièce.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
 
-            TextField("Garage, cuisine, maison de campagne…", text: $name)
+            TextField("Garage, placard, maison de campagne…", text: $name)
                 .textInputAutocapitalization(.sentences)
                 .submitLabel(.next)
                 .focused($focused)

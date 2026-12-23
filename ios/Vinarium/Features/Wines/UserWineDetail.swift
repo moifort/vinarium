@@ -179,6 +179,8 @@ struct CuveeSlot: Codable, Equatable, Sendable {
     let col: Int
     let rowLabel: String
     let colLabel: Int
+    /// False in a cellar without slots: the row and column only order the bottles.
+    var hasSlot = true
 }
 
 struct CellarInfo: Codable, Sendable {
@@ -191,6 +193,8 @@ struct CellarInfo: Codable, Sendable {
     /// The slot in the cellar's grid, 0-based, to draw it on the cellar's plan.
     var rowIndex: Int? = nil
     var colIndex: Int? = nil
+    /// False in a cellar without slots.
+    var hasSlot = true
 
     enum CodingKeys: String, CodingKey {
         case row = "rowLabel"
@@ -200,7 +204,14 @@ struct CellarInfo: Codable, Sendable {
         case cellarId
         case rowIndex
         case colIndex
+        case hasSlot
     }
+}
+
+extension CellarInfo {
+    /// The place of a bottle the journal has no line for; empty without a slot, the
+    /// tile above already naming the cellar.
+    var recordedPlace: BottlePlace { hasSlot ? .slot("\(row)\(col)") : .cellar("") }
 }
 
 /// One line of the cellar journal for this bottle: placed in a slot or taken out of
@@ -213,8 +224,8 @@ struct CellarMove: Codable, Sendable {
 
     let kind: Kind
     let date: Date
-    /// The slot, as the grid labels it ("A1").
-    let position: String
+    /// The slot, as the grid labels it ("A1"), or the name of a cellar without slots.
+    let place: BottlePlace
     /// The housemate who moved it; nil when the viewer did.
     var byName: String?
 }
