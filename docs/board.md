@@ -20,14 +20,14 @@ https://claude.ai/artifact/A2GU9AgwrjxJM1c8Nb6jGA. It is not the SwiftUI preview
   `themeClass` on the root, and `.ph.dark` swaps the CSS colour tokens. A new artboard takes the
   same tweak and uses the tokens, never a raw colour for anything that changes with the theme.
 
-## Astra's mockup, approval, board and iOS
+## Mockup, approval, board and iOS
 
 SwiftUI and the board are always in sync.
 
-- Astra creates and presents each [interactive mockup](#building-an-interactive-mockup).
+- Claude creates and presents each [interactive mockup](#building-an-interactive-mockup).
   Thibaut explicitly approves the design before the board or app changes. This applies to
   small adjustments, direct messages and comments on existing work. The comment routing
-  below starts after design approval. Keep visual work in Codex throughout.
+  below starts after design approval.
 - Update every affected Vinarium Board artboard in both appearances for each
   approved change. Report the artboards updated and flag any missing access. Keep the
   board task open until the update is verified.

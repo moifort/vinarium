@@ -58,19 +58,18 @@ Le [Vinarium Board](https://claude.ai/artifact/A2GU9AgwrjxJM1c8Nb6jGA) et l'app 
 synchronisés. Le board d'abord, la zone de prototypage, les variantes et les captures sont dans
 [docs/board.md](docs/board.md) ; le traitement des commentaires est ci-dessous.
 
-**Toute modification d’interface passe par Astra et Thibaut avant Claude.** Cette règle
+**Toute modification d’interface passe par une maquette validée par Thibaut.** Cette règle
 prime sur l’envoi immédiat aux réserves décrit plus bas, même pour une petite retouche,
 un commentaire du board ou un message reçu directement par une enfant.
 
-- Astra conçoit la maquette, la présente à Thibaut et attend sa validation explicite.
-  Une nouvelle demande visuelle revient à Astra, même si Claude travaille déjà sur l’écran.
-- Après validation seulement, Astra transmet à Claude la maquette retenue et son périmètre.
-  Claude met à jour le Vinarium Board pour chaque modification, sur tous les artboards
-  concernés en clair et sombre, puis intègre la version validée sur iOS si elle est destinée
-  à la production. Une exploration reste dans la zone de prototypage.
-- Claude indique les artboards mis à jour et fournit une capture du rendu iOS. Si l’accès
-  au board manque, il signale le blocage et laisse la synchronisation ouverte. Astra vérifie
-  le résultat par rapport à la maquette validée.
+- Claude conçoit la maquette interactive, la présente à Thibaut et attend sa validation
+  explicite. La session qui reçoit la demande la dessine elle-même.
+- Après validation seulement, Claude met à jour le Vinarium Board pour chaque modification, sur
+  tous les artboards concernés en clair et sombre, puis intègre la version validée sur iOS si
+  elle est destinée à la production. Une exploration reste dans la zone de prototypage.
+- Claude vérifie le rendu iOS par rapport à la maquette validée, indique les artboards mis à
+  jour et fournit une capture. Si l’accès au board manque, il signale le blocage et laisse la
+  synchronisation ouverte.
 
 1. **Un fil de commentaire traité est résolu.** Sur un fil du board, faire la modification, puis
    résoudre le fil soi-même, sans y répondre, pour qu'il quitte le canvas (une session enfant le
@@ -109,7 +108,7 @@ un commentaire du board ou un message reçu directement par une enfant.
 3. **Toute session enfant relit le board et se termine par la validation de l'utilisateur, demandée
    dans l'enfant.** Avant chaque demande de validation, et à chaque reprise après un message,
    l'enfant relit les fils ouverts du board (`ArtifactComments`, `read`). Elle traite les demandes
-   validées de son thème (règle 4) et transmet les nouvelles demandes visuelles à Astra.
+   validées de son thème (règle 4) et dessine une maquette pour chaque nouvelle demande visuelle.
    Une session enfant qui a fini demande la validation dans
    son propre récapitulatif (une question avec un bouton « Valider »), jamais au parent. Chaque
    commentaire qu'elle traite, son propre fil, un fil transmis par le parent ou trouvé à la
@@ -119,8 +118,8 @@ un commentaire du board ou un message reçu directement par une enfant.
    s'arrête ; le parent vide son contexte (`clear_session`), la renomme « BN · libre »
    (`set_session_title`) et lui renvoie le brief de réserve, pour qu'elle attende de nouveau
    (l'archiver viderait la réserve). Toute autre enfant s'archive (`archive_session` sur son
-   propre identifiant). Si l'utilisateur demande des changements visuels, elle les renvoie à
-   Astra pour une nouvelle maquette. Chaque brief d'enfant le dit. Quand l'utilisateur archive ou supprime
+   propre identifiant). Si l'utilisateur demande des changements visuels, elle fait
+   une nouvelle maquette et la fait valider. Chaque brief d'enfant le dit. Quand l'utilisateur archive ou supprime
    lui-même une session enfant, le ticket est clos : le parent résout son fil (`resolve`, sans
    réponse), sans qu'on le lui demande, si ce n'est pas déjà fait.
 4. **Chaque commentaire validé va à la session qui travaille sur son thème.** Les commentaires
@@ -135,13 +134,13 @@ un commentaire du board ou un message reçu directement par une enfant.
    parent, jamais répondu ni proposé en session. Chaque brief d'enfant le dit.
 5. **La zone du commentaire décide jusqu'où va la modification.** Un commentaire sur un artboard
    de production (tout ce qui est hors de la zone de prototypage) va jusqu'à iOS en deux
-   validations. Thibaut valide la maquette d’Astra. Claude met ensuite à jour le board, code
+   validations. Thibaut valide la maquette. Claude met ensuite à jour le board, code
    sur iOS et fait valider la capture du simulateur sur l’écran modifié. Un
    commentaire dans la zone de prototypage reste sur le board : ce sont des boucles d'exploration,
    on modifie, on montre, on redemande, sans toucher à iOS tant que l'utilisateur ne dit pas de le
    construire. Chaque brief d'enfant dit dans quelle zone est l'artboard ancré et donc où
    s'arrêter.
-6. **Astra conçoit les maquettes et orchestre. Les réserves codent sur Opus.** La parente
+6. **La parente orchestre, les réserves dessinent les maquettes et codent sur Opus.** La parente
    (la session « Vinarium ») distribue les tickets, les vérifie, recycle les réserves et garde le
    dépôt propre. Elle ne modifie aucun code de l'app, ne compile rien, n'ouvre aucun simulateur.
    Elle peut écrire les maquettes, les règles et la documentation de ce fonctionnement. Une

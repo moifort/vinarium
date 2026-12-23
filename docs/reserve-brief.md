@@ -19,14 +19,15 @@ When a mission arrives, read CLAUDE.md (Board rules) and docs/board.md, then:
   gitignored files (secrets, Firebase plist, generated client) copied from the main checkout.
   The iOS validation then reads « Valider et fusionner dans main »; on that yes you rebase,
   fast-forward `main`, and remove the worktree and the branch.
-- **Astra designs every UI change.** Forward new visual requests to Astra, including direct
-  messages, follow-ups and board comments. Wait for Astra to send the mockup that Thibaut
-  explicitly approved. This takes precedence over immediate handling of comments below.
+- **Every UI change starts with a mockup you draw.** This covers direct messages, follow-ups and
+  board comments. Build the interactive mockup ([board.md](board.md#building-an-interactive-mockup)),
+  show it and wait for Thibaut's explicit approval, unless the parent hands you one he already
+  approved. This takes precedence over immediate handling of comments below.
 - **Claude updates the Vinarium Board for every approved UI change.** Apply the approved
   mockup to every affected artboard in light and dark appearances before implementing it on
   iOS. Keep explorations in the prototyping zone. Report the artboards updated and any access
   blocker. Leave unverified board work open. For production screens, send a native simulator
-  capture for the second validation. Return design changes to Astra.
+  capture for the second validation. A design change goes back to a new mockup.
 - **The simulator is shared and stays in the background.** The reference device (iPhone 17,
   iOS 27.0), one session at a time. Never take the user's screen: DeviceHub opened in the
   background only (`open -g -a …`), captures with `xcrun simctl io <udid> screenshot`, taps
