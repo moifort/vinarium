@@ -58,9 +58,9 @@ extension Color {
             ? UIColor(red: 139 / 255, green: 36 / 255, blue: 66 / 255, alpha: 0.24)
             : UIColor(red: 145 / 255, green: 35 / 255, blue: 68 / 255, alpha: 0.07)
     })
-    /// The bottles lit on a cellar's small plan: the shape red, lifted a step on black so
-    /// the plan reads in a dark card.
-    static let winePlanLit = Color(light: 0x8B2442, dark: 0xB83A5E)
+    /// The bottles lit on a cellar's small plan: the shape red in the light. On black, where the
+    /// red sank into the grey slots, the light grey of the position tag beside it.
+    static let winePlanLit = Color(light: 0x8B2442, dark: 0xD2D0D5)
     /// The empty slots of a cellar's small plan: faint in the light, clearer on black,
     /// where a faint grey sinks into the card.
     static let planSlot = Color(uiColor: UIColor { traits in
