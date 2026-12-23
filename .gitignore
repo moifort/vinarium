@@ -39,6 +39,8 @@ doc/
 # stays local (it is served from the gh-pages branch).
 docs/*
 !docs/*.md
+# The project-specific steps of the scheduled routines, read from here by their prompts.
+!docs/ops/
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
