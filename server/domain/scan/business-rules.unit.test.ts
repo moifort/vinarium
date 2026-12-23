@@ -116,7 +116,22 @@ describe('beverageDataOf', () => {
       grapeVarieties: ['Tannat'],
       drinkWindow: { from: 2024, until: 2040 },
     })
-    expect(data.purchase).toBeUndefined()
+    expect(data.purchase as unknown).toEqual({ price: 35 })
+  })
+
+  test('writes the price found for a spirit', () => {
+    const data = beverageDataOf({
+      recognized: true,
+      name: 'Lagavulin 16',
+      beverageType: 'spirit',
+      estimatedPrice: 89.9,
+    })
+
+    expect(data.purchase as unknown).toEqual({ price: 89.9 })
+  })
+
+  test.each([undefined, 0, -5])('writes no purchase for a price of %p', (estimatedPrice) => {
+    expect(beverageDataOf({ ...madiran, estimatedPrice }).purchase).toBeUndefined()
   })
 
   test('writes no wine details for another beverage', () => {

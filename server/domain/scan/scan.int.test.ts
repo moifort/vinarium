@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { createHash } from 'node:crypto'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
+mock.module('~/system/config/index', () => ({ config: () => ({ googleApiKey: 'test-key' }) }))
 
 const { Scan } = await import('~/domain/scan/index')
 const { BottleDescription } = await import('~/domain/scan/primitives')
@@ -215,6 +216,64 @@ describe('enrichBeverage', () => {
     // run: a single query billed like the keyed read it replaces.
     expect(fake.docReads).toBe(0)
     expect(fake.queryReads).toBe(1)
+  })
+
+  describe('a cached lookup that found no price', () => {
+    const lagavulin = { name: 'Lagavulin 16', beverageType: 'spirit' as const }
+    const HOUR_MS = 60 * 60 * 1000
+    const realFetch = globalThis.$fetch
+    let calls = 0
+
+    const seedAged = (ageMs: number) => {
+      const key = Scan.enrichmentCacheKey(lagavulin)
+      fake.seed('scan-enrichment-cache', `${key}~fr`, {
+        key,
+        language: 'fr',
+        result: { country: 'Écosse' },
+        cachedAt: new Date(Date.now() - ageMs),
+      })
+    }
+
+    beforeEach(() => {
+      calls = 0
+      globalThis.$fetch = (async () => {
+        calls++
+        return { candidates: [{ content: { parts: [{ text: '{"estimatedPrice": 89.9}' }] } }] }
+      }) as unknown as typeof $fetch
+    })
+
+    afterEach(() => {
+      globalThis.$fetch = realFetch
+    })
+
+    test('answers for the day, so a rescan pays nothing', async () => {
+      seedAged(HOUR_MS)
+
+      const { result, cacheHit } = await Scan.enrichBeverage(lagavulin, 'fr')
+
+      expect(cacheHit).toBe(true)
+      expect(result.country).toBe('Écosse')
+      expect(calls).toBe(0)
+    })
+
+    test('is looked up again past the day', async () => {
+      seedAged(25 * HOUR_MS)
+
+      const { result, cacheHit } = await Scan.enrichBeverage(lagavulin, 'fr')
+
+      expect(cacheHit).toBe(false)
+      expect(result.estimatedPrice).toBe(89.9)
+      expect(calls).toBe(1)
+    })
+
+    test('still answers past the day once no web lookup is left', async () => {
+      seedAged(25 * HOUR_MS)
+
+      const { result } = await Scan.enrichBeverage(lagavulin, 'fr', { webSearch: false })
+
+      expect(result.country).toBe('Écosse')
+      expect(calls).toBe(0)
+    })
   })
 
   test('keys red and white wines of the same estate apart in the enrichment cache', () => {

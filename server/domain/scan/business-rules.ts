@@ -7,7 +7,7 @@ import {
 } from '~/domain/beverage/primitives'
 import type { Beverage, BeverageData } from '~/domain/beverage/types'
 import type { BottleBox, DetectedBottle, DetectedWine, ScanResult } from '~/domain/scan/types'
-import { Country, Percentage, Region, Year } from '~/domain/shared/primitives'
+import { Country, Eur, Percentage, Region, Year } from '~/domain/shared/primitives'
 
 /** Most bottles one photo is read for: a full case and its neighbours. */
 export const MAX_BOTTLES_PER_PHOTO = 24
@@ -115,8 +115,9 @@ const compact = <T extends Record<string, unknown>>(object: T): T | undefined =>
 }
 
 /** What a kept wine is written as: the label read and enriched, every field
- *  checked against its brand. The estimated market price is not a purchase
- *  price, so it is not written: the reader fills what they paid on the wine. */
+ *  checked against its brand. The estimated market price fills the bottle's
+ *  price, as the review form of a single scan does: the reader corrects it with
+ *  what they paid. */
 export const beverageDataOf = (label: ScanResult): BeverageData => {
   const grapes = (label.grapeVarieties ?? [])
     .map((grape) => valid(GrapeVariety, grape))
@@ -142,6 +143,8 @@ export const beverageDataOf = (label: ScanResult): BeverageData => {
       country: valid(Country, label.country),
       subtype: label.subtype,
       labelTraits: label.labelTraits,
+      // A price of zero is a lookup that found nothing, never a free bottle.
+      purchase: compact({ price: valid(Eur, label.estimatedPrice || undefined) }),
     }),
     ...(label.beverageType === 'wine' ? { wine: wine ?? {} } : {}),
   }

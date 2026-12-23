@@ -53,6 +53,9 @@ const RETRY_DELAY_MS = 300
 // Bottle web enrichment stays fresh for 30 days so repeat scans of popular
 // bottles skip Google Search (0 ms, 0 EUR) while prices still refresh monthly.
 const ENRICHMENT_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000
+// A lookup that found no price is asked again the next day: kept a month, one
+// poor answer would leave every scan of that bottle without its price.
+const UNPRICED_CACHE_TTL_MS = 24 * 60 * 60 * 1000
 
 const TRANSIENT_STATUSES = new Set([429, 500, 502, 503, 504])
 
@@ -260,13 +263,19 @@ export namespace Scan {
     // read/write the shared bottle cache only when no private note alters the query.
     if (!input.description) {
       const cached = await repository.findEnrichmentBy(key, language)
-      if (cached && Date.now() - cached.cachedAt.getTime() < ENRICHMENT_CACHE_TTL_MS) {
-        return { result: EnrichSchema.parse(cached.result), cacheHit: true }
+      if (cached) {
+        const result = EnrichSchema.parse(cached.result)
+        // With no lookup left, an unpriced answer is still better than none.
+        const ttl =
+          result.estimatedPrice || !webSearch ? ENRICHMENT_CACHE_TTL_MS : UNPRICED_CACHE_TTL_MS
+        if (Date.now() - cached.cachedAt.getTime() < ttl) return { result, cacheHit: true }
       }
     }
 
     if (!webSearch) return { result: {}, cacheHit: false }
     const { result, usage } = await enrichWithSearch(input, language)
+    if (!result.estimatedPrice)
+      logger.info('enrichment found no price', { beverageType: input.beverageType })
     if (!input.description && hasEnrichFields(result)) {
       repository.saveEnrichment({ key, language, result, cachedAt: new Date() }).catch(() => {})
     }
