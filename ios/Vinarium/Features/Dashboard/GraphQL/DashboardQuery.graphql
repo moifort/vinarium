@@ -20,6 +20,14 @@ query Dashboard {
       spirits
       beers
       others
+      spiritTypes {
+        subtype
+        count
+      }
+      beerTypes {
+        subtype
+        count
+      }
       vintages {
         year
         count

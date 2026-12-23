@@ -128,10 +128,38 @@ private extension DashboardCellar.BottleGroup {
     }
 }
 
+private extension DashboardCellar.LegendRow {
+    var label: Text {
+        switch slot {
+        case .group(let group): Text(group.label)
+        case .kind: Text(kind?.label ?? "")
+        case .otherKinds: Text("Autres types")
+        }
+    }
+}
+
+private extension DashboardCellar.LegendRow.Slot {
+    /// The first kind keeps its group's colour, the next ones are shades of it.
+    var color: Color {
+        switch self {
+        case .group(let group), .kind(let group, rank: 0): group.color
+        case .kind(.beers, rank: 1): Color(light: 0x7CC4AC, dark: 0x2B8466)
+        case .kind(.beers, rank: 2): Color(light: 0x0C4F40, dark: 0xB2ECD3)
+        case .kind(.beers, rank: 3): Color(light: 0x9DBB4E, dark: 0xB9D567)
+        case .kind(.beers, _): Color(light: 0x4A9FA6, dark: 0x58B3C0)
+        case .kind(_, rank: 1): Color(light: 0xB59BE0, dark: 0x7657BD)
+        case .kind(_, rank: 2): Color(light: 0x45307A, dark: 0xE2D5FB)
+        case .kind(_, rank: 3): Color(light: 0xC478BD, dark: 0xD987D0)
+        case .kind: Color(light: 0x7F88D6, dark: 0x7F8BEE)
+        case .otherKinds: Color(light: 0xA19BA8, dark: 0x77737D)
+        }
+    }
+}
+
 private struct DistributionTile: View {
     let inventory: DashboardCellar.Inventory
     let selection: String?
-    let legends: [[DashboardCellar.BottleGroup]]
+    let legends: [[DashboardCellar.LegendRow]]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var diameter: CGFloat = 114
 
@@ -177,14 +205,14 @@ private struct DistributionTile: View {
         .background(Color.cellarTile, in: RoundedRectangle(cornerRadius: 19))
     }
 
-    private func legend(_ groups: [DashboardCellar.BottleGroup]) -> some View {
+    private func legend(_ rows: [DashboardCellar.LegendRow]) -> some View {
         VStack(spacing: 4) {
-            ForEach(groups, id: \.self) { group in
+            ForEach(rows, id: \.slot) { row in
                 HStack(spacing: 7) {
-                    Circle().fill(group.color).frame(width: 9, height: 9)
-                    Text(group.label)
+                    Circle().fill(row.slot.color).frame(width: 9, height: 9)
+                    row.label
                     Spacer(minLength: 0)
-                    Text(inventory.bottles[group, default: 0], format: .number)
+                    Text(row.count, format: .number)
                         .fontWeight(.semibold).monospacedDigit()
                 }
                 .font(.system(size: legendSize))
@@ -194,15 +222,16 @@ private struct DistributionTile: View {
         }
     }
 
-    /// One arc per group, empty ones included: a group the next cellar lacks closes
+    /// One arc per slot, empty ones included: a slot the next cellar lacks closes
     /// in place, and the others slide to their new share.
     private func ring(total: Int) -> some View {
-        let groups = DashboardCellar.BottleGroup.allCases
-        let shares = groups.map { total == 0 ? 0 : 360 * Double(inventory.bottles[$0, default: 0]) / Double(total) }
+        let slots = DashboardCellar.LegendRow.Slot.ring
+        let counts = Dictionary(uniqueKeysWithValues: inventory.legend.map { ($0.slot.arc, $0.count) })
+        let shares = slots.map { total == 0 ? 0 : 360 * Double(counts[$0, default: 0]) / Double(total) }
         return ZStack {
             RingArc(start: 0, span: 360).fill(.secondary.opacity(total == 0 ? 0.2 : 0))
-            ForEach(groups.indices, id: \.self) { index in
-                RingArc(start: shares[..<index].reduce(0, +), span: shares[index]).fill(groups[index].color)
+            ForEach(slots.indices, id: \.self) { index in
+                RingArc(start: shares[..<index].reduce(0, +), span: shares[index]).fill(slots[index].color)
             }
         }
         .accessibilityHidden(true)
@@ -527,6 +556,7 @@ private struct VintageTile: View {
 }
 
 #Preview("Household") { HomeCellarSection(cellars: DashboardCellar.samples) }
+#Preview("Spirits") { HomeCellarSection(cellars: [DashboardCellar.withSpirits[1]]) }
 #Preview("One cellar") { HomeCellarSection(cellars: [DashboardCellar.samples[0]]) }
 #if DEBUG
 #Preview("Before setup") { HomeCellarSection(cellars: DashboardPage.Content.unconfiguredCellar.cellars) }

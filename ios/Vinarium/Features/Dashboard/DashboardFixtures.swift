@@ -14,6 +14,14 @@ extension DashboardCellar {
         )),
     ]
 
+    /// Wines, then a cupboard of spirits alone.
+    static let withSpirits = [
+        samples[0],
+        DashboardCellar(id: "placard", name: "Placard", isOpen: true, inventory: .init(
+            slotless: 4, bottles: [.spirits: 4], kinds: [.whisky: 2, .gin: 1, .rum: 1], lastAddedAt: sampleAddition
+        )),
+    ]
+
     static let mixed = [
         DashboardCellar(id: "large", name: nil, inventory: .init(
             capacity: 10000, occupied: 9999, bottles: [.red: 9500, .unclassified: 1],
@@ -33,6 +41,12 @@ extension DashboardPage.Content {
     static let singleCellar = DashboardPage.Content(
         figures: .init(bottleCount: 13, readyCount: 5, favoriteCount: 4, totalValue: 1850),
         cellars: [DashboardCellar.samples[0]], featured: Array(sample.featured.prefix(3)),
+        tastings: sample.tastings, recent: sample.recent, favorites: sample.favorites
+    )
+
+    static let withSpirits = DashboardPage.Content(
+        figures: .init(bottleCount: 17, readyCount: 5, favoriteCount: 4, totalValue: 1850),
+        cellars: DashboardCellar.withSpirits, featured: Array(sample.featured.prefix(3)),
         tastings: sample.tastings, recent: sample.recent, favorites: sample.favorites
     )
 
@@ -82,6 +96,7 @@ extension DashboardPage.Content {
             DashboardCellar.samples[0],
             DashboardCellar(id: "placard", name: "Placard", isOpen: true, inventory: .init(
                 slotless: 12, bottles: [.spirits: 9, .beers: 2, .others: 1],
+                kinds: [.whisky: 4, .rum: 2, .gin: 2],
                 lastAddedAt: DashboardCellar.sampleAddition
             )),
         ],

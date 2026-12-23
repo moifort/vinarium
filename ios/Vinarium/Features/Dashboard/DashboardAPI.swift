@@ -88,6 +88,11 @@ enum DashboardAPI {
                         bottles: [.red: stats.red, .white: stats.white, .rosé: stats.rose,
                                   .sparkling: stats.sparkling, .unclassified: stats.unclassified,
                                   .spirits: stats.spirits, .beers: stats.beers, .others: stats.others],
+                        kinds: Dictionary(
+                            (stats.spiritTypes.map { ($0.subtype, $0.count) } + stats.beerTypes.map { ($0.subtype, $0.count) })
+                                .compactMap { subtype, count in BeverageSubtype(graphql: subtype).map { ($0, count) } },
+                            uniquingKeysWith: +
+                        ),
                         vintages: Dictionary(stats.vintages.map { ($0.year, $0.count) }, uniquingKeysWith: +),
                         lastAddedAt: stats.lastAddedAt.flatMap(GraphQLHelpers.parseISO8601)
                     ),

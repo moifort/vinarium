@@ -80,6 +80,8 @@ struct DebugGallery: View {
             NavigationStack { DashboardPage(content: .deepCellar) }
         case "dashboardCellars":
             NavigationStack { DashboardPage(content: .mixedCellars) }
+        case "dashboardSpirits":
+            NavigationStack { DashboardPage(content: .withSpirits) }
         case "drawnBottles":
             DebugScannedBottles(detailed: true)
         case "scannedBottles":
