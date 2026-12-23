@@ -44,6 +44,14 @@ The three test families run **separately** (`bun run test:unit`, `bun run test:i
 `bun run test:feat`): a module mock declared in one test file serves every file of the same
 run, so a single combined run passes while CI, which runs them apart, goes red.
 
+## No end-to-end run in a session
+
+The end-to-end suites (`scripts/e2e.sh`, `ios/e2e/`, `android/e2e/`) never run in a session,
+neither to verify a task nor before a push: they run every night, and they hold the simulator for
+ten minutes while the push and the install wait. A scenario added or changed with a task is
+compiled, not played; the report says so, and the night's run proves it. The person asking for a
+run is the only exception.
+
 ## Fixing a bug: look for it elsewhere
 
 A bug is rarely alone. Once its cause is found, and before calling the fix done, look for the

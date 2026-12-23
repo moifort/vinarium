@@ -68,6 +68,14 @@ rule without waiting to finish the task. Silence grants nothing. Only approved c
 the shared package, with tests, a template for new installs and a checked migration or an
 explicit reason existing installations need none. Release permission is separate.
 
+## "Remember this" means this package
+
+When the person says to remember something, or to add it to memory, the rule goes into this
+package's documentation: the file of `rules/` that covers it, with its changelog version, and
+never the agent's private memory, which no other session, machine or project reads. That request
+is the approval of the rule; the release still waits for "push". A fact true of one project only
+goes into that project's `CLAUDE.md` or `project-context.md`.
+
 ## Languages
 
 | What is produced | Language |

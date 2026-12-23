@@ -52,7 +52,8 @@ SwiftUI and the board are always in sync.
 
 ## Building an interactive mockup
 
-Give Thibaut one self-contained HTML page to try in the conversation and open on a phone.
+Follow the [shared mockup rules](../stack/rules/18-design.md#mockups). For Vinarium,
+use the case picker to jump to a preview while keeping the other cases visible.
 Show **all cases together** in a scrollable gallery. Put the change under review first.
 The cellar journal below illustrates the method. Its examples describe a prototype and
 make no claim about what has shipped.
@@ -120,8 +121,8 @@ the screen can reach. Choose examples that expose different layout or behaviour 
 | Entries, exits, no match | Check arrow direction and its accessible name. Clear the filter to recover the list. |
 | Long history, loading, first request failed, next page failed | Check scrolling, dismissal and retry. A failed next page leaves earlier movements visible. |
 
-For other screens, include meaningful counts such as zero, one and many, a single
-drink type and a mix of types. Use the same content in both appearances.
+For other screens, compare a single drink type with a mix of types. Use the same
+content in both appearances.
 
 Give each preview its own selection, scroll position and handlers. Scope DOM queries
 to its root. Only the gallery controls affect every preview. For example, selecting

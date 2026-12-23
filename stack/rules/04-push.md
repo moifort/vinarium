@@ -60,7 +60,8 @@ never forced. Merge commits already in the history stay: the history is never re
    suite and its Release compile. Everything goes to `build/pre-push.log`; the last line is
    `✓ pre-push: …` or `✗ pre-push: <step> failed`. A tree that passed is remembered (prose left
    out), so a push of docs alone answers at once. A ticket runs no app test suite: the suite
-   runs once per batch, here.
+   runs once per batch, here. The end-to-end suites are not part of it
+   ([01-workflow.md](01-workflow.md#no-end-to-end-run-in-a-session)).
 4. **Nothing else moves.** No changelog (written at release only), no README, no screenshots:
    captures are regenerated at release, not at push.
 
