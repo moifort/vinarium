@@ -1,20 +1,15 @@
 import SwiftUI
 
 /// The line under the cave's search field: the free slots, counted and shown alone at a
-/// tap, and the journal of what is on screen.
+/// tap. Nothing to count, no line.
 struct CaveToolsLine: View {
     let slots: CellarPage.Rails.FreeSlots
     @Binding var freeOnly: Bool
-    var onJournal: () -> Void = {}
 
-    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .subheadline) private var box = 22.0
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
-            : AnyLayout(HStackLayout(spacing: 8))
-        layout {
+        Group {
             switch slots {
             case .uncounted: EmptyView()
             case .full:
@@ -24,17 +19,6 @@ struct CaveToolsLine: View {
                     .accessibilityIdentifier("cave-full")
             case let .count(count): checkbox(count)
             }
-            if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-            Button(action: onJournal) {
-                HStack(spacing: 8) {
-                    Image(systemName: "clock.arrow.circlepath")
-                        .accessibilityHidden(true)
-                    Text("Journal")
-                }
-                .frame(minHeight: 44)
-                .contentShape(.rect)
-            }
-            .accessibilityIdentifier("cellar-journal")
         }
         .font(.subheadline.weight(.semibold))
         .buttonStyle(.plain)
@@ -70,7 +54,6 @@ struct CaveToolsLine: View {
         CaveToolsLine(slots: .count(18), freeOnly: $off)
         CaveToolsLine(slots: .count(1), freeOnly: $on)
         CaveToolsLine(slots: .full, freeOnly: $off)
-        CaveToolsLine(slots: .uncounted, freeOnly: $off)
     }
     .padding(.horizontal, 20)
 }

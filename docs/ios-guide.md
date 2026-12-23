@@ -212,14 +212,14 @@ The server must expose the new field before the app starts requesting it.
 The line under the search field (`CaveToolsLine`) counts the free slots of what is on screen,
 one cellar or all of them. Checked, it hides the bottles and leaves the free slots on their
 rows. It stays checked from one cellar to the next and steps aside during a search. A full
-cellar says so instead and shows its bottles; an empty one, or one without slots, has nothing
-to check. `CellarPage.Rails.build` works out the count with the rails. A slot is free only once
+cellar says so instead and shows its bottles; an empty one, or one without slots, has no
+line. `CellarPage.Rails.build` works out the count with the rails. A slot is free only once
 every bottle is loaded: until then the count comes from each cellar's `placedCount`, and
 checking the line across the cellars loads the remaining pages first.
 
 ### Cellar journal
 
-The recent activity heading on Home and the Journal button on Caves present the same
+The recent activity heading on Home and the round button beside the title of Caves present the same
 sheet over the current tab. From Home, or from Caves showing every cellar, it spans the
 household. From one cellar it is titled after it and asks `journalEvents` for its
 `cellarId` alone; its rows then leave out the cellar's tag. A household's only cellar reads

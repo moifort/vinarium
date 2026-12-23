@@ -148,11 +148,14 @@ struct CellarPage: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, isSearching ? 17 : 7)
                 if !isSearching {
-                    CaveToolsLine(slots: activeRails.freeSlots, freeOnly: freeOnly) {
-                        Task { await onAction(.showJournal) }
+                    if activeRails.freeSlots == .uncounted {
+                        // The gap the line leaves to the bottles.
+                        Color.clear.frame(height: 10)
+                    } else {
+                        CaveToolsLine(slots: activeRails.freeSlots, freeOnly: freeOnly)
+                            .padding(.horizontal, 20)
+                            .padding(.bottom, 8)
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 8)
                 }
                 // Each cellar is a page of its own: one slides out whole while the next slides
                 // in. Sharing one stack matched rows by letter and cards by wine across
@@ -405,6 +408,17 @@ struct CellarPage: View {
                     .transition(.opacity)
                     .accessibilityIdentifier("cave-search-scope")
             }
+            Button {
+                Task { await onAction(.showJournal) }
+            } label: {
+                Image(systemName: "clock.arrow.circlepath")
+                    .font(.system(size: 18, weight: .medium))
+                    .frame(width: 44, height: 44)
+                    .background(Color(.secondarySystemFill), in: .circle)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Journal de la cave")
+            .accessibilityIdentifier("cellar-journal")
         }
         .padding(.top, 6)
         .animation(.easeOut(duration: 0.2), value: isSearching)
