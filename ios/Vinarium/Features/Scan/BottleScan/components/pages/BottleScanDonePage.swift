@@ -1,99 +1,130 @@
 import SwiftUI
 
-/// The end of the flow: how many bottles went in, how many were placed and
-/// how many wait out of the cellar, and where each wine now stands.
+/// The end of the flow: how many bottles went in, how many stand in a cellar and how
+/// many wait outside, then where each wine's bottles are.
 struct BottleScanDonePage: View {
     let wines: [PlacedWine]
-    let placed: Int
-    let later: Int
     let onDone: () -> Void
 
-    private var total: Int { placed + later }
+    private static let heroHeight: CGFloat = 220
+
+    private var total: Int { wines.reduce(0) { $0 + $1.bottles } }
+    private var placed: Int { wines.reduce(0) { $0 + $1.placements.count } }
+
+    private var scene: WineSheetPreview {
+        (wines.first { $0.look.beverageType == .wine } ?? wines.first)?.look ?? .unknownDrink
+    }
+
+    /// The cellars are named once the bottles went to more than one.
+    private var namesCellars: Bool {
+        Set(wines.flatMap(\.placements).map(\.cellarName)).count > 1
+    }
 
     var body: some View {
-        List {
-            Section {
-                VStack(spacing: 12) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 56))
-                        .foregroundStyle(.green)
-                        .accessibilityHidden(true)
-                    Text("\(total) bouteilles ajoutées")
-                        .font(.title2.bold())
-                        .multilineTextAlignment(.center)
-                    Text(summary)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
+        BottleScanSheet(heroHeight: Self.heroHeight) {
+            HeroLandscape(hero: .of(scene), height: Self.heroHeight)
+                .overlay(alignment: .bottom) {
+                    ScannedBottleStack(looks: wines.map(\.look), height: 117).padding(.bottom, 44)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .listRowBackground(Color.clear)
-            }
-
-            Section {
-                ForEach(wines) { wine in
-                    HStack(alignment: .top, spacing: 12) {
-                        BeverageBadge(beverageType: wine.beverageType, color: wine.color)
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(wine.name)
-                                .font(.headline)
-                            FlowPositions(
-                                positions: wine.positions,
-                                outside: wine.bottles - wine.positions.count
-                            )
+        } content: {
+            VStack(spacing: 0) {
+                BottleScanSheetTitle("\(total) bouteilles ajoutées")
+                Text(verbatim: summary)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 7)
+                VStack(spacing: 0) {
+                    ForEach(wines) { wine in
+                        PlacedWineRow(wine: wine, namesCellars: namesCellars)
+                        if wine.id != wines.last?.id {
+                            Divider().padding(.leading, PlacedWineRow.bottleColumn + 10)
                         }
-                        Spacer(minLength: 0)
-                        Text(verbatim: "× \(wine.bottles)")
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(.secondary)
                     }
-                    .padding(.vertical, 2)
                 }
+                .padding(.top, 11)
             }
-        }
-        .safeAreaInset(edge: .bottom) {
-            Button(action: onDone) {
-                Text("Terminé")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(.borderedProminent)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
-            .background(.bar)
-            .accessibilityIdentifier("bottle-scan-done")
+        } dock: {
+            BottleScanDock(title: "Terminé", id: "bottle-scan-done", action: onDone)
         }
         .navigationBarBackButtonHidden()
+        .navigationTitle("\(total) bouteilles ajoutées")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .principal) { Text(verbatim: "").accessibilityHidden(true) } }
     }
 
     private var summary: String {
-        String(localized: "En cave · \(placed)   Hors cave · \(later)")
+        [
+            placed > 0 ? String(localized: "\(placed) en cave") : nil,
+            total > placed ? String(localized: "\(total - placed) hors cave") : nil,
+        ].compactMap(\.self).joined(separator: " · ")
     }
 }
 
-/// Where each bottle of one wine went: its slot, or "Hors cave" in orange
-/// for one waiting outside, wrapped on as many lines as they need.
-private struct FlowPositions: View {
-    let positions: [String]
-    let outside: Int
+/// One wine of the batch with where each of its bottles went.
+private struct PlacedWineRow: View {
+    let wine: PlacedWine
+    let namesCellars: Bool
+
+    static let bottleColumn: CGFloat = 49
 
     var body: some View {
-        WrappingRow(spacing: 6) {
-            ForEach(Array(positions.enumerated()), id: \.offset) { _, position in
-                PositionBadge(position: position)
+        HStack(spacing: 10) {
+            ScannedBottleView(look: wine.look, height: 70, maxWidth: 50)
+                .frame(width: Self.bottleColumn)
+            VStack(alignment: .leading, spacing: 3) {
+                if let producer = wine.producer {
+                    Text(verbatim: producer).font(.footnote).foregroundStyle(.secondary)
+                }
+                Text(verbatim: wine.look.name).font(.headline)
+                ForEach(groups, id: \.name) { group in
+                    WrappingRow(spacing: 5) {
+                        if let count = group.openCount {
+                            HomeWinePosition(position: .cellar(group.name))
+                            if count > 1 { CellarCountTag(count: count) }
+                        } else {
+                            if namesCellars { CellarTag(name: group.name) }
+                            ForEach(group.slots, id: \.self) { HomeWinePosition(position: .slot($0)) }
+                        }
+                    }
+                    .padding(.top, 3)
+                }
+                if wine.outside > 0 {
+                    HStack(spacing: 5) {
+                        caption(Text("Hors cave"))
+                        if wine.outside > 1 { CellarCountTag(count: wine.outside) }
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(wine.outside) hors cave")
+                    .padding(.top, 3)
+                }
             }
-            ForEach(0 ..< outside, id: \.self) { _ in
-                Text("Hors cave")
-                    .font(.subheadline)
-                    .lineLimit(1)
-                    .foregroundStyle(.orange)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Color(.systemGray5), in: .rect(cornerRadius: 6))
-            }
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 9)
+        .frame(minHeight: 88)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func caption(_ text: Text) -> some View {
+        text.font(.footnote).foregroundStyle(.secondary).frame(minHeight: 20)
+    }
+
+    private struct Group {
+        let name: String
+        let slots: [String]
+        /// How many bottles, in a cellar without slots.
+        let openCount: Int?
+    }
+
+    /// The places gathered by cellar, in the order the bottles went in.
+    private var groups: [Group] {
+        var names: [String] = []
+        for placement in wine.placements where !names.contains(placement.cellarName) { names.append(placement.cellarName) }
+        return names.map { name in
+            let places = wine.placements.filter { $0.cellarName == name }.map(\.place)
+            let slots = places.compactMap { if case let .slot(slot) = $0 { slot } else { nil } }
+            return Group(name: name, slots: slots, openCount: slots.isEmpty ? places.count : nil)
         }
     }
 }
@@ -140,17 +171,10 @@ private struct WrappingRow: Layout {
     }
 }
 
-#Preview {
-    NavigationStack {
-        BottleScanDonePage(
-            wines: [
-                PlacedWine(id: "a", name: "Les Pierrelles", beverageType: .wine, color: .red, bottles: 3, positions: ["A1", "A2", "A3"]),
-                PlacedWine(id: "b", name: "Clos des Mouches", beverageType: .wine, color: .white, bottles: 2, positions: ["B4"]),
-                PlacedWine(id: "c", name: "Brut Réserve", beverageType: .wine, color: .white, bottles: 1, positions: []),
-            ],
-            placed: 4,
-            later: 2,
-            onDone: {}
-        )
-    }
+#Preview("Rangement partiel") {
+    NavigationStack { BottleScanDonePage(wines: PlacedWine.mixed, onDone: {}) }
+}
+
+#Preview("Tout hors cave") {
+    NavigationStack { BottleScanDonePage(wines: PlacedWine.outside, onDone: {}) }
 }

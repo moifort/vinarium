@@ -3,7 +3,7 @@ import Foundation
 
 /// One wine found on a photo of several bottles: the bottles of the photo that
 /// carry the same label, gathered on one line of the checklist. Nothing is
-/// enriched nor saved yet; the reader ticks, counts and corrects it first.
+/// enriched nor saved yet; the reader counts, corrects or drops it first.
 struct DetectedWine: Identifiable, Sendable {
     /// Its place on the checklist, stable for the life of the list.
     let id: Int
@@ -13,24 +13,50 @@ struct DetectedWine: Identifiable, Sendable {
     /// Where each of its bottles stands, as fractions of the photo sent.
     let boxes: [CGRect]
     /// The reader's bottles of this wine already standing in a cellar.
-    let inCellar: Int
+    var inCellar: Int
 
     /// A label the model could not read cannot be added until the reader names it.
     var isNamed: Bool {
         label.recognized && !label.name.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
-    /// The producer and the vintage, the line under the name; the appellation
-    /// stands in for a vintage the label does not carry.
-    var details: String? {
-        let producer = label.domain?.trimmingCharacters(in: .whitespaces)
-        let year = label.vintage.map { String($0) } ?? label.appellation ?? label.region
-        let parts = [producer?.isEmpty == true ? nil : producer, year].compactMap(\.self)
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    /// The line under the name: the vintage and where the wine comes from, or what the
+    /// drink is and its region.
+    var details: String {
+        let parts = label.beverageType == .wine
+            ? [label.vintage.map { String($0) }, label.appellation ?? label.region]
+            : [label.beverageType.kindLabel(label.subtype), label.region ?? label.country]
+        let known = parts.compactMap(\.self).filter { !$0.isEmpty }
+        return known.isEmpty ? label.beverageType.kindLabel(label.subtype) : known.joined(separator: " · ")
     }
 
-    /// The box the checklist cuts the row's picture from: its first bottle.
-    var firstBox: CGRect? { boxes.first }
+    /// The producer, unless the name already carries it.
+    var producer: String? { ProducerOverline.text(for: label.domain, name: label.name) }
+
+    /// The bottle as the whole flow draws it, before and after it is written.
+    var look: WineSheetPreview {
+        WineSheetPreview(
+            // Steady from the checklist to the last screen, so its glass never changes.
+            id: "scan-\(id)",
+            name: label.name,
+            beverageType: label.beverageType,
+            subtype: label.subtype,
+            color: label.color,
+            producer: label.domain,
+            vintage: label.vintage,
+            appellation: label.appellation,
+            region: label.region,
+            country: label.country,
+            classification: label.classification,
+            labelTraits: label.labelTraits
+        )
+    }
+}
+
+extension WineSheetPreview {
+    /// The landscape shown while nothing is known of the bottles: the plain vineyard,
+    /// whose light sky keeps the clock readable.
+    static let unknownDrink = WineSheetPreview(id: "scan", name: "")
 }
 
 /// One bottle written by the add, to place in a cellar one after another.
@@ -42,40 +68,134 @@ struct AddedBottle: Identifiable, Sendable, Equatable {
     let vintage: Int?
 }
 
-/// What the closing screen lists: one line per wine, with where its bottles went.
-struct PlacedWine: Identifiable, Sendable, Equatable {
+/// One bottle to place, with the checklist line it came from.
+struct BottleToPlace: Identifiable, Sendable {
     let id: String
-    let name: String
-    let beverageType: BeverageType
-    let color: WineColor?
-    let bottles: Int
-    /// The slots taken, in placement order; empty when every bottle waits outside.
-    let positions: [String]
+    /// The same for every bottle of one wine.
+    let line: Int
+    let producer: String?
+    let details: String
+    let look: WineSheetPreview
 }
 
-extension ScanResult {
-    /// The label as the reader corrected it on the checklist: what they typed
-    /// wins, the rest of the reading stays.
-    func corrected(name: String, domain: String?, vintage: Int?, color: WineColor?) -> ScanResult {
-        ScanResult(
+extension BottleToPlace {
+    init(_ bottle: AddedBottle, of wine: DetectedWine) {
+        self.init(id: bottle.id, line: wine.id, producer: wine.producer, details: wine.details, look: wine.look)
+    }
+
+    /// A bottle that cannot be told which line it came from: its own line.
+    init(_ bottle: AddedBottle, line: Int) {
+        self.init(
+            id: bottle.id, line: line, producer: nil,
+            details: bottle.vintage.map { String($0) } ?? bottle.beverageType.label,
+            look: WineSheetPreview(
+                id: bottle.id, name: bottle.name, beverageType: bottle.beverageType,
+                color: bottle.color, vintage: bottle.vintage
+            )
+        )
+    }
+}
+
+/// Where a bottle goes: a slot of a cellar (nil for the primary one), or a cellar
+/// without slots.
+enum BottleSpot: Hashable, Sendable {
+    case slot(row: String, column: Int, cellarId: String?)
+    case open(cellarId: String)
+}
+
+/// Where a bottle went.
+struct BottlePlacement: Hashable, Sendable {
+    let spot: BottleSpot
+    let place: BottlePlace
+    let cellarName: String
+}
+
+/// A cellar as the placement draws it: its size and the slots taken.
+struct CellarSlots: Sendable {
+    let cellars: [CellarSummary]
+    let isOpen: Bool
+    let rows: Int
+    let columns: Int
+    /// The slots taken, as "A2".
+    var occupied: Set<String>
+
+    /// Row by row, every slot of the cellar.
+    var slots: [[String]] {
+        (0 ..< max(rows, 0)).map { row in
+            let letter = String(UnicodeScalar(UInt8(65 + min(row, 25))))
+            return (0 ..< max(columns, 0)).map { "\(letter)\($0 + 1)" }
+        }
+    }
+
+    /// The next free slot, in reading order.
+    var firstFree: String? { slots.joined().first { !occupied.contains($0) } }
+}
+
+/// What the closing screen lists: one line per wine, with where its bottles went.
+struct PlacedWine: Identifiable, Sendable {
+    let id: String
+    let producer: String?
+    let look: WineSheetPreview
+    let bottles: Int
+    /// Where the bottles went, in placement order; empty when every bottle waits outside.
+    let placements: [BottlePlacement]
+
+    var outside: Int { bottles - placements.count }
+}
+
+/// What the reader changes of a bottle read wrong, or not read at all.
+struct BottleCorrection: Equatable, Sendable {
+    var type: BeverageType
+    var name: String
+    var producer: String
+    var vintage: String
+    var color: WineColor
+
+    init(_ label: ScanResult) {
+        type = label.beverageType
+        name = label.recognized ? label.name : ""
+        producer = label.domain ?? ""
+        vintage = label.vintage.map { String($0) } ?? ""
+        color = label.color ?? .red
+    }
+
+    var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// A name, and a vintage that is a year when there is one.
+    var isValid: Bool {
+        !trimmedName.isEmpty && (type != .wine || vintage.isEmpty || (vintage.count == 4 && Int(vintage) ?? 0 >= 1800))
+    }
+
+    /// The label as corrected: what was typed wins, the rest of the reading stays, unless
+    /// the drink is another one, whose origin and drawing were then read wrong too.
+    func applied(to label: ScanResult) -> ScanResult {
+        let sameType = type == label.beverageType
+        let producer = producer.trimmingCharacters(in: .whitespacesAndNewlines)
+        var traits = sameType ? label.labelTraits : nil
+        if type == .wine, color != (label.color ?? .red) {
+            // The glass and the wine seen through it were those of the other colour.
+            traits?.glassColor = nil
+            traits?.liquidColor = nil
+        }
+        return ScanResult(
             recognized: true,
-            name: name,
-            beverageType: beverageType,
-            domain: domain,
-            vintage: vintage,
-            appellation: appellation,
-            cuvee: cuvee,
-            region: region,
-            country: country,
-            color: beverageType == .wine ? color : nil,
-            subtype: subtype,
-            grapeVarieties: grapeVarieties,
-            alcoholContent: alcoholContent,
-            classification: classification,
-            drinkFrom: drinkFrom,
-            drinkUntil: drinkUntil,
-            estimatedPrice: estimatedPrice,
-            labelTraits: labelTraits
+            name: trimmedName,
+            beverageType: type,
+            domain: producer.isEmpty ? nil : producer,
+            vintage: type == .wine ? Int(vintage) : nil,
+            appellation: sameType ? label.appellation : nil,
+            cuvee: sameType ? label.cuvee : nil,
+            region: sameType ? label.region : nil,
+            country: sameType ? label.country : nil,
+            color: type == .wine ? color : nil,
+            subtype: sameType ? label.subtype : nil,
+            grapeVarieties: sameType ? label.grapeVarieties : [],
+            alcoholContent: sameType ? label.alcoholContent : nil,
+            classification: sameType ? label.classification : nil,
+            drinkFrom: sameType ? label.drinkFrom : nil,
+            drinkUntil: sameType ? label.drinkUntil : nil,
+            estimatedPrice: sameType ? label.estimatedPrice : nil,
+            labelTraits: traits
         )
     }
 }

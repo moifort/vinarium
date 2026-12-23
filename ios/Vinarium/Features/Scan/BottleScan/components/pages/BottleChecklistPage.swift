@@ -1,13 +1,13 @@
 import SwiftUI
-import UIKit
 
-/// What the photo showed, before anything is written: unreadable labels
-/// gathered at the top, then one line per wine, ticked, counted and
-/// corrected by a tap. The button adds every bottle kept, then places them.
+/// What the photo showed, before anything is written: the labels nobody could read
+/// gathered at the top, then one line per wine or drink, counted, corrected by a tap,
+/// dropped by a swipe. The button adds every bottle kept.
 struct BottleChecklistPage: View {
     enum Action {
-        case toggle(Int)
         case count(Int, Int)
+        /// Drops a line, or takes it back.
+        case toggle(Int)
         case correct(Int)
         case add
         case retake
@@ -16,121 +16,150 @@ struct BottleChecklistPage: View {
 
     let wines: [DetectedWine]
     let kept: Set<Int>
-    let thumbnails: [Int: UIImage]
     var maxBottles = 24
     let onAction: (Action) -> Void
 
+    private static let heroHeight: CGFloat = 163
+
     private var readable: [DetectedWine] { wines.filter(\.isNamed) }
     private var unreadable: [DetectedWine] { wines.filter { !$0.isNamed } }
+    private var keptWines: [DetectedWine] { readable.filter { kept.contains($0.id) } }
+    private var keptBottles: Int { keptWines.reduce(0) { $0 + $1.count } }
 
-    private var keptBottles: Int {
-        readable.filter { kept.contains($0.id) }.reduce(0) { $0 + $1.count }
+    /// The landscape follows what is kept: a wine's vineyard first, else the drink's own.
+    private var scene: WineSheetPreview {
+        let wine = keptWines.first { $0.label.beverageType == .wine } ?? keptWines.first
+        return wine?.look ?? .unknownDrink
     }
 
     var body: some View {
         List {
-            if let first = unreadable.first {
-                Section {
-                    Button { onAction(.correct(first.id)) } label: {
-                        HStack(alignment: .top, spacing: 12) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.orange)
-                                .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("\(unreadable.count) étiquettes illisibles")
-                                    .font(.headline)
-                                    .foregroundStyle(.orange)
-                                Text("Identifier le vin ou continuer sans lui")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer(minLength: 8)
-                            Image(systemName: "chevron.right")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.tertiary)
-                                .accessibilityHidden(true)
-                        }
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("bottle-scan-unreadable")
-                }
-            }
-
-            Section {
-                ForEach(readable) { wine in
-                    BottleChecklistRow(
-                        item: item(for: wine),
-                        maxCount: maxBottles,
-                        onToggle: { onAction(.toggle(wine.id)) },
-                        onCount: { onAction(.count(wine.id, $0)) },
-                        onCorrect: { onAction(.correct(wine.id)) }
-                    )
-                    .accessibilityIdentifier("bottle-row-\(wine.id)")
-                }
-            } footer: {
-                Text("Touchez un vin pour le corriger.")
+            header
+                .listRowInsets(EdgeInsets())
+                .listRowSeparator(.hidden)
+            ForEach(readable) { wine in
+                row(wine)
             }
         }
-        .safeAreaInset(edge: .bottom) { addBar }
-        .navigationTitle("Vérifier les vins")
+        .listStyle(.plain)
+        .environment(\.defaultMinListRowHeight, 0)
+        .ignoresSafeArea(edges: .top)
+        .modifier(ClearBarOverHero(heroHeight: Self.heroHeight))
+        .scrollEdgeEffectHidden(true, for: .bottom)
+        .safeAreaInset(edge: .bottom, spacing: 0) { dock }
+        .animation(.smooth(duration: 0.25), value: kept)
+        // Read by VoiceOver; on screen the sheet carries the title.
+        .navigationTitle("Vérifier les bouteilles")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .principal) { Text(verbatim: "").accessibilityHidden(true) }
             ToolbarItem(placement: .cancellationAction) {
                 ToolbarIconButton(title: "Fermer", systemImage: "xmark", role: .cancel) { onAction(.close) }
             }
             ToolbarItem(placement: .primaryAction) {
-                Button("Reprendre") { onAction(.retake) }
+                ToolbarIconButton(title: "Reprendre la photo", systemImage: "camera") { onAction(.retake) }
                     .accessibilityIdentifier("bottle-scan-retake")
             }
         }
     }
 
-    private var addBar: some View {
-        VStack(spacing: 6) {
-            if keptBottles > maxBottles {
-                Text("\(maxBottles) bouteilles au plus par ajout")
-                    .font(.footnote)
-                    .foregroundStyle(.orange)
+    private var header: some View {
+        VStack(spacing: 0) {
+            HeroLandscape(hero: .of(scene), height: Self.heroHeight)
+            VStack(spacing: 14) {
+                BottleScanSheetTitle("Vérifier les bouteilles")
+                if let first = unreadable.first { unreadableCard(first) }
             }
-            Button {
-                onAction(.add)
-            } label: {
-                Text("Ajouter \(keptBottles) bouteilles et ranger")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(keptBottles == 0 || keptBottles > maxBottles)
-            .accessibilityIdentifier("bottle-scan-add")
+            .padding(.horizontal, 20)
+            .padding(.top, 20)
+            .padding(.bottom, 6)
+            .background(Color(.systemBackground), in: .scanSheet)
+            .padding(.top, -BottleScanSheetTitle.overlap)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
-        .background(.bar)
     }
 
-    private func item(for wine: DetectedWine) -> BottleChecklistRow.Item {
-        BottleChecklistRow.Item(
-            thumbnail: thumbnails[wine.id],
-            beverageType: wine.label.beverageType,
-            color: wine.label.color,
-            name: wine.label.name,
-            details: wine.details,
-            inCellar: wine.inCellar,
-            isKept: kept.contains(wine.id),
-            count: wine.count
+    private func unreadableCard(_ first: DetectedWine) -> some View {
+        Button { onAction(.correct(first.id)) } label: {
+            HStack(spacing: 11) {
+                Image(systemName: "text.viewfinder")
+                    .font(.title3)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("\(unreadable.count) étiquettes illisibles")
+                        .font(.subheadline.weight(.semibold))
+                    Text(readable.isEmpty ? "Identifier une bouteille" : "Identifier ou laisser de côté")
+                        .font(.footnote)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(Color.scanWarning)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(Color.scanWarningGround, in: .rect(cornerRadius: 17))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("bottle-scan-unreadable")
+    }
+
+    private func row(_ wine: DetectedWine) -> some View {
+        let isKept = kept.contains(wine.id)
+        // A line between two rows only: hiding one edge hides the line it shares.
+        var hidden: VerticalEdge.Set = []
+        if wine.id == readable.first?.id { hidden.insert(.top) }
+        if wine.id == readable.last?.id { hidden.insert(.bottom) }
+        return BottleChecklistRow(
+            item: .init(
+                look: wine.look, producer: wine.producer, name: wine.label.name, details: wine.details,
+                inCellar: wine.inCellar, isKept: isKept, count: wine.count
+            ),
+            maxCount: maxBottles,
+            onCount: { onAction(.count(wine.id, $0)) },
+            onRestore: { onAction(.toggle(wine.id)) },
+            onCorrect: { onAction(.correct(wine.id)) }
         )
+        .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+        .listRowSeparator(.hidden, edges: hidden)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in BottleChecklistRow.bottleColumn + 10 }
+        .swipeActions(edge: .trailing) {
+            if isKept {
+                // Without the destructive role, which takes the row away: it stays, faded.
+                Button("Écarter") { onAction(.toggle(wine.id)) }
+                    .tint(.red)
+            }
+        }
+        .accessibilityIdentifier("bottle-row-\(wine.id)")
+    }
+
+    private var dock: some View {
+        let extra = keptBottles - maxBottles
+        return BottleScanDock(
+            warning: extra > 0 ? "\(maxBottles) bouteilles au plus par ajout : \(extra) à retirer" : nil,
+            title: keptBottles == 0 ? "Aucune bouteille sélectionnée" : "Ajouter \(keptBottles) bouteilles",
+            id: "bottle-scan-add",
+            isEnabled: keptBottles > 0 && extra <= 0
+        ) { onAction(.add) }
     }
 }
 
-#Preview {
+#Preview("Mixte") {
     NavigationStack {
-        BottleChecklistPage(
-            wines: DetectedWine.shelf,
-            kept: [0, 1, 2, 3],
-            thumbnails: [:],
-            onAction: { _ in }
-        )
+        BottleChecklistPage(wines: DetectedWine.mixed, kept: [0, 1, 2, 3, 4], onAction: { _ in })
+    }
+}
+
+#Preview("Illisibles") {
+    NavigationStack {
+        BottleChecklistPage(wines: DetectedWine.shelf, kept: [0, 1, 3], onAction: { _ in })
+    }
+}
+
+#Preview("Toutes illisibles") {
+    NavigationStack {
+        BottleChecklistPage(wines: DetectedWine.unreadable, kept: [], onAction: { _ in })
     }
 }

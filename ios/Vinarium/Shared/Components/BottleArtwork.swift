@@ -5,7 +5,8 @@ import UIKit
 /// wine's family (see `BottleLabel.swift`): a framed château label on a Bordeaux
 /// bottle, a domaine label on a Burgundy one, a shield on a Champagne, a veil on a
 /// Provence flute. Scans use the observed label and bottle. Unscanned beers
-/// and spirits use the shipped templates for their subtype.
+/// and spirits use the shipped templates for their subtype; ciders, sakes and
+/// other drinks a bottle of their own (`LabelTraits.drawn`).
 /// Drawn in a 300-unit-tall space scaled to `height`, then cached as a rasterized image so
 /// scrolling, tab switching and pushing detail pages never redraw the glass
 /// slices, five blur filters or custom-font label layout.
@@ -20,18 +21,32 @@ struct BottleArtwork: View {
     /// The label set large enough to read on a home vignette, where the bottle is
     /// cropped to its label; a whole bottle keeps the finer one, its name beside it.
     var legible = false
+    /// When already inside an outer `ImageRenderer` (such as a flattened rail card),
+    /// draw directly into `Canvas` instead of running a nested `ImageRenderer` and
+    /// caching a second bitmap.
+    var rasterize = true
 
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
+        if style.scan?.wineID != nil {
+            HybridBottleStyle(style: style) { resolved in
+                artwork(resolved)
+            }
+        } else {
+            artwork(style)
+        }
+    }
+
+    private func artwork(_ style: Style) -> some View {
         let scale = height / 300
         let width = style.canvasWidth * scale
         let text = LabelText(
             producer: producer, name: name, vintage: vintage,
             appellation: appellation, classification: classification, kind: style.kind
         )
-        Group {
-            if let image = Self.cachedImage(
+        return Group {
+            if rasterize, let image = Self.cachedImage(
                 style: style, text: text, height: height, legible: legible, displayScale: displayScale
             ) {
                 Image(uiImage: image)
@@ -60,7 +75,7 @@ struct BottleArtwork: View {
         let scale: Int
 
         init(style: Style, text: LabelText, height: CGFloat, legible: Bool, displayScale: CGFloat) {
-            self.style = style
+            self.style = style.bitmapKey
             self.text = text
             self.heightTenths = Int((height * 10).rounded())
             self.legible = legible
@@ -222,6 +237,15 @@ extension BottleArtwork {
 
         var scan: ScannedBottle?
 
+        /// Both raster caches retain only the crop fingerprint. The wine ID
+        /// tells the loader where to look, but is not itself a drawing input.
+        var bitmapKey: Style {
+            var key = self
+            key.scan?.wineID = nil
+            key.scan?.labelPhoto = nil
+            return key
+        }
+
         var canvasWidth: CGFloat { scan?.geometry.width ?? (template == nil ? 100 : 160) }
 
         /// The middle of the label, in the drawing space: a home card frames the bottle on
@@ -283,9 +307,9 @@ extension BottleArtwork {
             case .sparkling: (.champagne, .green)
             }
             var style = Style(shape: shape, glass: glass, capsule: look.capsule, look: look, kind: kind)
-            if let traits, [.wine, .beer, .spirit].contains(beverageType) {
+            if let traits = traits ?? .drawn(for: beverageType) {
                 style.scan = ScannedBottle(
-                    traits: traits, type: beverageType, subtype: subtype, color: color, family: family, fallback: style
+                    id: id, traits: traits, type: beverageType, subtype: subtype, color: color, family: family, fallback: style
                 )
             } else if beverageType == .beer || beverageType == .spirit {
                 let key = BeverageArtwork.key(for: beverageType, subtype: subtype)

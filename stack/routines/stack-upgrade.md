@@ -1,21 +1,16 @@
 ---
 id: stack-upgrade
-scope: machine
-runtime: cloud
+scope: project
+runtime: server
 cadence: "0 7 * * *"
-title: Upgrades (daily, after Renovate)
+title: Stack upgrades
 ---
 
-Apply the stack package upgrades Renovate opened overnight, on every project of the organisation.
-Report in the person's language. The other dependency pull requests, minor and major, belong to
-the [ci-autofix](ci-autofix.md) routine, which merges them once their checks are green.
-
-## Discovery
-The task's repositories are cloned at the start of the run: work in them. For each one, list the
-open pull requests labelled `stack`:
-`gh pr list --repo <owner>/<name> --label stack --state open --json number,title,headRefName`.
-A pull request bumping `@moifort/stack` follows "Stack pull request"; anything else is left to
-ci-autofix.
+Work on this project only. Check both the read-only Renovate inventory and existing
+stack PRs. Verify the current version on main and the proposed version on the registry.
+If an applicable update has no PR, use a dedicated worktree and branch to prepare it.
+Use the stack label and an isolated dependency diff. Never duplicate an open upgrade.
+Other dependencies belong to the [dependency routine](dependency-upgrade.md).
 
 ## Stack pull request
 1. Check out the pull request's branch in the repository's clone, install dependencies, and

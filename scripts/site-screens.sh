@@ -11,7 +11,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-SCREENS="dashboard cellar wine-list scan-review wine-detail journal"
+SCREENS="dashboard cellar wine-list scan-review wine-detail"
 
 mkdir -p site/screens
 for lang in fr en; do

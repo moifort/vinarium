@@ -23,6 +23,8 @@ struct CellarStock: Identifiable, Equatable, Sendable {
         case zones(lit: Set<Int>)
         /// The cellar's size is unknown: a pin stands for it.
         case pin
+        /// A cellar without slots: nothing to locate, an icon stands for it.
+        case open
     }
 
     /// A bottle's slot: 0-based indexes and the labels read on the cellar.
@@ -50,15 +52,18 @@ struct CellarStock: Identifiable, Equatable, Sendable {
     }
 
     /// The share of a cellar `rows` × `cols` holding `slots`; a size of zero means
-    /// the cellar's size is unknown.
-    init(id: String, name: String, rows: Int, cols: Int, slots: [Slot]) {
+    /// the cellar's size is unknown. `slotless` bottles stand in the cellar without a
+    /// slot: they count, and leave nothing to draw nor to read.
+    init(id: String, name: String, rows: Int, cols: Int, slots: [Slot], slotless: Int = 0) {
         let ordered = slots.sorted { ($0.row, $0.col) < ($1.row, $1.col) }
         let inside = ordered.filter { $0.row < rows && $0.col < cols }
         let reserve = rows > Self.reserveSide || cols > Self.reserveSide
         self.id = id
         self.name = name
-        count = slots.count
-        if rows <= 0 || cols <= 0 || inside.isEmpty {
+        count = slots.count + slotless
+        if slots.isEmpty, slotless > 0 {
+            plan = .open
+        } else if rows <= 0 || cols <= 0 || inside.isEmpty {
             plan = .pin
         } else if reserve {
             plan = .zones(lit: Set(inside.map { slot in
@@ -79,6 +84,16 @@ struct CellarStock: Identifiable, Equatable, Sendable {
             }))
         }
         positions = reserve ? Self.runs(ordered) : ordered.map { "\($0.rowLabel)\($0.colLabel)" }
+    }
+
+    /// The share of a cellar as the server lists the wine's bottles in it.
+    init(id: String, name: String, rows: Int, cols: Int, bottles: [CuveeSlot]) {
+        let placed = bottles.filter(\.hasSlot)
+        self.init(
+            id: id, name: name, rows: rows, cols: cols,
+            slots: placed.map { .init(row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel) },
+            slotless: bottles.count - placed.count
+        )
     }
 
     /// The first row or column shown, so the slot sits in the window.

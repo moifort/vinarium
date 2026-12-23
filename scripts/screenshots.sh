@@ -56,12 +56,13 @@ for language in "${LANGUAGES[@]}"; do
   E2E_SEED="bun scripts/seed-screenshot-cellar.ts" \
     scripts/e2e.sh
 
-  # The test writes the files itself, so a green run that produced nothing is a
-  # real failure — and one that hides the language it actually captured.
-  if [ "$(ls -1 "$destination"*.png 2>/dev/null | wc -l | tr -d ' ')" -lt 7 ]; then
-    echo "error: $destination holds fewer than the seven expected captures." >&2
-    exit 1
-  fi
+  # Older runs may also contain a journal capture. Check each current screen by name.
+  for screen in dashboard cellar wine-list wine-detail scan scan-review; do
+    if [ ! -s "$destination$screen.png" ] || [ ! "$destination$screen.png" -nt build/screenshot-language ]; then
+      echo "error: $destination$screen.png was not captured in this run." >&2
+      exit 1
+    fi
+  done
   echo "==> $destination"
   ls -1 "$destination"*.png
 done

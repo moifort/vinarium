@@ -3,6 +3,7 @@ import SwiftUI
 struct WineListView: View {
     @Binding var showFavorites: Bool
     @Binding var showRecommended: Bool
+    @Binding var showTastings: Bool
     /// Bumped after joining a household so the list reloads and the newly shared
     /// cellar wines appear without a manual pull-to-refresh.
     var refreshTrigger: UUID = UUID()
@@ -62,10 +63,15 @@ struct WineListView: View {
                     onUpdated: { viewModel.reloadInPlace() }
                 )
             }
-            // These triggers fire after a scan (a mutation): the refetch is needed to
-            // see the freshly created wine, this is not a plain filter change.
-            .onChange(of: showFavorites) {
+            // A home shortcut may be the first time this tab is mounted.
+            .onChange(of: showTastings, initial: true) {
+                guard showTastings else { return }
+                viewModel.openTastings()
+                showTastings = false
+            }
+            .onChange(of: showFavorites, initial: true) {
                 if showFavorites {
+                    viewModel.statusFilter = .all
                     switchTo(.favorites)
                     showFavorites = false
                 }
@@ -93,5 +99,5 @@ struct WineListView: View {
 #Preview("Wine list") {
     @Previewable @State var showFavorites = false
     @Previewable @State var showRecommended = false
-    WineListView(showFavorites: $showFavorites, showRecommended: $showRecommended)
+    WineListView(showFavorites: $showFavorites, showRecommended: $showRecommended, showTastings: .constant(false))
 }

@@ -36,7 +36,7 @@ struct SettingsRow: View {
                 }
             }
         } icon: {
-            Image(systemName: icon)
+            Image(symbol: icon)
                 .font(.system(size: glyphSize))
                 .foregroundStyle(.white)
                 .frame(width: iconBadgeSize, height: iconBadgeSize)

@@ -1,5 +1,5 @@
 import { BeverageType } from '~/domain/beverage/infrastructure/graphql/types'
-import { CellarQuery } from '~/domain/cellar/query'
+import { CellarQuery, slotCount } from '~/domain/cellar/query'
 import type {
   Cellar,
   CellarBottle,
@@ -11,6 +11,19 @@ import type {
   CuveeSlot,
 } from '~/domain/cellar/types'
 import { builder } from '~/domain/shared/graphql/builder'
+
+export const CellarLayoutEnum = builder.enumType('CellarLayout', {
+  description: 'How a cellar stores its bottles: in the slots of a grid, or without any slot.',
+  values: {
+    GRID: { value: 'grid', description: 'Rows and columns: each bottle stands in one slot.' },
+    OPEN: {
+      value: 'open',
+      description:
+        'A cupboard: the bottles stand there without a slot. Its `rows` and `cols` mean ' +
+        'nothing, and it has no capacity.',
+    },
+  } as const,
+})
 
 export const CellarBottleOwnerType = builder
   .objectRef<CellarBottleOwner>('CellarBottleOwner')
@@ -59,6 +72,11 @@ export const CellarBottleType = builder.objectRef<CellarBottleView>('CellarBottl
     colLabel: t.exposeInt('colLabel', {
       description: 'Human-facing column label derived from `col` (1-based number).',
     }),
+    hasSlot: t.exposeBoolean('hasSlot', {
+      description:
+        'Whether the bottle stands in a slot. False in an open cellar, where `row`, `col` and ' +
+        'their labels only rank the bottle and are never shown.',
+    }),
     createdAt: t.expose('createdAt', {
       type: 'DateTime',
       description: 'When the bottle was first placed in the cellar.',
@@ -93,6 +111,11 @@ export const CellarBottleWithWineType = builder
       }),
       colLabel: t.exposeInt('colLabel', {
         description: 'Human-facing column label derived from `col` (1-based number).',
+      }),
+      hasSlot: t.exposeBoolean('hasSlot', {
+        description:
+          'Whether the bottle stands in a slot. False in an open cellar, where `row`, `col` and ' +
+          'their labels only rank the bottle and are never shown.',
       }),
       createdAt: t.expose('createdAt', {
         type: 'DateTime',
@@ -146,7 +169,7 @@ export const CellarInfoType = builder
       cols: t.exposeInt('cols', { description: 'Number of slots per row.' }),
       zones: t.exposeInt('zones', { description: 'Number of temperature zones (1..3).' }),
       capacity: t.exposeInt('capacity', {
-        description: 'Total number of slots (`rows` x `cols`).',
+        description: 'Total number of slots (`rows` x `cols`); 0 for an open cellar.',
       }),
       placedCount: t.exposeInt('placedCount', {
         description: 'How many slots currently hold a bottle.',
@@ -206,7 +229,7 @@ export const CellarPositionType = builder
 
 export const CellarType = builder.objectRef<Cellar>('Cellar').implement({
   description:
-    'One cellar of the household: a named grid of slots.\n\n' +
+    'One cellar of the household: a named grid of slots, or an open one without slots.\n\n' +
     'Every household has a primary cellar, the one sized at onboarding; Premium adds more. ' +
     'Listed by `cellars`, the primary first. A bottle stands in exactly one cellar ' +
     '(`CellarBottle.cellarId`).',
@@ -228,12 +251,16 @@ export const CellarType = builder.objectRef<Cellar>('Cellar').implement({
       description:
         'Whether the grid has been saved. An unsaved primary cellar uses default dimensions.',
     }),
+    layout: t.expose('layout', {
+      type: CellarLayoutEnum,
+      description: 'Whether the bottles stand in slots (`GRID`) or not (`OPEN`).',
+    }),
     rows: t.exposeInt('rows', { description: 'Number of grid rows.' }),
     cols: t.exposeInt('cols', { description: 'Number of slots per row.' }),
     zones: t.exposeInt('zones', { description: 'Number of temperature zones (1..3).' }),
     capacity: t.int({
-      description: 'Total number of slots (`rows` x `cols`).',
-      resolve: (cellar) => cellar.rows * cellar.cols,
+      description: 'Total number of slots (`rows` x `cols`); 0 for an open cellar.',
+      resolve: slotCount,
     }),
     placedCount: t.int({
       description:
@@ -278,6 +305,11 @@ export const CuveeSlotType = builder.objectRef<CuveeSlot>('CuveeSlot').implement
     }),
     colLabel: t.exposeInt('colLabel', {
       description: 'Human-facing column label derived from `col` (1-based number).',
+    }),
+    hasSlot: t.exposeBoolean('hasSlot', {
+      description:
+        'Whether the bottle stands in a slot. False in an open cellar, where `row`, `col` and ' +
+        'their labels only rank the bottle and are never shown.',
     }),
   }),
 })
@@ -334,6 +366,10 @@ builder.objectField(BeverageType, 'cuveeSlots', (t) =>
       "Where every bottle of this wine stands across the household's cellars, this one " +
       'included; empty once it has left the cellar. Reads every placed bottle of the ' +
       'household: select it on one wine, never in a list.',
-    resolve: (beverage, _, { userId }) => CellarQuery.cuveeSlots(userId, beverage.id),
+    resolve: async (beverage, _, { userId, loaders }) => {
+      const own = await loaders.cellar.load({ id: beverage.id, userId: beverage.userId })
+      if (!own) return []
+      return CellarQuery.cuveeSlots(userId, beverage.id, beverage)
+    },
   }),
 )

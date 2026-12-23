@@ -46,7 +46,7 @@ enum WineAPI {
         )
         guard let wine = data.beverage else { throw APIError.invalidResponse }
         let cellars = data.cellars.map {
-            CellarSummary(id: $0.id, name: $0.name, isPrimary: $0.isPrimary, rows: $0.rows, cols: $0.cols)
+            CellarSummary(id: $0.id, name: $0.name, isPrimary: $0.isPrimary, isOpen: $0.layout == .open, rows: $0.rows, cols: $0.cols)
         }
         return (mapDetail(wine.fragments.wineDetailFields), cellars)
     }
@@ -342,7 +342,8 @@ private func mapDetail(_ w: VinariumGraphQL.WineDetailFields) -> UserWineDetail 
                 dateOut: nil,
                 cellarId: $0.cellarId,
                 rowIndex: $0.row,
-                colIndex: $0.col
+                colIndex: $0.col,
+                hasSlot: $0.hasSlot
             )
         },
         consumption: w.consumption.map {
@@ -383,7 +384,7 @@ private func mapDetail(_ w: VinariumGraphQL.WineDetailFields) -> UserWineDetail 
             return CellarMove(
                 kind: event.type == .out ? .removed : .placed,
                 date: date,
-                position: event.position,
+                place: .journal(event.position, hasSlot: event.hasSlot, cellarName: event.cellarName),
                 byName: event.actor.isMine ? nil : event.actor.displayName
             )
         },
@@ -391,7 +392,8 @@ private func mapDetail(_ w: VinariumGraphQL.WineDetailFields) -> UserWineDetail 
         cuveeSlots: w.cuveeSlots.map {
             CuveeSlot(
                 beverageId: $0.beverageId, cellarId: $0.cellarId,
-                row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel
+                row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel,
+                hasSlot: $0.hasSlot
             )
         }
     )

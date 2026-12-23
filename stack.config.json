@@ -1,5 +1,13 @@
 {
-  "stacks": ["backend", "ios", "ai", "paid", "admin", "e2e", "site"],
+  "stacks": [
+    "backend",
+    "ios",
+    "ai",
+    "paid",
+    "admin",
+    "e2e",
+    "site"
+  ],
   "placeholders": {
     "AI_DAILY_ALERT": "3 euros",
     "APPLE_TEAM_ID": "46C337T7YN",
@@ -18,6 +26,10 @@
     "SERVED_LANGUAGES": "English, French, German, Spanish, Italian, Japanese and Portuguese",
     "SERVER_URL": "https://vinarium-server-okw6e376wq-ey.a.run.app",
     "SOURCE_LANGUAGE": "English"
+  },
+  "ops": {
+    "enabled": true,
+    "profile": "production"
   },
   "exclude": []
 }

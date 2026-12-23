@@ -35,7 +35,7 @@ struct ChangelogListView: View {
         .task {
             if entries.isEmpty { await load() }
         }
-        .refreshable { await load() }
+        .pullToRefresh { await load() }
     }
 
     private func load() async {

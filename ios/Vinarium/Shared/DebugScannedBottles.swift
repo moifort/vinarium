@@ -5,6 +5,7 @@ import SwiftUI
 /// the production style resolver and bitmap cache. No account or camera needed.
 struct DebugScannedBottles: View {
     var detailed = false
+    var drawn = false
 
     private struct Sample {
         let name: String
@@ -14,7 +15,7 @@ struct DebugScannedBottles: View {
         var family: BottleArtwork.LabelFamily?
         var vineyard: String?
         var year: Int?
-        let traits: BottleArtwork.LabelTraits
+        let traits: BottleArtwork.LabelTraits?
     }
 
     private static let samples: [Sample] = [
@@ -48,6 +49,13 @@ struct DebugScannedBottles: View {
         Sample(name: "Abbaye du Lys", type: .beer, subtype: .triple, traits: .init(
             paper: 0xF7EAC9, ink: 0x352119, accent: 0x941813, typeface: .garalde, frame: true, band: true, emblem: .crest,
             shape: .shield, bottleShape: .champagne, glassColor: 0x461C02, closure: .cage, neckBandColor: 0x861315)),
+    ]
+
+    /// The drinks without a photo nor a template: their own drawing.
+    private static let drawnSamples: [Sample] = [
+        Sample(name: "Sidre Original", type: .cider, traits: nil),
+        Sample(name: "Dassai 45", type: .sake, traits: nil),
+        Sample(name: "Gimber", type: .other, traits: nil),
     ]
 
     // Each pair exercises a different combination of visible evidence and
@@ -86,7 +94,7 @@ struct DebugScannedBottles: View {
             let count = detailed ? 2 : 3
             let height = min(detailed ? 237 : 224, (proxy.size.height - 96) / 3, proxy.size.width / CGFloat(count) * 1.28)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: count), spacing: 16) {
-                ForEach(detailed ? Self.detailedSamples : Self.samples, id: \.name) { sample in
+                ForEach(drawn ? Self.drawnSamples : detailed ? Self.detailedSamples : Self.samples, id: \.name) { sample in
                     let style = BottleArtwork.Style.of(
                         id: sample.name, beverageType: sample.type, subtype: sample.subtype, color: sample.color,
                         family: sample.family, traits: sample.traits, vintage: sample.year

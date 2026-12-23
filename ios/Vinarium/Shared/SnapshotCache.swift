@@ -69,6 +69,7 @@ enum SnapshotCaches {
     static func clear() {
         try? FileManager.default.removeItem(at: folder)
         WineDetailCache.shared.clear()
+        CellarTagPalette.shared.clear()
         ChangelogCache.clear()
         AttachmentImageCache.shared.clear()
     }

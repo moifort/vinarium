@@ -4,6 +4,8 @@ struct DashboardView: View {
     @Binding var selectedTab: TabSelection
     /// Opens the wine list on the favorites.
     var showFavorites: Binding<Bool> = .constant(false)
+    var showTastings: Binding<Bool> = .constant(false)
+    @State private var journalShown = false
 
     @State private var viewModel = DashboardViewModel()
     /// The wine page pushed, and what it opens straight onto.
@@ -32,7 +34,8 @@ struct DashboardView: View {
                         content: content,
                         onFigureTapped: { figure in
                             switch figure {
-                            case .bottles, .ready, .value: selectedTab = .cellar
+                            case .bottles, .ready, .value:
+                                selectedTab = .cellar
                             case .favorites: openFavorites()
                             }
                         },
@@ -41,7 +44,11 @@ struct DashboardView: View {
                             openedWine = OpenedWine(id: $0)
                         },
                         onFavoriteTapped: { favoriteCandidate = $0 },
-                        onRecentTapped: { selectedTab = .cellar },
+                        onTastingsTapped: {
+                            showTastings.wrappedValue = true
+                            selectedTab = .wines
+                        },
+                        onRecentTapped: { journalShown = true },
                         onFavoritesTapped: { openFavorites() },
                         onSettingsTapped: { showSettings = true },
                         onConfigureCellar: { cellarSetup = $0 },
@@ -57,7 +64,7 @@ struct DashboardView: View {
                     LoadingStateView()
                 }
             }
-            .refreshable {
+            .pullToRefresh {
                 needsReload = false
                 await viewModel.load()
             }
@@ -92,6 +99,13 @@ struct DashboardView: View {
                     await toggleFavorite(wine)
                 }
                 .errorAlert(favoriteError)
+            }
+            .sheet(isPresented: $journalShown) {
+                // The only cellar of a household names its journal, as it does in the cave.
+                let cellars = WineDetailCache.shared.latestCellars
+                JournalScreen(
+                    cellar: cellars.count == 1 ? cellars[0] : nil, isOnlyCellar: cellars.count == 1, onMutation: reloadHome
+                )
             }
             .sheet(isPresented: $showSettings) {
                 SettingsHomeView()

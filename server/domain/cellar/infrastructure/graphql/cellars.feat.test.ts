@@ -105,6 +105,33 @@ describe('several cellars', () => {
     })
   })
 
+  test('the same slot in two grids keeps its own ID and historic name after rename and deletion', async () => {
+    const garage = await createGarage()
+    await execute('mutation { renameCellar(id: "usr_user-1", name: "Réserve") { id } }')
+    await place(W1, 0, 0)
+    await place(W2, 0, 0, garage)
+    await execute(`mutation { renameCellar(id: "${garage}", name: "Cuisine") { id } }`)
+    await execute(`mutation { removeBottle(beverageId: "${W2}") }`)
+    const deleted = await execute(`mutation { deleteCellar(id: "${garage}") }`)
+    expect(deleted.errors).toBeUndefined()
+    const result = await execute(`{
+      journalEvents { items { beverageId type hasSlot position cellarId cellarName } }
+      beverage(id: "${W2}") { history { type cellarId cellarName } }
+    }`)
+    expect(result.errors).toBeUndefined()
+    const placed = { type: 'IN', cellarId: garage, cellarName: 'Garage' }
+    const removed = { type: 'OUT', cellarId: garage, cellarName: 'Cuisine' }
+    const slot = { hasSlot: true, position: 'A1' }
+    expect(result.data?.journalEvents).toEqual({
+      items: expect.arrayContaining([
+        { ...slot, beverageId: W1, type: 'IN', cellarId: 'usr_user-1', cellarName: 'Réserve' },
+        { ...slot, beverageId: W2, ...placed },
+        { ...slot, beverageId: W2, ...removed },
+      ]),
+    })
+    expect(result.data?.beverage).toEqual({ history: expect.arrayContaining([placed, removed]) })
+  })
+
   test('dashboard includes the empty cellar and keeps wine counts separate by cellar', async () => {
     const garage = await createGarage()
     fake.seed('beverages', W2, {
@@ -116,7 +143,7 @@ describe('several cellars', () => {
     await place(W2, 0, 0, garage)
     const result = await execute(`{
       dashboard {
-        cellarStatistics { cellarId occupied red white rose sparkling unclassified vintages { year count } }
+        cellarStatistics { cellarId occupied red white rose sparkling unclassified spirits beers others vintages { year count } lastAddedAt }
       }
     }`)
     expect(result.errors).toBeUndefined()
@@ -130,7 +157,11 @@ describe('several cellars', () => {
           rose: 0,
           sparkling: 0,
           unclassified: 0,
+          spirits: 0,
+          beers: 0,
+          others: 0,
           vintages: [],
+          lastAddedAt: null,
         },
         {
           cellarId: garage,
@@ -140,7 +171,11 @@ describe('several cellars', () => {
           rose: 0,
           sparkling: 1,
           unclassified: 0,
+          spirits: 0,
+          beers: 0,
+          others: 0,
           vintages: [{ year: 2019, count: 1 }],
+          lastAddedAt: expect.anything(),
         },
       ],
     })
@@ -156,6 +191,16 @@ describe('several cellars', () => {
     }`)
 
     expect(moved.data?.moveBottle).toEqual({ cellarId: garage, row: 2, col: 3 })
+    const movements = [...fake.snapshot('journal').values()]
+    const primary = { id: 'usr_user-1' }
+    const secondary = { id: garage, name: 'Garage' }
+    expect(movements).toHaveLength(6)
+    expect(movements.slice(2)).toMatchObject([
+      { beverageId: W1, type: 'out', gridCellar: primary },
+      { beverageId: W1, type: 'in', gridCellar: secondary },
+      { beverageId: W2, type: 'out', gridCellar: secondary },
+      { beverageId: W2, type: 'in', gridCellar: primary },
+    ])
     expect(fake.snapshot('cellar').get(`user-1~${W2}`)).toMatchObject({
       cellarId: 'usr_user-1',
       row: 1,

@@ -76,6 +76,9 @@ struct Wine: Codable, Identifiable, Sendable {
     var cellarColLabel: Int? = nil
     var cellarRow: Int? = nil
     var cellarCol: Int? = nil
+    var cellarId: String? = nil
+    /// False in a cellar without slots; nil out of the cellar, or in a list cached before.
+    var cellarHasSlot: Bool? = nil
     var recommendationComment: String? = nil
     var consumedDate: Date? = nil
     var isGifted: Bool = false

@@ -32,9 +32,11 @@ struct CellarsSettingsView: View {
                             }
                         } label: {
                             SettingsRow(
-                                icon: cellar.isPrimary ? "cabinet.fill" : "square.stack.3d.up.fill",
+                                icon: cellar.filledSymbol,
                                 title: "\(cellar.displayName)",
-                                subtitle: String(localized: "\(cellar.placedCount) / \(cellar.capacity) bouteilles"),
+                                subtitle: cellar.isOpen
+                                    ? String(localized: "\(cellar.placedCount) bouteilles")
+                                    : String(localized: "\(cellar.placedCount) / \(cellar.capacity) bouteilles"),
                                 tint: .brown
                             )
                         }
@@ -54,14 +56,14 @@ struct CellarsSettingsView: View {
                     }
                     .accessibilityIdentifier("add-cellar-button")
                 } footer: {
-                    Text("Une cave par meuble ou par pièce : chacune a sa grille. Plusieurs caves sont incluses dans Vinarium Premium.")
+                    Text("Une cave par meuble ou par pièce. Plusieurs caves sont incluses dans Vinarium Premium.")
                 }
             }
         }
         .navigationTitle("Caves")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
-        .refreshable { await load() }
+        .pullToRefresh { await load() }
         .sheet(isPresented: $showCreation) {
             NewCellarView(
                 onCreated: { created in cellars.append(created) },
@@ -94,6 +96,7 @@ struct CellarsSettingsView: View {
 }
 
 /// One cellar: its name, its grid and how full it is; resize it, delete it once empty.
+/// Without slots, the number of its bottles stands for the grid.
 struct CellarSettingsView: View {
     let onChanged: () -> Void
 
@@ -121,24 +124,7 @@ struct CellarSettingsView: View {
                     .onSubmit { Task { await rename() } }
                     .accessibilityIdentifier("cellar-name-field")
             }
-            Section {
-                OccupancyRing(placed: cellar.placedCount, capacity: cellar.capacity)
-                LabeledInfoRow(title: "Rangées", value: "\(cellar.rows)", icon: "rectangle.split.1x2")
-                LabeledInfoRow(
-                    title: "Emplacements par rangée",
-                    value: "\(cellar.cols)",
-                    icon: "rectangle.split.3x1"
-                )
-                Button {
-                    isReconfiguring = true
-                } label: {
-                    Label("Reconfigurer la cave", systemImage: "slider.horizontal.3")
-                }
-            } header: {
-                Text("Grille")
-            } footer: {
-                Text("Choisissez un modèle du commerce ou ajustez les dimensions.")
-            }
+            if cellar.isOpen { openSection } else { gridSection }
             if !cellar.isPrimary {
                 Section {
                     Button("Supprimer la cave", systemImage: "trash", role: .destructive) {
@@ -189,6 +175,34 @@ struct CellarSettingsView: View {
                     onChanged()
                 }
             )
+        }
+    }
+
+    private var openSection: some View {
+        Section {
+            LabeledInfoRow(title: "Rangement", value: String(localized: "Sans emplacement"), icon: "bottle.pile")
+            LabeledInfoRow(title: "Stock", value: String(localized: "\(cellar.placedCount) bouteilles"), icon: "wineglass")
+        }
+    }
+
+    private var gridSection: some View {
+        Section {
+            OccupancyRing(placed: cellar.placedCount, capacity: cellar.capacity)
+            LabeledInfoRow(title: "Rangées", value: "\(cellar.rows)", icon: "rectangle.split.1x2")
+            LabeledInfoRow(
+                title: "Emplacements par rangée",
+                value: "\(cellar.cols)",
+                icon: "rectangle.split.3x1"
+            )
+            Button {
+                isReconfiguring = true
+            } label: {
+                Label("Reconfigurer la cave", systemImage: "slider.horizontal.3")
+            }
+        } header: {
+            Text("Grille")
+        } footer: {
+            Text("Choisissez un modèle du commerce ou ajustez les dimensions.")
         }
     }
 

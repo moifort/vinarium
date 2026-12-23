@@ -3,6 +3,7 @@ import { CellarCommand } from '~/domain/cellar/command'
 import { ConsumptionInput, GiftInput } from '~/domain/cellar/infrastructure/graphql/inputs'
 import {
   CellarBottleType,
+  CellarLayoutEnum,
   CellarType,
   ReconfigureCellarResultUnion,
 } from '~/domain/cellar/infrastructure/graphql/types'
@@ -14,7 +15,7 @@ import {
   CellarZones,
 } from '~/domain/cellar/primitives'
 import { bottleView, CellarQuery } from '~/domain/cellar/query'
-import type { CellarId } from '~/domain/cellar/types'
+import type { CellarId, NewCellarStorage } from '~/domain/cellar/types'
 import { CellarUseCase } from '~/domain/cellar/use-case'
 import { SearchIndexUseCase } from '~/domain/search/use-case'
 import { builder } from '~/domain/shared/graphql/builder'
@@ -31,6 +32,12 @@ const parseDimensions = (rows: number, cols: number, zones: number) => {
   }
 }
 
+// The slot a caller names; both halves are left out for an open cellar.
+const parseSlot = (row?: number | null, col?: number | null) =>
+  [row == null ? undefined : CellarRow(row), col == null ? undefined : CellarCol(col)] as const
+
+const slotRequired = () => badUserInput('row and col are required in a cellar with slots')
+
 const cellarNotFound = () => notFound('Cellar not found')
 
 // A cellar as `cellars` lists it, once a mutation has changed it.
@@ -42,19 +49,24 @@ const listed = async (userId: Parameters<typeof CellarQuery.cellars>[0], id: Cel
 builder.mutationField('placeBottle', (t) =>
   t.field({
     type: CellarBottleType,
-    description: 'Place a wine in the cellar grid',
+    description:
+      'Place a wine in a cellar: in the slot named by `row` and `col`, or without any in an ' +
+      'open cellar',
     args: {
       beverageId: t.arg({ type: 'BeverageId', required: true, description: 'Wine to place' }),
-      row: t.arg.int({ required: true, description: 'Target grid row (0-based)' }),
-      col: t.arg.int({ required: true, description: 'Target grid column (0-based)' }),
+      row: t.arg.int({
+        description: 'Target grid row (0-based); required unless the cellar is open',
+      }),
+      col: t.arg.int({
+        description: 'Target grid column (0-based); required unless the cellar is open',
+      }),
       cellarId: t.arg({ type: 'CellarId', description: 'Target cellar; primary if absent' }),
     },
     resolve: async (_root, { beverageId, row, col, cellarId }, { userId }) => {
       const result = await CellarCommand.placeBeverage(
         userId,
         beverageId,
-        CellarRow(row),
-        CellarCol(col),
+        ...parseSlot(row, col),
         cellarId ?? undefined,
       )
       if (typeof result !== 'string') await SearchIndexUseCase.refresh(userId, beverageId)
@@ -63,6 +75,7 @@ builder.mutationField('placeBottle', (t) =>
         .with('position-occupied', () =>
           domainError('POSITION_OCCUPIED', 'Cellar position already occupied'),
         )
+        .with('slot-required', slotRequired)
         .with('out-of-grid', () => badUserInput('Cellar position outside the grid'))
         .with('cellar-not-found', cellarNotFound)
         .with(P.not(P.string), bottleView)
@@ -76,11 +89,15 @@ builder.mutationField('moveBottle', (t) =>
     type: CellarBottleType,
     description:
       'Move a bottle to another position, in its cellar or in another one. A bottle already ' +
-      'standing there swaps places with it',
+      'standing there swaps places with it. An open cellar takes it without a slot',
     args: {
       beverageId: t.arg({ type: 'BeverageId', required: true, description: 'Bottle to move' }),
-      row: t.arg.int({ required: true, description: 'Destination grid row (0-based)' }),
-      col: t.arg.int({ required: true, description: 'Destination grid column (0-based)' }),
+      row: t.arg.int({
+        description: 'Destination grid row (0-based); required unless the cellar is open',
+      }),
+      col: t.arg.int({
+        description: 'Destination grid column (0-based); required unless the cellar is open',
+      }),
       cellarId: t.arg({
         type: 'CellarId',
         description: "Destination cellar; the bottle's own if absent",
@@ -90,12 +107,12 @@ builder.mutationField('moveBottle', (t) =>
       const result = await CellarCommand.moveBottle(
         userId,
         beverageId,
-        CellarRow(row),
-        CellarCol(col),
+        ...parseSlot(row, col),
         cellarId ?? undefined,
       )
       return match(result)
         .with('not-in-cellar', () => notFound('Beverage not in cellar'))
+        .with('slot-required', slotRequired)
         .with('out-of-grid', () => badUserInput('Cellar position outside the grid'))
         .with('cellar-not-found', cellarNotFound)
         .with(P.not(P.string), bottleView)
@@ -178,6 +195,7 @@ builder.mutationField('reconfigureCellar', (t) =>
       const cellarId = args.cellarId ?? undefined
       const result = await CellarCommand.reconfigure(userId, rows, cols, zones, cellarId)
       if (result === 'not-found') return cellarNotFound()
+      if (result === 'open-cellar') return badUserInput('An open cellar has no grid to resize')
       if ('outOfBounds' in result) return result
       const info = await CellarQuery.info(userId, cellarId)
       return info === 'not-found' ? cellarNotFound() : info
@@ -212,16 +230,27 @@ builder.mutationField('createCellar', (t) =>
       'cellars. A cellar created while subscribed stays usable once Premium ends.',
     args: {
       name: t.arg({ type: 'CellarName', required: true, description: 'Name of the cellar' }),
-      rows: t.arg.int({ required: true, description: 'Number of rows, labelled A.. (1..100)' }),
-      cols: t.arg.int({ required: true, description: 'Number of slots per row (1..100)' }),
+      layout: t.arg({
+        type: CellarLayoutEnum,
+        defaultValue: 'grid',
+        description: 'Whether the cellar has slots; an open one takes no dimensions',
+      }),
+      rows: t.arg.int({
+        description: 'Number of rows, labelled A.. (1..100); required for a grid',
+      }),
+      cols: t.arg.int({ description: 'Number of slots per row (1..100); required for a grid' }),
       zones: t.arg.int({
         defaultValue: 1,
         description: 'Number of temperature zones (1..3)',
       }),
     },
     resolve: async (_root, args, { userId }) => {
-      const size = parseDimensions(args.rows, args.cols, args.zones ?? 1)
-      const result = await CellarUseCase.createCellar(userId, args.name, size)
+      const { layout, name, rows, cols, zones } = args
+      const storage: NewCellarStorage =
+        layout === 'open'
+          ? { layout: 'open' }
+          : { layout: 'grid', ...parseDimensions(rows ?? 0, cols ?? 0, zones ?? 1) }
+      const result = await CellarUseCase.createCellar(userId, name, storage)
       return match(result)
         .with('premium-required', () =>
           domainError('PREMIUM_REQUIRED', 'Several cellars need Premium'),

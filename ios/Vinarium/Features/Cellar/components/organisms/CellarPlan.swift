@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// A cellar drawn small, its bottles lit: dots for a small cellar, zones for a
-/// large reserve, a pin when its size is unknown. Large on a tile, small in a
-/// list of cellars.
+/// large reserve, a pin when its size is unknown, stacked bottles for a cellar without slots.
+/// Large on a tile, small in a list of cellars.
 struct CellarPlan: View {
     let plan: CellarStock.Plan
     var size: Size = .tile
@@ -21,50 +21,69 @@ struct CellarPlan: View {
                 .font(.system(size: size == .tile ? 20 : 15))
                 .foregroundStyle(Color.winePlanLit)
                 .accessibilityHidden(true)
+        case .open:
+            BottlePile(pitch: size == .tile ? 18 : size == .list ? 9 : 7.5)
         }
     }
 
     private func dots(rows: Int, cols: Int, lit: Set<Int>) -> some View {
         let dot: CGFloat = switch size { case .tile: 10; case .list: 6; case .compact: 5 }
         let gap: CGFloat = switch size { case .tile: 4; case .list: 3; case .compact: 2.5 }
-        return Grid(horizontalSpacing: gap, verticalSpacing: gap) {
-            ForEach(0..<rows, id: \.self) { row in
-                GridRow {
-                    ForEach(0..<cols, id: \.self) { col in
-                        let on = lit.contains(row * cols + col)
-                        Circle()
-                            .fill(on ? Color.winePlanLit : Color.planSlot)
-                            .frame(width: dot, height: dot)
-                            .overlay {
-                                if on && size == .tile {
-                                    Circle().strokeBorder(Color.winePlanLit, lineWidth: 1).padding(-2)
-                                }
-                            }
+        let bleed: CGFloat = size == .tile ? 2 : 0
+        let width = CGFloat(cols) * dot + CGFloat(max(0, cols - 1)) * gap
+        let height = CGFloat(rows) * dot + CGFloat(max(0, rows - 1)) * gap
+        let ring = size == .tile
+        return Canvas { context, _ in
+            let step = dot + gap
+            for row in 0..<rows {
+                let y = bleed + CGFloat(row) * step
+                for col in 0..<cols {
+                    let x = bleed + CGFloat(col) * step
+                    let rect = CGRect(x: x, y: y, width: dot, height: dot)
+                    let on = lit.contains(row * cols + col)
+                    context.fill(Path(ellipseIn: rect), with: .color(on ? .winePlanLit : .planSlot))
+                    if on && ring {
+                        // Matches `.strokeBorder(..., lineWidth: 1).padding(-2)` around the dot.
+                        let ringRect = rect.insetBy(dx: -1.5, dy: -1.5)
+                        context.stroke(Path(ellipseIn: ringRect), with: .color(.winePlanLit), lineWidth: 1)
                     }
                 }
             }
         }
+        .frame(width: width + bleed * 2, height: height + bleed * 2)
+        .padding(-bleed)
         .accessibilityHidden(true)
     }
 
     /// Rectangles wider than tall, so the reserve's long rows read as rows.
     private func zones(lit: Set<Int>) -> some View {
         let cols = CellarStock.zoneCols
-        let height: CGFloat = size == .tile ? 6 : 4
+        let rows = CellarStock.zoneRows
+        let cellHeight: CGFloat = size == .tile ? 6 : 4
         let across: CGFloat = size == .tile ? 3 : 1
         let down: CGFloat = 2.5
-        return Grid(horizontalSpacing: across, verticalSpacing: down) {
-            ForEach(0..<CellarStock.zoneRows, id: \.self) { row in
-                GridRow {
-                    ForEach(0..<cols, id: \.self) { col in
-                        RoundedRectangle(cornerRadius: size == .tile ? 2 : 1)
-                            .fill(lit.contains(row * cols + col) ? Color.winePlanLit : Color.planSlot)
-                            .frame(maxWidth: size == .tile ? .infinity : 5)
-                            .frame(height: height)
-                    }
+        let cornerRadius: CGFloat = size == .tile ? 2 : 1
+        let totalHeight = CGFloat(rows) * cellHeight + CGFloat(rows - 1) * down
+        let fixedWidth: CGFloat? = size == .tile ? nil : CGFloat(cols) * 5 + CGFloat(cols - 1) * across
+        return Canvas { context, canvasSize in
+            let cellWidth = (canvasSize.width - CGFloat(cols - 1) * across) / CGFloat(cols)
+            guard cellWidth > 0 else { return }
+            let xStep = cellWidth + across
+            let yStep = cellHeight + down
+            for row in 0..<rows {
+                let y = CGFloat(row) * yStep
+                for col in 0..<cols {
+                    let rect = CGRect(x: CGFloat(col) * xStep, y: y, width: cellWidth, height: cellHeight)
+                    let on = lit.contains(row * cols + col)
+                    context.fill(
+                        Path(roundedRect: rect, cornerRadius: cornerRadius),
+                        with: .color(on ? .winePlanLit : .planSlot)
+                    )
                 }
             }
         }
+        .frame(maxWidth: fixedWidth == nil ? .infinity : nil)
+        .frame(width: fixedWidth, height: totalHeight)
         .accessibilityHidden(true)
     }
 }
@@ -77,7 +96,9 @@ struct CellarPlan: View {
             CellarPlan(plan: .dots(rows: 3, cols: 6, lit: [5]), size: .list)
             CellarPlan(plan: .zones(lit: [0, 15, 47]), size: .list)
             CellarPlan(plan: .pin, size: .list)
+            CellarPlan(plan: .open, size: .list)
         }
+        CellarPlan(plan: .open)
     }
     .padding()
 }

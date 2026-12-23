@@ -28,6 +28,11 @@ struct SharingSettingsView: View {
                 LoadingStateView()
             } else {
                 Form {
+                    Section {
+                        Text("Les membres du foyer voient les bouteilles de la cave commune et l’historique des entrées et sorties. Ils peuvent aussi voir les notes, les commentaires et les favoris sur ces bouteilles.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                     if let household {
                         inHousehold(household)
                     } else {
@@ -42,7 +47,7 @@ struct SharingSettingsView: View {
         .navigationTitle("Partage")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
-        .refreshable { await load() }
+        .pullToRefresh { await load() }
         .overlay {
             if actionError.isRunning {
                 ZStack {
@@ -89,11 +94,6 @@ struct SharingSettingsView: View {
 
     @ViewBuilder
     private var noHousehold: some View {
-        Section {
-            Text("Partagez votre cave avec les personnes de votre foyer. Chacun garde sa bibliothèque, ses notes et son journal ; seules les bouteilles en cave sont communes.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
         Section("Inviter quelqu'un") {
             Button {
                 Task { await generateInvite() }

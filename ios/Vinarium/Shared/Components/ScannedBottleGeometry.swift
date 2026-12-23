@@ -1,9 +1,10 @@
+import os
 import SwiftUI
 
 extension BottleArtwork.ScannedBottle {
     /// Only dimensions take part in the style key. The expensive row-by-row glass
     /// profile is built on a bitmap cache miss, never when measuring a rail card.
-    struct Geometry: Hashable {
+    struct Geometry: Hashable, Sendable {
         private let silhouette: Silhouette
         let radius: CGFloat
         let neck: CGFloat
@@ -94,8 +95,16 @@ extension BottleArtwork.ScannedBottle {
             return radius * ratio
         }
 
+        private static let profileCache = OSAllocatedUnfairLock<[Geometry: BottleGlass.Profile]>(initialState: [:])
+
         var profile: BottleGlass.Profile {
-            BottleGlass.Profile(path: outline, capsuleHeight: 55)
+            if let hit = Self.profileCache.withLock({ $0[self] }) { return hit }
+            let computed = BottleGlass.Profile(path: outline, capsuleHeight: 55)
+            Self.profileCache.withLock { cache in
+                if cache.count >= 256 { cache.removeAll(keepingCapacity: true) }
+                cache[self] = computed
+            }
+            return computed
         }
 
         /// Build one half in local coordinates then mirror its control points in

@@ -13,7 +13,7 @@ struct LabeledInfoRow: View {
                 Text(title)
             }
         } icon: {
-            Image(systemName: icon)
+            Image(symbol: icon)
                 .foregroundStyle(.secondary)
         }
     }

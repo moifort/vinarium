@@ -21,20 +21,29 @@ struct ScanView: View {
     }
 
     let start: Start
+    /// The free slot the bottle is scanned for: it goes straight there.
+    let slot: SlotTarget?
+    /// The cellar the scanner was opened from: the bottle goes there.
+    let cellar: ScanCellar?
     let onFlowCompleted: (ScanFlowResult) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: ScanViewModel
     @State private var shouldCapture = false
+    @State private var camera = CameraState()
 
     /// `description` is what was typed on the sheet: it goes with every photo
     /// read in this scanner, taken with the camera or picked.
     init(
         start: Start = .camera,
         description: String? = nil,
+        slot: SlotTarget? = nil,
+        cellar: ScanCellar? = nil,
         onFlowCompleted: @escaping (ScanFlowResult) -> Void = { _ in }
     ) {
         self.start = start
+        self.slot = slot
+        self.cellar = cellar
         self.onFlowCompleted = onFlowCompleted
         let viewModel = ScanViewModel()
         viewModel.description = description
@@ -106,13 +115,17 @@ struct ScanView: View {
 
     private var liveCamera: some View {
         ZStack {
-            CameraView(onCapture: { data in
-                viewModel.capturePhoto(data)
+            CameraView(
+                state: camera,
+                shouldCapture: $shouldCapture,
+                keepsOriginal: HybridLabelStore.enabled
+            ) { shot in
+                viewModel.capturePhoto(shot.jpeg, original: shot.original)
                 captureCurrentLocation()
-            }, shouldCapture: $shouldCapture)
-                .ignoresSafeArea()
+            }
+            .ignoresSafeArea()
 
-            ViewfinderOverlay()
+            ViewfinderOverlay(guidance: camera.guidance)
 
             VStack {
                 HStack {
@@ -125,8 +138,10 @@ struct ScanView: View {
                             .frame(width: 44, height: 44)
                             .background(.ultraThinMaterial, in: .circle)
                     }
+                    .accessibilityLabel("Fermer")
                     .accessibilityIdentifier("scan-close-button")
                     Spacer()
+                    if camera.hasTorch { TorchButton(isOn: $camera.torchOn) }
                 }
                 .padding()
                 Spacer()
@@ -140,15 +155,9 @@ struct ScanView: View {
                     // UI tests have no camera: the shutter reads the bundled label.
                     if isUITest { loadTestImage() } else { shouldCapture = true }
                 } label: {
-                    Circle()
-                        .stroke(.white, lineWidth: 4)
-                        .frame(width: 72, height: 72)
-                        .overlay(
-                            Circle()
-                                .fill(.white)
-                                .frame(width: 60, height: 60)
-                        )
+                    ShutterMark(isReady: camera.guidance == .ready, isShooting: camera.isShooting)
                 }
+                .accessibilityLabel("Prendre la photo")
                 .accessibilityIdentifier("scan-capture-button")
                 .padding(.bottom, 32)
             }
@@ -200,6 +209,7 @@ struct ScanView: View {
                 enrichment: viewModel.enrichment,
                 isSaving: viewModel.isSaving,
                 initialLocation: viewModel.pendingLocation,
+                cellar: cellar,
                 onSubmit: { submission in await viewModel.submit(submission) },
                 onCancel: { viewModel.reset() }
             )
@@ -212,6 +222,8 @@ struct ScanView: View {
                 beverageType: beverageType,
                 wineColor: color,
                 wineVintage: vintage,
+                slot: slot,
+                cellar: cellar?.cellar,
                 onCancel: {
                     viewModel.reset()
                 }

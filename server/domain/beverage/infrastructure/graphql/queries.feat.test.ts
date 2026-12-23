@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import { graphql } from 'graphql'
+import type { Beverage } from '~/domain/beverage/types'
+import { searchIndexOf } from '~/domain/search/tokens'
 import type { UserId } from '~/domain/shared/types'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 
@@ -307,6 +309,65 @@ describe('the wine sheet, in one request', () => {
     // cellars, the attachments and the journal of this wine.
     expect(fake.queryReads - before.queryReads).toBe(7)
     expect(fake.queryDocReads - before.queryDocs).toBe(7)
+  })
+
+  test('stays O(1) when cuveeSlots is selected alongside WineDetail fields', async () => {
+    fake.seed('cellar-configs', `usr_${userId}`, { rows: 6, cols: 6, zones: 1 })
+    for (let i = 1; i <= 30; i++) {
+      const wine = {
+        id: wid(i),
+        userId,
+        name: i === 5 || i === 12 ? 'Château Pétrus' : `Château Autre ${i}`,
+        beverageType: 'wine' as const,
+        wine: { color: 'red' as const, vintage: 2018 },
+        createdAt: new Date('2026-01-01'),
+        updatedAt: new Date('2026-01-01'),
+      }
+      fake.seed('beverages', wid(i), {
+        ...wine,
+        searchIndex: searchIndexOf(wine as unknown as Beverage),
+      })
+      fake.seed('cellar', `${userId}~${wid(i)}`, {
+        userId,
+        beverageId: wid(i),
+        row: Math.floor((i - 1) / 6),
+        col: (i - 1) % 6,
+        createdAt: new Date('2026-01-15'),
+        updatedAt: new Date('2026-01-15'),
+      })
+    }
+
+    const before = {
+      docReads: fake.docReads,
+      queryReads: fake.queryReads,
+      queryDocs: fake.queryDocReads,
+    }
+    const result = await execute(`
+      query {
+        beverage(id: "${wid(5)}") {
+          id
+          cellar { cellarId row col }
+          cuveeSlots { beverageId cellarId row col }
+          consumption { rating }
+          gift { received { from } }
+          recommendation { comment }
+          attachments { id }
+          history { type position }
+        }
+        cellars { id name isPrimary rows cols }
+      }
+    `)
+
+    expect(result.errors).toBeUndefined()
+    expect((result.data?.beverage as { cuveeSlots: unknown[] }).cuveeSlots).toEqual([
+      { beverageId: wid(5), cellarId: `usr_${userId}`, row: 0, col: 4 },
+      { beverageId: wid(12), cellarId: `usr_${userId}`, row: 1, col: 5 },
+    ])
+    // 1 wine + membership + primary cellar: never 30 beverage doc reads.
+    expect(fake.docReads - before.docReads).toBe(3)
+    // 7 base queries + 1 searchIndex lookup for 'petru' + 1 placement probe for wid(12) (wid(5) already cached).
+    expect(fake.queryReads - before.queryReads).toBe(9)
+    expect(fake.queryDocReads - before.queryDocs).toBe(10)
   })
 })
 

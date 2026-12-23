@@ -6,6 +6,10 @@ cadence: "once a day at 11:00 (Paris), behind a gate script"
 title: CI and pull requests (daily)
 ---
 
+For supervised projects check failing workflows only in this repository. Leave all
+dependency and stack updates, including existing PRs and their checks, to their respective
+upgrade routines. The standalone procedure below applies only outside supervision.
+
 Keep every CI of the repositories checked out under `/Users/thibaut/Code` green, without the person:
 repair any workflow left red on the default branch or a release tag, whatever started it (a push,
 a schedule such as a nightly TestFlight, a manual run, a tag); once a day, go over every branch

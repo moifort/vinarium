@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
-import type { BeverageId } from '~/domain/beverage/types'
-import type { CellarBottle, CellarCol, CellarRow } from '~/domain/cellar/types'
+import type { Beverage, BeverageId } from '~/domain/beverage/types'
+import type { CellarBottle, CellarCol, CellarId, CellarRow } from '~/domain/cellar/types'
 import type { HouseholdId, HouseholdMember } from '~/domain/household/types'
+import { searchIndexOf } from '~/domain/search/tokens'
 import type { PersonName, UserId } from '~/domain/shared/types'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 
@@ -41,6 +42,7 @@ const beverage = (owner: string, id: string) => ({
   userId: user(owner),
   name: `Wine ${id}`,
   beverageType: 'wine',
+  wine: {},
   createdAt: new Date('2026-01-01'),
   updatedAt: new Date('2026-01-01'),
 })
@@ -198,5 +200,218 @@ describe('CellarQuery — indexed pagination and targeted occupant lookups', () 
     )
     expect(String(foundBottle?.beverageId)).toBe('b-13')
     expect(fake.queryDocReads - before).toBe(1)
+  })
+
+  test('cuvees for a secondary cellar reads only that cellar’s bottles and beverages', async () => {
+    const garageId = 'garage-1' as CellarId
+    fake.seed('cellar-configs', 'usr_solo', { rows: 6, cols: 8, zones: 1 })
+    fake.seed('cellar-configs', garageId, {
+      scopeKey: 'usr_solo',
+      name: 'Garage',
+      rows: 4,
+      cols: 6,
+      zones: 1,
+      createdAt: new Date('2026-02-01'),
+    })
+    for (let i = 0; i < 10; i++) {
+      const id = `p-${i}`
+      fake.seed('beverages', id, beverage('solo', id))
+      fake.seed('cellar', `solo~${id}`, {
+        ...bottle('solo', id, Math.floor(i / 5), i % 5),
+        cellarId: 'usr_solo' as CellarId,
+      })
+    }
+    fake.seed('beverages', 'g-1', beverage('solo', 'g-1'))
+    fake.seed('cellar', 'solo~g-1', {
+      ...bottle('solo', 'g-1', 0, 0),
+      cellarId: garageId,
+    })
+
+    // Warm cellar configs so only the cellar bottle + beverage reads are counted.
+    await CellarQuery.cellars(user('solo'))
+    const before = {
+      docReads: fake.docReads,
+      queryReads: fake.queryReads,
+      queryDocReads: fake.queryDocReads,
+    }
+
+    const result = found(await CellarQuery.cuvees(user('solo'), { cellarId: garageId, limit: 200 }))
+
+    expect(result.items).toHaveLength(1)
+    expect(String(result.items[0]?.wine.id)).toBe('g-1')
+    // 1 targeted bottle query reading 1 garage bottle + 1 doc read for g-1 (0 reads for the 10 primary bottles/wines).
+    expect(fake.queryReads - before.queryReads).toBe(1)
+    expect(fake.queryDocReads - before.queryDocReads).toBe(1)
+    expect(fake.docReads - before.docReads).toBe(1)
+  })
+
+  test('cuvees for the primary cellar skips loading beverages of secondary cellars', async () => {
+    const garageId = 'garage-1' as CellarId
+    const primaryId = 'usr_solo' as CellarId
+    fake.seed('cellar-configs', primaryId, { rows: 6, cols: 8, zones: 1 })
+    fake.seed('cellar-configs', garageId, {
+      scopeKey: 'usr_solo',
+      name: 'Garage',
+      rows: 4,
+      cols: 6,
+      zones: 1,
+      createdAt: new Date('2026-02-01'),
+    })
+    fake.seed('beverages', 'p-1', beverage('solo', 'p-1'))
+    fake.seed('cellar', 'solo~p-1', {
+      ...bottle('solo', 'p-1', 0, 0),
+      cellarId: primaryId,
+    })
+    for (let i = 0; i < 8; i++) {
+      const id = `g-${i}`
+      fake.seed('beverages', id, beverage('solo', id))
+      fake.seed('cellar', `solo~${id}`, {
+        ...bottle('solo', id, Math.floor(i / 4), i % 4),
+        cellarId: garageId,
+      })
+    }
+
+    await CellarQuery.cellars(user('solo'))
+    const before = {
+      docReads: fake.docReads,
+      queryReads: fake.queryReads,
+      queryDocReads: fake.queryDocReads,
+    }
+
+    const result = found(
+      await CellarQuery.cuvees(user('solo'), { cellarId: primaryId, limit: 200 }),
+    )
+
+    expect(result.items).toHaveLength(1)
+    expect(String(result.items[0]?.wine.id)).toBe('p-1')
+    // 1 bottle query (9 bottle docs to include any legacy untagged primary bottles) + 1 doc read for p-1 only.
+    expect(fake.queryReads - before.queryReads).toBe(1)
+    expect(fake.queryDocReads - before.queryDocReads).toBe(9)
+    expect(fake.docReads - before.docReads).toBe(1)
+  })
+
+  test('cuveeSlots short-circuits out-of-cellar wines without scanning the cellar', async () => {
+    for (let i = 0; i < 20; i++) {
+      const id = `p-${i}`
+      const doc = beverage('solo', id)
+      fake.seed('beverages', id, { ...doc, searchIndex: searchIndexOf(doc as unknown as Beverage) })
+      fake.seed('cellar', `solo~${id}`, bottle('solo', id, Math.floor(i / 5), i % 5))
+    }
+    const consumed = {
+      ...beverage('solo', 'out-1'),
+      name: 'Château Pétrus',
+    }
+    fake.seed('beverages', 'out-1', {
+      ...consumed,
+      searchIndex: searchIndexOf(consumed as unknown as Beverage),
+    })
+
+    const before = {
+      docReads: fake.docReads,
+      queryReads: fake.queryReads,
+      queryDocReads: fake.queryDocReads,
+    }
+
+    const slots = await CellarQuery.cuveeSlots(
+      user('solo'),
+      wine('out-1'),
+      consumed as unknown as Beverage,
+    )
+
+    expect(slots).toEqual([])
+    // Only the single keyed placement probe (1 empty query = 1 read), never the 20 bottles/beverages.
+    expect(fake.queryReads - before.queryReads).toBe(1)
+    expect(fake.queryDocReads - before.queryDocReads).toBe(1)
+    expect(fake.docReads - before.docReads).toBe(1) // membership doc
+  })
+
+  test('cuveeSlots reads only the matching cuvée instead of the entire household cellar', async () => {
+    fake.seed('household-members', 'owner', member('owner', 'owner'))
+    fake.seed('household-members', 'marie', member('marie', 'member'))
+    fake.seed('cellar-configs', 'hh_h1', { rows: 6, cols: 8, zones: 1 })
+    for (let i = 0; i < 20; i++) {
+      const id = `other-${i}`
+      const doc = { ...beverage('owner', id), name: `Château Autre ${i}` }
+      fake.seed('beverages', id, { ...doc, searchIndex: searchIndexOf(doc as unknown as Beverage) })
+      fake.seed('cellar', `owner~${id}`, bottle('owner', id, Math.floor(i / 5) + 1, i % 5))
+    }
+    const petrusOwner = { ...beverage('owner', 'petrus-1'), name: 'Château Pétrus' }
+    const petrusMarie = { ...beverage('marie', 'petrus-2'), name: 'Château Pétrus' }
+    fake.seed('beverages', 'petrus-1', {
+      ...petrusOwner,
+      searchIndex: searchIndexOf(petrusOwner as unknown as Beverage),
+    })
+    fake.seed('beverages', 'petrus-2', {
+      ...petrusMarie,
+      searchIndex: searchIndexOf(petrusMarie as unknown as Beverage),
+    })
+    fake.seed('cellar', 'owner~petrus-1', bottle('owner', 'petrus-1', 0, 1))
+    fake.seed('cellar', 'marie~petrus-2', bottle('marie', 'petrus-2', 0, 2))
+
+    // Warm configs & scope so we measure only the cuvée lookup.
+    await CellarQuery.cellars(user('owner'))
+    const before = {
+      docReads: fake.docReads,
+      queryReads: fake.queryReads,
+      queryDocReads: fake.queryDocReads,
+    }
+
+    const slots = await CellarQuery.cuveeSlots(
+      user('owner'),
+      wine('petrus-1'),
+      petrusOwner as unknown as Beverage,
+    )
+
+    expect(slots.map((slot) => String(slot.beverageId))).toEqual(['petrus-1', 'petrus-2'])
+    // 1 placement probe (petrus-1) + 2 targeted searchIndex queries (1 doc each) + 1 placement probe (petrus-2).
+    // Never scans the 20 other bottles or their 20 beverages.
+    expect(fake.queryDocReads - before.queryDocReads).toBeLessThanOrEqual(6)
+    expect(fake.docReads - before.docReads).toBe(0)
+  })
+
+  test('cuveeSlots falls back cleanly when beverages lack searchIndex', async () => {
+    fake.seed('beverages', 'u-1', { ...beverage('solo', 'u-1'), name: 'Meursault' })
+    fake.seed('beverages', 'u-2', { ...beverage('solo', 'u-2'), name: 'Meursault' })
+    fake.seed('cellar', 'solo~u-1', bottle('solo', 'u-1', 0, 0))
+    fake.seed('cellar', 'solo~u-2', bottle('solo', 'u-2', 0, 1))
+
+    const slots = await CellarQuery.cuveeSlots(user('solo'), wine('u-1'))
+    expect(slots.map((slot) => String(slot.beverageId))).toEqual(['u-1', 'u-2'])
+  })
+
+  test('suggestPosition for a secondary cellar reads only that cellar’s bottles', async () => {
+    const garageId = 'garage-1' as CellarId
+    fake.seed('cellar-configs', 'usr_solo', { rows: 6, cols: 8, zones: 1 })
+    fake.seed('cellar-configs', garageId, {
+      scopeKey: 'usr_solo',
+      name: 'Garage',
+      rows: 2,
+      cols: 2,
+      zones: 1,
+      createdAt: new Date('2026-02-01'),
+    })
+    for (let i = 0; i < 15; i++) {
+      const id = `p-${i}`
+      fake.seed('cellar', `solo~${id}`, {
+        ...bottle('solo', id, Math.floor(i / 5), i % 5),
+        cellarId: 'usr_solo' as CellarId,
+      })
+    }
+    fake.seed('cellar', 'solo~g-1', {
+      ...bottle('solo', 'g-1', 0, 0),
+      cellarId: garageId,
+    })
+
+    await CellarQuery.cellars(user('solo'))
+    const before = {
+      queryReads: fake.queryReads,
+      queryDocReads: fake.queryDocReads,
+    }
+
+    const suggestion = await CellarQuery.suggestPosition(user('solo'), garageId)
+
+    expect(suggestion).toMatchObject({ cellarId: garageId, row: 0, col: 1 })
+    expect(fake.queryReads - before.queryReads).toBe(1)
+    expect(fake.queryDocReads - before.queryDocReads).toBe(1)
   })
 })

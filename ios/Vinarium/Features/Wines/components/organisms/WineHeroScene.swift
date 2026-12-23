@@ -11,13 +11,8 @@ struct WineHeroScene: View {
     let bottleTop: CGFloat
 
     var body: some View {
-        let height = height
         ZStack(alignment: .top) {
-            landscape
-                .visualEffect { view, proxy in
-                    let pull = max(proxy.frame(in: .scrollView).minY, 0)
-                    return view.scaleEffect(1 + pull / height, anchor: .bottom)
-                }
+            HeroLandscape(hero: hero, height: height)
             BottleArtwork(
                 style: hero.bottle.style,
                 producer: hero.bottle.text.producer,
@@ -30,7 +25,7 @@ struct WineHeroScene: View {
             .background(alignment: .bottom) {
                 Ellipse()
                     .fill(Color(hex: 0x180716).opacity(0.8))
-                    .frame(width: 150, height: 13)
+                    .frame(width: min(150, bottleHeight * 0.6), height: 13)
                     .blur(radius: 5)
                     .offset(y: 4)
             }
@@ -38,6 +33,22 @@ struct WineHeroScene: View {
         }
         .frame(height: height)
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// The landscape alone, stretched when the page is pulled down.
+struct HeroLandscape: View {
+    let hero: WineDetailPage.Content.Hero
+    let height: CGFloat
+
+    var body: some View {
+        let height = height
+        landscape
+            .frame(height: height)
+            .visualEffect { view, proxy in
+                let pull = max(proxy.frame(in: .scrollView).minY, 0)
+                return view.scaleEffect(1 + pull / height, anchor: .bottom)
+            }
     }
 
     /// The same landscape as on the home, with a painting if the catalogue is unavailable.

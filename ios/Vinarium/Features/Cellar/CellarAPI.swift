@@ -4,7 +4,7 @@ import Foundation
 /// One page of cellar journal events. `endCursor` resumes the journal right
 /// after the last event read, so a deeper page costs no more than the first.
 struct HistoryPage {
-    let events: [HistoryEvent]
+    let events: [JournalMovement]
     let hasMore: Bool
     let endCursor: String?
 }
@@ -20,7 +20,6 @@ struct CuveesPage {
 struct CellarOverview {
     let cellars: [CellarSummary]
     let cuvees: CuveesPage
-    let history: HistoryPage
 }
 
 /// The whole grid of one cellar, as the placement and move screens draw it.
@@ -32,6 +31,8 @@ struct CellarGrid {
     let cols: Int
     /// The suggested free slot, when it was asked for and the cellar is not full.
     let suggestion: CellarSuggestion?
+    /// The cellar keeps no slots: its size means nothing.
+    var isOpen = false
 }
 
 /// The cellar refusals the user can meet, in their words rather than the server's.
@@ -39,6 +40,7 @@ enum CellarError: LocalizedError {
     case premiumRequired
     case tooManyCellars
     case notEmpty
+    case slotTaken
 
     var errorDescription: String? {
         switch self {
@@ -48,6 +50,8 @@ enum CellarError: LocalizedError {
             String(localized: "Un foyer compte au plus dix caves.")
         case .notEmpty:
             String(localized: "Une cave ne peut être supprimée qu'une fois vide.")
+        case .slotTaken:
+            String(localized: "Cet emplacement vient d'être occupé.")
         }
     }
 }
@@ -62,14 +66,32 @@ enum CellarAPI {
         return data.cellars.map { CellarSummary(fields: $0.fragments.cellarFields) }
     }
 
+    /// A cellar without slots: a name is all it takes.
+    static func createOpen(name: String) async throws -> CellarSummary {
+        let data = try await translatingErrors {
+            try await GraphQLHelpers.perform(
+                GraphQLClient.shared.apollo,
+                mutation: VinariumGraphQL.CreateCellarMutation(
+                    name: name,
+                    layout: .some(.case(.open)),
+                    rows: .none,
+                    cols: .none,
+                    zones: .none
+                )
+            )
+        }
+        return CellarSummary(fields: data.createCellar.fragments.cellarFields)
+    }
+
     static func create(name: String, rows: Int, cols: Int, zones: Int) async throws -> CellarSummary {
         let data = try await translatingErrors {
             try await GraphQLHelpers.perform(
                 GraphQLClient.shared.apollo,
                 mutation: VinariumGraphQL.CreateCellarMutation(
                     name: name,
-                    rows: Int32(rows),
-                    cols: Int32(cols),
+                    layout: .some(.case(.grid)),
+                    rows: .some(Int32(rows)),
+                    cols: .some(Int32(cols)),
                     zones: .some(Int32(zones))
                 )
             )
@@ -97,11 +119,11 @@ enum CellarAPI {
 
     /// `cellarId` nil reads every cellar; `search` keeps the wines whose every word
     /// is found.
-    static func overview(limit: Int, cellarId: String? = nil, search: String? = nil) async throws -> CellarOverview {
+    static func overview(cuveesLimit: Int, cellarId: String? = nil, search: String? = nil) async throws -> CellarOverview {
         let data = try await GraphQLHelpers.fetch(
             GraphQLClient.shared.apollo,
             query: VinariumGraphQL.CellarOverviewQuery(
-                limit: .some(Int32(limit)),
+                cuveesLimit: .some(Int32(cuveesLimit)),
                 cellarId: GraphQLHelpers.graphQLNullable(cellarId),
                 search: GraphQLHelpers.graphQLNullable(search)
             )
@@ -111,11 +133,6 @@ enum CellarAPI {
             cuvees: CuveesPage(
                 cuvees: data.cellarCuvees.items.map { cuvee($0.fragments.cellarCuveeFields) },
                 hasMore: data.cellarCuvees.hasMore
-            ),
-            history: HistoryPage(
-                events: data.journalEvents.items.map { event($0.fragments.journalEventFields) },
-                hasMore: data.journalEvents.hasMore,
-                endCursor: data.journalEvents.endCursor
             )
         )
     }
@@ -137,16 +154,17 @@ enum CellarAPI {
         )
     }
 
-    static func getHistory(limit: Int, after: String?) async throws -> HistoryPage {
+    /// `cellarId` nil reads the movements of every cellar.
+    static func getHistory(limit: Int, after: String?, cellarId: String? = nil) async throws -> HistoryPage {
         let data = try await GraphQLHelpers.fetch(
             GraphQLClient.shared.apollo,
             query: VinariumGraphQL.CellarHistoryQuery(
-                limit: .some(Int32(limit)),
-                after: GraphQLHelpers.graphQLNullable(after)
+                limit: .some(Int32(limit)), after: GraphQLHelpers.graphQLNullable(after),
+                cellarId: GraphQLHelpers.graphQLNullable(cellarId)
             )
         )
         return HistoryPage(
-            events: data.journalEvents.items.map { event($0.fragments.journalEventFields) },
+            events: data.journalEvents.items.compactMap { event($0.fragments.journalEventFields, cellarID: $0.cellarId) },
             hasMore: data.journalEvents.hasMore,
             endCursor: data.journalEvents.endCursor
         )
@@ -162,14 +180,37 @@ enum CellarAPI {
                 cellarId: GraphQLHelpers.graphQLNullable(cellarId)
             )
         )
+        let cellars = data.cellars.map { CellarSummary(fields: $0.fragments.cellarFields) }
+        let shown = cellars.first { $0.id == cellarId } ?? cellars.first(where: \.isPrimary)
         return CellarGrid(
-            cellars: data.cellars.map { CellarSummary(fields: $0.fragments.cellarFields) },
+            cellars: cellars,
             bottles: data.cellarBottles.items.map { bottle($0.fragments.cellarBottleFields) },
             rows: Int(data.cellarInfo.rows),
             cols: Int(data.cellarInfo.cols),
             suggestion: data.suggestCellarPosition.map {
                 CellarSuggestion(row: $0.rowLabel, col: $0.colLabel)
-            }
+            },
+            isOpen: shown?.isOpen == true
+        )
+    }
+
+    /// Puts a bottle in a cellar without slots.
+    static func place(wineId: String, inOpenCellar cellarId: String) async throws {
+        _ = try await GraphQLHelpers.perform(
+            GraphQLClient.shared.apollo,
+            mutation: VinariumGraphQL.PlaceBottleMutation(
+                beverageId: wineId, row: .none, col: .none, cellarId: .some(cellarId)
+            )
+        )
+    }
+
+    /// Moves a bottle to a cellar without slots; nothing comes back in exchange.
+    static func move(wineId: String, toOpenCellar cellarId: String) async throws {
+        _ = try await GraphQLHelpers.perform(
+            GraphQLClient.shared.apollo,
+            mutation: VinariumGraphQL.MoveBottleMutation(
+                beverageId: wineId, row: .none, col: .none, cellarId: .some(cellarId)
+            )
         )
     }
 
@@ -186,8 +227,8 @@ enum CellarAPI {
             GraphQLClient.shared.apollo,
             mutation: VinariumGraphQL.PlaceBottleMutation(
                 beverageId: wineId,
-                row: row,
-                col: col,
+                row: .some(row),
+                col: .some(col),
                 cellarId: GraphQLHelpers.graphQLNullable(cellarId)
             )
         )
@@ -206,8 +247,8 @@ enum CellarAPI {
             GraphQLClient.shared.apollo,
             mutation: VinariumGraphQL.MoveBottleMutation(
                 beverageId: wineId,
-                row: row,
-                col: col,
+                row: .some(row),
+                col: .some(col),
                 cellarId: GraphQLHelpers.graphQLNullable(cellarId)
             )
         )
@@ -278,6 +319,7 @@ private func bottle(_ b: VinariumGraphQL.CellarBottleFields) -> CellarBottle {
         wine: wine(b.wine.fragments.cellarWineFields),
         rowLabel: b.rowLabel,
         colLabel: b.colLabel,
+        hasSlot: b.hasSlot,
         createdAt: GraphQLHelpers.parseISO8601(b.createdAt) ?? Date(),
         ownerName: b.owner.isMine ? nil : b.owner.displayName
     )
@@ -290,7 +332,8 @@ private func cuvee(_ c: VinariumGraphQL.CellarCuveeFields) -> CellarCuvee {
         slots: c.slots.map {
             CuveeSlot(
                 beverageId: $0.beverageId, cellarId: $0.cellarId,
-                row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel
+                row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel,
+                hasSlot: $0.hasSlot
             )
         }
     )
@@ -322,25 +365,26 @@ private func wine(_ w: VinariumGraphQL.CellarWineFields) -> Wine {
     )
 }
 
-private func event(_ e: VinariumGraphQL.JournalEventFields) -> HistoryEvent {
-    HistoryEvent(
-        type: mapEventType(e.type),
-        date: GraphQLHelpers.parseISO8601(e.date) ?? Date(),
-        wineId: e.beverageId,
-        wineName: e.beverageName,
-        wineBeverageType: BeverageType(graphql: e.wineBeverageType),
-        wineColor: e.wineColor.map { WineColor(graphql: $0) },
-        position: e.position,
-        memberName: e.actor.isMine ? nil : e.actor.displayName,
-        producer: e.beverageProducer
-    )
-}
-
-private func mapEventType(_ graphql: GraphQLEnum<VinariumGraphQL.JournalEventType>) -> HistoryEventType {
-    switch graphql {
-    case .case(.in): return .entry
-    case .case(.out): return .exit
-    // Only the dashboard tells a scan; the journal never sends one.
-    case .case(.scan), .unknown: return .entry
+private func event(_ e: VinariumGraphQL.JournalEventFields, cellarID: String?) -> JournalMovement? {
+    let type: String
+    switch e.type {
+    case .case(.in): type = "in"
+    case .case(.out): type = "out"
+    case .case(.scan), .unknown: return nil
     }
+    guard let date = GraphQLHelpers.parseISO8601(e.date) else { return nil }
+    return JournalMovement(
+        wine: DashboardHistoryEvent(
+            type: type, date: date, wineId: e.beverageId, wineName: e.beverageName,
+            wineBeverageType: BeverageType(graphql: e.wineBeverageType),
+            wineSubtype: e.wineSubtype.flatMap { BeverageSubtype(graphql: $0) },
+            wineColor: e.wineColor.map { WineColor(graphql: $0) }, wineVintage: e.wineVintage,
+            place: .journal(e.position, hasSlot: e.hasSlot, cellarName: e.cellarName),
+            rating: nil, memberName: e.actor.isMine ? nil : e.actor.displayName, producer: e.beverageProducer,
+            labelFamily: BottleArtwork.LabelFamily(graphql: e.wineLabelFamily),
+            labelTraits: BottleArtwork.LabelTraits(e.wineLabelTraits?.fragments.labelTraitsFields),
+            price: e.winePrice
+        ),
+        actorID: e.actor.userId, cellarID: cellarID, cellarName: e.cellarName
+    )
 }

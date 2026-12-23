@@ -1,8 +1,28 @@
 import SwiftUI
 
 extension BottleArtwork.ScannedBottle {
+    /// The name down the strip of paper, over the brewer's red seal.
+    private func drawVertical(
+        _ name: String, face: LabelPen.Face, in rect: CGRect, ink: Color, seal: Color, context: GraphicsContext
+    ) {
+        let stamp = rect.width * 0.34
+        context.fill(
+            Path(ellipseIn: CGRect(
+                x: rect.midX - stamp / 2, y: rect.maxY - stamp * 1.8, width: stamp, height: stamp
+            )),
+            with: .color(seal)
+        )
+        let room = rect.height - stamp * 2.6
+        var column = context
+        column.translateBy(x: rect.midX, y: rect.minY + stamp * 0.5 + room / 2)
+        column.rotate(by: .degrees(90))
+        let size = rect.width * 0.46
+        LabelPen(context: column).write(name, face, size, ink, x: 0, y: size * 0.34, maxWidth: room)
+    }
+
     func drawPaper(_ text: BottleArtwork.LabelText, legible: Bool, context: GraphicsContext) {
-        let rect = label
+        let photo = labelPhoto.flatMap { UIImage(data: $0) }
+        let rect = photo.map { fittedLabel($0.size) } ?? label
         guard rect.width > 0, rect.height > 0 else { return }
         let paper = outline(rect)
         let direct = traits.directPrint == true
@@ -39,6 +59,19 @@ extension BottleArtwork.ScannedBottle {
         }
         var print = context
         print.clip(to: paper)
+        if let photo {
+            print.draw(Image(uiImage: photo), in: rect)
+            // The ink is already on the paper. Keep just the falloff at the
+            // sides of the bottle and the existing rim around a medallion.
+            let wrap = Gradient(stops: [
+                .init(color: .black.opacity(0.26), location: 0),
+                .init(color: .clear, location: 0.19),
+                .init(color: .clear, location: 0.76),
+                .init(color: .black.opacity(0.32), location: 1),
+            ])
+            print.fill(paper, with: Self.horizontal(wrap, rect))
+            return
+        }
         if traits.frame {
             for inset: CGFloat in [3, 4.6] {
                 let d = inset * unit
@@ -63,6 +96,10 @@ extension BottleArtwork.ScannedBottle {
         let detail = [text.kind, text.appellation, text.classification].compactMap { $0 }
             .first { !$0.isEmpty && !name.localizedCaseInsensitiveContains($0) }
         let motif = traits.metallic ? Color(hex: metal[1]) : ornament
+        if isVertical, h > rect.width * 1.6 {
+            drawVertical(name, face: face, in: rect, ink: ink, seal: ornament, context: print)
+            return
+        }
         if medallion, silhouette == .taperedRose, traits.emblem != .none, !traits.band,
            traits.capitals, (2...12).contains(name.count), (0.8...1.25).contains(rect.width / h) {
             drawRoundel(name, detail: detail, vintage: text.vintage, face: face,
@@ -132,6 +169,17 @@ extension BottleArtwork.ScannedBottle {
             pen.write(producer, .snellRoundhand, h * 0.1, motif, x: x + width * 0.25,
                       y: rect.minY + h * 0.88, maxWidth: width * 0.34)
         }
+    }
+
+    /// Keep the lettering at its photographed proportions even when the
+    /// estimated placement was constrained by the shoulder or the heel.
+    private func fittedLabel(_ size: CGSize) -> CGRect {
+        let bounds = label
+        guard size.width > 0, size.height > 0 else { return bounds }
+        let scale = min(bounds.width / size.width, bounds.height / size.height)
+        let width = size.width * scale
+        let height = size.height * scale
+        return CGRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2, width: width, height: height)
     }
 
     private static func contrastingInk(on rgb: UInt32) -> Color {
