@@ -43,7 +43,7 @@
     "@apollo/server": "6.0.0",
     "@apple/app-store-server-library": "4.0.0",
     "@pothos/core": "4.18.1",
-    "@sentry/bun": "11.28.0",
+    "@sentry/bun": "11.29.0",
     "consola": "3.4.2",
     "firebase-admin": "13.10.0",
     "google-auth-library": "10.9.1",
