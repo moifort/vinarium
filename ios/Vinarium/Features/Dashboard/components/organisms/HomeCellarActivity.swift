@@ -7,7 +7,13 @@ struct HomeCellarActivity: View {
     let onSeeAll: () -> Void
     let onOpen: (String) -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let ground = Color(light: 0xF6F5F6, dark: 0x1C1C1E)
+
+    private var captionLayout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3)) : AnyLayout(HStackLayout(spacing: 6))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -35,23 +41,28 @@ struct HomeCellarActivity: View {
         CellarActivityRow(
             item: item, ground: ground, first: item.id == items.first?.id, last: item.id == items.last?.id
         ) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 6) {
-                    if let position = item.position, !position.isEmpty {
-                        HomeWinePosition(position: position, compact: true)
-                        Text(verbatim: "·").accessibilityHidden(true)
-                    }
-                    if let date = item.dateLabel { Text(verbatim: date) }
-                }
-                .fixedSize(horizontal: true, vertical: false)
-                VStack(alignment: .leading, spacing: 3) {
-                    if let position = item.position, !position.isEmpty {
+            captionLayout {
+                if let member = item.memberName { MemberTag(name: member) }
+                if let position = item.position, !position.isEmpty {
+                    if typeSize.isAccessibilitySize {
                         Text(verbatim: position.text)
                             .accessibilityLabel(Text(verbatim: position.spoken))
+                    } else {
+                        // Only the names give way: the slot and the date stay whole.
+                        let isSlot = if case .slot = position { true } else { false }
+                        HomeWinePosition(position: position, compact: true)
+                            .layoutPriority(isSlot ? 1 : 0)
                     }
-                    if let date = item.dateLabel { Text(verbatim: date) }
                 }
-                .fixedSize(horizontal: false, vertical: true)
+                if let date = item.dateLabel {
+                    HStack(spacing: 6) {
+                        if !typeSize.isAccessibilitySize, item.memberName != nil || item.position?.isEmpty == false {
+                            Text(verbatim: "·").accessibilityHidden(true)
+                        }
+                        Text(verbatim: date).lineLimit(1)
+                    }
+                    .layoutPriority(1)
+                }
             }
             .font(.footnote)
             .foregroundStyle(.secondary)
@@ -115,36 +126,15 @@ struct CellarActivityRow<Caption: View>: View {
         .contentShape(.rect)
     }
 
-    /// Your own move is a plain arrow. A housemate's shows their initial, with the
-    /// arrow in its corner; only VoiceOver reads the full name.
-    @ViewBuilder private var marker: some View {
-        let direction = item.hasLeftCellar ? String(localized: "Sortie") : String(localized: "Entrée")
-        if let name = item.memberName, let initial = MemberInitial.letter(of: name) {
-            MemberInitial(name: name, letter: initial)
-                .padding(4)
-                .background(ground, in: Circle())
-                .overlay(alignment: .bottomTrailing) {
-                    arrow(size: 12)
-                        .padding(1.5)
-                        .background(ground, in: Circle())
-                        .offset(x: 1.5, y: 1.5)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(verbatim: "\(direction), \(name)"))
-        } else {
-            arrow(size: 21)
-                .accessibilityLabel(Text(verbatim: direction))
-                .padding(.vertical, 4)
-                .background(ground)
-        }
-    }
-
-    private func arrow(size: CGFloat) -> some View {
+    private var marker: some View {
         Image(systemName: item.hasLeftCellar ? "arrow.up.circle.fill" : "arrow.down.circle.fill")
-            .font(.system(size: size))
+            .font(.system(size: 16))
             .foregroundStyle(
                 item.hasLeftCellar ? Color(light: 0xC83C48, dark: 0xEE6470) : Color(light: 0x218454, dark: 0x37B87B)
             )
+            .accessibilityLabel(item.hasLeftCellar ? Text("Sortie") : Text("Entrée"))
+            .padding(.vertical, 4)
+            .background(ground)
     }
 
     private func portrait(_ item: HomeWineList.Item) -> some View {

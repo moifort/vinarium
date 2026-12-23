@@ -22,7 +22,7 @@ final class JournalTests: XCTestCase {
         HistoryPage(events: events, hasMore: next != nil, endCursor: next)
     }
 
-    func testAHousematesMoveCarriesTheirInitialAndYourOwnDoesNot() {
+    func testAHousematesMoveCarriesTheirNameAndYourOwnDoesNot() {
         let mine = movement("a").wine
         XCTAssertNil(mine.activityItem(index: 0).memberName)
         let theirs = HistoryPage.sample.events.compactMap(\.wine.memberName)
@@ -30,9 +30,6 @@ final class JournalTests: XCTestCase {
         XCTAssertEqual(
             HistoryPage.sample.events.compactMap { $0.wine.activityItem(index: 0).memberName }, theirs
         )
-        XCTAssertEqual(MemberInitial.letter(of: " élodie Martin"), "É")
-        XCTAssertNil(MemberInitial.letter(of: "  "))
-        XCTAssertNotEqual(MemberInitial.slot(of: "Camille"), MemberInitial.slot(of: "Louise"))
     }
 
     func testGroupsDifferentBottlesByCuveeAndRetainsEachPositionAndTime() throws {
