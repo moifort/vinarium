@@ -217,6 +217,16 @@ line. `CellarPage.Rails.build` works out the count with the rails. A slot is fre
 every bottle is loaded: until then the count comes from each cellar's `placedCount`, and
 checking the line across the cellars loads the remaining pages first.
 
+### Search of the cave
+
+`CaveSearch` holds the tags of the field and the text typed after them, and answers from the
+bottles loaded: no request leaves while typing. Tags of one family (drink, moment, place) add up,
+families narrow each other. The first focus reads the rest of the cellar, since a bottle not
+loaded cannot be found. `CellarPage.Rails.build` applies the filter and works out the tags to
+offer in the same pass; only a tag that would find something is offered. A new drink goes in
+`CaveSearchTag.Drink` with its label, its words in the served languages and its colour in
+`CaveSearchTagLabel`.
+
 ### Cellar journal
 
 The recent activity heading on Home and the round button beside the title of Caves present the same

@@ -142,7 +142,8 @@ final class CaveGalleryTest: XCTestCase {
         XCTAssertTrue(app.buttons["cave-free-slot-C1"].exists)
         XCTAssertFalse(app.buttons["cave-rail-card-C-charmes-2"].exists)
         try app.buttons["cave-search-tag-C01"].tapOrFail()
-        try app.buttons["Rangée A"].tapOrFail()
+        // The menu's own row, the same tag being offered behind it.
+        try app.collectionViews.buttons["Rangée A"].tapOrFail()
         XCTAssertTrue(app.buttons["cave-rail-card-A-pavillon-1"].waitForExistence(timeout: 3))
     }
 
