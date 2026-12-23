@@ -23,7 +23,7 @@ describe('scanWithCache', () => {
       imageHash,
       language: 'fr',
       result: { name: 'Château Margaux', color: 'red', vintage: 2018 },
-      cachedAt: new Date('2026-01-01'),
+      cachedAt: new Date(),
     })
 
     const { result } = await Scan.scanWithCache(imageBuffer, 'fr')
@@ -40,7 +40,7 @@ describe('scanWithCache', () => {
       imageHash,
       language: 'fr',
       result: { name: 'La Chouffe', beverageType: 'beer', style: 'Blonde forte' },
-      cachedAt: new Date('2026-01-01'),
+      cachedAt: new Date(),
     })
 
     const { result } = await Scan.scanWithCache(imageBuffer, 'fr')
@@ -56,7 +56,7 @@ describe('scanWithCache', () => {
       imageHash,
       language: 'fr',
       result: { name: 'Crémant d’Alsace', beverageType: 'wine', color: 'sparkling' },
-      cachedAt: new Date('2026-01-01'),
+      cachedAt: new Date(),
     })
 
     const { result } = await Scan.scanWithCache(imageBuffer, 'fr')
@@ -74,13 +74,13 @@ describe('scanWithCache', () => {
       imageHash,
       language: 'fr',
       result: { name: 'Château Margaux', beverageType: 'wine', country: 'France' },
-      cachedAt: new Date('2026-01-01'),
+      cachedAt: new Date(),
     })
     fake.seed('scan-cache', `${imageHash}~ja`, {
       imageHash,
       language: 'ja',
       result: { name: 'シャトー・マルゴー', beverageType: 'wine', country: 'フランス' },
-      cachedAt: new Date('2026-01-01'),
+      cachedAt: new Date(),
     })
 
     const fr = await Scan.scanWithCache(imageBuffer, 'fr')
@@ -104,13 +104,13 @@ describe('scanWithCache', () => {
       imageHash: alone,
       language: 'fr',
       result: { name: 'Château Margaux', beverageType: 'wine' },
-      cachedAt: new Date('2026-01-01'),
+      cachedAt: new Date(),
     })
     fake.seed('scan-cache', `${withNote}~fr`, {
       imageHash: withNote,
       language: 'fr',
       result: { name: 'Château Margaux (magnum)', beverageType: 'wine' },
-      cachedAt: new Date('2026-01-01'),
+      cachedAt: new Date(),
     })
 
     const plain = await Scan.scanWithCache(imageBuffer, 'fr')
@@ -155,7 +155,7 @@ describe('identifyWithCache', () => {
           closure: 'wax',
         },
       },
-      cachedAt: new Date('2026-01-01'),
+      cachedAt: new Date(),
     })
 
     const { result, cacheHit } = await Scan.identifyWithCache(
@@ -167,6 +167,103 @@ describe('identifyWithCache', () => {
     expect(result.name).toBe('Grange des Pères')
     expect(result.vintage).toBe(2016)
     expect(cacheHit).toBe(true)
+  })
+})
+
+describe('a label kept without its price', () => {
+  const HOUR_MS = 60 * 60 * 1000
+  const image = Buffer.from('unpriced-label')
+  const imageKey = createHash('sha256').update(image).digest('hex')
+  const textKey = createHash('sha256')
+    .update('text:')
+    .update('\u0000')
+    .update('lagavulin 16')
+    .digest('hex')
+  const realFetch = globalThis.$fetch
+  let fake = resetFakeFirestore()
+  let asked: string[] = []
+  let answer: () => unknown
+
+  const seedAged = (key: string, ageMs: number, result: object = {}) =>
+    fake.seed('scan-cache', `${key}~fr`, {
+      imageHash: key,
+      language: 'fr',
+      result: { name: 'Lagavulin 16', beverageType: 'spirit', ...result },
+      cachedAt: new Date(Date.now() - ageMs),
+    })
+
+  beforeEach(() => {
+    fake = resetFakeFirestore()
+    asked = []
+    answer = () => ({
+      candidates: [{ content: { parts: [{ text: '{"estimatedPrice": 89.9}' }] } }],
+    })
+    globalThis.$fetch = (async (url: string) => {
+      asked.push(url)
+      return answer()
+    }) as unknown as typeof $fetch
+  })
+
+  afterEach(() => {
+    globalThis.$fetch = realFetch
+  })
+
+  test('is priced again past the day, without reading the label again', async () => {
+    seedAged(imageKey, 25 * HOUR_MS)
+
+    const { result, cacheHit } = await Scan.scanWithCache(image, 'fr')
+
+    expect(result.estimatedPrice).toBe(89.9)
+    expect(cacheHit).toBe(true)
+    expect(asked).toHaveLength(1)
+    expect(asked[0]).toContain('flash-lite')
+    expect(fake.snapshot('scan-cache').get(`${imageKey}~fr`)).toMatchObject({
+      result: { name: 'Lagavulin 16', estimatedPrice: 89.9 },
+    })
+  })
+
+  test('counts a price of zero as none', async () => {
+    seedAged(imageKey, 25 * HOUR_MS, { estimatedPrice: 0 })
+
+    expect((await Scan.scanWithCache(image, 'fr')).result.estimatedPrice).toBe(89.9)
+  })
+
+  test('is priced again past the day when typed rather than photographed', async () => {
+    seedAged(textKey, 25 * HOUR_MS)
+
+    const { result, cacheHit } = await Scan.identifyWithCache(
+      BottleDescription('Lagavulin 16'),
+      'fr',
+    )
+
+    expect(result.estimatedPrice).toBe(89.9)
+    expect(cacheHit).toBe(true)
+    expect(asked).toHaveLength(1)
+  })
+
+  test('is asked at most once a day, even when the lookup fails', async () => {
+    seedAged(imageKey, 25 * HOUR_MS)
+    answer = () => {
+      throw new Error('offline')
+    }
+
+    const first = await Scan.scanWithCache(image, 'fr')
+    await Scan.scanWithCache(image, 'fr')
+
+    expect(first.result.name).toBe('Lagavulin 16')
+    expect(asked).toHaveLength(1)
+  })
+
+  test.each([
+    ['within the day', HOUR_MS, {}, {}],
+    ['once priced', 400 * 24 * HOUR_MS, { estimatedPrice: 75 }, {}],
+    ['with no web lookup left', 25 * HOUR_MS, {}, { webSearch: false }],
+    ['when the app asks for the label alone', 25 * HOUR_MS, {}, { enrich: false }],
+  ])('asks the web nothing %s', async (_when, age, result, options) => {
+    seedAged(imageKey, age, result)
+
+    expect((await Scan.scanWithCache(image, 'fr', undefined, options)).cacheHit).toBe(true)
+    expect(asked).toHaveLength(0)
   })
 })
 
