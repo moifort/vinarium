@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import type { CellarId } from '~/domain/cellar/types'
 import type { HouseholdId, HouseholdMember } from '~/domain/household/types'
 import type { PersonName, UserId } from '~/domain/shared/types'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
@@ -145,6 +146,71 @@ describe('JournalQuery.page', () => {
       type: 'out',
       beverageName: 'M2',
     })
+  })
+})
+
+describe('JournalQuery.page of one cellar', () => {
+  // The kitchen was racked before it was turned into an open cellar, so its
+  // movements are recorded under both fields. The oldest entry names no cellar.
+  const seedCellars = () => {
+    seedHousehold()
+    const movements = [
+      ['c1', userId, { gridCellar: { id: 'kitchen', name: 'Cuisine' } }],
+      ['c2', 'marie', { gridCellar: { id: 'garage' } }],
+      ['c3', 'marie', { openCellar: { id: 'kitchen', name: 'Cuisine' } }],
+      ['c4', userId, { gridCellar: { id: 'kitchen', name: 'Cuisine' } }],
+      ['c5', 'stranger', { gridCellar: { id: 'kitchen' } }],
+    ] as const
+    movements.forEach(([id, author, cellar], index) => {
+      fake.seed('journal', id, {
+        type: 'in',
+        userId: author,
+        beverageId: 'w1',
+        row: 0,
+        col: index,
+        date: new Date(2026, 5, index + 1),
+        ...cellar,
+      })
+    })
+  }
+  const kitchen = 'kitchen' as CellarId
+
+  test('keeps every member’s movements of that cellar, racked or open', async () => {
+    seedCellars()
+    const { items, hasMore } = await JournalQuery.page(userId, { limit: 15, cellarId: kitchen })
+    expect(items.map(({ position }) => position)).toEqual(['A4', 'A3', 'A1'])
+    expect(items.every(({ cellarId }) => cellarId === kitchen)).toBe(true)
+    expect(hasMore).toBe(false)
+  })
+
+  test('pages by cursor within the cellar, billed for its own entries', async () => {
+    seedCellars()
+    const first = await JournalQuery.page(userId, { limit: 2, cellarId: kitchen })
+    expect(first.items.map(({ position }) => position)).toEqual(['A4', 'A3'])
+    expect(first.hasMore).toBe(true)
+
+    const before = fake.queryDocReads
+    const second = await JournalQuery.page(userId, {
+      limit: 2,
+      cellarId: kitchen,
+      after: first.endCursor,
+    })
+    expect(second.items.map(({ position }) => position)).toEqual(['A1'])
+    expect(second.hasMore).toBe(false)
+    expect(fake.queryDocReads - before).toBe(1)
+  })
+
+  test('leaves the movements without a recorded cellar to the whole journal', async () => {
+    seedCellars()
+    const { items } = await JournalQuery.page(userId, { limit: 15 })
+    expect(items.filter(({ cellarId }) => !cellarId)).toHaveLength(3)
+    expect(items).toHaveLength(7)
+  })
+
+  test('answers an empty page for a cellar nobody in the household used', async () => {
+    seedCellars()
+    const page = await JournalQuery.page(userId, { limit: 15, cellarId: 'other' as CellarId })
+    expect(page).toEqual({ items: [], hasMore: false, endCursor: undefined })
   })
 })
 
