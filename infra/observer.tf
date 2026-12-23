@@ -4,8 +4,7 @@
 # project. Its key is created by hand and kept off the repository and the state
 # (~/.config/vinarium-observer), since a key made here would sit in plain text in the state.
 #
-# The bill (dataset billing_export) is read through shiori-observer, which already holds READER
-# on that dataset, so this account gets no BigQuery role.
+# The bill is read through a view of this project's rows only (observer-billing.tf).
 resource "google_service_account" "observer" {
   project      = google_project.this.project_id
   account_id   = "vinarium-observer"
