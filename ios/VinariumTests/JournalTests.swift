@@ -125,27 +125,6 @@ final class JournalTests: XCTestCase {
         XCTAssertEqual(first, coldColor(d, [b, d]))
     }
 
-    func testOnlyMissingCellarIDTriggersLegacyPaging() async {
-        let message = #"Cannot query field "cellarId" on type "JournalEvent". Did you mean "cellarName"?"#
-        let code = "GRAPHQL_VALIDATION_FAILED"
-        let errors = [["message": message, "extensions": ["code": code]] as [String: Any]]
-        let body = try? JSONSerialization.data(withJSONObject: ["errors": errors])
-        XCTAssertTrue(CellarAPI.missingJournalCellarID(in: body ?? Data()))
-        XCTAssertFalse(CellarAPI.missingJournalCellarID(APIError.domain(code: "FORBIDDEN", messages: [message])))
-        XCTAssertFalse(CellarAPI.missingJournalCellarID(APIError.domain(code: code, messages: ["Unknown field"])))
-        var requests = 0
-        let model = JournalViewModel(fetch: { _, _ in
-            requests += 1
-            throw APIError.domain(code: code, messages: [message])
-        }, legacy: { _, cursor in
-            self.page([self.movement(cursor ?? "a", cellarID: nil, cellarName: nil)], next: cursor == nil ? "b" : nil)
-        })
-        await model.reload()
-        await model.more()
-        XCTAssertEqual(requests, 1)
-        XCTAssertEqual(model.days.first?.rows.count, 2)
-    }
-
     func testEmptyPageAndDaySplitOverTwoMorePages() async {
         let model = JournalViewModel { _, cursor in
             switch cursor {

@@ -2,6 +2,8 @@ import SwiftUI
 
 struct JournalEventList: View {
     let days: [JournalDay]
+    /// The cellar the journal is titled after, which its rows do not repeat.
+    var cellarID: String?
     let open: (DashboardHistoryEvent) -> Void
     @Environment(\.calendar) private var calendar
 
@@ -14,7 +16,7 @@ struct JournalEventList: View {
                     .accessibilityAddTraits(.isHeader)
                 VStack(spacing: 0) {
                     ForEach(day.rows) { row in
-                        JournalButton(row: row, first: row.id == day.rows.first?.id, last: row.id == day.rows.last?.id, open: open)
+                        JournalButton(row: row, cellarID: cellarID, first: row.id == day.rows.first?.id, last: row.id == day.rows.last?.id, open: open)
                     }
                 }
                 .background(JournalEventRow.ground)
@@ -33,6 +35,7 @@ struct JournalEventList: View {
 
 private struct JournalButton: View {
     let row: JournalRow
+    let cellarID: String?
     let first: Bool
     let last: Bool
     let open: (DashboardHistoryEvent) -> Void
@@ -42,7 +45,7 @@ private struct JournalButton: View {
         Button {
             if row.bottles.count > 1 { choosing = true } else { open(row.wine) }
         } label: {
-            JournalEventRow(row: row, first: first, last: last)
+            JournalEventRow(row: row, first: first, last: last, showsCellar: cellarID == nil || row.cellarID != cellarID)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)

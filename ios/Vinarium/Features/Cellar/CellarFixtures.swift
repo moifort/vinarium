@@ -169,6 +169,12 @@ extension SlotChoice {
 extension HistoryPage {
     static let sampleCellars = [CellarSummary.previews[0], CellarSummary.cupboard]
 
+    /// The sample as the server answers it for one cellar.
+    static func sample(cellarID: String?) -> HistoryPage {
+        guard let cellarID else { return sample }
+        return HistoryPage(events: sample.events.filter { $0.cellarID == cellarID }, hasMore: false, endCursor: nil)
+    }
+
     static var sample: HistoryPage {
         let calendar = Calendar.current
         func move(

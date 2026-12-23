@@ -15,25 +15,12 @@ final class JournalViewModel {
     private var retryReload = false
     private(set) var loaded = false
 
-    convenience init(fetch: @escaping Fetch = CellarAPI.getHistory) {
-        self.init(fetch: fetch, legacy: CellarAPI.getLegacyHistory)
+    /// `cellarID` keeps one cellar's movements; nil reads every cellar's.
+    convenience init(cellarID: String? = nil) {
+        self.init { try await CellarAPI.getHistory(limit: $0, after: $1, cellarId: cellarID) }
     }
 
-    init(fetch: @escaping Fetch, legacy: @escaping Fetch) {
-        // Remember the server's capability only for this presentation. Reopening
-        // the journal tries the current schema again after a deployment.
-        var useLegacy = false
-        self.fetch = { limit, cursor in
-            if !useLegacy {
-                do {
-                    return try await fetch(limit, cursor)
-                } catch where CellarAPI.missingJournalCellarID(error) {
-                    useLegacy = true
-                }
-            }
-            return try await legacy(limit, cursor)
-        }
-    }
+    init(fetch: @escaping Fetch) { self.fetch = fetch }
 
     func visibleDays(_ filter: JournalFilter) -> [JournalDay] {
         guard filter != .all else { return days }

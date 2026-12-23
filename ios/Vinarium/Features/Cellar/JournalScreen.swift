@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// The movements of one cellar, or of them all, under its name.
 struct JournalScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var model: JournalViewModel
@@ -7,16 +8,24 @@ struct JournalScreen: View {
     @State private var opened: DashboardHistoryEvent?
     @State private var detent = PresentationDetent.fraction(0.64)
     @State private var pagesWithoutMatches = 0
+    /// The cellar it was opened from; nil for all of them.
+    private let cellar: CellarSummary?
     private let onMutation: () -> Void
     private let preview: HistoryPage?
 
-    init(preview: HistoryPage? = nil, onMutation: @escaping () -> Void = {}) {
+    /// A household's only cellar reads the whole journal: older movements never recorded
+    /// their cellar, and a filter would hide them.
+    init(
+        cellar: CellarSummary? = nil, isOnlyCellar: Bool = false,
+        preview: HistoryPage? = nil, onMutation: @escaping () -> Void = {}
+    ) {
+        self.cellar = cellar
         self.preview = preview
         self.onMutation = onMutation
         if let preview {
             _model = State(initialValue: JournalViewModel { _, _ in preview })
         } else {
-            _model = State(initialValue: JournalViewModel())
+            _model = State(initialValue: JournalViewModel(cellarID: isOnlyCellar ? nil : cellar?.id))
         }
     }
 
@@ -59,8 +68,9 @@ struct JournalScreen: View {
     private var header: some View {
         VStack(spacing: 12) {
             HStack {
-                Text("Journal de la cave")
+                Text(verbatim: cellar?.displayName ?? String(localized: "Toutes les caves"))
                     .font(.title2.bold())
+                    .lineLimit(2)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("journal-title")
                 Spacer()
@@ -78,7 +88,7 @@ struct JournalScreen: View {
                 .accessibilityIdentifier("journal-close")
                 .padding(.trailing, -6)
             }
-            Picker("Journal de la cave", selection: $filter) {
+            Picker("Journal", selection: $filter) {
                 Text("Tous").tag(JournalFilter.all)
                 Text("Entrées").tag(JournalFilter.entries)
                 Text("Sorties").tag(JournalFilter.exits)
@@ -94,7 +104,7 @@ struct JournalScreen: View {
         let days = model.visibleDays(filter)
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 22) {
-                JournalEventList(days: days) { wine in
+                JournalEventList(days: days, cellarID: cellar?.id) { wine in
                     detent = .large
                     opened = wine
                 }

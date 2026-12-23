@@ -13,14 +13,13 @@ final class CaveGalleryTest: XCTestCase {
         return app
     }
 
-    func testJournalShowsGroupedExitsAndClosingPreservesSearchAndCellar() throws {
+    func testJournalShowsGroupedExitsAndClosingPreservesTheCellarAndItsFreeSlots() throws {
         let app = open(cellar: "bas")
-        let field = try app.textFields["cave-search"].waitOrFail()
-        field.tap()
-        field.typeText("Pavillon")
+        try app.textFields["cave-search"].waitOrFail()
         XCTAssertFalse(app.buttons["cellar-picker-add"].exists)
+        try app.buttons["cave-free-only"].tapOrFail()
         try app.buttons["cellar-journal"].tapOrFail()
-        try app.staticTexts["journal-title"].waitOrFail()
+        XCTAssertEqual(try app.staticTexts["journal-title"].waitOrFail().label, "Cave du bas")
         try app.segmentedControls.buttons["Sorties"].tapOrFail()
         let exit = try app.buttons["journal-exit"].firstMatch.waitOrFail()
         XCTAssertTrue(exit.label.contains("2 bouteilles sorties"))
@@ -29,9 +28,8 @@ final class CaveGalleryTest: XCTestCase {
         try app.buttons["journal-entry"].firstMatch.waitOrFail()
         XCTAssertFalse(app.buttons["journal-exit"].exists)
         try app.buttons["journal-close"].tapOrFail()
-        try app.buttons["cave-card-pavillon-1"].waitOrFail()
         XCTAssertTrue(app.buttons["cellar-picker-bas"].isSelected)
-        XCTAssertEqual(field.value as? String, "Pavillon")
+        XCTAssertTrue(app.buttons["cave-free-only"].isSelected)
     }
 
     func testCachedCellarRefreshesInPlaceAndSurvivesAConnectionLoss() throws {
@@ -166,17 +164,16 @@ final class CaveGalleryTest: XCTestCase {
         XCTAssertTrue(app.buttons["move-confirm"].waitForExistence(timeout: 3))
     }
 
-    func testTheFilterStepsAsideWhileSearchingAndComesBack() throws {
+    func testFreeSlotsStepAsideWhileSearchingAndComeBack() throws {
         let app = open(cellar: "bas")
-        try app.buttons["cave-filter"].firstMatch.tapOrFail()
-        try app.buttons["Libres"].firstMatch.tapOrFail()
+        try app.buttons["cave-free-only"].tapOrFail()
         XCTAssertTrue(app.buttons["cave-rail-card-A-pavillon-1"].waitForNonExistence(timeout: 3))
         XCTAssertTrue(app.buttons["cave-free-slot-C1"].exists)
         let field = try app.textFields["cave-search"].waitOrFail()
         field.tap()
         field.typeText("Pavillon")
         XCTAssertTrue(app.staticTexts["cave-search-scope"].waitForExistence(timeout: 3))
-        XCTAssertFalse(app.buttons["cave-filter"].exists)
+        XCTAssertFalse(app.buttons["cave-free-only"].exists)
         XCTAssertTrue(app.buttons["cave-card-pavillon-1"].exists)
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8))
         XCTAssertTrue(app.buttons["cave-free-slot-C1"].waitForExistence(timeout: 3))

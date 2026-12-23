@@ -49,7 +49,7 @@ struct CellarView: View {
                         cellars: viewModel.cellars,
                         selectedCellarId: $viewModel.selectedCellarId,
                         search: $viewModel.search,
-                        filter: $viewModel.filter,
+                        freeOnly: $viewModel.freeOnly,
                         knowsFreeSlots: viewModel.knowsFreeSlots,
                         isLoading: !viewModel.hasContent && viewModel.isLoading,
                         loadFailed: !viewModel.hasContent && viewModel.error != nil,
@@ -103,7 +103,9 @@ struct CellarView: View {
                 )
             }
             .sheet(isPresented: $journalShown) {
-                JournalScreen(onMutation: { Task { await viewModel.load() } })
+                JournalScreen(cellar: viewModel.shownCellar, isOnlyCellar: viewModel.cellars.count == 1) {
+                    Task { await viewModel.load() }
+                }
             }
             // The next step opens once this sheet is gone: a cover and a sheet would fight it
             // on its way out.
@@ -221,9 +223,9 @@ struct CellarView: View {
     /// Shows the cave again with the bottle where it was put, every slot around it.
     private func land(_ target: SlotTarget, _ message: String) {
         Task {
-            viewModel.filter = .all
+            viewModel.freeOnly = false
             await viewModel.load()
-            let landing = CellarPage.Landing(position: target.position, message: message)
+            let landing = CellarPage.Landing(cellarId: target.cellarId, position: target.position, message: message)
             landed = landing
             AccessibilityNotification.Announcement(message).post()
             try? await Task.sleep(for: .seconds(2.6))

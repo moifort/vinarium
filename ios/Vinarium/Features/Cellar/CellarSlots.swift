@@ -1,22 +1,5 @@
 import Foundation
 
-/// What the rails of one cellar keep: every slot in its physical order, the free ones,
-/// the filled ones, or the bottles in their drinking window.
-enum CaveFilter: CaseIterable, Identifiable {
-    case all, free, occupied, ready
-
-    var id: Self { self }
-
-    var label: String {
-        switch self {
-        case .all: String(localized: "Tout")
-        case .free: String(localized: "Libres")
-        case .occupied: String(localized: "Occupées")
-        case .ready: String(localized: "À boire")
-        }
-    }
-}
-
 /// A slot of a cellar, named as it is read on it.
 struct SlotTarget: Identifiable, Equatable, Sendable {
     let cellarId: String
