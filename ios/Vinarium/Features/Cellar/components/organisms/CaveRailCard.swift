@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// One wine as a compact rectangular card on a cave row rail: the bottle framed close
-/// on the left, bordered column or slot tags in the top trailing corner, and no
-/// quantity ribbon: the tags already carry how many bottles sit on the row. In a cellar
-/// without slots the corner holds the red count tag instead, from two bottles.
+/// on the left, bordered column or slot tags in the top trailing corner, and under them the
+/// red price tag against the edge. In a cellar without slots the price takes the corner.
+/// No quantity is drawn, only spoken.
 struct CaveRailCard: View {
     let item: CaveCuveeCard.Item
     /// The bottle tapped on this row (the row's first bottle for this wine).
@@ -11,7 +11,7 @@ struct CaveRailCard: View {
     /// Column runs ("01", "05", "01–03") on a single-row rail, or full runs ("C08–10")
     /// on a multi-row block or cellar rail.
     let positions: [String]
-    /// How many bottles stand there, for a cellar without slots; nil on a grid.
+    /// How many bottles stand there, spoken for a cellar without slots; nil on a grid.
     var count: Int? = nil
     /// Unique identifier suffix for this row, since one wine can appear on several rows.
     let rowId: String
@@ -35,21 +35,20 @@ struct CaveRailCard: View {
                 caption
             }
             .overlay(alignment: .topTrailing) {
-                if !positions.isEmpty {
-                    tags
-                        .id(positions)
-                        .transition(.cellarUpdate(reduceMotion: reduceMotion))
-                        .frame(maxWidth: Self.width * 0.60, alignment: .trailing)
-                        .padding(.top, 9)
-                        .padding(.trailing, 9)
-                        .accessibilityHidden(true)
-                } else if let count, count > 1 {
-                    CellarCountTag(count: count)
-                        .id(count)
-                        .transition(.cellarUpdate(reduceMotion: reduceMotion))
-                        .padding(.top, 9)
-                        .padding(.trailing, 9)
+                VStack(alignment: .trailing, spacing: 5) {
+                    if !positions.isEmpty {
+                        tags
+                            .id(positions)
+                            .transition(.cellarUpdate(reduceMotion: reduceMotion))
+                            .frame(maxWidth: Self.width * 0.60, alignment: .trailing)
+                            .padding(.trailing, 9)
+                    }
+                    if let price = item.price {
+                        PriceTag(content: .price(price), compact: true)
+                    }
                 }
+                .padding(.top, 9)
+                .accessibilityHidden(true)
             }
             .frame(width: Self.width, height: typeSize.isAccessibilitySize ? nil : Self.height)
             .frame(minHeight: Self.height)
@@ -250,6 +249,8 @@ struct CaveRailCard: View {
         .padding(.leading, 12)
         .padding(.trailing, 10)
         .padding(.bottom, 9)
+        // Large text wraps upwards: it stops under the tags.
+        .padding(.top, typeSize.isAccessibilitySize ? 68 : 0)
     }
 
     @ViewBuilder
@@ -293,7 +294,7 @@ struct CaveRailCard: View {
         let slotText = positions.joined(separator: ", ")
         return [
             item.title, item.isFavorite ? String(localized: "Favori") : nil, item.subtitle,
-            slotText.isEmpty ? nil : slotText,
+            slotText.isEmpty ? nil : slotText, item.price,
             count.flatMap { $0 > 1 ? String(localized: "\($0) bouteilles en cave") : nil },
         ]
             .compactMap(\.self)

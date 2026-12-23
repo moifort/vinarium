@@ -45,8 +45,8 @@ SwiftUI and the board are always in sync.
 - **No total beside a section title** ("Whisky", never "Whisky 5"), and a quantity shows from
   two bottles: one bottle carries no "×1".
 - **Tags are drawn as the app draws them**, on mockups too: a slot from `HomeWinePosition`, a rail
-  card's slots from `CaveRailCard`, a quantity from `CellarCountTag` (red, on cards as on the wine
-  page), a bottle's label from `BottleArtwork`. Never an approximation.
+  card's slots from `CaveRailCard`, its price from `PriceTag` (a rail card draws no quantity), a
+  quantity from `CellarCountTag` (red, on the wine page), a bottle's label from `BottleArtwork`. Never an approximation.
 - A prod component is drawn from its SwiftUI source and a real capture, never copied from an
   older artboard, which may lag.
 

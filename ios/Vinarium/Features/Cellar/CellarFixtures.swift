@@ -25,13 +25,13 @@ extension CellarSummary {
 extension CellarCuvee {
     /// What the cupboard holds: spirits of several kinds, some in several bottles.
     static let cupboard: [CellarCuvee] = [
-        spirit("lagavulin", "Lagavulin 16 ans", producer: "Lagavulin", .whisky, from: 1, bottles: 1),
-        spirit("nikka", "Nikka From The Barrel", producer: "Nikka", .whisky, from: 2, bottles: 2),
-        spirit("ardbeg", "Ardbeg 10 ans", producer: "Ardbeg", .whisky, from: 4, bottles: 1),
-        spirit("diplomatico", "Reserva Exclusiva", producer: "Diplomático", .rum, from: 5, bottles: 1),
+        spirit("lagavulin", "Lagavulin 16 ans", producer: "Lagavulin", .whisky, from: 1, bottles: 1, price: 89),
+        spirit("nikka", "Nikka From The Barrel", producer: "Nikka", .whisky, from: 2, bottles: 2, price: 45),
+        spirit("ardbeg", "Ardbeg 10 ans", producer: "Ardbeg", .whisky, from: 4, bottles: 1, price: 52),
+        spirit("diplomatico", "Reserva Exclusiva", producer: "Diplomático", .rum, from: 5, bottles: 1, price: 42),
         spirit("trois-rivieres", "Cuvée de l’Océan", producer: "Trois Rivières", .rum, from: 6, bottles: 3),
-        spirit("citadelle", "Citadelle", producer: "Maison Ferrand", .gin, from: 9, bottles: 1),
-        spirit("monkey", "Monkey 47", producer: "Black Forest Distillers", .gin, from: 10, bottles: 2),
+        spirit("citadelle", "Citadelle", producer: "Maison Ferrand", .gin, from: 9, bottles: 1, price: 28),
+        spirit("monkey", "Monkey 47", producer: "Black Forest Distillers", .gin, from: 10, bottles: 2, price: 39.9),
         spirit("prune", "Vieille Prune", producer: "Louis Roque", nil, from: 12, bottles: 1),
     ]
 
@@ -73,13 +73,13 @@ extension CellarCuvee {
     }
 
     private static func spirit(
-        _ key: String, _ name: String, producer: String, _ subtype: BeverageSubtype?, from rank: Int, bottles: Int
+        _ key: String, _ name: String, producer: String, _ subtype: BeverageSubtype?, from rank: Int, bottles: Int, price: Double? = nil
     ) -> CellarCuvee {
         CellarCuvee(
             key: key,
             wine: Wine(
                 id: "\(key)-1", name: name, beverageType: .spirit, color: nil, subtype: subtype, domain: producer,
-                isInCellar: true, createdAt: .now, updatedAt: .now
+                purchasePrice: price, isInCellar: true, createdAt: .now, updatedAt: .now
             ),
             slots: cupboardSlots(key, from: rank, bottles: bottles)
         )
@@ -87,39 +87,39 @@ extension CellarCuvee {
 
     /// Wines spread over the preview cellars.
     static let previews: [CellarCuvee] = [
-        make("pavillon", "Pavillon Rouge", producer: "Château Margaux", vintage: 2015, color: .red, family: .chateau, favorite: true, slots: [
+        make("pavillon", "Pavillon Rouge", producer: "Château Margaux", vintage: 2015, color: .red, family: .chateau, favorite: true, price: 250, slots: [
             ("bas", 0, 0), ("bas", 0, 4), ("bas", 1, 1), ("garage", 0, 5),
             ("large", 0, 0), ("large", 0, 1), ("large", 0, 2),
             ("reserve", 2, 7), ("reserve", 2, 8), ("reserve", 2, 9),
             ("reserve", 12, 62), ("reserve", 12, 63), ("reserve", 23, 91),
         ]),
-        make("charmes", "Les Charmes", producer: "Domaine Roulot", vintage: 2020, color: .white, family: .burgundy, slots: [
+        make("charmes", "Les Charmes", producer: "Domaine Roulot", vintage: 2020, color: .white, family: .burgundy, price: 1250, slots: [
             ("bas", 0, 1), ("bas", 2, 2), ("garage", 1, 2),
             ("large", 0, 3), ("large", 1, 13),
             ("reserve", 5, 30), ("reserve", 5, 31),
         ]),
-        make("bandol", "Bandol Rosé", producer: "Domaine Tempier", vintage: 2023, color: .rosé, family: .provence, slots: [
+        make("bandol", "Bandol Rosé", producer: "Domaine Tempier", vintage: 2023, color: .rosé, family: .provence, price: 32.5, slots: [
             ("bas", 1, 0), ("large", 1, 0),
             ("reserve", 5, 10), ("reserve", 5, 11), ("reserve", 17, 87),
         ]),
-        make("blanc", "Blanc de Blancs", producer: "Pierre Péters", vintage: 2017, color: .white, family: .champagne, slots: [
+        make("blanc", "Blanc de Blancs", producer: "Pierre Péters", vintage: 2017, color: .white, family: .champagne, price: 68, slots: [
             ("bas", 0, 3), ("bas", 3, 5), ("large", 0, 5),
             ("reserve", 3, 83), ("reserve", 20, 2),
         ]),
-        make("latour", "Château Latour", producer: "Pauillac", vintage: 2016, color: .red, family: .chateau, slots: [
+        make("latour", "Château Latour", producer: "Pauillac", vintage: 2016, color: .red, family: .chateau, price: 640, slots: [
             ("bas", 0, 5), ("bas", 1, 5), ("large", 0, 7), ("large", 0, 8),
             ("reserve", 2, 13),
         ]),
         make("tache", "La Tâche", producer: "Domaine de la Romanée-Conti", vintage: 2018, color: .red, family: .burgundy, favorite: true, slots: [
             ("bas", 1, 2), ("bas", 2, 5), ("large", 0, 12), ("large", 1, 1), ("large", 1, 2),
         ]),
-        make("hune", "Clos Sainte Hune", producer: "Trimbach", vintage: 2019, color: .white, family: .alsace, slots: [
+        make("hune", "Clos Sainte Hune", producer: "Trimbach", vintage: 2019, color: .white, family: .alsace, price: 240, slots: [
             ("bas", 1, 3), ("bas", 2, 1), ("large", 0, 14), ("large", 2, 1),
         ]),
         make("canon", "Château Canon", producer: "Saint-Émilion", vintage: 2018, color: .red, family: .chateau, slots: [
             ("bas", 2, 4), ("bas", 3, 4), ("garage", 0, 0), ("large", 0, 10), ("large", 2, 3), ("large", 2, 4),
         ]),
-        make("krug", "Grande Cuvée", producer: "Krug", vintage: 2014, color: .white, family: .champagne, slots: [
+        make("krug", "Grande Cuvée", producer: "Krug", vintage: 2014, color: .white, family: .champagne, price: 210, slots: [
             ("bas", 3, 0), ("garage", 0, 1), ("large", 1, 6),
         ]),
     ]
@@ -127,13 +127,13 @@ extension CellarCuvee {
     private static func make(
         _ key: String, _ name: String, producer: String, vintage: Int, color: WineColor,
         family: BottleArtwork.LabelFamily?, favorite: Bool = false,
-        slots: [(String, Int, Int)]
+        price: Double? = nil, slots: [(String, Int, Int)]
     ) -> CellarCuvee {
         CellarCuvee(
             key: key,
             wine: Wine(
                 id: "\(key)-1", name: name, color: color, domain: producer, vintage: vintage,
-                drinkFrom: vintage + 5, drinkUntil: vintage + 15,
+                purchasePrice: price, drinkFrom: vintage + 5, drinkUntil: vintage + 15,
                 isFavorite: favorite,
                 isInCellar: true, labelFamily: family, createdAt: .now, updatedAt: .now
             ),

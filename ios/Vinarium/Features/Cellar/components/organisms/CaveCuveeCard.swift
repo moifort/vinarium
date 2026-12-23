@@ -28,6 +28,9 @@ struct CaveCuveeCard: View {
         /// The bottles of each large reserve, by cellar id, for its unfolded map.
         let reserves: [String: CaveReserveMap.Reserve]
         var isFavorite = false
+        /// What the wine's first bottle cost, without cents, formatted once so scrolling
+        /// cards never do it; nil when no price was entered.
+        var price: String?
     }
 
     var body: some View {
@@ -154,15 +157,17 @@ extension CaveCuveeCard.Item {
             id: wine.id, beverageType: wine.beverageType, subtype: wine.subtype, color: wine.color,
             family: wine.labelFamily, traits: wine.labelTraits, vintage: wine.vintage, year: year
         )
+        let artwork = HomeWineList.Item(
+            id: cuvee.key, wineId: wine.id, beverageType: wine.beverageType, subtype: wine.subtype,
+            color: wine.color, producer: wine.domain, name: wine.name, vintage: wine.vintage,
+            domain: producer, labelFamily: wine.labelFamily, labelTraits: wine.labelTraits,
+            appellation: wine.appellation, classification: wine.classification,
+            price: wine.purchasePrice
+        )
         self.init(
             id: cuvee.key,
             wineId: wine.id,
-            artwork: HomeWineList.Item(
-                id: cuvee.key, wineId: wine.id, beverageType: wine.beverageType, subtype: wine.subtype,
-                color: wine.color, producer: wine.domain, name: wine.name, vintage: wine.vintage,
-                domain: producer, labelFamily: wine.labelFamily, labelTraits: wine.labelTraits,
-                appellation: wine.appellation, classification: wine.classification
-            ),
+            artwork: artwork,
             style: style,
             title: wine.name,
             subtitle: [wine.vintage.map(String.init), producer].compactMap(\.self).joined(separator: " · ").nilIfEmpty,
@@ -170,7 +175,8 @@ extension CaveCuveeCard.Item {
             slots: cuvee.slots,
             stocks: stocks,
             reserves: reserves,
-            isFavorite: wine.isFavorite
+            isFavorite: wine.isFavorite,
+            price: artwork.priceTag
         )
     }
 }

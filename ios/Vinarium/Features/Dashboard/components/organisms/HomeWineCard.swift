@@ -102,9 +102,9 @@ struct HomeWineCard: View {
     @ViewBuilder
     private func corner(_ tag: Tag) -> some View {
         switch tag {
-        case let .price(price): priceTag(price)
-        case let .label(label): priceTag(nil, label: label)
-        case let .count(count): priceTag(nil, count: count)
+        case let .price(price): PriceTag(content: .price(price))
+        case let .label(label): PriceTag(content: .label(label))
+        case let .count(count): PriceTag(content: .count(count))
         case .favorite:
             Image(systemName: "heart.fill")
                 .resizable()
@@ -125,38 +125,6 @@ struct HomeWineCard: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Note : \(stars) sur \(5)"))
         }
-    }
-
-    private func priceTag(_ price: String?, label: LocalizedStringKey? = nil, count: Int? = nil) -> some View {
-        HStack(spacing: 5) {
-            if let count {
-                Text(verbatim: "× \(count)").monospacedDigit()
-                    .accessibilityLabel(Text("\(count) bouteilles en cave"))
-            } else if let price {
-                Circle().frame(width: 4, height: 4).accessibilityHidden(true)
-                // The currency sign sits against the figure: the space before it is dropped.
-                Text(verbatim: price.replacing(/\s+(?=\D+$)/, with: "")).monospacedDigit()
-            } else if let label {
-                Text(label)
-            }
-        }
-        .font(.footnote.weight(.semibold))
-        .textCase(.uppercase)
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .lineLimit(1)
-        .minimumScaleFactor(0.65)
-        .foregroundStyle(.white)
-        .padding(.vertical, 3.5)
-        .padding(.leading, price == nil ? 7 : 10)
-        .padding(.trailing, 10)
-        .background(Color(hex: 0xBD1837))
-        // The band runs off the card's edge and turns around it: its end darkens as it bends away.
-        .overlay(alignment: .trailing) {
-            LinearGradient(colors: [.clear, .black.opacity(0.3)], startPoint: .leading, endPoint: .trailing)
-                .frame(width: 6)
-                .accessibilityHidden(true)
-        }
-        .clipShape(PriceTag(pointed: price != nil))
     }
 }
 
@@ -179,28 +147,6 @@ extension HomeWineCard {
             case .favorite: 13
             }
         }
-    }
-}
-
-/// The red tag, pointed on the left when it carries a price, rounded there otherwise, and cut
-/// square on the right, where it meets the card's edge and turns around it.
-private struct PriceTag: Shape {
-    let pointed: Bool
-    func path(in rect: CGRect) -> Path {
-        guard pointed else {
-            return Path(
-                roundedRect: rect,
-                cornerRadii: .init(topLeading: 5, bottomLeading: 5, bottomTrailing: 0, topTrailing: 0)
-            )
-        }
-        var path = Path()
-        path.move(to: .init(x: 0, y: rect.midY))
-        path.addLine(to: .init(x: 10, y: 0))
-        path.addLine(to: .init(x: rect.maxX, y: 0))
-        path.addLine(to: .init(x: rect.maxX, y: rect.maxY))
-        path.addLine(to: .init(x: 10, y: rect.maxY))
-        path.closeSubpath()
-        return path
     }
 }
 

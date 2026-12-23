@@ -52,6 +52,17 @@ final class CellarGridTests: XCTestCase {
         )
     }
 
+    func testCardPriceHasNoCentsAndIsAbsentWithoutOne() {
+        func price(_ euros: Double?) -> String? {
+            var wine = CellarCuvee.previews[0].wine
+            wine.purchasePrice = euros
+            return CaveCuveeCard.Item(cuvee: CellarCuvee(key: "w", wine: wine, slots: []), cellars: []).price
+        }
+        XCTAssertEqual(price(1250.4), Money.formattedFromEur(1250.4, fractionLength: 0))
+        XCTAssertNil(price(nil))
+        XCTAssertNil(price(0))
+    }
+
     func testFreeOnlyKeepsEachRowWithItsFreeSlots() {
         let all = rails([Self.racks, Self.full], selected: "racks", freeOnly: false)
         XCTAssertEqual(all.rows.map(\.entries.count), [3, 3])
