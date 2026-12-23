@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import { graphql } from 'graphql'
 import type { UserId } from '~/domain/shared/types'
+import { withRequestCacheScope } from '~/system/request-cache'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
@@ -32,8 +33,10 @@ describe('dashboard stamping on household and scan mutations', () => {
     const beforeJoin = new Date(`${year}-01-01T10:00:00.000Z`)
 
     // Member opens their solo dashboard before joining: cached with 0 bottles.
-    const soloBefore = await DashboardQuery.projected(memberId, beforeJoin)
-    expect(soloBefore.totalBottles).toBe(0)
+    const soloBefore = await withRequestCacheScope(() =>
+      DashboardQuery.projected(memberId, beforeJoin),
+    )
+    expect(soloBefore.bottleCount).toBe(0)
     expect(fake.snapshot('dashboard-projections').has(`usr_${memberId}~${memberId}`)).toBe(true)
 
     // Member joins owner's household and adds + places a bottle while inside it.
@@ -75,16 +78,17 @@ describe('dashboard stamping on household and scan mutations', () => {
     })
 
     // Owner removes member from the household.
-    const removal = await executeAs(
-      ownerId,
-      `mutation { removeHouseholdMember(userId: "${memberId}") { id } }`,
+    const removal = await withRequestCacheScope(() =>
+      executeAs(ownerId, `mutation { removeHouseholdMember(userId: "${memberId}") { id } }`),
     )
     expect(removal.errors).toBeUndefined()
     expect(fake.snapshot('dashboard-stamps').has(`usr_${memberId}`)).toBe(true)
 
     // Returning to solo mode must rebuild the member's dashboard and show the bottle.
-    const soloAfter = await DashboardQuery.projected(memberId, new Date())
-    expect(soloAfter.totalBottles).toBe(1)
+    const soloAfter = await withRequestCacheScope(() =>
+      DashboardQuery.projected(memberId, new Date()),
+    )
+    expect(soloAfter.bottleCount).toBe(1)
   })
 
   test('failed removeHouseholdMember writes no solo stamp', async () => {
