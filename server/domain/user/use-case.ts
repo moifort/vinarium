@@ -1,6 +1,7 @@
 import { AttachmentCommand } from '~/domain/attachment/command'
 import { BeverageCommand } from '~/domain/beverage/command'
 import { CellarCommand } from '~/domain/cellar/command'
+import { CellarQuery } from '~/domain/cellar/query'
 import type { CellarCols, CellarRows, CellarZones } from '~/domain/cellar/types'
 import * as CommentCommand from '~/domain/comment/command'
 import { DashboardCommand } from '~/domain/dashboard/command'
@@ -45,7 +46,7 @@ export namespace UserUseCase {
   //  4. Delete the Firebase Auth user LAST: if an earlier step fails the user is
   //     still signed in and can retry; deleting auth first would strand the data.
   export const deleteAccount = async (userId: UserId) => {
-    await HouseholdCommand.leave(userId)
+    const left = await HouseholdCommand.leave(userId)
     await Promise.all([
       BeverageCommand.deleteAllForUser(userId),
       CellarCommand.deleteAllForUser(userId),
@@ -60,6 +61,12 @@ export namespace UserUseCase {
       CommentCommand.deleteAllForUser(userId),
       DashboardCommand.deleteForUser(userId),
     ])
+    // Remaining household members must rebuild their cached dashboard without
+    // the deleted account's bottles, value and journal entries. Skip when the
+    // household was dissolved so no orphan stamp is left behind.
+    if (left !== 'not-in-household' && !left.dissolved) {
+      await DashboardCommand.stampScope(CellarQuery.householdConfigKey(left.householdId))
+    }
     await UserCommand.deleteProfile(userId)
     await UserCommand.deleteAuthAccount(userId)
   }

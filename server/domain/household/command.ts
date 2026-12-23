@@ -123,7 +123,11 @@ export namespace HouseholdCommand {
         const heir = nextOwner(remaining)
         if (heir) await repository.saveMember({ ...heir, role: 'owner' }, batch)
       }
-      return { outcome: 'left' as const }
+      return {
+        outcome: 'left' as const,
+        householdId: membership.householdId,
+        dissolved: remaining.length === 0,
+      }
     })
     repository.evictMembershipCache(userId)
     return result

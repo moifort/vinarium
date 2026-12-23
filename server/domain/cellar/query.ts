@@ -31,7 +31,7 @@ import {
   type StoredCellar,
 } from '~/domain/cellar/types'
 import { HouseholdQuery } from '~/domain/household/query'
-import type { CellarScope } from '~/domain/household/types'
+import type { CellarScope, HouseholdId } from '~/domain/household/types'
 import type { UserId } from '~/domain/shared/types'
 import { memoizedPerRequest } from '~/system/request-cache'
 
@@ -75,12 +75,15 @@ export namespace CellarQuery {
   // A solo user's own primary cellar id. Deterministic, no membership read.
   export const soloConfigKey = (userId: UserId) => `usr_${userId}`
 
+  // A household's shared primary cellar id. Deterministic, no membership read.
+  export const householdConfigKey = (householdId: HouseholdId) => `hh_${householdId}`
+
   // The primary cellar's id, which is also the key every other cellar of the
   // household records: the whole household shares it, a solo user has their own.
   // Resolve this before opening a batch — it reads the membership doc.
   export const configKey = async (userId: UserId) => {
     const membership = await HouseholdQuery.membershipOf(userId)
-    return membership ? `hh_${membership.householdId}` : soloConfigKey(userId)
+    return membership ? householdConfigKey(membership.householdId) : soloConfigKey(userId)
   }
 
   // Every cellar of the viewer's household, the primary first, then the others in
@@ -98,7 +101,7 @@ export namespace CellarQuery {
     soloPrimary.catch(noop)
     soloOthers.catch(noop)
     const membership = await HouseholdQuery.membershipOf(userId)
-    const key = membership ? `hh_${membership.householdId}` : soloKey
+    const key = membership ? householdConfigKey(membership.householdId) : soloKey
     const [primary, others] =
       key === soloKey
         ? await Promise.all([soloPrimary, soloOthers])
