@@ -366,6 +366,10 @@ builder.objectField(BeverageType, 'cuveeSlots', (t) =>
       "Where every bottle of this wine stands across the household's cellars, this one " +
       'included; empty once it has left the cellar. Reads every placed bottle of the ' +
       'household: select it on one wine, never in a list.',
-    resolve: (beverage, _, { userId }) => CellarQuery.cuveeSlots(userId, beverage.id),
+    resolve: async (beverage, _, { userId, loaders }) => {
+      const own = await loaders.cellar.load({ id: beverage.id, userId: beverage.userId })
+      if (!own) return []
+      return CellarQuery.cuveeSlots(userId, beverage.id, beverage)
+    },
   }),
 )

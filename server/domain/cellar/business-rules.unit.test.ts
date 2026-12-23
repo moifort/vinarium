@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
+import type { Beverage } from '~/domain/beverage/types'
 import {
   cuveeMatches,
+  cuveeSearchTerm,
   cuveesOf,
   effectiveCellarId,
   firstFreeSlot,
@@ -14,6 +16,7 @@ import type {
   CellarRow,
   PlacedBottleWithWine,
 } from '~/domain/cellar/types'
+import { searchIndexOf } from '~/domain/search/tokens'
 
 const id = (value: string) => value as CellarId
 const bottle = (cellarId?: string) =>
@@ -143,5 +146,49 @@ describe('cuveesOf', () => {
     const names = new Map([[id('placard'), 'Placard']])
     expect(cuveeMatches(cuvee, 'A1', names)).toBe(false)
     expect(cuveeMatches(cuvee, 'placard', names)).toBe(true)
+  })
+})
+
+describe('cuveeSearchTerm', () => {
+  const wineOf = (
+    name: string,
+    opts: { producer?: string; vintage?: number; beverageType?: Beverage['beverageType'] } = {},
+  ): Beverage =>
+    ({
+      id: 'w-1',
+      userId: 'u-1',
+      name,
+      ...(opts.producer ? { producer: opts.producer } : {}),
+      beverageType: opts.beverageType ?? 'wine',
+      ...((opts.beverageType ?? 'wine') === 'wine'
+        ? { wine: { color: 'red', ...(opts.vintage ? { vintage: opts.vintage } : {}) } }
+        : {}),
+      createdAt: new Date('2026-01-01'),
+      updatedAt: new Date('2026-01-01'),
+    }) as Beverage
+
+  test('skips generic wine prefixes and picks the longest distinctive word', () => {
+    expect(cuveeSearchTerm(wineOf('Château Pétrus', { producer: 'Château Pétrus' }))).toBe('petru')
+    expect(cuveeSearchTerm(wineOf("Château d'Yquem"))).toBe('yquem')
+    expect(cuveeSearchTerm(wineOf('Clos des Papes', { producer: 'Domaine Paul Avril' }))).toBe(
+      'avril',
+    )
+  })
+
+  test('falls back to generic word, then vintage, then beverage type', () => {
+    expect(cuveeSearchTerm(wineOf('Grand Cru', { producer: 'Château' }))).toBe('chateau')
+    expect(cuveeSearchTerm(wineOf('---', { vintage: 2018 }))).toBe('2018')
+    expect(cuveeSearchTerm(wineOf('---', { beverageType: 'spirit' }))).toBe('type:spirit')
+  })
+
+  test.each([
+    wineOf('Château Margaux', { producer: 'Château Margaux', vintage: 2015 }),
+    wineOf("L'Angélus", { producer: 'Domaine de Bouärd', vintage: 2019 }),
+    wineOf('Saint-Émilion Grand Cru', { vintage: 2020 }),
+    wineOf('Grand Cru', { producer: 'Château' }),
+    wineOf('---', { vintage: 2018 }),
+    wineOf('---', { beverageType: 'beer' }),
+  ])('always produces a token present in searchIndexOf: $name', (sample) => {
+    expect(searchIndexOf(sample)).toContain(cuveeSearchTerm(sample))
   })
 })

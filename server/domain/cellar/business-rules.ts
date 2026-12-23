@@ -1,5 +1,6 @@
 import { groupBy, range, sortBy } from 'lodash-es'
-import { sameWineKey } from '~/domain/beverage/business-rules'
+import { sameWineKey, wineDetails } from '~/domain/beverage/business-rules'
+import type { Beverage } from '~/domain/beverage/types'
 import type {
   CellarBottle,
   CellarCol,
@@ -8,6 +9,7 @@ import type {
   CellarRow,
   PlacedBottleWithWine,
 } from '~/domain/cellar/types'
+import { wordTokens } from '~/domain/search/tokens'
 import { withoutAccents } from '~/utils/slug'
 
 // The cellar a bottle actually stands in. A bottle names its cellar, but that
@@ -140,4 +142,48 @@ export const cuveeMatches = (
       .join(' '),
   )
   return words.every((word) => haystack.includes(word))
+}
+
+// Common wine-label words that appear across dozens of bottles in a cellar and
+// make poor search anchors when a more distinctive word is available.
+const GENERIC_WINE_WORDS = new Set([
+  'chateau',
+  'domaine',
+  'clo',
+  'cuvee',
+  'maison',
+  'cave',
+  'vignoble',
+  'vin',
+  'grand',
+  'cru',
+  'reserve',
+  'premier',
+  'saint',
+  'sainte',
+  'cote',
+  'haut',
+  'petit',
+  'vieux',
+  'vieille',
+  'blanc',
+  'rouge',
+  'rose',
+])
+
+// The most selective `searchIndex` token guaranteed to be shared by every
+// indexed beverage with the same `sameWineKey`. Prefers the longest distinctive
+// word from the name or producer, falling back to any word, the vintage, or
+// the beverage type.
+export const cuveeSearchTerm = (beverage: Beverage): string => {
+  const words = [...wordTokens(beverage.name), ...wordTokens(beverage.producer)]
+  const pool = words.filter((word) => !GENERIC_WINE_WORDS.has(word))
+  const longest = (pool.length > 0 ? pool : words).reduce<string | undefined>(
+    (best, word) => (best === undefined || word.length > best.length ? word : best),
+    undefined,
+  )
+  if (longest) return longest
+  const vintage = wineDetails(beverage)?.vintage
+  if (vintage !== undefined) return String(vintage)
+  return `type:${beverage.beverageType}`
 }
