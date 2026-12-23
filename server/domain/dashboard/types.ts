@@ -34,6 +34,8 @@ export type DashboardStamp = {
 
 export type VintageCount = { year: Year; count: number }
 
+export type SubtypeCount = { subtype: BeverageSubtype; count: number }
+
 export type CellarStatistics = {
   cellarId: CellarId
   occupied: number
@@ -45,6 +47,10 @@ export type CellarStatistics = {
   spirits: number
   beers: number
   others: number
+  // The known kinds of these spirits and beers; a bottle whose kind is unknown or
+  // « other » is only in the count above.
+  spiritTypes: SubtypeCount[]
+  beerTypes: SubtypeCount[]
   vintages: VintageCount[]
   // When its newest bottle joined the collection: a move keeps that date. Absent
   // from an empty cellar.

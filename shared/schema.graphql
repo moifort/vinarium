@@ -1173,6 +1173,9 @@ type CellarReconfigureBlocked {
 Bottles of one cellar, counted by kind: every bottle is in exactly one count.
 """
 type CellarStatistics {
+  """The known kinds of the beers, on the same terms as `spiritTypes`."""
+  beerTypes: [SubtypeCount!]!
+
   """Beers."""
   beers: Int!
 
@@ -1198,6 +1201,11 @@ type CellarStatistics {
 
   """Sparkling wines of any color."""
   sparkling: Int!
+
+  """
+  The known kinds of the spirits. Those without a kind are missing, so the counts may add up to less than `spirits`.
+  """
+  spiritTypes: [SubtypeCount!]!
 
   """Spirits (rum, whisky, gin, ...)."""
   spirits: Int!
@@ -3686,6 +3694,15 @@ enum SortOrder {
 
   """Descending order"""
   DESC
+}
+
+"""Bottles of one known kind (whisky, gin, IPA, ...)."""
+type SubtypeCount {
+  """Number of bottles of this kind."""
+  count: Int!
+
+  """The kind."""
+  subtype: BeverageSubtype!
 }
 
 """

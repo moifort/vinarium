@@ -23,6 +23,7 @@ import type {
   LastBottle,
   ReadyToDrinkWine,
   RebuyWine,
+  SubtypeCount,
 } from '~/domain/dashboard/types'
 import { HouseholdQuery } from '~/domain/household/query'
 import { JournalQuery } from '~/domain/journal/query'
@@ -42,7 +43,7 @@ const DASHBOARD_SCAN_LIMIT = 5
 // Firestore caps a document at 1 MiB; skip persisting an oversized projection.
 const MAX_PROJECTION_BYTES = 900_000
 // Raised whenever DashboardView gains a field, so cached projections rebuild.
-export const DASHBOARD_PROJECTION_SHAPE = 11
+export const DASHBOARD_PROJECTION_SHAPE = 12
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 
 const pack = (view: DashboardView): string =>
@@ -52,6 +53,19 @@ const unpack = (payload: string): DashboardView =>
   JSON.parse(gunzipSync(Buffer.from(payload, 'base64')).toString('utf8'), (_key, value) =>
     typeof value === 'string' && ISO_DATE.test(value) ? new Date(value) : value,
   ) as DashboardView
+
+const subtypeCounts = (
+  bottles: PlacedBottleWithWine[],
+  type: 'spirit' | 'beer',
+): SubtypeCount[] => {
+  const kinds = bottles.flatMap(({ wine }) =>
+    wine.beverageType === type && wine.subtype && wine.subtype !== 'other' ? [wine.subtype] : [],
+  )
+  return Object.values(groupBy(kinds)).map((same) => ({
+    subtype: same[0] as SubtypeCount['subtype'],
+    count: same.length,
+  }))
+}
 
 // Keep empty cellars selectable. Placements already carry their effective cellar
 // and beverage, including bottles owned by other members of the household.
@@ -93,6 +107,8 @@ const cellarStatistics = (
       cellarId: id,
       occupied: contents.length,
       ...counts,
+      spiritTypes: subtypeCounts(contents, 'spirit'),
+      beerTypes: subtypeCounts(contents, 'beer'),
       vintages,
       ...(lastAddedAt && { lastAddedAt }),
     }

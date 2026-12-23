@@ -12,6 +12,7 @@ import type {
   DashboardView,
   LastBottle,
   ReadyToDrinkWine,
+  SubtypeCount,
   VintageCount,
 } from '~/domain/dashboard/types'
 import { JournalEventType } from '~/domain/journal/infrastructure/graphql/types'
@@ -297,6 +298,14 @@ const VintageCountType = builder.objectRef<VintageCount>('VintageCount').impleme
   }),
 })
 
+const SubtypeCountType = builder.objectRef<SubtypeCount>('SubtypeCount').implement({
+  description: 'Bottles of one known kind (whisky, gin, IPA, ...).',
+  fields: (t) => ({
+    subtype: t.expose('subtype', { type: BeverageSubtypeEnum, description: 'The kind.' }),
+    count: t.exposeInt('count', { description: 'Number of bottles of this kind.' }),
+  }),
+})
+
 const CellarStatisticsType = builder.objectRef<CellarStatistics>('CellarStatistics').implement({
   description: 'Bottles of one cellar, counted by kind: every bottle is in exactly one count.',
   fields: (t) => ({
@@ -316,6 +325,18 @@ const CellarStatisticsType = builder.objectRef<CellarStatistics>('CellarStatisti
     beers: t.exposeInt('beers', { description: 'Beers.' }),
     others: t.exposeInt('others', {
       description: 'Every other beverage: sake, cider and the ones that fit no kind.',
+    }),
+    spiritTypes: t.field({
+      type: [SubtypeCountType],
+      description:
+        'The known kinds of the spirits. Those without a kind are missing, so the counts may add ' +
+        'up to less than `spirits`.',
+      resolve: (stats) => stats.spiritTypes,
+    }),
+    beerTypes: t.field({
+      type: [SubtypeCountType],
+      description: 'The known kinds of the beers, on the same terms as `spiritTypes`.',
+      resolve: (stats) => stats.beerTypes,
     }),
     vintages: t.field({
       type: [VintageCountType],
