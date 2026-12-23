@@ -93,7 +93,7 @@ enum WineStatusFilter: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .all: "tray.full"
         case .inCellar: "cabinet"
-        case .consumed: "wineglass"
+        case .consumed: "checkmark.circle"
         }
     }
 }
