@@ -51,6 +51,7 @@ struct VinariumApp: App {
             options.tracesSampleRate = 0.1
             options.enableAutoSessionTracking = true
             options.enableTimeToFullDisplayTracing = true
+            options.beforeSend = groupHangByBlocker
             // Attaches the trace headers to our GraphQL calls, and only to those,
             // so an error here and the backend error that caused it land in one
             // trace instead of two unrelated issues. Sampling does not affect it:
