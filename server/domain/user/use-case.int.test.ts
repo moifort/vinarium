@@ -244,8 +244,28 @@ describe('UserUseCase.deleteAccount', () => {
     expect(fake.snapshot('household-members').get('u2')).toMatchObject({ role: 'owner' })
     // The shared grid belongs to the remaining member — never deleted.
     expect(fake.snapshot('cellar-configs').get('hh_h1')).toMatchObject({ rows: 12 })
+    // The shared dashboard scope is stamped so remaining members drop the deleted
+    // account's bottles from their cached home projection.
+    expect(fake.snapshot('dashboard-stamps').has('hh_h1')).toBe(true)
+    expect(fake.snapshot('dashboard-stamps').has('usr_u1')).toBe(false)
     // The leaver's own data is still wiped.
     expect(fake.snapshot('beverages').has('u1_b')).toBe(false)
     expect(deletedAuthUsers).toEqual(['u1'])
+  })
+
+  test('the last member deleting their account dissolves the household without leaving a stamp', async () => {
+    fake.seed('households', 'h1', {
+      id: 'h1',
+      createdBy: user('u1'),
+      createdAt: new Date('2026-01-01'),
+    })
+    fake.seed('household-members', 'u1', member('u1', 'h1', 'owner', new Date('2026-01-01')))
+    seedOwnedData('u1')
+
+    await UserUseCase.deleteAccount(user('u1'))
+
+    expect(fake.snapshot('households').has('h1')).toBe(false)
+    expect(fake.snapshot('dashboard-stamps').has('hh_h1')).toBe(false)
+    expect(fake.snapshot('dashboard-stamps').has('usr_u1')).toBe(false)
   })
 })
