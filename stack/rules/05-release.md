@@ -32,8 +32,9 @@ comparison uses (the build floor, the deprecation report), never the marketing v
 ## End-to-end gate
 
 A project with the `e2e` stack runs its end-to-end scenarios first, and they condition the rest:
-no build nor publication if a user journey is broken. They also run locally on a disposable stack,
-never against production, one run at a time. A red scenario on a posted tag is fixed, then
+no build nor publication if a user journey is broken. They run on a disposable stack,
+never against production, one run at a time, and never in a session on its own initiative
+([01-workflow.md](01-workflow.md#no-end-to-end-run-in-a-session)). A red scenario on a posted tag is fixed, then
 re-tagged; the gate is never disabled to rescue a release.
 
 ## Red pipeline on a posted tag

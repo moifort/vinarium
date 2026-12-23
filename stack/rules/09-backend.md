@@ -206,6 +206,13 @@ Three suffixes, three CI workflows, co-located with the code:
 - Only `db()` is faked (`mock.module('~/system/firebase', () => ({ db: fakeDb }))`): the
   repository runs as in production, with its typed converters and its date handling, so a test
   proves the real storage code. The fake has no subcollections, matching the flat layout.
+- **No test reaches the network.** `scripts/offline-tests.ts`, preloaded by every `bun test`
+  (`[test] preload` in `bunfig.toml`), refuses any `fetch` or `node:http(s)` call to another
+  machine at once and fails the test that made it, even when the code recovers from the
+  refusal: a lookup left unmocked is found on the machine in milliseconds, not from a test that
+  passes its 5 s in CI, and never bills a paid API. Loopback (a local server, an emulator)
+  passes. The fix is a mock of the module that asks, never a host allowed in the guard; a suite
+  that exercises a real third party on purpose is a script outside `bun test`.
 - Read budgets are asserted with the split counters `docReads` and `queryReads`, never the total.
 - The per-request memoisation is active inside a test and reset between tests: reseeding between
   two calls of the same query in one test returns the stale result. Use two tests.

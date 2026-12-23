@@ -185,6 +185,12 @@ the build slot's owner, open pull requests, the server's routines waiting on a s
 
 HTML mockups are throwaway renderings used before the board or the code.
 
+- **A mockup is interactive, never a set of still images.** It is one standalone HTML page, usable
+  on the phone, with a light and dark switch and a picker of the cases that can happen: the usual
+  one, empty, zero, one, a single kind, everything at once, very large values, long names, large
+  text, and the failure or loading states the screen has. What the app lets one tap answers in the
+  mockup, and the variants under discussion are a switch on the same page. Each case says in one
+  line what to look at. Every case is checked in both appearances before the page is shown.
 - After each update, reload it in the built-in browser and scroll to the last change, unasked.
 - The variant being iterated sits at the very top of the page, others below.
 - A revision changes only what was named: a moved section keeps its parts, its neighbours stay.
