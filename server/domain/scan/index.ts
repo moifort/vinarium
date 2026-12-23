@@ -23,6 +23,7 @@ import {
 } from '~/domain/scan/primitives'
 import type {
   BottleDescription,
+  CachedScanResult,
   DetectedBottle,
   EnrichBeverageInput,
   EnrichResult,
@@ -53,8 +54,9 @@ const RETRY_DELAY_MS = 300
 // Bottle web enrichment stays fresh for 30 days so repeat scans of popular
 // bottles skip Google Search (0 ms, 0 EUR) while prices still refresh monthly.
 const ENRICHMENT_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000
-// A lookup that found no price is asked again the next day: kept a month, one
-// poor answer would leave every scan of that bottle without its price.
+// A lookup that found no price is asked again the next day: kept longer, one
+// poor answer would leave every scan of that bottle without its price. The same
+// day bounds the bottle cache and the labels kept whole in the scan cache.
 const UNPRICED_CACHE_TTL_MS = 24 * 60 * 60 * 1000
 
 const TRANSIENT_STATUSES = new Set([429, 500, 502, 503, 504])
@@ -182,9 +184,11 @@ export namespace Scan {
     if (import.meta.dev && config().scanStub) return stubbed()
     const key = hashInput(description ? [imageBuffer, description] : [imageBuffer])
     const cached = await repository.findBy(key, language)
-    // Re-parse cached results: entries written before multi-beverage support
-    // have no beverageType and get the wine default.
-    if (cached) return { result: ScanResultSchema.parse(cached.result), cacheHit: true, usage: {} }
+    const enrich = options.enrich ?? true
+    if (cached)
+      return enrich && options.webSearch !== false
+        ? pricedAgain(cached, description)
+        : { result: ScanResultSchema.parse(cached.result), cacheHit: true, usage: {} }
 
     const { result: scanResult, usage: vision } = await scanLabel(
       imageBuffer,
@@ -194,7 +198,6 @@ export namespace Scan {
     // Nothing recognized: skip enrichment and caching so a fresh attempt starts over.
     if (!scanResult.recognized) return { result: scanResult, cacheHit: false, usage: { vision } }
 
-    const enrich = options.enrich ?? true
     if (!enrich) return { result: scanResult, cacheHit: false, usage: { vision } }
 
     const { result: enriched, usage: enrichment } = await enrichBeverage(
@@ -210,6 +213,27 @@ export namespace Scan {
         .save({ imageHash: key, language, result: merged, cachedAt: new Date() })
         .catch(() => {})
     return { result: merged, cacheHit: false, usage: { vision, enrichment } }
+  }
+
+  // A label kept without its price is looked up on the web again once a day: the
+  // entry never expires, so one failed lookup would leave it unpriced for good. The
+  // label itself is not read again, so it stays a hit that spends no scan.
+  const pricedAgain = async (
+    { imageHash, language, result, cachedAt }: CachedScanResult,
+    description?: BottleDescription,
+  ): Promise<{ result: ScanResult; cacheHit: boolean; usage: ScanUsage }> => {
+    // Re-parse cached results: entries written before multi-beverage support
+    // have no beverageType and get the wine default.
+    const label = ScanResultSchema.parse(result)
+    if (label.estimatedPrice || Date.now() - cachedAt.getTime() < UNPRICED_CACHE_TTL_MS)
+      return { result: label, cacheHit: true, usage: {} }
+    const { result: enriched, usage: enrichment } = await enrichBeverage(
+      toEnrichInput(label, description),
+      language,
+    )
+    const merged = mergeEnrichment(label, enriched)
+    repository.save({ imageHash, language, result: merged, cachedAt: new Date() }).catch(() => {})
+    return { result: merged, cacheHit: true, usage: { enrichment } }
   }
 
   // A text lookup, including old cached answers, has no photographic evidence.
@@ -230,12 +254,12 @@ export namespace Scan {
     const normalized = description.toLocaleLowerCase('fr').replace(/\s+/g, ' ')
     const key = hashInput([TEXT_KEY_PREFIX, normalized])
     const cached = await repository.findBy(key, language)
-    if (cached)
-      return {
-        result: withoutPhoto(ScanResultSchema.parse(cached.result)),
-        cacheHit: true,
-        usage: {},
-      }
+    if (cached) {
+      const kept = webSearch
+        ? await pricedAgain(cached)
+        : { result: ScanResultSchema.parse(cached.result), cacheHit: true, usage: {} }
+      return { ...kept, result: withoutPhoto(kept.result) }
+    }
 
     const { result, usage: read } = await identifyFromText(description, language, webSearch)
     // Without the web it is a plain reading: never kept, and counted as one.
@@ -904,7 +928,8 @@ ${LABEL_STEP}`
     domain: scanResult.domain ?? enriched.domain,
     cuvee: scanResult.cuvee ?? enriched.cuvee,
     alcoholContent: scanResult.alcoholContent ?? enriched.alcoholContent,
-    estimatedPrice: scanResult.estimatedPrice ?? enriched.estimatedPrice,
+    // A price of zero is a lookup that found nothing, never a free bottle.
+    estimatedPrice: scanResult.estimatedPrice || enriched.estimatedPrice,
     subtype: retainedSubtype(scanResult.beverageType, enriched.subtype ?? scanResult.subtype),
     drinkFrom: enriched.drinkFrom ?? scanResult.drinkFrom,
     drinkUntil: enriched.drinkUntil ?? scanResult.drinkUntil,
