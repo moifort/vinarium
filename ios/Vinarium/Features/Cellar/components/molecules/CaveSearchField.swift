@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// The cave's search capsule, shared with the sheets that look for a slot.
+/// The search capsule of the sheets that look for a slot, drawn as the cave's own.
 struct CaveSearchField: View {
     let prompt: LocalizedStringKey
     @Binding var text: String
-    var identifier = "cave-search"
+    let identifier: String
 
     var body: some View {
         HStack(spacing: 8) {
@@ -31,8 +31,8 @@ struct CaveSearchField: View {
     @Previewable @State var empty = ""
     @Previewable @State var typed = "A1"
     VStack {
-        CaveSearchField(prompt: "Vin, domaine ou place (A1)", text: $empty)
-        CaveSearchField(prompt: "Vin, domaine ou place (A1)", text: $typed)
+        CaveSearchField(prompt: "Vin, domaine ou place (A1)", text: $empty, identifier: "empty")
+        CaveSearchField(prompt: "Vin, domaine ou place (A1)", text: $typed, identifier: "typed")
     }
     .padding()
 }

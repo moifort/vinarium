@@ -7,8 +7,7 @@ struct CellarPlan: View {
     let plan: CellarStock.Plan
     var size: Size = .tile
 
-    /// Compact sits beside a cellar's name on a cave card.
-    enum Size { case tile, list, compact }
+    enum Size { case tile, list }
 
     var body: some View {
         switch plan {
@@ -22,13 +21,13 @@ struct CellarPlan: View {
                 .foregroundStyle(Color.winePlanLit)
                 .accessibilityHidden(true)
         case .open:
-            BottlePile(pitch: size == .tile ? 18 : size == .list ? 9 : 7.5)
+            BottlePile(pitch: size == .tile ? 18 : 9)
         }
     }
 
     private func dots(rows: Int, cols: Int, lit: Set<Int>) -> some View {
-        let dot: CGFloat = switch size { case .tile: 10; case .list: 6; case .compact: 5 }
-        let gap: CGFloat = switch size { case .tile: 4; case .list: 3; case .compact: 2.5 }
+        let dot: CGFloat = size == .tile ? 10 : 6
+        let gap: CGFloat = size == .tile ? 4 : 3
         let bleed: CGFloat = size == .tile ? 2 : 0
         let width = CGFloat(cols) * dot + CGFloat(max(0, cols - 1)) * gap
         let height = CGFloat(rows) * dot + CGFloat(max(0, rows - 1)) * gap

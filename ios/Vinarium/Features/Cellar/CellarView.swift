@@ -74,6 +74,8 @@ struct CellarView: View {
                             journalShown = true
                         case let .openFreeSlot(target):
                             freeSlot = target
+                        case .startSearch:
+                            await viewModel.startSearch()
                         case let .scan(cellar):
                             onScan(cellar)
                         case .refresh:

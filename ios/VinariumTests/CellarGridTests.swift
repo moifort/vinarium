@@ -9,14 +9,14 @@ final class CellarGridTests: XCTestCase {
         let wines = (0 ..< 45).map { Self.cuvee($0) }
         let model = CellarGridViewModel(
             preview: CellarSnapshot(cuvees: [], cellars: CellarSummary.withCupboard),
-            fetchPage: { _, _, _, _ in
+            fetchPage: { _, _, _ in
                 XCTFail("The cave asked for a second page")
                 return CuveesPage(cuvees: [], hasMore: false)
             }
         )
         XCTAssertNil(model.selectedCellarId)
 
-        await model.load { limit, _, _ in
+        await model.load { limit, _ in
             CellarOverview(
                 cellars: CellarSummary.withCupboard,
                 cuvees: CuveesPage(cuvees: Array(wines.prefix(limit)), hasMore: limit < wines.count)
@@ -45,7 +45,7 @@ final class CellarGridTests: XCTestCase {
                     beverageId: "wine-\(index)", cellarId: slot.0, row: slot.1, col: slot.2,
                     rowLabel: ["A", "B"][slot.1], colLabel: slot.2 + 1
                 )
-                return CaveCuveeCard.Item(cuvee: Self.cuvee(index, slots: [bottle]), cellars: cellars)
+                return CaveCuveeCard.Item(cuvee: Self.cuvee(index, slots: [bottle]))
             }
         return .build(
             cards: cards, cellars: cellars, selectedCellarId: selected, freeOnly: freeOnly, knowsFreeSlots: knows
@@ -56,7 +56,7 @@ final class CellarGridTests: XCTestCase {
         func price(_ euros: Double?) -> String? {
             var wine = CellarCuvee.previews[0].wine
             wine.purchasePrice = euros
-            return CaveCuveeCard.Item(cuvee: CellarCuvee(key: "w", wine: wine, slots: []), cellars: []).price
+            return CaveCuveeCard.Item(cuvee: CellarCuvee(key: "w", wine: wine, slots: [])).price
         }
         XCTAssertEqual(price(1250.4), Money.formattedFromEur(1250.4, fractionLength: 0))
         XCTAssertNil(price(nil))
@@ -108,12 +108,12 @@ final class CellarGridTests: XCTestCase {
         let wines = (0 ..< 3).map { Self.cuvee($0) }
         let model = CellarGridViewModel(
             preview: CellarSnapshot(cuvees: [], cellars: [Self.racks, Self.full]),
-            fetchPage: { _, after, _, _ in
+            fetchPage: { _, after, _ in
                 XCTAssertEqual(after, "wine-0")
                 return CuveesPage(cuvees: Array(wines.dropFirst()), hasMore: false)
             }
         )
-        await model.load { _, _, _ in
+        await model.load { _, _ in
             CellarOverview(cellars: [Self.racks, Self.full], cuvees: CuveesPage(cuvees: [wines[0]], hasMore: true))
         }
         XCTAssertFalse(model.knowsFreeSlots)

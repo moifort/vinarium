@@ -591,12 +591,12 @@ private struct DebugCellarRefresh: View {
     var body: some View {
         NavigationStack {
             CellarPage(
-                cellars: model.cellars, search: .constant(""),
+                cellars: model.cellars, search: .constant(CaveSearch()),
                 cards: model.cards, rails: model.rails
             ) { action in
                 guard case .openWine = action else { return }
                 let offline = model.cuvees.contains { $0.key == "blanc" }
-                await model.load { _, _, _ in
+                await model.load { _, _ in
                     if offline { throw URLError(.notConnectedToInternet) }
                     return CellarOverview(
                         cellars: CellarSummary.withCupboard,
@@ -647,7 +647,7 @@ private struct DebugCellarReturn: View {
             wines = (grid + CellarCuvee.cupboard).sorted { $0.wine.name < $1.wine.name }
         }
 
-        func page(limit: Int, after: String?, cellar: String?, search: String?) async -> CuveesPage {
+        func page(limit: Int, after: String?, cellar: String?) async -> CuveesPage {
             if cellar == nil, after == nil {
                 if opened { await withCheckedContinuation { pending = $0 } }
                 opened = true
@@ -676,7 +676,7 @@ private struct DebugCellarReturn: View {
     var body: some View {
         NavigationStack {
             CellarPage(
-                cellars: model.cellars, selectedCellarId: $model.selectedCellarId, search: .constant(""),
+                cellars: model.cellars, selectedCellarId: $model.selectedCellarId, search: .constant(CaveSearch()),
                 knowsFreeSlots: model.knowsFreeSlots, isLoading: !model.hasContent && model.isLoading,
                 movesForward: model.movesForward, cards: model.cards, rails: model.rails,
                 cuveesHasMore: model.cuveesHasMore && !model.isLoading
@@ -704,7 +704,7 @@ private struct DebugCellarReturn: View {
 /// `-debugCellar <id>`.
 private struct DebugCellarHost: View {
     @State private var journalShown = false
-    @State private var search = ""
+    @State private var search = CaveSearch()
     @State private var freeOnly = ProcessInfo.processInfo.arguments.contains("-debugFreeOnly")
     @State private var freeSlot: SlotTarget?
     @State private var filling: SlotTarget?
@@ -715,29 +715,17 @@ private struct DebugCellarHost: View {
     }()
 
     var body: some View {
-        let query = search.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let cards = CellarCuvee.previews.compactMap { cuvee -> CaveCuveeCard.Item? in
             let slots = cuvee.slots.filter { selected == nil || $0.cellarId == selected }
             guard !slots.isEmpty else { return nil }
-            if !query.isEmpty {
-                let haystack = [cuvee.wine.name, cuvee.wine.domain ?? "", cuvee.wine.vintage.map(String.init) ?? ""]
-                    .joined(separator: " ")
-                    .lowercased()
-                // As the server does: "a01" and "A1" name the slot.
-                let named = slots.contains { (slot: CuveeSlot) -> Bool in
-                    let label = SlotChoice.label(row: slot.rowLabel, col: slot.colLabel)
-                    return ["\(slot.rowLabel)\(slot.colLabel)", label].contains(query.uppercased())
-                }
-                guard named || haystack.contains(query) else { return nil }
-            }
             return CaveCuveeCard.Item(
-                cuvee: CellarCuvee(key: cuvee.key, wine: cuvee.wine, slots: slots), cellars: CellarSummary.previews
+                cuvee: CellarCuvee(key: cuvee.key, wine: cuvee.wine, slots: slots)
             )
         }
         NavigationStack {
             CellarPage(
                 cellars: CellarSummary.previews, selectedCellarId: $selected,
-                search: $search, freeOnly: $freeOnly, knowsFreeSlots: query.isEmpty, cards: cards
+                search: $search, freeOnly: $freeOnly, knowsFreeSlots: true, cards: cards
             ) { action in
                 if case .showJournal = action { journalShown = true }
                 if case let .openFreeSlot(target) = action { freeSlot = target }

@@ -27,7 +27,7 @@ struct SearchFilterChips: View {
                            isOn: filters.status == .inCellar) {
                     filters.status = filters.status == .inCellar ? .all : .inCellar
                 }
-                FilterChip(label: String(localized: "Bu"), systemImage: "wineglass",
+                FilterChip(label: String(localized: "Bu"), systemImage: "checkmark.circle",
                            isOn: filters.status == .consumed) {
                     filters.status = filters.status == .consumed ? .all : .consumed
                 }

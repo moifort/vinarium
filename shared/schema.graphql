@@ -3102,7 +3102,7 @@ type Query {
     """
     Keep the cuvées where every word is found in the name, producer, appellation, region, vintage or a cellar's name, or the ones standing in the slot it names (A1, A01), which an open cellar never answers
     """
-    search: String
+    search: String @deprecated(reason: "The app since 1.11 searches the bottles it has loaded: read the cellar without `search`.")
   ): CellarCuvees!
 
   """

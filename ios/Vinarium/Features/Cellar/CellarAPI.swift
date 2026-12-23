@@ -117,15 +117,13 @@ enum CellarAPI {
         }
     }
 
-    /// `cellarId` nil reads every cellar; `search` keeps the wines whose every word
-    /// is found.
-    static func overview(cuveesLimit: Int, cellarId: String? = nil, search: String? = nil) async throws -> CellarOverview {
+    /// `cellarId` nil reads every cellar.
+    static func overview(cuveesLimit: Int, cellarId: String? = nil) async throws -> CellarOverview {
         let data = try await GraphQLHelpers.fetch(
             GraphQLClient.shared.apollo,
             query: VinariumGraphQL.CellarOverviewQuery(
                 cuveesLimit: .some(Int32(cuveesLimit)),
-                cellarId: GraphQLHelpers.graphQLNullable(cellarId),
-                search: GraphQLHelpers.graphQLNullable(search)
+                cellarId: GraphQLHelpers.graphQLNullable(cellarId)
             )
         )
         return CellarOverview(
@@ -138,14 +136,13 @@ enum CellarAPI {
     }
 
     /// The page of wines following the one keyed `after`.
-    static func getCuvees(limit: Int, after: String?, cellarId: String? = nil, search: String? = nil) async throws -> CuveesPage {
+    static func getCuvees(limit: Int, after: String?, cellarId: String? = nil) async throws -> CuveesPage {
         let data = try await GraphQLHelpers.fetch(
             GraphQLClient.shared.apollo,
             query: VinariumGraphQL.CellarCuveesQuery(
                 limit: .some(Int32(limit)),
                 after: GraphQLHelpers.graphQLNullable(after),
-                cellarId: GraphQLHelpers.graphQLNullable(cellarId),
-                search: GraphQLHelpers.graphQLNullable(search)
+                cellarId: GraphQLHelpers.graphQLNullable(cellarId)
             )
         )
         return CuveesPage(

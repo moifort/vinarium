@@ -6,6 +6,8 @@ struct HomeWinePosition: View {
     var compact = false
     /// Tighter still, for a row of a reserve's runs that must hold three.
     var dense = false
+    /// Tall enough to be tapped, as a tag of the cave's search.
+    var large = false
 
     var body: some View {
         switch position {
@@ -17,20 +19,23 @@ struct HomeWinePosition: View {
     private func slotBadge(_ slot: String) -> some View {
         let row = slot.prefix(while: \.isLetter)
         let column = slot.dropFirst(row.count)
-        return HStack(spacing: 2.5) {
+        return HStack(spacing: large ? 4 : 2.5) {
             // A run of neighbours ("C08–10") reads like a single slot.
             if !row.isEmpty, column.first?.isNumber == true, column.allSatisfy({ $0.isNumber || $0 == "–" }) {
                 Text(verbatim: String(row)).bold()
-                Rectangle().fill(ForegroundStyle().opacity(0.38)).frame(width: 1, height: compact ? 9 : 11)
+                Rectangle().fill(ForegroundStyle().opacity(0.38)).frame(width: 1, height: large ? 12 : compact ? 9 : 11)
                 Text(verbatim: column.count == 1 ? "0" + column : String(column))
+            } else if column.isEmpty, row.count == 1 {
+                // A row alone.
+                Text(verbatim: slot).bold()
             } else {
                 Text(verbatim: position.text)
             }
         }
-        .font(.system(size: compact ? 11 : 13, weight: .medium, design: .monospaced))
+        .font(.system(size: large ? 14 : compact ? 11 : 13, weight: .medium, design: .monospaced))
         .lineLimit(1)
-        .padding(.horizontal, dense ? 3 : 4)
-        .frame(minWidth: dense ? nil : compact ? 34 : 40, minHeight: 20)
+        .padding(.horizontal, large ? 6 : dense ? 3 : 4)
+        .frame(minWidth: large ? 28 : dense ? nil : compact ? 34 : 40, minHeight: large ? 26 : 20)
         .overlay {
             RoundedRectangle(cornerRadius: 4).strokeBorder(ForegroundStyle().opacity(0.56), lineWidth: 1)
         }
@@ -45,5 +50,7 @@ struct HomeWinePosition: View {
         HomeWinePosition(position: "B12")
         HomeWinePosition(position: "C3", compact: true)
         HomeWinePosition(position: .cellar("Placard"), compact: true)
+        HomeWinePosition(position: "A", large: true)
+        HomeWinePosition(position: "A2", large: true)
     }
 }

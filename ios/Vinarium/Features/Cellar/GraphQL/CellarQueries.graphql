@@ -110,11 +110,11 @@ fragment JournalEventFields on JournalEvent {
   }
 }
 
-query CellarOverview($cuveesLimit: Int, $cellarId: CellarId, $search: String) {
+query CellarOverview($cuveesLimit: Int, $cellarId: CellarId) {
   cellars {
     ...CellarFields
   }
-  cellarCuvees(limit: $cuveesLimit, cellarId: $cellarId, search: $search) {
+  cellarCuvees(limit: $cuveesLimit, cellarId: $cellarId) {
     items {
       ...CellarCuveeFields
     }
@@ -122,8 +122,8 @@ query CellarOverview($cuveesLimit: Int, $cellarId: CellarId, $search: String) {
   }
 }
 
-query CellarCuvees($limit: Int, $after: String, $cellarId: CellarId, $search: String) {
-  cellarCuvees(limit: $limit, after: $after, cellarId: $cellarId, search: $search) {
+query CellarCuvees($limit: Int, $after: String, $cellarId: CellarId) {
+  cellarCuvees(limit: $limit, after: $after, cellarId: $cellarId) {
     items {
       ...CellarCuveeFields
     }

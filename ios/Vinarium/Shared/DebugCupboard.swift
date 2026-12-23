@@ -89,7 +89,7 @@ private struct DebugCupboardCave: View {
     @State private var freeOnly = false
     @State var journalShown = false
     var cupboard = CellarCuvee.cupboard
-    @State private var search = ""
+    @State private var search = CaveSearch()
     @State private var selected: String? = {
         let arguments = ProcessInfo.processInfo.arguments
         guard let index = arguments.firstIndex(of: "-debugCellar"), index + 1 < arguments.count else { return nil }
@@ -117,20 +117,18 @@ private struct DebugCupboardCave: View {
     )
 
     var body: some View {
-        let query = search.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let cards = (CellarCuvee.previews + cupboard).compactMap { cuvee -> CaveCuveeCard.Item? in
             let shown = selected.map { [$0] } ?? ["bas", "placard"]
             let slots = cuvee.slots.filter { shown.contains($0.cellarId) }
             guard !slots.isEmpty else { return nil }
-            guard query.isEmpty || "\(cuvee.wine.name) \(cuvee.wine.domain ?? "")".lowercased().contains(query) else { return nil }
             return CaveCuveeCard.Item(
-                cuvee: CellarCuvee(key: cuvee.key, wine: cuvee.wine, slots: slots), cellars: cellars
+                cuvee: CellarCuvee(key: cuvee.key, wine: cuvee.wine, slots: slots)
             )
         }
         NavigationStack {
             CellarPage(
                 cellars: cellars, selectedCellarId: $selected, search: $search,
-                freeOnly: $freeOnly, knowsFreeSlots: query.isEmpty, cards: cards
+                freeOnly: $freeOnly, knowsFreeSlots: true, cards: cards
             ) { action in
                 if case .showJournal = action { journalShown = true }
             }

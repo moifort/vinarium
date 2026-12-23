@@ -3,14 +3,13 @@ import SwiftUI
 /// The cave: browsed without a search, wines line up on horizontal rails by row (or
 /// by cellar across every cellar), with a left-edge row tab perched above each rail.
 /// A cellar without slots has one rail per kind of drink (Whisky, Rhum, Gin).
-/// Typing a search switches to the two-column grid with mini-plans and unfoldable
-/// reserve maps.
+/// A search keeps the same rails, with what it finds alone.
 struct CellarPage: View {
     /// The household's cellars, in its order.
     var cellars: [CellarSummary] = []
     /// The cellar shown; nil for all of them.
     var selectedCellarId: Binding<String?> = .constant(nil)
-    @Binding var search: String
+    @Binding var search: CaveSearch
     /// The bottles step aside and only the free slots stay; it gives way to a search and
     /// comes back after it.
     var freeOnly: Binding<Bool> = .constant(false)
@@ -41,6 +40,8 @@ struct CellarPage: View {
         case loadMoreCuvees
         case showJournal
         case openFreeSlot(SlotTarget)
+        /// The search field is used: what it finds needs every bottle.
+        case startSearch
         /// The empty cellar's button: the bottle scanned goes there.
         case scan(CellarSummary)
         case refresh
@@ -53,8 +54,7 @@ struct CellarPage: View {
         let message: String
     }
 
-    /// The card unfolded into a reserve's map, and which reserve.
-    @State private var unfolded: (card: String, cellar: String)?
+    @State private var isSearchFocused = false
 
     /// How far a cellar slides to leave the screen.
     @State private var pageWidth: CGFloat = 0
@@ -85,9 +85,7 @@ struct CellarPage: View {
     /// The cellar on screen keeps no slots: no row, no free slot.
     private var isOpenCellar: Bool { activeCellar?.isOpen == true }
 
-    private var isSearching: Bool {
-        !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
+    private var isSearching: Bool { search.isActive }
 
     // MARK: - Cave
 
@@ -97,7 +95,8 @@ struct CellarPage: View {
             cellars: cellars,
             selectedCellarId: selectedCellarId.wrappedValue,
             freeOnly: freeOnly.wrappedValue,
-            knowsFreeSlots: knowsFreeSlots
+            knowsFreeSlots: knowsFreeSlots,
+            search: search
         )
     }
 
@@ -141,13 +140,13 @@ struct CellarPage: View {
                     CellarStrip(cellars: cellars, selection: selectedCellarId)
                         .padding(.bottom, 7)
                 }
-                CaveSearchField(
+                CaveSearchBar(
                     prompt: isOpenCellar ? "Vin, domaine" : singleCellar ? "Vin, domaine ou place (A1)" : "Vin, domaine, cave",
-                    text: $search
+                    search: $search, isFocused: $isSearchFocused,
+                    offer: activeRails.offer, rows: Rails.rowCount(of: activeCellar.map { [$0] } ?? cellars)
                 )
-                .padding(.horizontal, 20)
-                .padding(.bottom, isSearching ? 17 : 7)
-                if !isSearching {
+                .padding(.bottom, isSearching || isSearchFocused ? 12 : 7)
+                if !isSearching, !isSearchFocused {
                     if activeRails.freeSlots == .uncounted {
                         // The gap the line leaves to the bottles.
                         Color.clear.frame(height: 10)
@@ -173,8 +172,12 @@ struct CellarPage: View {
                 .animation(.smooth(duration: 0.4), value: selectedCellarId.wrappedValue)
             }
             .padding(.bottom, 24)
+            .animation(.snappy(duration: 0.25), value: isSearchFocused)
         }
         .scrollDismissesKeyboard(.immediately)
+        .onChange(of: isSearchFocused) { _, isFocused in
+            if isFocused { Task { await onAction(.startSearch) } }
+        }
     }
 
     /// What stands under the search field for the cellar on screen.
@@ -190,8 +193,12 @@ struct CellarPage: View {
         } else if cards.isEmpty {
             empty
                 .padding(.horizontal, 20)
-        } else if isSearching {
-            searchGridRows
+        } else if isSearching, activeRails.isEmpty {
+            // What is not loaded yet may still hold it.
+            if !cuveesHasMore {
+                nothingFound
+                    .padding(.horizontal, 20)
+            }
         } else if isOpenCellar {
             kindRailRows(activeRails.kinds)
         } else if singleCellar {
@@ -205,30 +212,6 @@ struct CellarPage: View {
                 .padding(.vertical, 12)
                 .accessibilityLabel(Text("Chargement de plus de vins"))
                 .task { await onAction(.loadMoreCuvees) }
-        }
-    }
-
-    @ViewBuilder
-    private var searchGridRows: some View {
-        ForEach(rows, id: \.id) { row in
-            Group {
-                switch row {
-                case let .pair(first, second):
-                    HStack(alignment: .top, spacing: 13) {
-                        card(first)
-                        if let second { card(second) } else { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
-                    }
-                case let .unfolded(item, reserve):
-                    CaveReserveMap(
-                        item: item, reserve: reserve,
-                        onFold: { withAnimation(.snappy) { unfolded = nil } },
-                        onOpen: { id in Task { await onAction(.openWine(id)) } }
-                    )
-                    .transition(.scale(scale: 0.96).combined(with: .opacity))
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 13)
         }
     }
 
@@ -373,19 +356,6 @@ struct CellarPage: View {
         }
     }
 
-    private func card(_ item: CaveCuveeCard.Item) -> some View {
-        CaveCuveeCard(
-            item: item,
-            onOpen: { id in Task { await onAction(.openWine(id)) } },
-            onUnfold: { cellar in withAnimation(.snappy) { unfolded = (item.id, cellar) } },
-            onTakeOut: { Task { await onAction(.takeOut(item.wineId)) } }
-        )
-        .frame(maxWidth: .infinity)
-        .onAppear {
-            if cuveesHasMore { Task { await onAction(.prefetchCuvees(after: item.id)) } }
-        }
-    }
-
     private var header: some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
@@ -398,16 +368,6 @@ struct CellarPage: View {
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("cellar-title")
-            // A search reads the whole cellar, its free slots put aside until it is cleared.
-            if isSearching, singleCellar, !isOpenCellar {
-                Text("Toute la cave")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .transition(.opacity)
-                    .accessibilityIdentifier("cave-search-scope")
-            }
             Button {
                 Task { await onAction(.showJournal) }
             } label: {
@@ -421,12 +381,20 @@ struct CellarPage: View {
             .accessibilityIdentifier("cellar-journal")
         }
         .padding(.top, 6)
-        .animation(.easeOut(duration: 0.2), value: isSearching)
+    }
+
+    private var nothingFound: some View {
+        ContentUnavailableView(
+            "Aucune bouteille", systemImage: "magnifyingglass",
+            description: Text("Retirer une étiquette ou changer le texte.")
+        )
+        .padding(.top, 40)
+        .accessibilityIdentifier("cave-search-empty")
     }
 
     @ViewBuilder
     private var empty: some View {
-        if search.isEmpty, let activeCellar {
+        if let activeCellar {
             VStack(spacing: 0) {
                 Image(symbol: activeCellar.filledSymbol)
                     .font(.system(size: 48))
@@ -447,12 +415,9 @@ struct CellarPage: View {
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 12)
             .padding(.top, 90)
-        } else if search.isEmpty {
+        } else {
             ContentUnavailableView("Cave vide", systemImage: "cabinet.fill", description: Text("Ajoutez des bouteilles via le scanner"))
                 .padding(.top, 60)
-        } else {
-            ContentUnavailableView.search(text: search)
-                .padding(.top, 40)
         }
     }
 
@@ -464,6 +429,10 @@ struct CellarPage: View {
         let cellars: [CellarRail]
         /// What the line above the rails says of the slots.
         var freeSlots = FreeSlots.uncounted
+        /// The tags the search field offers.
+        var offer = CaveSearch.Offer()
+
+        var isEmpty: Bool { rows.isEmpty && kinds.isEmpty && cellars.isEmpty }
 
         static let empty = Rails(rows: [], kinds: [], cellars: [])
 
@@ -482,7 +451,9 @@ struct CellarPage: View {
             cellars: [CellarSummary],
             selectedCellarId: String?,
             freeOnly: Bool,
-            knowsFreeSlots: Bool
+            knowsFreeSlots: Bool,
+            search: CaveSearch = CaveSearch(),
+            year: Int = Calendar.current.component(.year, from: .now)
         ) -> Rails {
             let activeCellar: CellarSummary? = if cellars.count == 1 {
                 cellars[0]
@@ -491,8 +462,22 @@ struct CellarPage: View {
             } else {
                 nil
             }
+            let shown = activeCellar.map { [$0] } ?? cellars
+            let rowCount = rowCount(of: shown)
+            let offer = search.offer(
+                for: cards.map { ($0.facts, $0.slots) }, rows: rowCount,
+                namesRows: activeCellar?.isOpen == false, year: year
+            )
+            if let filter = search.filter(rows: rowCount) {
+                var rails = found(
+                    filter, cards: cards, cellars: cellars, activeCellar: activeCellar,
+                    knowsFreeSlots: knowsFreeSlots, year: year
+                )
+                rails.offer = offer
+                return rails
+            }
             let freeSlots = countFreeSlots(
-                in: activeCellar.map { [$0] } ?? cellars, cards: cards, knowsFreeSlots: knowsFreeSlots
+                in: shown, cards: cards, knowsFreeSlots: knowsFreeSlots
             )
             // Checked before moving to a cellar with nothing to check: it shows its bottles.
             let freeOnly = if case .count = freeSlots { freeOnly } else { false }
@@ -500,16 +485,19 @@ struct CellarPage: View {
                 return Rails(
                     rows: [],
                     kinds: buildKindRails(cards: cards, activeCellar: activeCellar),
-                    cellars: []
+                    cellars: [],
+                    offer: offer
                 )
             } else if cellars.count == 1 || selectedCellarId != nil {
                 return Rails(
                     rows: buildRowRails(
-                        cards: cards, activeCellar: activeCellar, freeOnly: freeOnly, knowsFreeSlots: knowsFreeSlots
+                        cards: freeOnly ? [] : cards, activeCellar: activeCellar,
+                        free: knowsFreeSlots ? activeCellar.map { Rails.freeSlots(of: $0, cards: cards) } ?? [] : []
                     ),
                     kinds: [],
                     cellars: [],
-                    freeSlots: freeSlots
+                    freeSlots: freeSlots,
+                    offer: offer
                 )
             } else {
                 return Rails(
@@ -518,9 +506,52 @@ struct CellarPage: View {
                     cellars: freeOnly
                         ? knowsFreeSlots ? buildFreeCellarRails(cards: cards, cellars: cellars) : []
                         : buildCellarRails(cards: cards, cellars: cellars),
-                    freeSlots: freeSlots
+                    freeSlots: freeSlots,
+                    offer: offer
                 )
             }
+        }
+
+        /// How many rows the largest of these cellars has, named by a letter each.
+        static func rowCount(of cellars: [CellarSummary]) -> Int {
+            cellars.filter { !$0.isOpen }.map { min($0.rows, 26) }.max() ?? 0
+        }
+
+        /// The same rails with what the search finds. Free slots are put aside, except the
+        /// only one asked for by its name.
+        private static func found(
+            _ filter: CaveSearch.Filter, cards: [CaveCuveeCard.Item], cellars: [CellarSummary],
+            activeCellar: CellarSummary?, knowsFreeSlots: Bool, year: Int
+        ) -> Rails {
+            let names = Dictionary(
+                cellars.map { ($0.id, CaveSearch.fold($0.displayName)) }, uniquingKeysWith: { first, _ in first }
+            )
+            let kept = cards.compactMap { card -> CaveCuveeCard.Item? in
+                guard filter.holds(card.facts, year: year) else { return nil }
+                var card = card
+                card.slots = card.slots.filter {
+                    filter.holds($0) && filter.holdsWords(card.facts, cellarName: names[$0.cellarId] ?? "")
+                }
+                return card.slots.isEmpty ? nil : card
+            }
+            func asked(in cellar: CellarSummary) -> [CellarStock.Slot] {
+                guard knowsFreeSlots, !cellar.isOpen, let only = filter.onlySlot else { return [] }
+                return Rails.freeSlots(of: cellar, cards: cards).filter { $0.rowLabel == only.row && $0.colLabel == only.col }
+            }
+            guard let activeCellar else {
+                return Rails(rows: [], kinds: [], cellars: buildCellarRails(
+                    cards: kept, cellars: cellars, free: Dictionary(
+                        cellars.map { ($0.id, asked(in: $0)) }, uniquingKeysWith: { first, _ in first }
+                    )
+                ))
+            }
+            if activeCellar.isOpen {
+                return Rails(rows: [], kinds: buildKindRails(cards: kept, activeCellar: activeCellar), cellars: [])
+            }
+            return Rails(
+                rows: buildRowRails(cards: kept, activeCellar: activeCellar, free: asked(in: activeCellar)),
+                kinds: [], cellars: []
+            )
         }
 
         /// The slots left across these cellars. Until every bottle is loaded the server's
@@ -597,7 +628,7 @@ struct CellarPage: View {
         /// cellars (few columns) stay on a single line per row; wide cellars (> 12 columns)
         /// stack two lines per rail whenever a rail holds more than two cuvées.
         private static func buildRowRails(
-            cards: [CaveCuveeCard.Item], activeCellar: CellarSummary?, freeOnly: Bool, knowsFreeSlots: Bool
+            cards: [CaveCuveeCard.Item], activeCellar: CellarSummary?, free slotsLeft: [CellarStock.Slot]
         ) -> [RowRail] {
             let targetId = activeCellar?.id
             let isWide = (activeCellar?.cols ?? 0) > CellarStock.reserveSide
@@ -611,8 +642,8 @@ struct CellarPage: View {
 
             var buckets: [Int: Bucket] = [:]
             var free: [Int: [CellarStock.Slot]] = [:]
-            if knowsFreeSlots, let cellar = activeCellar {
-                for slot in freeSlots(of: cellar, cards: cards) {
+            if let cellar = activeCellar {
+                for slot in slotsLeft {
                     let key = isReserve ? slot.row / blockSize : slot.row
                     free[key, default: []].append(slot)
                     if buckets[key] == nil {
@@ -623,7 +654,7 @@ struct CellarPage: View {
                     }
                 }
             }
-            for item in cards where !freeOnly {
+            for item in cards {
                 let matching = targetId.map { id in item.slots.filter { $0.cellarId == id } } ?? item.slots
                 for slot in matching where slot.hasSlot {
                     let key = isReserve ? slot.row / blockSize : slot.row
@@ -667,7 +698,6 @@ struct CellarPage: View {
                 )
             }
             // Bottles whose cellar without slots is gone: in this one, on no row.
-            guard !freeOnly else { return rails }
             let loose = cards
                 .compactMap { item in
                     CellarPage.slotlessEntry(item, item.slots.filter { targetId == nil || $0.cellarId == targetId }, prefix: "row")
@@ -681,7 +711,7 @@ struct CellarPage: View {
         /// three stack two lines each so they fill the page; from four on, only the
         /// cellars too large for a single line do.
         private static func buildCellarRails(
-            cards: [CaveCuveeCard.Item], cellars: [CellarSummary]
+            cards: [CaveCuveeCard.Item], cellars: [CellarSummary], free: [String: [CellarStock.Slot]] = [:]
         ) -> [CellarRail] {
             var byCellar: [String: [(item: CaveCuveeCard.Item, slots: [CuveeSlot])]] = [:]
             for item in cards {
@@ -694,7 +724,9 @@ struct CellarPage: View {
             // the rails keep their lines when it arrives.
             let isFew = cellars.count { $0.placedCount > 0 || byCellar[$0.id] != nil } <= fewRails
             return cellars.compactMap { cellar in
-                guard let pairs = byCellar[cellar.id], !pairs.isEmpty else { return nil }
+                let pairs = byCellar[cellar.id] ?? []
+                let left = freeEntries(free[cellar.id] ?? [], in: cellar, gathers: false, namesRow: true)
+                guard !pairs.isEmpty || !left.isEmpty else { return nil }
                 let loose = pairs.compactMap { CellarPage.slotlessEntry($0.item, $0.slots, prefix: cellar.id) }
                 let placed: [RailEntry] = pairs.compactMap { item, slots in
                     let ordered = slots.filter(\.hasSlot).sorted { ($0.row, $0.col) < ($1.row, $1.col) }
@@ -708,7 +740,7 @@ struct CellarPage: View {
                         slots: stockSlots, positions: positions
                     )
                 }
-                let entries = placed.sorted(by: RailEntry.inOrder) + loose.sorted(by: RailEntry.inOrder)
+                let entries = (placed + left).sorted(by: RailEntry.inOrder) + loose.sorted(by: RailEntry.inOrder)
                 let isLarge = cellar.rows > CellarStock.reserveSide || cellar.cols > CellarStock.reserveSide
                 return CellarRail(cellar: cellar, entries: entries, twoLines: (isFew || isLarge) && entries.count > 2)
             }
@@ -840,39 +872,6 @@ struct CellarPage: View {
         }
         return startRow == endRow ? name(startRow) : "\(name(startRow))–\(name(endRow))"
     }
-
-    // MARK: - Search grid rows
-
-    private enum Row {
-        case pair(CaveCuveeCard.Item, CaveCuveeCard.Item?)
-        case unfolded(CaveCuveeCard.Item, CaveReserveMap.Reserve)
-
-        var id: String {
-            switch self {
-            case let .pair(first, second): "\(first.id)|\(second?.id ?? "")"
-            case let .unfolded(item, _): "unfolded-\(item.id)"
-            }
-        }
-    }
-
-    /// The cards two by two; the unfolded one takes a row of its own.
-    private var rows: [Row] {
-        var result: [Row] = []
-        var pending: CaveCuveeCard.Item?
-        for item in cards {
-            if let unfolded, unfolded.card == item.id, let reserve = item.reserves[unfolded.cellar] {
-                if let first = pending { result.append(.pair(first, nil)); pending = nil }
-                result.append(.unfolded(item, reserve))
-            } else if let first = pending {
-                result.append(.pair(first, item))
-                pending = nil
-            } else {
-                pending = item
-            }
-        }
-        if let first = pending { result.append(.pair(first, nil)) }
-        return result
-    }
 }
 
 extension AnyTransition {
@@ -979,7 +978,7 @@ private struct LandingScroll: ViewModifier {
 }
 
 #Preview("Toutes les caves") {
-    @Previewable @State var search = ""
+    @Previewable @State var search = CaveSearch()
     NavigationStack {
         CellarPage(
             cellars: CellarSummary.previews, search: $search,
@@ -989,7 +988,7 @@ private struct LandingScroll: ViewModifier {
 }
 
 #Preview("Toutes les caves, places libres") {
-    @Previewable @State var search = ""
+    @Previewable @State var search = CaveSearch()
     @Previewable @State var freeOnly = true
     NavigationStack {
         CellarPage(
@@ -1000,7 +999,7 @@ private struct LandingScroll: ViewModifier {
 }
 
 #Preview("Une cave") {
-    @Previewable @State var search = ""
+    @Previewable @State var search = CaveSearch()
     @Previewable @State var selected: String? = "bas"
     @Previewable @State var freeOnly = false
     NavigationStack {
@@ -1009,16 +1008,33 @@ private struct LandingScroll: ViewModifier {
             freeOnly: $freeOnly, knowsFreeSlots: true,
             cards: CellarCuvee.previews.map { cuvee in
                 CaveCuveeCard.Item(
-                    cuvee: CellarCuvee(key: cuvee.key, wine: cuvee.wine, slots: cuvee.slots.filter { $0.cellarId == "bas" }),
-                    cellars: CellarSummary.previews
+                    cuvee: CellarCuvee(key: cuvee.key, wine: cuvee.wine, slots: cuvee.slots.filter { $0.cellarId == "bas" })
                 )
-            }.filter { $0.count > 0 }
+            }.filter { !$0.slots.isEmpty }
+        )
+    }
+}
+
+#Preview("Recherche dans toutes les caves") {
+    @Previewable @State var search = CaveSearch(tags: [.drink(.white), .moment(.ready)])
+    NavigationStack {
+        CellarPage(
+            cellars: CellarSummary.previews, search: $search, cards: CaveCuveeCard.Item.previews
+        )
+    }
+}
+
+#Preview("Recherche sans résultat") {
+    @Previewable @State var search = CaveSearch(tags: [.drink(.white)], text: "talbot")
+    NavigationStack {
+        CellarPage(
+            cellars: CellarSummary.previews, search: $search, cards: CaveCuveeCard.Item.previews
         )
     }
 }
 
 #Preview("Sans emplacement") {
-    @Previewable @State var search = ""
+    @Previewable @State var search = CaveSearch()
     @Previewable @State var selected: String? = CellarSummary.cupboard.id
     NavigationStack {
         CellarPage(
@@ -1029,7 +1045,7 @@ private struct LandingScroll: ViewModifier {
 }
 
 #Preview("Sans emplacement, vins par couleur") {
-    @Previewable @State var search = ""
+    @Previewable @State var search = CaveSearch()
     @Previewable @State var selected: String? = CellarSummary.cupboard.id
     NavigationStack {
         CellarPage(
@@ -1040,7 +1056,7 @@ private struct LandingScroll: ViewModifier {
 }
 
 #Preview("Cave vide") {
-    @Previewable @State var search = ""
+    @Previewable @State var search = CaveSearch()
     NavigationStack {
         CellarPage(search: $search, cards: [])
     }
