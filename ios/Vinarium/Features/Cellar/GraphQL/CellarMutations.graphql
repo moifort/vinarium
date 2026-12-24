@@ -1,5 +1,17 @@
-mutation PlaceBottle($beverageId: BeverageId!, $row: Int, $col: Int, $cellarId: CellarId) {
-  placeBottle(beverageId: $beverageId, row: $row, col: $col, cellarId: $cellarId) {
+mutation PlaceBottle(
+  $beverageId: BeverageId!
+  $row: Int
+  $col: Int
+  $cellarId: CellarId
+  $slotless: Boolean
+) {
+  placeBottle(
+    beverageId: $beverageId
+    row: $row
+    col: $col
+    cellarId: $cellarId
+    slotless: $slotless
+  ) {
     beverageId
     row
     col
@@ -8,8 +20,20 @@ mutation PlaceBottle($beverageId: BeverageId!, $row: Int, $col: Int, $cellarId: 
   }
 }
 
-mutation MoveBottle($beverageId: BeverageId!, $row: Int, $col: Int, $cellarId: CellarId) {
-  moveBottle(beverageId: $beverageId, row: $row, col: $col, cellarId: $cellarId) {
+mutation MoveBottle(
+  $beverageId: BeverageId!
+  $row: Int
+  $col: Int
+  $cellarId: CellarId
+  $slotless: Boolean
+) {
+  moveBottle(
+    beverageId: $beverageId
+    row: $row
+    col: $col
+    cellarId: $cellarId
+    slotless: $slotless
+  ) {
     beverageId
     row
     col

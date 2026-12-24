@@ -103,6 +103,34 @@ final class CellarGridTests: XCTestCase {
         XCTAssertEqual(free.rows.first?.entries.map(\.positions), [["01–03"], ["05–16"]])
     }
 
+    func testWineCasesStandOnTheirOwnRailAndLeaveTheSlotsFree() {
+        func shown(_ search: CaveSearch = CaveSearch(), freeOnly: Bool = false) -> CellarPage.Rails {
+            .build(
+                cards: CaveCuveeCard.Item.withCases, cellars: [CellarSummary.previews[0]], selectedCellarId: nil,
+                freeOnly: freeOnly, knowsFreeSlots: true, search: search
+            )
+        }
+        let all = shown()
+        XCTAssertEqual(all.cases?.entries.compactMap(\.count).sorted(), [6, 11])
+        XCTAssertEqual(all.cases?.entries.map(\.isCase), [true, true])
+        XCTAssertFalse(all.rows.flatMap(\.entries).contains { $0.isCase })
+        // A case takes no slot, whatever the row and column it carries.
+        let slotted = CellarCuvee.withCases.flatMap(\.slots).filter(\.hasSlot).count
+        XCTAssertEqual(all.freeSlots, .count(30 - slotted))
+        XCTAssertNil(shown(freeOnly: true).cases)
+        XCTAssertEqual(shown(CaveSearch(text: "tempier")).cases?.entries.count, 1)
+        XCTAssertNil(rails([Self.racks], freeOnly: false, filled: [("racks", 0, 0)]).cases)
+    }
+
+    func testAcrossCellarsOnlyAGridShowsItsSlotlessBottlesAsCases() {
+        let rails = CellarPage.Rails.build(
+            cards: CaveCuveeCard.Item.withCases + CaveCuveeCard.Item.cupboard,
+            cellars: [CellarSummary.previews[0], .cupboard], selectedCellarId: nil, freeOnly: false,
+            knowsFreeSlots: true
+        )
+        XCTAssertEqual(rails.cellars.map { $0.entries.filter(\.isCase).count }, [2, 0])
+    }
+
     /// Hiding the bottles needs them all, or a slot not loaded yet would pass for free.
     func testFreeOnlyAcrossCellarsLoadsTheRestFirst() async throws {
         let wines = (0 ..< 3).map { Self.cuvee($0) }

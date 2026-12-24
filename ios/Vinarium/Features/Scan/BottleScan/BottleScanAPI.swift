@@ -65,6 +65,8 @@ enum BottleScanAPI {
             try await CellarAPI.place(wineId: bottleId, inOpenCellar: cellarId)
         case let (.open(cellarId), true):
             try await CellarAPI.move(wineId: bottleId, toOpenCellar: cellarId)
+        case let (.beside(cellarId), isMove):
+            try await CellarAPI.place(wineId: bottleId, besideSlotsOf: cellarId, isMove: isMove)
         }
     }
 

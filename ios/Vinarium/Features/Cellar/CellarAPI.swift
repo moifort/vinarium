@@ -196,7 +196,7 @@ enum CellarAPI {
         _ = try await GraphQLHelpers.perform(
             GraphQLClient.shared.apollo,
             mutation: VinariumGraphQL.PlaceBottleMutation(
-                beverageId: wineId, row: .none, col: .none, cellarId: .some(cellarId)
+                beverageId: wineId, row: .none, col: .none, cellarId: .some(cellarId), slotless: .none
             )
         )
     }
@@ -206,9 +206,29 @@ enum CellarAPI {
         _ = try await GraphQLHelpers.perform(
             GraphQLClient.shared.apollo,
             mutation: VinariumGraphQL.MoveBottleMutation(
-                beverageId: wineId, row: .none, col: .none, cellarId: .some(cellarId)
+                beverageId: wineId, row: .none, col: .none, cellarId: .some(cellarId), slotless: .none
             )
         )
+    }
+
+    /// Stands a bottle in a cellar with slots without giving it one, as a case set down
+    /// whole; `isMove` when it already stands in a cellar.
+    static func place(wineId: String, besideSlotsOf cellarId: String, isMove: Bool) async throws {
+        if isMove {
+            _ = try await GraphQLHelpers.perform(
+                GraphQLClient.shared.apollo,
+                mutation: VinariumGraphQL.MoveBottleMutation(
+                    beverageId: wineId, row: .none, col: .none, cellarId: .some(cellarId), slotless: .some(true)
+                )
+            )
+        } else {
+            _ = try await GraphQLHelpers.perform(
+                GraphQLClient.shared.apollo,
+                mutation: VinariumGraphQL.PlaceBottleMutation(
+                    beverageId: wineId, row: .none, col: .none, cellarId: .some(cellarId), slotless: .some(true)
+                )
+            )
+        }
     }
 
     /// Place a bottle at a grid slot named the way the UI shows it: row "A", column 1,
@@ -226,7 +246,8 @@ enum CellarAPI {
                 beverageId: wineId,
                 row: .some(row),
                 col: .some(col),
-                cellarId: GraphQLHelpers.graphQLNullable(cellarId)
+                cellarId: GraphQLHelpers.graphQLNullable(cellarId),
+                slotless: .none
             )
         )
     }
@@ -246,7 +267,8 @@ enum CellarAPI {
                 beverageId: wineId,
                 row: .some(row),
                 col: .some(col),
-                cellarId: GraphQLHelpers.graphQLNullable(cellarId)
+                cellarId: GraphQLHelpers.graphQLNullable(cellarId),
+                slotless: .none
             )
         )
     }

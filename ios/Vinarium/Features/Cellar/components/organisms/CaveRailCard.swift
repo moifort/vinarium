@@ -13,6 +13,8 @@ struct CaveRailCard: View {
     let positions: [String]
     /// How many bottles stand there, spoken for a cellar without slots; nil on a grid.
     var count: Int? = nil
+    /// They stand in a wine case, beside the slots: the count takes the tags' corner.
+    var isCase = false
     /// Unique identifier suffix for this row, since one wine can appear on several rows.
     let rowId: String
     var onOpen: (String) -> Void = { _ in }
@@ -36,7 +38,9 @@ struct CaveRailCard: View {
             }
             .overlay(alignment: .topTrailing) {
                 VStack(alignment: .trailing, spacing: 5) {
-                    if !positions.isEmpty {
+                    if isCase, let count {
+                        CaseLabel(text: "\(count) bouteilles").padding(.trailing, 9)
+                    } else if !positions.isEmpty {
                         tags
                             .id(positions)
                             .transition(.cellarUpdate(reduceMotion: reduceMotion))
@@ -405,6 +409,8 @@ struct CaveRowTab: View {
                 .offset(y: -10)
         }
         CaveRailCard(item: white, bottleId: white.wineId, positions: [], count: 3, rowId: "open")
+            .padding(.leading, 14)
+        CaveRailCard(item: item, bottleId: item.wineId, positions: [], count: 6, isCase: true, rowId: "case")
             .padding(.leading, 14)
     }
     .padding(.vertical, 24)

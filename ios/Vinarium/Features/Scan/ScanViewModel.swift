@@ -324,7 +324,7 @@ extension BottleToPlace {
         self.init(
             id: wine.id, line: 0,
             producer: ProducerOverline.text(for: submission.request.domain, name: wine.name),
-            details: submission.details, look: submission.look
+            details: submission.details, look: submission.look, cases: 1
         )
     }
 }

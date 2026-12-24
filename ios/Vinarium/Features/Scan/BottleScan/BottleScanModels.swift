@@ -113,11 +113,13 @@ struct BottleToPlace: Identifiable, Sendable {
     let producer: String?
     let details: String
     let look: WineSheetPreview
+    /// The wine cases its line came in; none for a loose bottle.
+    var cases = 0
 }
 
 extension BottleToPlace {
     init(_ bottle: AddedBottle, of wine: DetectedWine) {
-        self.init(id: bottle.id, line: wine.id, producer: wine.producer, details: wine.details, look: wine.look)
+        self.init(id: bottle.id, line: wine.id, producer: wine.producer, details: wine.details, look: wine.look, cases: wine.cases)
     }
 
     /// A bottle that cannot be told which line it came from: its own line.
@@ -133,11 +135,19 @@ extension BottleToPlace {
     }
 }
 
-/// Where a bottle goes: a slot of a cellar (nil for the primary one), or a cellar
-/// without slots.
+/// Where a bottle goes: a slot of a cellar (nil for the primary one), a cellar without
+/// slots, or beside the slots of a cellar that has them, in its case.
 enum BottleSpot: Hashable, Sendable {
     case slot(row: String, column: Int, cellarId: String?)
     case open(cellarId: String)
+    case beside(cellarId: String)
+
+    var cellarId: String? {
+        switch self {
+        case let .slot(_, _, cellarId): cellarId
+        case let .open(cellarId), let .beside(cellarId): cellarId
+        }
+    }
 }
 
 /// Where a bottle went.
@@ -145,6 +155,8 @@ struct BottlePlacement: Hashable, Sendable {
     let spot: BottleSpot
     let place: BottlePlace
     let cellarName: String
+    /// It was set down with its case.
+    var inCase = false
 }
 
 /// A cellar as the placement draws it: its size and the slots taken.
@@ -174,6 +186,8 @@ struct PlacedWine: Identifiable, Sendable {
     let producer: String?
     let look: WineSheetPreview
     let bottles: Int
+    /// The wine cases its bottles came in.
+    var cases = 0
     /// Where the bottles went, in placement order; empty when every bottle waits outside.
     let placements: [BottlePlacement]
 

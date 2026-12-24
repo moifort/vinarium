@@ -1,8 +1,9 @@
 import Foundation
 
 /// The bottles just written, placed one after another: each gets a slot, a cellar
-/// without slots, or stays out for later. Going back shows where a bottle went and
-/// moves it.
+/// without slots, or stays out for later. The bottles of a wine case go together, set
+/// down whole, unless the reader gives them slots. Going back shows where a bottle went
+/// and moves it.
 @MainActor @Observable
 final class BottlePlacementViewModel {
     let bottles: [BottleToPlace]
@@ -20,6 +21,11 @@ final class BottlePlacementViewModel {
     private(set) var isFinished = false
     /// The bottle did not go where it was asked to.
     var placeFailed = false
+
+    /// The lines whose case is emptied: its bottles take slots one by one.
+    private var unpacked: Set<Int> = []
+    /// Where a case left whole starts, once bottles before it took slots of their own.
+    private var caseStarts: [Int: Int] = [:]
 
     private let client: BottleScanClient
     private let onFinished: () -> Void
@@ -39,6 +45,20 @@ final class BottlePlacementViewModel {
     var currentPlacement: BottlePlacement? { current.flatMap { placements[$0.id] } }
     var canGoBack: Bool { index > 0 }
 
+    /// The bottles the next tap places: the one shown, or every one left in its case.
+    var group: Range<Int> {
+        guard let bottle = current else { return index ..< index }
+        guard isWhole else { return index ..< index + 1 }
+        return index ..< (bottles[index...].firstIndex { $0.line != bottle.line } ?? bottles.count)
+    }
+
+    /// The bottle shown stands for its whole case.
+    var isWhole: Bool { current.map { $0.cases > 0 && !unpacked.contains($0.line) } ?? false }
+
+    /// Slots can still be given to the bottles of the case, or the case be left whole.
+    var canUnpack: Bool { isWhole && !free.isEmpty }
+    var canRepack: Bool { current.map { $0.cases > 0 && unpacked.contains($0.line) } ?? false }
+
     /// The cellar on screen, for its name and its kind.
     var shownCellar: CellarSummary? {
         plan?.cellars.first { $0.id == cellarId } ?? plan?.cellars.first(where: \.isPrimary)
@@ -53,8 +73,10 @@ final class BottlePlacementViewModel {
     }
 
     /// The slot the bottle holds in the cellar shown.
-    private var ownSlot: String? {
-        guard case let .slot(row, column, cellar) = currentPlacement?.spot, cellar == shownCellar?.id else { return nil }
+    private var ownSlot: String? { slot(of: currentPlacement) }
+
+    private func slot(of placement: BottlePlacement?) -> String? {
+        guard case let .slot(row, column, cellar) = placement?.spot, cellar == shownCellar?.id else { return nil }
         return "\(row)\(column)"
     }
 
@@ -102,30 +124,51 @@ final class BottlePlacementViewModel {
         selected = ownSlot ?? plan?.firstFree
     }
 
+    /// Gives the bottles of the case slots of their own.
+    func unpack() {
+        guard canUnpack, !isPlacing, let bottle = current else { return }
+        unpacked.insert(bottle.line)
+        suggest()
+    }
+
+    /// Leaves in the case the bottles from the one shown on.
+    func repack() {
+        guard canRepack, !isPlacing, let bottle = current else { return }
+        unpacked.remove(bottle.line)
+        caseStarts[bottle.line] = index
+    }
+
     // MARK: Placing
 
-    /// Puts the bottle where the screen shows, then goes on to the next one.
+    /// Puts the bottle, or its whole case, where the screen shows, then goes on to the
+    /// next one.
     func place() async {
-        guard !isPlacing, let bottle = current, let cellar = shownCellar, let plan else { return }
+        guard !isPlacing, !group.isEmpty, let cellar = shownCellar, let plan else { return }
         let spot: BottleSpot
         let place: BottlePlace
-        if plan.isOpen {
-            spot = .open(cellarId: cellar.id)
+        if plan.isOpen || isWhole {
+            spot = plan.isOpen ? .open(cellarId: cellar.id) : .beside(cellarId: cellar.id)
             place = .cellar(cellar.displayName)
         } else {
             guard let selected, let column = Int(selected.dropFirst()) else { return }
             spot = .slot(row: String(selected.prefix(1)), column: column, cellarId: cellar.id)
             place = .slot(selected)
         }
-        let before = placements[bottle.id]
-        guard before?.spot != spot else { return next() }
         isPlacing = true
         defer { isPlacing = false }
         do {
-            try await client.place(bottle.id, spot, before != nil)
-            if let own = ownSlot { self.plan?.occupied.remove(own) }
-            if case let .slot(slot) = place { self.plan?.occupied.insert(slot) }
-            placements[bottle.id] = BottlePlacement(spot: spot, place: place, cellarName: cellar.displayName)
+            for bottle in bottles[group] {
+                let before = placements[bottle.id]
+                // Already there: the reader came back to it, or a retry finishes a case.
+                if before?.spot != spot {
+                    try await client.place(bottle.id, spot, before != nil)
+                    if let own = slot(of: before) { self.plan?.occupied.remove(own) }
+                    if case let .slot(slot) = place { self.plan?.occupied.insert(slot) }
+                }
+                placements[bottle.id] = BottlePlacement(
+                    spot: spot, place: place, cellarName: cellar.displayName, inCase: isWhole
+                )
+            }
             next()
         } catch {
             _ = reportError(error)
@@ -146,7 +189,8 @@ final class BottlePlacementViewModel {
                 return
             }
             placements[bottle.id] = BottlePlacement(
-                spot: .open(cellarId: cellar.id), place: .cellar(cellar.displayName), cellarName: cellar.displayName
+                spot: .open(cellarId: cellar.id), place: .cellar(cellar.displayName), cellarName: cellar.displayName,
+                inCase: bottle.cases > 0
             )
             index += 1
         }
@@ -162,12 +206,14 @@ final class BottlePlacementViewModel {
     func back() async {
         guard canGoBack, !isPlacing else { return }
         index -= 1
+        if isWhole, let line = current?.line {
+            // A case left whole is one step; the bottles that left it before are one each.
+            let start = caseStarts[line] ?? bottles.firstIndex { $0.line == line } ?? index
+            if start <= index { index = start } else { unpacked.insert(line) }
+        }
         selected = nil
         if let placement = currentPlacement {
-            let id: String? = switch placement.spot {
-            case let .slot(_, _, cellarId): cellarId
-            case let .open(cellarId): cellarId
-            }
+            let id = placement.spot.cellarId
             let shown = shownCellar?.id
             cellarId = id
             if shown != id { plan = nil }
@@ -184,8 +230,9 @@ final class BottlePlacementViewModel {
     }
 
     private func next() {
-        guard index + 1 < bottles.count else { return finish() }
-        index += 1
+        let following = group.upperBound
+        guard following < bottles.count else { return finish() }
+        index = following
         selected = nil
         suggest()
     }
@@ -204,7 +251,7 @@ final class BottlePlacementViewModel {
             guard let group = byLine[line], let first = group.first else { return nil }
             return PlacedWine(
                 id: first.id, producer: first.producer, look: first.look,
-                bottles: group.count, placements: group.compactMap { placements[$0.id] }
+                bottles: group.count, cases: first.cases, placements: group.compactMap { placements[$0.id] }
             )
         }
     }

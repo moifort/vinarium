@@ -185,6 +185,18 @@ extension BottleToPlace {
         AddedBottle(id: "a", name: "Les Pierrelles", beverageType: .wine, color: .red, vintage: 2020),
         of: DetectedWine.mixed[0]
     )
+
+    static let previewCase = preview(cases: 1)
+    static let previewTwoCases = preview(cases: 2)
+
+    private static func preview(cases: Int) -> BottleToPlace {
+        var bottle = BottleToPlace(
+            AddedBottle(id: "case", name: "Château Talbot", beverageType: .wine, color: .red, vintage: 2018),
+            of: DetectedWine.withCases[0]
+        )
+        bottle.cases = cases
+        return bottle
+    }
 }
 
 extension CellarSlots {
@@ -217,6 +229,37 @@ extension PlacedWine {
     ]
 
     static let outside: [PlacedWine] = DetectedWine.mixed.indices.map { placed($0, []) }
+
+    /// A case beside the slots, two in a cellar without any, one half emptied and bottles.
+    static let withCases: [PlacedWine] = [
+        cased(0, cases: 1, slots: [], left: 6), cased(1, cases: 2, slots: [], left: 24, in: CellarSummary.cupboard),
+        cased(0, cases: 1, slots: ["A2", "A3"], left: 4), placed(2, ["B1"]),
+    ].enumerated().map { index, wine in
+        PlacedWine(
+            id: "\(index)", producer: wine.producer, look: wine.look, bottles: wine.bottles, cases: wine.cases,
+            placements: wine.placements
+        )
+    }
+
+    private static func cased(
+        _ index: Int, cases: Int, slots: [String], left: Int, in cellar: CellarSummary = CellarSummary.withCupboard[0]
+    ) -> PlacedWine {
+        let wine = DetectedWine.withCases[index]
+        return PlacedWine(
+            id: "\(index)", producer: wine.producer, look: wine.look, bottles: slots.count + left, cases: cases,
+            placements: slots.map {
+                BottlePlacement(
+                    spot: .slot(row: String($0.prefix(1)), column: Int($0.dropFirst()) ?? 1, cellarId: cellar.id),
+                    place: .slot($0), cellarName: cellar.displayName
+                )
+            } + (0 ..< left).map { _ in
+                BottlePlacement(
+                    spot: .beside(cellarId: cellar.id), place: .cellar(cellar.displayName),
+                    cellarName: cellar.displayName, inCase: true
+                )
+            }
+        )
+    }
 
     private static func placed(_ index: Int, _ slots: [String], open: Int = 0) -> PlacedWine {
         let wine = DetectedWine.mixed[index]

@@ -76,9 +76,12 @@ private struct PlacedWineRow: View {
                     Text(verbatim: producer).font(.footnote).foregroundStyle(.secondary)
                 }
                 Text(verbatim: wine.look.name).font(.headline)
-                ForEach(groups, id: \.name) { group in
+                ForEach(groups) { group in
                     WrappingRow(spacing: 5) {
-                        if let count = group.openCount {
+                        if group.isCase {
+                            HomeWinePosition(position: .cellar(group.name))
+                            CaseTag(count: wine.cases, bottles: group.count)
+                        } else if let count = group.openCount {
                             HomeWinePosition(position: .cellar(group.name))
                             if count > 1 { CellarCountTag(count: count) }
                         } else {
@@ -110,21 +113,39 @@ private struct PlacedWineRow: View {
         text.font(.footnote).foregroundStyle(.secondary).frame(minHeight: 20)
     }
 
-    private struct Group {
-        let name: String
+    private struct Group: Identifiable {
+        struct ID: Hashable {
+            let name: String
+            let isCase: Bool
+        }
+
+        let id: ID
+        let count: Int
         let slots: [String]
+
+        var name: String { id.name }
+        /// The bottles stand in their case, whole or what is left of it.
+        var isCase: Bool { id.isCase }
         /// How many bottles, in a cellar without slots.
-        let openCount: Int?
+        var openCount: Int? { slots.isEmpty ? count : nil }
     }
 
-    /// The places gathered by cellar, in the order the bottles went in.
+    /// The places gathered by cellar, in the order the bottles went in; those left in
+    /// their case apart.
     private var groups: [Group] {
-        var names: [String] = []
-        for placement in wine.placements where !names.contains(placement.cellarName) { names.append(placement.cellarName) }
-        return names.map { name in
-            let places = wine.placements.filter { $0.cellarName == name }.map(\.place)
-            let slots = places.compactMap { if case let .slot(slot) = $0 { slot } else { nil } }
-            return Group(name: name, slots: slots, openCount: slots.isEmpty ? places.count : nil)
+        var ids: [Group.ID] = []
+        var places: [Group.ID: [BottlePlace]] = [:]
+        for placement in wine.placements {
+            let id = Group.ID(name: placement.cellarName, isCase: placement.inCase)
+            if places[id] == nil { ids.append(id) }
+            places[id, default: []].append(placement.place)
+        }
+        return ids.map { id in
+            let places = places[id] ?? []
+            return Group(
+                id: id, count: places.count,
+                slots: places.compactMap { if case let .slot(slot) = $0 { slot } else { nil } }
+            )
         }
     }
 }
@@ -173,6 +194,10 @@ private struct WrappingRow: Layout {
 
 #Preview("Rangement partiel") {
     NavigationStack { BottleScanDonePage(wines: PlacedWine.mixed, onDone: {}) }
+}
+
+#Preview("Caisses") {
+    NavigationStack { BottleScanDonePage(wines: PlacedWine.withCases, onDone: {}) }
 }
 
 #Preview("Tout hors cave") {

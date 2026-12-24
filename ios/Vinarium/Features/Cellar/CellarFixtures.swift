@@ -124,6 +124,19 @@ extension CellarCuvee {
         ]),
     ]
 
+    /// The first preview cellar with two wine cases beside its slots, one of a wine that
+    /// also has bottles in slots.
+    static let withCases: [CellarCuvee] = previews.compactMap { cuvee in
+        var slots = cuvee.slots.filter { $0.cellarId == "bas" }
+        slots += (0 ..< (["pavillon": 6, "bandol": 11][cuvee.key] ?? 0)).map {
+            CuveeSlot(
+                beverageId: "\(cuvee.key)-case-\($0)", cellarId: "bas", row: 0, col: 0,
+                rowLabel: "A", colLabel: 1, hasSlot: false
+            )
+        }
+        return slots.isEmpty ? nil : CellarCuvee(key: cuvee.key, wine: cuvee.wine, slots: slots)
+    }
+
     private static func make(
         _ key: String, _ name: String, producer: String, vintage: Int, color: WineColor,
         family: BottleArtwork.LabelFamily?, favorite: Bool = false,

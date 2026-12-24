@@ -58,6 +58,17 @@ struct DebugBottleScan: View {
             placement(.open(name: "Placard"), cellarId: "placard")
         case "bottleScanPlaceFull":
             placement(.slots([["A1"]], free: [], selected: nil), cellarId: nil)
+        case "bottleScanPlaceCase":
+            placement(.preview, cellarId: nil, bottle: .previewCase, count: 6, packing: .whole(canUnpack: true))
+        case "bottleScanPlaceTwoCases":
+            placement(
+                .open(name: "Placard"), cellarId: "placard", bottle: .previewTwoCases, count: 24, total: 24,
+                packing: .whole(canUnpack: false)
+            )
+        case "bottleScanPlaceUnpacked":
+            placement(.preview, cellarId: nil, bottle: .previewCase, packing: .unpacked)
+        case "bottleScanDoneCases":
+            BottleScanDonePage(wines: PlacedWine.withCases, onDone: {})
         case "bottleScanDone":
             BottleScanDonePage(wines: PlacedWine.mixed, onDone: {})
         default:
@@ -65,10 +76,14 @@ struct DebugBottleScan: View {
         }
     }
 
-    private func placement(_ cellar: BottlePlacementPage.Cellar, cellarId: String?) -> some View {
+    private func placement(
+        _ cellar: BottlePlacementPage.Cellar, cellarId: String?, bottle: BottleToPlace = .preview, count: Int = 1,
+        total: Int = 9, packing: BottlePlacementPage.Packing = .loose
+    ) -> some View {
         BottlePlacementPage(
-            bottle: .preview, number: 2, total: 7, cellar: cellar, cellars: CellarSummary.withCupboard,
-            cellarId: cellarId, canGoBack: true, onAction: { _ in }
+            bottle: bottle, number: count == total ? 1 : 2, count: count, total: total, cellar: cellar,
+            packing: packing, cellars: CellarSummary.withCupboard, cellarId: cellarId,
+            canGoBack: count < total, onAction: { _ in }
         )
     }
 }

@@ -10,6 +10,8 @@ struct DebugCupboard: View {
         case cupboard
         /// The cupboard holding wines of every colour beside its spirits.
         case cupboardWines
+        /// A cellar with slots and wine cases beside them.
+        case cupboardCases
         case cupboardJournal, cupboardLayout, cupboardPlacing, cupboardPlacingOne
         case cupboardMove, cupboardMoveOut, cupboardSettings, cupboardSettingsDetail, cupboardDashboard
     }
@@ -20,6 +22,11 @@ struct DebugCupboard: View {
             DebugCupboardCave()
         case .cupboardWines:
             DebugCupboardCave(cupboard: CellarCuvee.wineCupboard)
+        case .cupboardCases:
+            CellarPage(
+                cellars: [CellarSummary.previews[0]], search: .constant(CaveSearch()), knowsFreeSlots: true,
+                cards: CaveCuveeCard.Item.withCases
+            )
         case .cupboardJournal:
             DebugCupboardCave(journalShown: true, cellars: HistoryPage.sampleCellars)
         case .cupboardLayout:

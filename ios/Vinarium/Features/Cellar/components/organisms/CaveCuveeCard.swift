@@ -89,6 +89,10 @@ extension CaveCuveeCard.Item {
         CaveCuveeCard.Item(cuvee: $0)
     }
 
+    static let withCases: [CaveCuveeCard.Item] = CellarCuvee.withCases.map {
+        CaveCuveeCard.Item(cuvee: $0)
+    }
+
     static let wineCupboard: [CaveCuveeCard.Item] = CellarCuvee.wineCupboard.map {
         CaveCuveeCard.Item(cuvee: $0)
     }

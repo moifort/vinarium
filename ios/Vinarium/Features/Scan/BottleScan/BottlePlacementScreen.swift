@@ -12,14 +12,21 @@ struct BottlePlacementScreen: View {
         return .slots(plan.slots, free: viewModel.free, selected: viewModel.selected)
     }
 
+    private var packing: BottlePlacementPage.Packing {
+        if viewModel.isWhole { return .whole(canUnpack: viewModel.canUnpack) }
+        return viewModel.canRepack ? .unpacked : .loose
+    }
+
     var body: some View {
         Group {
             if let bottle = viewModel.current {
                 BottlePlacementPage(
                     bottle: bottle,
                     number: viewModel.index + 1,
+                    count: viewModel.group.count,
                     total: viewModel.bottles.count,
                     cellar: cellar,
+                    packing: packing,
                     cellars: viewModel.plan?.cellars ?? [],
                     cellarId: viewModel.cellarId,
                     isPlaced: viewModel.currentPlacement != nil,
@@ -29,6 +36,8 @@ struct BottlePlacementScreen: View {
                     switch action {
                     case let .select(slot): viewModel.select(slot)
                     case let .cellar(id): Task { await viewModel.show(cellar: id) }
+                    case .unpack: viewModel.unpack()
+                    case .repack: viewModel.repack()
                     case .place: Task { await viewModel.place() }
                     case .later: viewModel.skip()
                     case .back: Task { await viewModel.back() }
@@ -50,7 +59,11 @@ struct BottlePlacementScreen: View {
             Button("Réessayer") { Task { await viewModel.place() } }
             Button("Annuler", role: .cancel) {}
         } message: {
-            Text("La bouteille n'a pas changé de place.")
+            if viewModel.isWhole {
+                Text("Des bouteilles de la caisse restent à ranger.")
+            } else {
+                Text("La bouteille n'a pas changé de place.")
+            }
         }
     }
 }
