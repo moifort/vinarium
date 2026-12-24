@@ -186,13 +186,14 @@ describe('reading the plan', () => {
     expect(fake.queryReads).toBe(0)
   })
 
-  test('stays free for an account opened before the free plan closed', async () => {
-    const profile = { userId: 'u1', firstName: 'Marie' }
-    fake.seed('user-profiles', 'u1', { ...profile, onboardingCompletedAt: new Date('2026-10-01') })
-    fake.seed('user-profiles', 'u2', { ...profile, onboardingCompletedAt: new Date('2027-01-10') })
+  test('is none for an account opened before the subscription, whatever its age', async () => {
+    fake.seed('user-profiles', 'u1', {
+      userId: 'u1',
+      firstName: 'Marie',
+      onboardingCompletedAt: new Date('2026-10-01'),
+    })
 
-    expect(await EntitlementQuery.planOf(user('u1'))).toBe('free')
-    expect(await EntitlementQuery.planOf(user('u2'))).toBe('none')
+    expect(await EntitlementQuery.planOf(user('u1'))).toBe('none')
   })
 
   describe('in a household', () => {

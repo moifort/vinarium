@@ -18,7 +18,7 @@ export const QuotaType = builder.objectRef<QuotaState>('Quota').implement({
   fields: (t) => ({
     plan: t.field({
       type: PlanEnum,
-      description: 'The plan the allowance is read for, e.g. `FREE`',
+      description: 'The plan the allowance is read for, e.g. `PREMIUM`',
       resolve: (state) => state.plan,
     }),
     used: t.int({

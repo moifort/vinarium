@@ -4,7 +4,6 @@ import {
   consumedCredit,
   debitFor,
   exhausted,
-  FREE_MONTHLY_SCANS,
   freshQuota,
   limitOf,
   monthlyRemaining,
@@ -48,13 +47,8 @@ describe('what a plan allows in a month', () => {
     expect(limitOf('none')).toBe(Count(0))
   })
 
-  it('keeps metering an account of the free plan', () => {
-    expect(limitOf('free')).toBe(FREE_MONTHLY_SCANS)
-  })
-
-  it('leaves a subscriber a ceiling high enough never to meet it in normal use', () => {
+  it('leaves a subscriber a the anti-abuse ceiling', () => {
     expect(limitOf('premium')).toBe(PREMIUM_MONTHLY_SCANS)
-    expect(PREMIUM_MONTHLY_SCANS).toBeGreaterThan(FREE_MONTHLY_SCANS)
   })
 })
 
@@ -116,12 +110,6 @@ describe('whether a scan is refused', () => {
   it('is always without a plan, whatever was granted', () => {
     expect(exhausted('none', quotaOf(0), empty)).toBe(true)
     expect(exhausted('none', quotaOf(0), creditOf(20))).toBe(true)
-  })
-
-  it('is for the free plan once the month and the grant are spent', () => {
-    expect(exhausted('free', quotaOf(FREE_MONTHLY_SCANS - 1), empty)).toBe(false)
-    expect(exhausted('free', quotaOf(FREE_MONTHLY_SCANS), creditOf(1))).toBe(false)
-    expect(exhausted('free', quotaOf(FREE_MONTHLY_SCANS), empty)).toBe(true)
   })
 
   it('is not while a subscriber has a scan left in the month', () => {

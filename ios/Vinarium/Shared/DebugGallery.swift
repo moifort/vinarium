@@ -115,7 +115,7 @@ struct DebugGallery: View {
         case "settingsSingle":
             SettingsHomeView(cellarCount: 1, sharedWithCount: 0)
                 .environment(AuthSession())
-                .environment(freeAccountStore)
+                .environment(subscriberStore)
         case "wallTrial":
             SubscriptionWallPage(kind: .trial, offers: PremiumOffer.preview, savings: 0.42, onAction: { _ in })
         case "wallLapsed":
@@ -177,15 +177,11 @@ struct DebugGallery: View {
         }
     }
 
-    /// A free account with three scans left, as the launch query would hand it over.
-    private var freeAccountStore: SubscriptionStore {
+    /// A subscriber's account, as the launch query would hand it over.
+    private var subscriberStore: SubscriptionStore {
         let store = SubscriptionStore()
         store.adopt(
-            entitlement: EntitlementState(plan: .free, appAccountToken: nil, productId: nil, expiresOn: nil),
-            quota: QuotaState(
-                isPremium: false, used: 2, limit: 5, remaining: 3,
-                welcomeRemaining: 0, totalRemaining: 3, renewsOn: nil
-            )
+            entitlement: EntitlementState(plan: .premium, appAccountToken: nil, productId: nil, expiresOn: nil)
         )
         return store
     }

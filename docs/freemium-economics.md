@@ -1,8 +1,7 @@
 # Subscription economics: what a user costs, what the subscription must be worth
 
-The model: **one subscription, no free plan for newcomers**. A new account sets up its cellar, then
-starts a free month on the yearly plan, or pays monthly at once. Accounts opened before
-`FREE_PLAN_ENDED_AT` keep the free plan they joined. How the plans are decided and sold is in
+The model: **one subscription, no free plan**. A new account sets up its cellar, then
+starts a free month on the yearly plan, or pays monthly at once. How the plans are decided and sold is in
 [in-app-purchase.md](./in-app-purchase.md).
 
 ## What is sold
@@ -34,11 +33,11 @@ A billed lookup costs ten times the scan it completes. This is why the two are m
 
 ## The ceilings
 
-| Allowance (`server/domain/quota/business-rules.ts`) | Premium | Free (accounts opened before) | Worst month, Premium |
-| --------------------------------------------------- | ------- | ----------------------------- | -------------------- |
-| Scans a month                                       | 300     | 5                             | 1.38 €               |
-| Billed web lookups a month                          | 30      | 5                             | 1.50 €               |
-| Web lookups granted at the first paid year          | 100     | none                          | 5 €, once            |
+| Allowance (`server/domain/quota/business-rules.ts`) | Ceiling | Worst month |
+| --------------------------------------------------- | ------- | ----------- |
+| Scans a month                                       | 300     | 1.38 €      |
+| Billed web lookups a month                          | 30      | 1.50 €      |
+| Web lookups granted at the first paid year          | 100     | 5 €, once   |
 
 - **Each ceiling alone stays under the 2.07 € the yearly plan nets.** An account at both, in a
   month when Google bills, costs 2.88 €: a loss accepted, since it takes 300 scans in that month.

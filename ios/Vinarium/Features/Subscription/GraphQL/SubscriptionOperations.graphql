@@ -5,29 +5,10 @@ fragment EntitlementFields on Entitlement {
   expiresOn
 }
 
-fragment QuotaFields on Quota {
-  plan
-  used
-  limit
-  remaining
-  welcomeRemaining
-  totalRemaining
-  renewsOn
-}
-
-# The plan and the allowance, read together.
+# The plan in force.
 query SubscriptionState {
   entitlement {
     ...EntitlementFields
-  }
-  quota {
-    ...QuotaFields
-  }
-}
-
-query Quota {
-  quota {
-    ...QuotaFields
   }
 }
 

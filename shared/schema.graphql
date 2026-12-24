@@ -2521,7 +2521,7 @@ type Mutation {
   """
   Add a cellar to the household (Premium).
   
-  Fails with PREMIUM_REQUIRED on the free plan, and with TOO_MANY_CELLARS past ten cellars. A cellar created while subscribed stays usable once Premium ends.
+  Fails with PREMIUM_REQUIRED without a subscription, and with TOO_MANY_CELLARS past ten cellars. A cellar created while subscribed stays usable once Premium ends.
   """
   createCellar(
     """Number of slots per row (1..100); required for a grid"""
@@ -2989,14 +2989,9 @@ scalar PlaceName
 """
 What an account is entitled to.
 
-`PREMIUM` comes from a purchase the App Store signed, made by the account or by a member of its household; an expired, refunded or cancelled-and-elapsed subscription reads back as `NONE`, or as `FREE` for an account that had the free plan.
+`PREMIUM` comes from a purchase the App Store signed, made by the account or by a member of its household; an expired, refunded or cancelled-and-elapsed subscription reads back as `NONE`.
 """
 enum Plan {
-  """
-  The plan of the accounts opened before 2026-12-22, which keep it: the whole app, with a monthly allowance of scans. Nobody joins it any more.
-  """
-  FREE
-
   """
   No subscription, never or no longer. The app stands behind its offer, the cellar kept, and nothing is scanned.
   """
@@ -3221,7 +3216,7 @@ type Query {
   }
   ```
   """
-  quota: Quota!
+  quota: Quota! @deprecated(reason: "since 1.11 (2026-12-24): the app shows no allowance any more, use entitlement.plan")
 
   """
   Relevance-ranked faceted search across the whole collection.
@@ -3259,7 +3254,7 @@ type Quota {
   """How many the plan allows in a month, e.g. `300`; `0` without a plan"""
   limit: Int!
 
-  """The plan the allowance is read for, e.g. `FREE`"""
+  """The plan the allowance is read for, e.g. `PREMIUM`"""
   plan: Plan!
 
   """

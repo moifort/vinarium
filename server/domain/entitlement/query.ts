@@ -1,9 +1,8 @@
-import { appAccountToken, isActive, keepsFreePlan } from '~/domain/entitlement/business-rules'
+import { appAccountToken, isActive } from '~/domain/entitlement/business-rules'
 import * as repository from '~/domain/entitlement/infrastructure/repository'
 import type { AppAccountToken, Entitlement } from '~/domain/entitlement/types'
 import { HouseholdQuery } from '~/domain/household/query'
 import type { Plan, UserId } from '~/domain/shared/types'
-import { UserQuery } from '~/domain/user/query'
 import { config } from '~/system/config/index'
 
 export namespace EntitlementQuery {
@@ -35,10 +34,7 @@ export namespace EntitlementQuery {
     if (await holdsPremium(userId)) return 'premium'
     const { memberIds } = await HouseholdQuery.cellarScope(userId)
     const others = memberIds.filter((id) => id !== userId)
-    if ((await Promise.all(others.map(holdsPremium))).some(Boolean)) return 'premium'
-    return (await Promise.all([userId, ...others].map(holdsFreePlan))).some(Boolean)
-      ? 'free'
-      : 'none'
+    return (await Promise.all(others.map(holdsPremium))).some(Boolean) ? 'premium' : 'none'
   }
 
   const holdsPremium = async (userId: UserId): Promise<boolean> => {
@@ -46,9 +42,6 @@ export namespace EntitlementQuery {
     const entitlement = await of(userId)
     return entitlement !== undefined && isActive(entitlement, new Date())
   }
-
-  const holdsFreePlan = async (userId: UserId): Promise<boolean> =>
-    keepsFreePlan((await UserQuery.me(userId)).onboardingCompletedAt)
 
   // Entitlements relevant for the admin metrics of the period starting at
   // `since` (every active subscriber and every subscription started since then).

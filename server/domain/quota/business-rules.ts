@@ -4,11 +4,6 @@ import type { Quota, QuotaMonth, ScanCredit, ScanDebit } from '~/domain/quota/ty
 import { Count } from '~/domain/shared/primitives'
 import type { Count as CountType, Plan, UserId } from '~/domain/shared/types'
 
-// What an account on the free plan gets each calendar month. Nobody joins that plan since
-// 2026-12-22: the accounts opened before keep it (`FREE_PLAN_ENDED_AT`), and a new one starts
-// the free month, which is Premium. An account with no plan at all scans nothing.
-export const FREE_MONTHLY_SCANS: CountType = Count(5)
-
 // A subscriber is not metered in what the app shows, but no single account may cost more
 // than it pays: past this, a month's scans are refused as abuse rather than served at a
 // loss. Since 2026-12-22 the yearly plan sells at 34.99 EUR and nets ~2.07 EUR a month after
@@ -24,7 +19,6 @@ export const PREMIUM_MONTHLY_SCANS: CountType = Count(300)
 // label is still read, without its price and drinking window: never refused.
 const MONTHLY_PAID_SEARCHES: Record<Plan, number> = {
   none: 0,
-  free: FREE_MONTHLY_SCANS,
   premium: 30,
 }
 
@@ -60,7 +54,6 @@ export const noCredit = (userId: UserId): ScanCredit => ({ userId, scans: Count(
 export const limitOf = (plan: Plan): CountType =>
   match(plan)
     .with('premium', () => PREMIUM_MONTHLY_SCANS)
-    .with('free', () => FREE_MONTHLY_SCANS)
     .with('none', () => Count(0))
     .exhaustive()
 

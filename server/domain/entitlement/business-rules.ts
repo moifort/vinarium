@@ -45,9 +45,3 @@ export const earnsYearlyWelcome = (entitlement: Entitlement, now: Date): boolean
   entitlement.freeTrial !== true &&
   entitlement.sandbox !== true &&
   (entitlement.productId as string).endsWith('.yearly')
-
-// When the free plan closed to newcomers. An account onboarded before keeps it.
-export const FREE_PLAN_ENDED_AT = new Date('2026-12-22T00:00:00.000Z')
-
-export const keepsFreePlan = (onboardingCompletedAt: Date | undefined): boolean =>
-  onboardingCompletedAt !== undefined && onboardingCompletedAt < FREE_PLAN_ENDED_AT

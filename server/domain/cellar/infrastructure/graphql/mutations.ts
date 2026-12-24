@@ -226,7 +226,7 @@ builder.mutationField('createCellar', (t) =>
     type: CellarType,
     description:
       'Add a cellar to the household (Premium).\n\n' +
-      'Fails with PREMIUM_REQUIRED on the free plan, and with TOO_MANY_CELLARS past ten ' +
+      'Fails with PREMIUM_REQUIRED without a subscription, and with TOO_MANY_CELLARS past ten ' +
       'cellars. A cellar created while subscribed stays usable once Premium ends.',
     args: {
       name: t.arg({ type: 'CellarName', required: true, description: 'Name of the cellar' }),

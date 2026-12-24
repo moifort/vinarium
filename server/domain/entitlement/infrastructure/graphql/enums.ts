@@ -5,14 +5,8 @@ export const PlanEnum = builder.enumType('Plan', {
     'What an account is entitled to.\n\n' +
     '`PREMIUM` comes from a purchase the App Store signed, made by the account or by a member ' +
     'of its household; an expired, refunded or cancelled-and-elapsed subscription reads back as ' +
-    '`NONE`, or as `FREE` for an account that had the free plan.',
+    '`NONE`.',
   values: {
-    FREE: {
-      value: 'free',
-      description:
-        'The plan of the accounts opened before 2026-12-22, which keep it: the whole app, with ' +
-        'a monthly allowance of scans. Nobody joins it any more.',
-    },
     NONE: {
       value: 'none',
       description:

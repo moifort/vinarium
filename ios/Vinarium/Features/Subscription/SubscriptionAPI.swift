@@ -5,8 +5,6 @@ import Foundation
 enum SubscriptionPlan: String, Sendable {
     /// No subscription, never or no longer: the wall stands in for the app.
     case none
-    /// The free plan of the accounts opened before it closed to newcomers.
-    case free
     case premium
 }
 
@@ -21,40 +19,14 @@ struct EntitlementState: Sendable {
     var isPremium: Bool { plan == .premium }
 }
 
-/// The scan allowance, as the server counts it: the month on one side, the scans
-/// granted at onboarding on the other, and what the two add up to.
-struct QuotaState: Sendable {
-    let isPremium: Bool
-    let used: Int
-    let limit: Int
-    /// What is left of the month alone — the granted scans are not in it.
-    let remaining: Int
-    /// Granted once, drawn down only after the month, never refilled.
-    let welcomeRemaining: Int
-    /// Everything that can still be scanned. The number a screen should show.
-    let totalRemaining: Int
-    let renewsOn: Date?
-}
-
 enum SubscriptionAPI {
-    /// The plan and the allowance, read in one round trip.
-    static func load() async throws -> (EntitlementState, QuotaState) {
+    /// The plan in force, as the server decides it.
+    static func load() async throws -> EntitlementState {
         let data = try await GraphQLHelpers.fetch(
             GraphQLClient.shared.apollo,
             query: VinariumGraphQL.SubscriptionStateQuery()
         )
-        return (
-            state(data.entitlement.fragments.entitlementFields),
-            quotaState(data.quota.fragments.quotaFields)
-        )
-    }
-
-    static func quota() async throws -> QuotaState {
-        let data = try await GraphQLHelpers.fetch(
-            GraphQLClient.shared.apollo,
-            query: VinariumGraphQL.QuotaQuery()
-        )
-        return quotaState(data.quota.fragments.quotaFields)
+        return state(data.entitlement.fragments.entitlementFields)
     }
 
     /// Hand a transaction the App Store signed to the server, which verifies it
@@ -78,24 +50,12 @@ enum SubscriptionAPI {
         )
     }
 
-    /// A plan this build does not know is taken for the free one: the app stays usable.
+    /// A plan this build does not know is taken for a subscription: the app
+    /// stays usable, and the server still refuses what costs money.
     private static func plan(_ plan: GraphQLEnum<VinariumGraphQL.Plan>) -> SubscriptionPlan {
         switch plan {
-        case .case(.premium): .premium
         case .case(.none): .none
-        case .case(.free), .unknown: .free
+        case .case(.premium), .unknown: .premium
         }
-    }
-
-    static func quotaState(_ quota: VinariumGraphQL.QuotaFields) -> QuotaState {
-        QuotaState(
-            isPremium: quota.plan.value == .premium,
-            used: quota.used,
-            limit: quota.limit,
-            remaining: quota.remaining,
-            welcomeRemaining: quota.welcomeRemaining,
-            totalRemaining: quota.totalRemaining,
-            renewsOn: GraphQLHelpers.parseISO8601(quota.renewsOn)
-        )
     }
 }

@@ -11,17 +11,14 @@ query Me {
   }
 }
 
-# The opening of the app: who the user is, what their plan allows and how much
-# of it is left — everything the launch needs, in one round trip.
+# The opening of the app: who the user is, what they are entitled to:
+# everything the launch needs, in one round trip.
 query Launch {
   me {
     ...MeFields
   }
   entitlement {
     ...EntitlementFields
-  }
-  quota {
-    ...QuotaFields
   }
 }
 

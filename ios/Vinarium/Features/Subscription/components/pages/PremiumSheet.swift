@@ -75,7 +75,6 @@ struct PremiumView: View {
         ScrollView {
             VStack(spacing: 28) {
                 header
-                allowance
                 benefits
                 offers
                 legal
@@ -111,23 +110,6 @@ struct PremiumView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-        }
-    }
-
-    /// What the free allowance stands at right now, so the offer below argues
-    /// from the account's own numbers rather than in the abstract. Only the free
-    /// plan has an allowance to show.
-    @ViewBuilder
-    private var allowance: some View {
-        if store.plan == .free {
-            if let quota = store.quota {
-                QuotaGauge(
-                    used: quota.used,
-                    limit: quota.limit,
-                    welcomeRemaining: quota.welcomeRemaining,
-                    renewsOn: quota.renewsOn
-                )
-            }
         }
     }
 

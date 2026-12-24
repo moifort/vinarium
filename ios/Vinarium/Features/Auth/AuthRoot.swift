@@ -114,7 +114,7 @@ struct AuthRoot: View {
     /// then the App Store offers load without holding the screen.
     private func launch() async {
         guard let launch = await gate.refresh(uid: session.user?.uid) else { return }
-        subscriptions.adopt(entitlement: launch.entitlement, quota: launch.quota)
+        subscriptions.adopt(entitlement: launch.entitlement)
         await subscriptions.refreshStore()
     }
 

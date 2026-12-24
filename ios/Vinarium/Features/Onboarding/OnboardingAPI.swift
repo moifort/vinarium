@@ -12,7 +12,6 @@ struct MeState {
 struct LaunchState {
     let me: MeState
     let entitlement: EntitlementState
-    let quota: QuotaState
 }
 
 enum OnboardingAPI {
@@ -31,8 +30,7 @@ enum OnboardingAPI {
         )
         return LaunchState(
             me: meState(data.me.fragments.meFields),
-            entitlement: SubscriptionAPI.state(data.entitlement.fragments.entitlementFields),
-            quota: SubscriptionAPI.quotaState(data.quota.fragments.quotaFields)
+            entitlement: SubscriptionAPI.state(data.entitlement.fragments.entitlementFields)
         )
     }
 

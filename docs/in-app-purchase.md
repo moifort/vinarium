@@ -43,13 +43,12 @@ one-way, so there is nobody to attach it to until the app syncs the purchase its
 
 ## Who holds which plan
 
-`EntitlementQuery.planOf` answers one of three plans, for the whole household: a member is on the
+`EntitlementQuery.planOf` answers one of two plans, for the whole household: a member is on the
 best plan any member holds.
 
 | Plan      | Who                                                                             | In the app                                       |
 | --------- | ------------------------------------------------------------------------------- | ------------------------------------------------ |
 | `PREMIUM` | A running subscription, its free month included, or a comped account            | Everything                                       |
-| `FREE`    | Accounts onboarded before `FREE_PLAN_ENDED_AT`, which keep the plan they joined | Everything, scans metered, one cellar            |
 | `NONE`    | Everyone else                                                                   | The subscription wall, once onboarding is done   |
 
 The wall offers the free month when the App Store says the Apple ID may still start it, the two
@@ -62,7 +61,7 @@ goes through), not by the server, which refuses only what costs money: scans and
 Only the AI, which is the only thing that costs money to serve. The figures live in
 `server/domain/quota/business-rules.ts`:
 
-- **scans** a month: `FREE_MONTHLY_SCANS`, or `PREMIUM_MONTHLY_SCANS`, an anti-abuse ceiling;
+- **scans** a month: `PREMIUM_MONTHLY_SCANS`, an anti-abuse ceiling;
 - **web lookups** (price and drinking window), counted only once the project's free Google
   searches of the month are spent. Past the allowance the label is still read, without them.
 

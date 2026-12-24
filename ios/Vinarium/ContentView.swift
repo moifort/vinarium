@@ -31,7 +31,6 @@ struct ContentView: View {
     @State private var shownCellar: CellarSummary?
     /// The cellar the add sheet was opened from, for every way of adding it offers.
     @State private var scanCellar: ScanCellar?
-    @State private var severalBottlesPaywall = false
     @Environment(SubscriptionStore.self) private var subscriptions
     @State private var showPhotoPicker = false
     @State private var pickedPhoto: PhotosPickerItem?
@@ -184,9 +183,6 @@ struct ContentView: View {
                 }
             }
         }
-        .sheet(isPresented: $severalBottlesPaywall) {
-            PremiumSheet(trigger: .severalBottles)
-        }
         .sheet(item: $joinRequest) { request in
             JoinHouseholdSheet(code: request.code) {
                 // The guest now shares the cave: refresh both the grid and the wine
@@ -244,13 +240,7 @@ struct ContentView: View {
         case let .photo(data, coordinate):
             scanStart = ScanStart(start: .photo(data, coordinate: coordinate), description: typedDescription, cellar: scanCellar)
         case .several:
-            // Premium only. While the plan is still unknown the server decides,
-            // and its refusal opens the same paywall from the scanner.
-            if subscriptions.isPremium == false {
-                severalBottlesPaywall = true
-            } else {
-                bottleScan = BottleScanStart(cellar: scanCellar?.cellar)
-            }
+            bottleScan = BottleScanStart(cellar: scanCellar?.cellar)
         case .library:
             showPhotoPicker = true
         case let .text(text):

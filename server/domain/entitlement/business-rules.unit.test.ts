@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import {
-  appAccountToken,
-  earnsYearlyWelcome,
-  FREE_PLAN_ENDED_AT,
-  isActive,
-  keepsFreePlan,
-} from '~/domain/entitlement/business-rules'
+import { appAccountToken, earnsYearlyWelcome, isActive } from '~/domain/entitlement/business-rules'
 import { AppAccountToken, OriginalTransactionId, ProductId } from '~/domain/entitlement/primitives'
 import type { Entitlement } from '~/domain/entitlement/types'
 import { UserId } from '~/domain/shared/primitives'
@@ -78,13 +72,5 @@ describe('the yearly welcome', () => {
     const monthly = ProductId('com.polyforms.vinarium.app.premium.monthly')
     expect(earnsYearlyWelcome(anEntitlement({ productId: monthly }), now)).toBe(false)
     expect(earnsYearlyWelcome(anEntitlement({ revokedAt: now }), now)).toBe(false)
-  })
-})
-
-describe('who keeps the free plan', () => {
-  it('is an account onboarded before it closed, and nobody after', () => {
-    expect(keepsFreePlan(new Date('2026-12-21T23:59:59.000Z'))).toBe(true)
-    expect(keepsFreePlan(FREE_PLAN_ENDED_AT)).toBe(false)
-    expect(keepsFreePlan(undefined)).toBe(false)
   })
 })

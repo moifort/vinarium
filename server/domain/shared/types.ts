@@ -2,10 +2,9 @@ import type { Brand } from 'ts-brand'
 
 export type UserId = Brand<string, 'UserId'>
 /** What an account is entitled to. `premium` is a verified App Store purchase, the
- *  account's or a household member's. `free` is the plan of the accounts opened before
- *  2026-12-22, which keep it; `none` is everybody else's starting point, the app standing
+ *  account's or a household member's; `none` is everybody else, the app standing
  *  behind its subscription wall. */
-export type Plan = 'none' | 'free' | 'premium'
+export type Plan = 'none' | 'premium'
 export type Eur = Brand<number, 'Eur'>
 export type Year = Brand<number, 'Year'>
 export type Country = Brand<string, 'Country'>

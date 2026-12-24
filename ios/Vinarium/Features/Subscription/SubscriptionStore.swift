@@ -21,8 +21,6 @@ final class SubscriptionStore {
         didSet { UserDefaults.standard.set(hasHeldPlan, forKey: "vinarium.hasHeldPlan") }
     }
     var isPremium: Bool? { plan.map { $0 == .premium } }
-    /// This month's allowance, as the server counts it. `nil` until read.
-    private(set) var quota: QuotaState?
     /// The offers, App Store prices and all. Empty while loading, and when the
     /// products cannot be reached (no network, or no StoreKit configuration).
     private(set) var products: [Product] = []
@@ -62,27 +60,26 @@ final class SubscriptionStore {
 
     deinit { updates?.cancel() }
 
-    /// Read the plan and the allowance from the server, load the offers, and
+    /// Read the plan from the server, load the offers, and
     /// report whatever the App Store already considers ours. Safe to call on
     /// every appearance.
     func refresh() async {
         isLoading = true
         defer { isLoading = false }
 
-        if let (entitlement, quota) = try? await SubscriptionAPI.load() {
-            adopt(entitlement: entitlement, quota: quota)
+        if let entitlement = try? await SubscriptionAPI.load() {
+            adopt(entitlement: entitlement)
         }
         await refreshStore()
     }
 
-    /// Take the plan and the allowance the launch query already read, so the
-    /// opening of the app asks the server for them only once.
-    func adopt(entitlement: EntitlementState, quota: QuotaState) {
+    /// Take the plan the launch query already read, so the opening of the app
+    /// asks the server for it only once.
+    func adopt(entitlement: EntitlementState) {
         plan = entitlement.plan
         if entitlement.productId != nil { hasHeldPlan = true }
         if entitlement.plan != .none { stopBrowsing() }
         appAccountToken = entitlement.appAccountToken
-        self.quota = quota
     }
 
     /// The wall stands in for the app: no plan, and not looking around its cellar.
@@ -102,7 +99,6 @@ final class SubscriptionStore {
     func reset() {
         plan = nil
         hasHeldPlan = false
-        quota = nil
         appAccountToken = nil
         stopBrowsing()
     }
@@ -114,12 +110,6 @@ final class SubscriptionStore {
         // Re-arm what Apple already sold us: a reinstall, a new device, or a
         // renewal that happened while the app was closed.
         await syncCurrentEntitlements()
-    }
-
-    /// Re-read only the allowance. What the scan screen calls after a scan, so
-    /// the counter it shows is the server's, never one kept in the app.
-    func refreshQuota() async {
-        quota = try? await SubscriptionAPI.quota()
     }
 
     /// Buy one of the offers. Returns true when the account came out of it Premium.
@@ -148,7 +138,6 @@ final class SubscriptionStore {
                     // The end of the funnel, counted on what our own server
                     // granted rather than on what the App Store sheet said.
                     track(.purchaseCompleted(plan: product.id))
-                    await refreshQuota()
                 }
                 return granted
             case .pending:
@@ -176,9 +165,7 @@ final class SubscriptionStore {
         do {
             try await AppStore.sync()
             let granted = await syncCurrentEntitlements()
-            if granted {
-                await refreshQuota()
-            } else {
+            if !granted {
                 errorMessage = String(localized: "Aucun abonnement à restaurer sur ce compte.")
             }
         } catch {

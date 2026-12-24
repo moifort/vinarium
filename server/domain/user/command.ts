@@ -6,8 +6,7 @@ export namespace UserCommand {
   // Persist the profile that marks onboarding done. The cellar dimensions are
   // written separately by UserUseCase.completeOnboarding, in the same batch.
   // A wizard run again keeps the date of the first one: it says when the account
-  // joined, which is what keeps an early account on the free plan. The
-  // rest of the profile is kept too.
+  // joined. The rest of the profile is kept too.
   export const completeOnboarding = async (
     userId: UserId,
     firstName: PersonName,
