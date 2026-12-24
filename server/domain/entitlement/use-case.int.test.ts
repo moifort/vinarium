@@ -162,6 +162,64 @@ describe('applying what Apple pushed to the webhook', () => {
   })
 })
 
+describe('a transaction that reaches us late', () => {
+  const YEAR = { purchasedAt: new Date('2026-01-01'), expiresAt: new Date('2099-01-01') }
+  const YEAR_BEFORE = { purchasedAt: new Date('2025-01-01'), expiresAt: new Date('2026-01-01') }
+
+  const sync = async (overrides: Partial<AppleTransaction>) => {
+    verifiedTransaction = aTransaction(overrides)
+    return EntitlementUseCase.sync(user('u1'), 'signed-jws')
+  }
+  const notify = async (overrides: Partial<AppleTransaction>) => {
+    verifiedNotification = { type: 'ANY', transaction: aTransaction(overrides) }
+    return EntitlementUseCase.applyNotification('signed-payload')
+  }
+  const plan = () => EntitlementQuery.planOf(user('u1'))
+
+  test('leaves the running period alone when it covers one before it', async () => {
+    await sync(YEAR)
+
+    await sync(YEAR_BEFORE)
+
+    expect((await EntitlementQuery.of(user('u1')))?.expiresAt).toEqual(YEAR.expiresAt)
+    expect(await plan()).toBe('premium')
+  })
+
+  test('keeps Premium when a period already over is refunded', async () => {
+    await sync(YEAR)
+    await notify({ ...YEAR_BEFORE, revokedAt: new Date('2026-01-10') })
+
+    expect(await plan()).toBe('premium')
+  })
+
+  test('does not undo a refund with the same period as it was signed before', async () => {
+    await sync({ ...YEAR, signedAt: new Date('2026-01-01') })
+    await notify({
+      ...YEAR,
+      signedAt: new Date('2026-01-05'),
+      revokedAt: new Date('2026-01-05'),
+    })
+    await sync({ ...YEAR, signedAt: new Date('2026-01-01') })
+
+    expect(await plan()).toBe('none')
+  })
+
+  test('gives Premium back once Apple reverses the refund', async () => {
+    await notify(YEAR)
+    await sync({ ...YEAR, signedAt: new Date('2026-01-05'), revokedAt: new Date('2026-01-05') })
+    await notify({ ...YEAR, signedAt: new Date('2026-01-09') })
+
+    expect(await plan()).toBe('premium')
+  })
+
+  test('takes a shorter plan bought after a refunded one', async () => {
+    await sync({ ...YEAR, revokedAt: new Date('2026-01-05') })
+    await sync({ purchasedAt: new Date('2026-02-01'), expiresAt: new Date('2098-01-01') })
+
+    expect(await plan()).toBe('premium')
+  })
+})
+
 describe('reading the plan', () => {
   test('is none for an account that never bought anything', async () => {
     expect(await EntitlementQuery.planOf(user('u1'))).toBe('none')

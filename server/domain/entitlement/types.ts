@@ -19,7 +19,10 @@ export type AppAccountToken = Brand<string, 'AppAccountToken'>
  *  `revokedAt` is set on a refund or a family-sharing removal — Premium ends then
  *  and there, whatever `expiresAt` still says. `startedAt` is when the chain
  *  began (Apple's `originalPurchaseDate`, a free trial's start included), stable
- *  across renewals; absent on an entitlement recorded before it was kept. */
+ *  across renewals; absent on an entitlement recorded before it was kept.
+ *  `purchasedAt` (when the current period was bought or renewed) and `signedAt`
+ *  (when Apple signed what is recorded here) tell a late transaction from a newer
+ *  one; absent, too, on an entitlement recorded before they were kept. */
 export type Entitlement = {
   userId: UserId
   productId: ProductId
@@ -28,6 +31,8 @@ export type Entitlement = {
   expiresAt: Date
   revokedAt?: Date
   startedAt?: Date
+  purchasedAt?: Date
+  signedAt?: Date
   /** The current period is the free month: Premium, nothing paid yet. */
   freeTrial?: boolean
   /** Bought in Apple's Sandbox (TestFlight, App Review): Premium, never paid. */
