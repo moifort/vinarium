@@ -21,19 +21,19 @@ struct PriceTrendCard: View {
                     words(curve, width: proxy.size.width)
                 }
             }
+            // Read as one: the button says it all below.
+            .accessibilityHidden(true)
             .frame(height: Self.height)
             .background(Self.ground)
             .clipShape(.rect(cornerRadius: 19))
             .contentShape(.rect(cornerRadius: 19))
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel("Prix actuel")
         .accessibilityValue(Text(verbatim: [
             Money.short(trend.current.price), PriceTrend.label(for: trend.change),
             String(localized: "\(Money.short(trend.entry.price)) à l'entrée"),
         ].joined(separator: ", ")))
-        .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("wine-detail-price")
     }
 
