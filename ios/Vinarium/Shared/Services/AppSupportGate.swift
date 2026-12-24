@@ -37,8 +37,14 @@ final class AppSupportGate {
     }
 
     /// `CFBundleVersion` is `git rev-list --count HEAD` at release time, so a
-    /// plain integer comparison is enough — no marketing-version parsing.
+    /// plain integer comparison is enough — no marketing-version parsing. A Debug
+    /// build carries the project's placeholder number, which says nothing of its
+    /// age: it is never blocked.
     private static var currentBuild: Int? {
+        #if DEBUG
+        nil
+        #else
         (Bundle.main.infoDictionary?["CFBundleVersion"] as? String).flatMap(Int.init)
+        #endif
     }
 }
