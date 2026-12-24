@@ -176,13 +176,15 @@ export namespace CellarCommand {
 
   // Move a bottle to a slot of the same cellar, or of another one when `cellarId`
   // names it. A bottle already standing there swaps places with the moved one. An
-  // open cellar takes the bottle without a slot, so without a swap.
+  // open cellar takes the bottle without a slot, so without a swap; so does a grid
+  // when asked in so many words (`slotless`), for a case moved whole.
   export const moveBottle = async (
     actorId: UserId,
     beverageId: BeverageId,
     targetRow?: CellarRowType,
     targetCol?: CellarColType,
     targetCellarId?: CellarId,
+    slotless = false,
   ) => {
     // Both the moved bottle and the target's occupant may belong to a housemate,
     // so both are located across the household.
@@ -193,10 +195,16 @@ export namespace CellarCommand {
     const source: CellarBottle = { ...found, cellarId: origin.id }
     const cellar = await CellarQuery.byId(actorId, targetCellarId ?? source.cellarId)
     if (cellar === 'not-found') return 'cellar-not-found' as const
-    if (cellar.layout === 'open' && source.cellarId === cellar.id) return source
-    const target = await placeIn(actorId, cellar, targetRow, targetCol)
+    const staysSlotless = cellar.layout === 'open' || (slotless && source.slotless)
+    if (staysSlotless && source.cellarId === cellar.id) return source
+    const target = await placeIn(actorId, cellar, targetRow, targetCol, slotless)
     if (typeof target === 'string') return target
-    if (source.cellarId === cellar.id && !source.slotless && samePlace(source, target))
+    if (
+      source.cellarId === cellar.id &&
+      !source.slotless &&
+      !('slotless' in target) &&
+      samePlace(source, target)
+    )
       return source
 
     const atTarget = await occupantOf(actorId, cellar, target)

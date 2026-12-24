@@ -204,6 +204,24 @@ describe('a case set down in a cellar with slots', () => {
     expect(stored(W1)).not.toHaveProperty('slotless')
   })
 
+  test('moves whole: its bottles leave their slots, or another cellar, for none', async () => {
+    const move = (cellarId: string) =>
+      execute(
+        `mutation { moveBottle(beverageId: "${W1}", cellarId: "${cellarId}", slotless: true) { cellarId hasSlot } }`,
+      )
+    await placeInGrid(W1, 0, 0)
+    expect((await move(PRIMARY)).data.moveBottle).toEqual({ cellarId: PRIMARY, hasSlot: false })
+    expect((await placeInGrid(W2, 0, 0)).errors).toBeUndefined()
+
+    const before = stored(W1)
+    await move(PRIMARY)
+    expect(stored(W1)).toEqual(before)
+
+    const id = await createCupboard()
+    await execute(`mutation { moveBottle(beverageId: "${W1}", cellarId: "${id}") { hasSlot } }`)
+    expect((await move(PRIMARY)).data.moveBottle).toEqual({ cellarId: PRIMARY, hasSlot: false })
+  })
+
   test('is not what a forgotten slot means', async () => {
     const { errors } = await execute(`mutation { placeBottle(beverageId: "${W1}") { hasSlot } }`)
     expect(errors?.[0]?.extensions.code).toBe('BAD_USER_INPUT')

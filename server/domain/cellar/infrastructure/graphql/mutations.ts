@@ -94,7 +94,8 @@ builder.mutationField('moveBottle', (t) =>
     type: CellarBottleType,
     description:
       'Move a bottle to another position, in its cellar or in another one. A bottle already ' +
-      'standing there swaps places with it. An open cellar takes it without a slot',
+      'standing there swaps places with it. An open cellar takes it without a slot, and so ' +
+      'does a grid with `slotless`',
     args: {
       beverageId: t.arg({ type: 'BeverageId', required: true, description: 'Bottle to move' }),
       row: t.arg.int({
@@ -107,13 +108,18 @@ builder.mutationField('moveBottle', (t) =>
         type: 'CellarId',
         description: "Destination cellar; the bottle's own if absent",
       }),
+      slotless: t.arg.boolean({
+        defaultValue: false,
+        description: 'Stand in a cellar with slots without taking one; `row` and `col` are ignored',
+      }),
     },
-    resolve: async (_root, { beverageId, row, col, cellarId }, { userId }) => {
+    resolve: async (_root, { beverageId, row, col, cellarId, slotless }, { userId }) => {
       const result = await CellarCommand.moveBottle(
         userId,
         beverageId,
         ...parseSlot(row, col),
         cellarId ?? undefined,
+        slotless ?? false,
       )
       return match(result)
         .with('not-in-cellar', () => notFound('Beverage not in cellar'))
