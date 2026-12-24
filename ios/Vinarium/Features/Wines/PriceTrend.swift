@@ -26,11 +26,12 @@ struct PriceTrend: Codable, Equatable, Sendable {
     /// 0.42 for a bottle worth 42 % more than at entry.
     var change: Double { current.price / entry.price - 1 }
 
-    /// Under five percent the price has not moved: estimates vary that much by themselves.
+    /// Under ten percent the price has not moved: the shops found from one month to the next
+    /// make it vary that much by themselves.
     var direction: Direction { Self.direction(of: change) }
 
     static func direction(of change: Double) -> Direction {
-        change > 0.05 ? .up : change < -0.05 ? .down : .flat
+        change > 0.10 ? .up : change < -0.10 ? .down : .flat
     }
 
     /// "+42%", "−16%", or "Stable".

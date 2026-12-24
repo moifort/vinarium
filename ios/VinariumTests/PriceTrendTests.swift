@@ -23,8 +23,10 @@ final class PriceTrendTests: XCTestCase {
         let down = try XCTUnwrap(trend(58, 49))
         XCTAssertEqual(down.direction, .down)
         XCTAssertEqual(PriceTrend.label(for: down.change), "−16%")
-        XCTAssertEqual(trend(48, 50)?.direction, .flat)
-        XCTAssertEqual(trend(50, 48)?.direction, .flat)
+        XCTAssertEqual(trend(50, 54)?.direction, .flat)
+        XCTAssertEqual(trend(50, 46)?.direction, .flat)
+        XCTAssertEqual(trend(50, 56)?.direction, .up)
+        XCTAssertEqual(trend(50, 44)?.direction, .down)
     }
 
     func testCurveFollowsDatesAndStaysInItsFrame() throws {
