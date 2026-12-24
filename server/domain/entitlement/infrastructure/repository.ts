@@ -2,7 +2,7 @@ import type { AppAccountToken, Entitlement } from '~/domain/entitlement/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
 import { evictFromRequestCache, memoizedPerRequest } from '~/system/request-cache'
-import { genericDataConverter, withoutAbsentFields } from '~/utils/firestore'
+import { genericDataConverter, transactionally, withoutAbsentFields } from '~/utils/firestore'
 
 const entitlements = () =>
   db().collection('entitlements').withConverter(genericDataConverter<Entitlement>())
@@ -36,11 +36,23 @@ export const findRelevantSince = async (since: Date): Promise<Entitlement[]> => 
   return snap.docs.map((doc) => doc.data())
 }
 
-export const save = async (entitlement: Entitlement): Promise<Entitlement> => {
-  // Full `set`, never a merge: an omitted key erases the stored field, which is
-  // what an absent `revokedAt` means (a refund reversed is Premium restored).
-  await entitlements().doc(entitlement.userId).set(withoutAbsentFields(entitlement))
-  evictFromRequestCache(cacheKey(entitlement.userId))
+// Read and rewritten in one transaction: the app's sync and Apple's notification of
+// one same renewal arrive together. A revision that answers the stored entitlement
+// writes nothing.
+export const revise = async (
+  userId: UserId,
+  revision: (stored: Entitlement | undefined) => Entitlement,
+): Promise<Entitlement> => {
+  const ref = entitlements().doc(userId)
+  const entitlement = await transactionally(async (tx) => {
+    const stored = (await tx.get(ref)).data()
+    const revised = revision(stored)
+    // Full `set`, never a merge: an omitted key erases the stored field, which is
+    // what an absent `revokedAt` means (a refund reversed is Premium restored).
+    if (revised !== stored) tx.set(ref, withoutAbsentFields(revised))
+    return revised
+  })
+  evictFromRequestCache(cacheKey(userId))
   return entitlement
 }
 

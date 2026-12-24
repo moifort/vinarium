@@ -41,6 +41,11 @@ its current entitlements on every launch. Either is enough; both is belt and bra
 notification for an account we have never recorded is acknowledged and dropped: the token is
 one-way, so there is nobody to attach it to until the app syncs the purchase itself.
 
+**They also arrive out of order.** Apple retries a notification for days, can refund a period long
+over, and StoreKit hands an old transaction again. `standingOf`
+(`server/domain/entitlement/business-rules.ts`) decides what stands: within one subscription the
+period bought last, then what Apple signed last; between two subscriptions, the running one.
+
 ## Who holds which plan
 
 `EntitlementQuery.planOf` answers one of two plans, for the whole household: a member is on the

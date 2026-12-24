@@ -36,6 +36,47 @@ export const appAccountToken = (userId: UserId): AppAccountToken => {
 export const isActive = (entitlement: Entitlement, now: Date): boolean =>
   entitlement.revokedAt === undefined && entitlement.expiresAt > now
 
+// Which entitlement stands once a transaction comes in: the one recorded, or the
+// incoming one. Transactions do not reach us in order: Apple retries a notification
+// for days, refunds a period long over, and StoreKit hands an old transaction again.
+// Recorded blindly, any of them would end a Premium that is paid for.
+export const standingOf = (
+  stored: Entitlement | undefined,
+  incoming: Entitlement,
+  now: Date,
+): Entitlement => {
+  if (!stored) return incoming
+  const outdated =
+    stored.originalTransactionId === incoming.originalTransactionId
+      ? isEarlier(incoming, stored)
+      : yieldsTo(incoming, stored, now)
+  return outdated ? stored : incoming
+}
+
+// Within one subscription, the period bought last wins; for one same period, what
+// Apple signed last, so a refund cannot be undone by the purchase as it was before.
+const isEarlier = (incoming: Entitlement, stored: Entitlement): boolean => {
+  if (!incoming.purchasedAt) return false
+  // Recorded before the purchase date was kept: a period that ends before the stored
+  // one, and bought before that one was written down, came before it.
+  if (!stored.purchasedAt)
+    return incoming.expiresAt < stored.expiresAt && incoming.purchasedAt < stored.updatedAt
+  if (incoming.purchasedAt.getTime() !== stored.purchasedAt.getTime())
+    return incoming.purchasedAt < stored.purchasedAt
+  return (
+    incoming.signedAt !== undefined &&
+    stored.signedAt !== undefined &&
+    incoming.signedAt < stored.signedAt
+  )
+}
+
+// Between two subscriptions of one account (a second Apple account, TestFlight's
+// Sandbox beside the App Store), dates order nothing: the running one wins, and a
+// Sandbox purchase never replaces a running paid one.
+const yieldsTo = (incoming: Entitlement, stored: Entitlement, now: Date): boolean =>
+  isActive(stored, now) &&
+  (!isActive(incoming, now) || (incoming.sandbox === true && stored.sandbox !== true))
+
 // Whether an entitlement earns the yearly welcome: a yearly subscription, running, and paid
 // for. A free trial is Premium without a payment and the grant outlives the subscription, so
 // handing it at the trial's start would give it to anyone who cancels; a Sandbox purchase is

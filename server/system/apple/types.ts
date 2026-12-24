@@ -21,6 +21,10 @@ export type AppleTransaction = {
    *  an account. Absent on a purchase made before we started sending it. */
   appAccountToken?: string
   expiresAt?: Date
+  /** When the period this transaction covers was bought or renewed. */
+  purchasedAt?: Date
+  /** When Apple signed this version of it: a refund signs the same purchase again. */
+  signedAt?: Date
   revokedAt?: Date
   /** When the chain began, a free trial included: Apple's `originalPurchaseDate`,
    *  the same on every renewal. */

@@ -108,6 +108,8 @@ const toTransaction = (payload: JWSTransactionDecodedPayload): AppleTransaction 
         originalTransactionId: payload.originalTransactionId,
         ...(payload.appAccountToken ? { appAccountToken: payload.appAccountToken } : {}),
         ...(payload.expiresDate ? { expiresAt: new Date(payload.expiresDate) } : {}),
+        ...(payload.purchaseDate ? { purchasedAt: new Date(payload.purchaseDate) } : {}),
+        ...(payload.signedDate ? { signedAt: new Date(payload.signedDate) } : {}),
         ...(payload.revocationDate ? { revokedAt: new Date(payload.revocationDate) } : {}),
         ...(payload.originalPurchaseDate
           ? { startedAt: new Date(payload.originalPurchaseDate) }
