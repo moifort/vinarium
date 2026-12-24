@@ -4,12 +4,24 @@ extension WineDetailView {
     /// The bottle's life, oldest first, from what is on record: how it came (given by
     /// someone, or bought, with its day and price), each move the cellar journal kept
     /// (a removal and a placement on the same day read as one move), then the present.
-    /// A bottle still in the cellar ends on today and, ahead, its drinking window when
-    /// either of its years is known; one that left ends on how it left: tasted, given, or taken out.
+    /// A bottle still in the cellar ends on today, one that left on how it left: tasted,
+    /// given, or taken out. The drinking window closes either story when one of its years
+    /// is known: how long is left in the cellar, its bare years once out of it.
     /// Empty when nothing is known of it. Each step carries its full day for the unfolded
     /// story and a short one for the strip: the day and month within the current year,
     /// the month and year before it.
     static func timeline(_ detail: UserWineDetail, now: Date = .now) -> [WineTimeline.Step] {
+        let steps = history(detail, now: now)
+        guard !steps.isEmpty else { return [] }
+        let inCellar = detail.cellar.map { $0.dateOut == nil } ?? false
+        let window = inCellar
+            ? drinkingWindow(from: detail.drinkFrom, until: detail.drinkUntil, now: now)
+            : recordedWindow(from: detail.drinkFrom, until: detail.drinkUntil)
+        return steps + [window].compactMap(\.self)
+    }
+
+    /// What happened to the bottle, up to today or to how it left.
+    private static func history(_ detail: UserWineDetail, now: Date) -> [WineTimeline.Step] {
         let calendar = Calendar.current
         let day: (Date) -> String = { $0.formatted(date: .abbreviated, time: .omitted) }
         let shortDay: (Date) -> String = { date in
@@ -157,9 +169,6 @@ extension WineDetailView {
                 detail: since,
                 state: .current
             ))
-            if let window = drinkingWindow(from: detail.drinkFrom, until: detail.drinkUntil, now: now) {
-                steps.append(window)
-            }
         } else if let gift = detail.gift {
             let exitSlot = exit.flatMap { $0.place.isEmpty ? nil : WineTimeline.Step.Slot.single($0.place) }
             steps.append(.init(
@@ -195,15 +204,8 @@ extension WineDetailView {
     /// strip, how long is left on its row, and how much of it has gone round the glass.
     /// Nothing when neither year is known; never a year that is not on record.
     static func drinkingWindow(from: Int?, until: Int?, now: Date = .now) -> WineTimeline.Step? {
-        if let from, let until, until < from { return nil }
-        guard from != nil || until != nil else { return nil }
+        guard let span = windowSpan(from: from, until: until) else { return nil }
         let year = Calendar.current.component(.year, from: now)
-        let span: String = switch (from, until) {
-        case let (from?, until?): "\(String(from)) – \(String(until))"
-        case let (nil, until?): String(localized: "Jusqu’en \(String(until))")
-        case let (from?, nil): String(localized: "Dès \(String(from))")
-        case (nil, nil): ""
-        }
         let left: String = if let from, year < from {
             String(localized: "À ouvrir à partir de \(String(from))")
         } else if let until, year > until {
@@ -230,5 +232,30 @@ extension WineDetailView {
             shortDate: span,
             state: .window(progress: progress)
         )
+    }
+
+    /// The window of a bottle out of the cellar: its years alone, as nothing is left to
+    /// count down to, and no arc round the glass.
+    private static func recordedWindow(from: Int?, until: Int?) -> WineTimeline.Step? {
+        windowSpan(from: from, until: until).map {
+            .init(
+                id: "window",
+                symbol: "wineglass",
+                title: String(localized: "Garde"),
+                date: $0,
+                shortDate: $0,
+                state: .window(progress: nil)
+            )
+        }
+    }
+
+    /// "2021 – 2034", or the one year known. Nil when neither is, or when they are reversed.
+    private static func windowSpan(from: Int?, until: Int?) -> String? {
+        switch (from, until) {
+        case let (from?, until?): until < from ? nil : "\(String(from)) – \(String(until))"
+        case let (nil, until?): String(localized: "Jusqu’en \(String(until))")
+        case let (from?, nil): String(localized: "Dès \(String(from))")
+        case (nil, nil): nil
+        }
     }
 }

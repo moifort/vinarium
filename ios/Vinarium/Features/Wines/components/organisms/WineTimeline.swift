@@ -8,7 +8,8 @@ import SwiftUI
 /// the window has gone, on a dotted thread from today; it takes the place of the latest
 /// move. "Voir plus" unfolds it in place into the full story, one row per step with its
 /// day on the trailing edge and its detail under it, ending on the window's one line:
-/// "Dégustation" and how long is left. The strip fades out, the
+/// "Dégustation" and how long is left. A bottle that left closes on the same glass, named
+/// "Garde", with the years alone and no arc. The strip fades out, the
 /// section grows smoothly and the story fades in, the discs never travelling; folding
 /// runs the same way back. A tap on a disc of the strip unfolds it too and lights that
 /// step's row a moment. A history of one or two steps (the window counted) has nothing
@@ -697,6 +698,7 @@ extension WineTimeline.Step {
         .init(id: "in-0", symbol: "tray.and.arrow.down", title: "Entrée en cave", short: "Entrée", date: "4 oct. 2026", shortDate: "4 oct.", slot: .single("A1")),
         .init(id: "out-1", symbol: "tray.and.arrow.up", title: "Sortie de la cave", short: "Sortie", date: "8 nov. 2026", shortDate: "8 nov.", slot: .single("A1")),
         .init(id: "tasted", symbol: "wineglass", title: "Dégustée", date: "8 nov. 2026", shortDate: "8 nov.", state: .current),
+        .init(id: "window", symbol: "wineglass", title: "Garde", date: "2025 – 2040", shortDate: "2025 – 2040", state: .window(progress: nil)),
     ]
 }
 

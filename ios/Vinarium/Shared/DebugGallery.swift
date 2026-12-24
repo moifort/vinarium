@@ -163,6 +163,8 @@ struct DebugGallery: View {
             WinePageHost(content: Self.makeTastedWine(contacts: []))
         case "wineDetailOut":
             WinePageHost(content: Self.tastedWine)
+        case "wineDetailGiven":
+            WinePageHost(content: Self.makeTastedWine(contacts: [], recipient: "Paul"))
         case "wineDetailFavorite":
             WinePageHost(content: Self.makeTastedWine(contacts: [], favoriteOnly: true))
         case "wineDetailUnrated":
@@ -428,10 +430,10 @@ private struct NoteSheetHost: View {
 /// with its toolbar: the hero, the slot and the drinking window from fixtures.
 extension DebugGallery {
     /// A bottle taken out and drunk, with a drinking window on record: mapped as the
-    /// live sheet maps it, so neither the slot nor the window shows.
+    /// live sheet maps it: no slot, and the window's years closing the history.
     static var tastedWine: WineDetailPage.Content { makeTastedWine(contacts: ["Jean", "Marie"]) }
 
-    private static func makeTastedWine(contacts: [String], favoriteOnly: Bool = false) -> WineDetailPage.Content {
+    private static func makeTastedWine(contacts: [String], favoriteOnly: Bool = false, recipient: String? = nil) -> WineDetailPage.Content {
         let day: (Int, Int, Int) -> Date = { y, m, d in
             Calendar(identifier: .gregorian).date(from: DateComponents(year: y, month: m, day: d)) ?? .now
         }
@@ -443,14 +445,14 @@ extension DebugGallery {
             drinkFrom: 2025, drinkUntil: 2040, notes: nil, giftedBy: nil,
             createdAt: day(2026, 9, 12), updatedAt: day(2026, 11, 8),
             cellar: nil,
-            consumption: favoriteOnly ? ConsumptionInfo(
+            consumption: recipient != nil ? nil : favoriteOnly ? ConsumptionInfo(
                 consumedDate: nil, rating: nil, tastingNotes: nil, contacts: nil, favorite: true
             ) : ConsumptionInfo(
                 consumedDate: day(2026, 11, 8), rating: 4,
                 tastingNotes: "Très belle tension, tanins fondus, une longue finale sur le cassis.",
                 contacts: contacts, favorite: false
             ),
-            gift: nil, recommendation: RecommendationInfo(recommenderName: "Marie", comment: "Garde-le pour un gigot d'agneau, il est superbe."),
+            gift: recipient.map { GiftInfo(giftedDate: day(2026, 11, 8), recipientName: $0) }, recommendation: RecommendationInfo(recommenderName: "Marie", comment: "Garde-le pour un gigot d'agneau, il est superbe."),
             latitude: 45.0436, longitude: -0.6731, placeName: "Margaux, France",
             moves: [
                 CellarMove(kind: .removed, date: day(2026, 11, 8), place: "A1"),
