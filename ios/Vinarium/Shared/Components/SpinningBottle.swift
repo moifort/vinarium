@@ -120,7 +120,7 @@ struct SpinningBottle: View {
     private var labelLength: CGFloat { radius * CGFloat(span) }
 
     private func draw(in context: GraphicsContext, scale: CGFloat, angle: Double) {
-        let outline = shape.path
+        let outline = shape.profile.outline
         var glass = context
         glass.scaleBy(x: scale, y: scale)
         BottleGlass.fill(glassTint.gradient, shape: shape, in: glass)
@@ -128,12 +128,14 @@ struct SpinningBottle: View {
         inside.clip(to: outline)
         if glassTint.isClear {
             inside.fill(Path(CGRect(x: 0, y: 0, width: 100, height: 300)), with: .color(.white.opacity(0.18)))
+            if shape.contour != nil { BottleGlass.punt(profile: shape.profile, in: inside) }
         }
         BottleGlass.fill(capsule.gradient, shape: shape, to: shape.capsuleHeight, in: inside)
         inside.fill(
             Path(CGRect(x: 0, y: shape.capsuleHeight - 3, width: 100, height: 3)),
             with: .color(.black.opacity(0.25))
         )
+        if let contour = shape.contour { BottleGlass.ridges(contour, profile: shape.profile, in: inside) }
 
         // The label, strip by strip: each one lands where its angle on the cylinder
         // projects, and the strips facing away are not drawn.

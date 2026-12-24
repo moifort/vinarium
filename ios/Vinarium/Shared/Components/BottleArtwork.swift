@@ -183,6 +183,7 @@ struct BottleArtwork: View {
         inside.clip(to: outline)
         if style.glass.isClear {
             inside.fill(Path(CGRect(x: 0, y: 0, width: 100, height: 300)), with: .color(.white.opacity(0.18)))
+            if shape.contour != nil { BottleGlass.punt(profile: shape.profile, in: inside) }
         }
         // The capsule round the neck, with the shadow line at its lip.
         BottleGlass.fill(style.capsule.gradient, shape: shape, to: shape.capsuleHeight, in: inside)
@@ -190,6 +191,7 @@ struct BottleArtwork: View {
             Path(CGRect(x: 0, y: shape.capsuleHeight - 3, width: 100, height: 3)),
             with: .color(.black.opacity(0.2))
         )
+        if let contour = shape.contour { BottleGlass.ridges(contour, profile: shape.profile, in: inside) }
         // The paper label, in the family's style.
         if legible {
             BottleArtwork.drawLegibleLabel(style.look, text: text, in: shape.label, context: inside)
@@ -198,13 +200,13 @@ struct BottleArtwork: View {
         }
         // Light that follows the glass round the shoulder and down the neck.
         BottleGlass.light(shape: shape, clear: style.glass.isClear, in: context)
-        drawLip(style: style, shape: shape, in: context)
+        if shape.contour == nil { drawLip(style: style, in: context) }
     }
 
-    /// The rim at the mouth, under the capsule: a hair wider than the neck and a few
+    /// The rim at the mouth of a bottle without a real contour, under the capsule: a hair wider than the neck and a few
     /// units high, so the top reads as glass finished by hand rather than cut flat.
-    private static func drawLip(style: Style, shape: Shape, in context: GraphicsContext) {
-        let (left, right) = shape.neck
+    private static func drawLip(style: Style, in context: GraphicsContext) {
+        let (left, right): (CGFloat, CGFloat) = (41, 59)
         let lip = CGRect(x: left - 0.9, y: 7, width: right - left + 1.8, height: 5.5)
         let path = Path(roundedRect: lip, cornerRadius: 1.6)
         context.fill(path, with: .linearGradient(
@@ -249,7 +251,7 @@ extension BottleArtwork {
         var canvasWidth: CGFloat { scan?.geometry.width ?? (template == nil ? 100 : 160) }
 
         /// The middle of the label, in the drawing space: a home card frames the bottle on
-        /// it, and each shape carries its paper at its own height (low on a Provence flute).
+        /// it, and each shape carries its paper at its own height (above the waist of a Provence flute).
         var labelCenter: CGPoint {
             if let scan { return CGPoint(x: scan.label.midX, y: scan.label.midY) }
             guard let template else { return CGPoint(x: shape.label.midX, y: shape.label.midY) }
@@ -322,95 +324,36 @@ extension BottleArtwork {
     enum Shape: Hashable {
         case bordeaux, burgundy, champagne, provence, flute, whisky
 
-        var path: Path {
+        /// The real bottle this one is drawn from; a spirit's has no single model.
+        var contour: BottleContour? {
             switch self {
-            case .bordeaux:
-                Path { p in
-                    p.move(to: CGPoint(x: 42, y: 8)); p.addLine(to: CGPoint(x: 58, y: 8)); p.addLine(to: CGPoint(x: 58, y: 92))
-                    p.addCurve(to: CGPoint(x: 82, y: 128), control1: CGPoint(x: 58, y: 104), control2: CGPoint(x: 82, y: 108))
-                    p.addLine(to: CGPoint(x: 82, y: 286)); p.addQuadCurve(to: CGPoint(x: 74, y: 294), control: CGPoint(x: 82, y: 294))
-                    p.addLine(to: CGPoint(x: 26, y: 294)); p.addQuadCurve(to: CGPoint(x: 18, y: 286), control: CGPoint(x: 18, y: 294))
-                    p.addLine(to: CGPoint(x: 18, y: 128))
-                    p.addCurve(to: CGPoint(x: 42, y: 92), control1: CGPoint(x: 18, y: 108), control2: CGPoint(x: 42, y: 104))
-                    p.closeSubpath()
-                }
-            case .burgundy:
-                Path { p in
-                    p.move(to: CGPoint(x: 43, y: 8)); p.addLine(to: CGPoint(x: 57, y: 8)); p.addLine(to: CGPoint(x: 57, y: 70))
-                    p.addCurve(to: CGPoint(x: 84, y: 160), control1: CGPoint(x: 57, y: 110), control2: CGPoint(x: 84, y: 130))
-                    p.addLine(to: CGPoint(x: 84, y: 286)); p.addQuadCurve(to: CGPoint(x: 76, y: 294), control: CGPoint(x: 84, y: 294))
-                    p.addLine(to: CGPoint(x: 24, y: 294)); p.addQuadCurve(to: CGPoint(x: 16, y: 286), control: CGPoint(x: 16, y: 294))
-                    p.addLine(to: CGPoint(x: 16, y: 160))
-                    p.addCurve(to: CGPoint(x: 43, y: 70), control1: CGPoint(x: 16, y: 130), control2: CGPoint(x: 43, y: 110))
-                    p.closeSubpath()
-                }
-            case .champagne:
-                Path { p in
-                    p.move(to: CGPoint(x: 40, y: 8)); p.addLine(to: CGPoint(x: 60, y: 8)); p.addLine(to: CGPoint(x: 60, y: 64))
-                    p.addCurve(to: CGPoint(x: 86, y: 158), control1: CGPoint(x: 60, y: 108), control2: CGPoint(x: 86, y: 126))
-                    p.addLine(to: CGPoint(x: 86, y: 284)); p.addQuadCurve(to: CGPoint(x: 76, y: 294), control: CGPoint(x: 86, y: 294))
-                    p.addLine(to: CGPoint(x: 24, y: 294)); p.addQuadCurve(to: CGPoint(x: 14, y: 284), control: CGPoint(x: 14, y: 294))
-                    p.addLine(to: CGPoint(x: 14, y: 158))
-                    p.addCurve(to: CGPoint(x: 40, y: 64), control1: CGPoint(x: 14, y: 126), control2: CGPoint(x: 40, y: 108))
-                    p.closeSubpath()
-                }
-            case .provence:
-                // The waist sits above the label and the body runs straight under it,
-                // so the paper is never cut by the glass.
-                Path { p in
-                    p.move(to: CGPoint(x: 43, y: 8)); p.addLine(to: CGPoint(x: 57, y: 8)); p.addLine(to: CGPoint(x: 57, y: 74))
-                    p.addCurve(to: CGPoint(x: 79, y: 138), control1: CGPoint(x: 57, y: 94), control2: CGPoint(x: 79, y: 110))
-                    p.addCurve(to: CGPoint(x: 73, y: 180), control1: CGPoint(x: 79, y: 160), control2: CGPoint(x: 73, y: 166))
-                    p.addCurve(to: CGPoint(x: 82, y: 228), control1: CGPoint(x: 73, y: 196), control2: CGPoint(x: 82, y: 206))
-                    p.addLine(to: CGPoint(x: 82, y: 282)); p.addQuadCurve(to: CGPoint(x: 70, y: 294), control: CGPoint(x: 82, y: 294))
-                    p.addLine(to: CGPoint(x: 30, y: 294)); p.addQuadCurve(to: CGPoint(x: 18, y: 282), control: CGPoint(x: 18, y: 294))
-                    p.addLine(to: CGPoint(x: 18, y: 228))
-                    p.addCurve(to: CGPoint(x: 27, y: 180), control1: CGPoint(x: 18, y: 206), control2: CGPoint(x: 27, y: 196))
-                    p.addCurve(to: CGPoint(x: 21, y: 138), control1: CGPoint(x: 27, y: 166), control2: CGPoint(x: 21, y: 160))
-                    p.addCurve(to: CGPoint(x: 43, y: 74), control1: CGPoint(x: 21, y: 110), control2: CGPoint(x: 43, y: 94))
-                    p.closeSubpath()
-                }
-            case .flute:
-                Path { p in
-                    p.move(to: CGPoint(x: 44, y: 8)); p.addLine(to: CGPoint(x: 56, y: 8)); p.addLine(to: CGPoint(x: 56, y: 78))
-                    p.addCurve(to: CGPoint(x: 70, y: 175), control1: CGPoint(x: 56, y: 120), control2: CGPoint(x: 70, y: 140))
-                    p.addLine(to: CGPoint(x: 70, y: 286)); p.addQuadCurve(to: CGPoint(x: 62, y: 294), control: CGPoint(x: 70, y: 294))
-                    p.addLine(to: CGPoint(x: 38, y: 294)); p.addQuadCurve(to: CGPoint(x: 30, y: 286), control: CGPoint(x: 30, y: 294))
-                    p.addLine(to: CGPoint(x: 30, y: 175))
-                    p.addCurve(to: CGPoint(x: 44, y: 78), control1: CGPoint(x: 30, y: 140), control2: CGPoint(x: 44, y: 120))
-                    p.closeSubpath()
-                }
-            case .whisky:
-                Path { p in
-                    p.move(to: CGPoint(x: 41, y: 8)); p.addLine(to: CGPoint(x: 59, y: 8)); p.addLine(to: CGPoint(x: 59, y: 62))
-                    p.addCurve(to: CGPoint(x: 84, y: 102), control1: CGPoint(x: 59, y: 80), control2: CGPoint(x: 84, y: 82))
-                    p.addLine(to: CGPoint(x: 84, y: 288)); p.addQuadCurve(to: CGPoint(x: 78, y: 294), control: CGPoint(x: 84, y: 294))
-                    p.addLine(to: CGPoint(x: 22, y: 294)); p.addQuadCurve(to: CGPoint(x: 16, y: 288), control: CGPoint(x: 16, y: 294))
-                    p.addLine(to: CGPoint(x: 16, y: 102))
-                    p.addCurve(to: CGPoint(x: 41, y: 62), control1: CGPoint(x: 16, y: 82), control2: CGPoint(x: 41, y: 80))
-                    p.closeSubpath()
-                }
+            case .bordeaux: .bordeaux
+            case .burgundy: .burgundy
+            case .champagne: .champagne
+            case .provence: .provence
+            case .flute: .flute
+            case .whisky: nil
             }
         }
 
-        /// The neck's edges at the mouth, in the 100 × 300 drawing space.
-        var neck: (left: CGFloat, right: CGFloat) {
-            switch self {
-            case .bordeaux: (42, 58)
-            case .burgundy, .provence: (43, 57)
-            case .champagne: (40, 60)
-            case .flute: (44, 56)
-            case .whisky: (41, 59)
+        var path: Path {
+            if let contour { return contour.path(x: 50, top: 8, bottom: 294) }
+            return Path { p in
+                p.move(to: CGPoint(x: 41, y: 8)); p.addLine(to: CGPoint(x: 59, y: 8)); p.addLine(to: CGPoint(x: 59, y: 62))
+                p.addCurve(to: CGPoint(x: 84, y: 102), control1: CGPoint(x: 59, y: 80), control2: CGPoint(x: 84, y: 82))
+                p.addLine(to: CGPoint(x: 84, y: 288)); p.addQuadCurve(to: CGPoint(x: 78, y: 294), control: CGPoint(x: 84, y: 294))
+                p.addLine(to: CGPoint(x: 22, y: 294)); p.addQuadCurve(to: CGPoint(x: 16, y: 288), control: CGPoint(x: 16, y: 294))
+                p.addLine(to: CGPoint(x: 16, y: 102))
+                p.addCurve(to: CGPoint(x: 41, y: 62), control1: CGPoint(x: 16, y: 82), control2: CGPoint(x: 41, y: 80))
+                p.closeSubpath()
             }
         }
 
         var capsuleHeight: CGFloat {
             switch self {
-            case .bordeaux: 58
-            case .burgundy: 52
-            case .champagne: 92
-            case .provence: 56
-            case .flute: 64
+            case .bordeaux, .provence: 62
+            case .burgundy, .flute: 60
+            case .champagne: 112
             case .whisky: 34
             }
         }
@@ -419,21 +362,22 @@ extension BottleArtwork {
         /// cylinder a turning label wraps.
         var barrel: (left: CGFloat, right: CGFloat) {
             switch self {
-            case .bordeaux, .provence: (18, 82)
-            case .burgundy, .whisky: (16, 84)
-            case .champagne: (14, 86)
-            case .flute: (30, 70)
+            case .bordeaux: (14, 86)
+            case .burgundy, .champagne: (10, 90)
+            case .provence: (19, 81)
+            case .flute: (16.6, 83.4)
+            case .whisky: (16, 84)
             }
         }
 
         /// Where the paper label sits, in the 100 × 300 drawing space.
         var label: CGRect {
             switch self {
-            case .bordeaux: CGRect(x: 19, y: 148, width: 62, height: 110)
-            case .burgundy: CGRect(x: 17, y: 166, width: 66, height: 100)
-            case .champagne: CGRect(x: 15, y: 166, width: 70, height: 100)
-            case .provence: CGRect(x: 24, y: 206, width: 52, height: 74)
-            case .flute: CGRect(x: 30, y: 192, width: 40, height: 82)
+            case .bordeaux: CGRect(x: 15.5, y: 146, width: 69, height: 108)
+            case .burgundy: CGRect(x: 12, y: 180, width: 76, height: 92)
+            case .champagne: CGRect(x: 12, y: 186, width: 76, height: 90)
+            case .provence: CGRect(x: 23, y: 164, width: 54, height: 66)
+            case .flute: CGRect(x: 17.5, y: 190, width: 65, height: 86)
             case .whisky: CGRect(x: 16, y: 138, width: 68, height: 116)
             }
         }

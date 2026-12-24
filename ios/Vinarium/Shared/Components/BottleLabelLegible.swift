@@ -146,14 +146,14 @@ extension BottleArtwork {
         )
         pen.stroke(inner, ink, 0.3)
         // The collar on the neck carries the vintage, or a diamond for a non-vintage.
-        let collar = CGRect(x: 0, y: 94, width: 100, height: 15)
+        let collar = CGRect(x: 0, y: 114, width: 100, height: 15)
         pen.paper(Path(collar), bounds: collar, v)
-        pen.fill(Path(CGRect(x: 0, y: 95.5, width: 100, height: 0.4)), ink)
-        pen.fill(Path(CGRect(x: 0, y: 107.1, width: 100, height: 0.4)), ink)
+        pen.fill(Path(CGRect(x: 0, y: 115.5, width: 100, height: 0.4)), ink)
+        pen.fill(Path(CGRect(x: 0, y: 127.1, width: 100, height: 0.4)), ink)
         if let vintage = t.vintage {
-            pen.write(String(vintage), .didotBold, 6.4, ink, tracking: 0.4, x: 50, y: 104.6)
+            pen.write(String(vintage), .didotBold, 6.4, ink, tracking: 0.4, x: 50, y: 124.6)
         } else {
-            pen.diamond(50, 101.5, 1.6, ink)
+            pen.diamond(50, 121.5, 1.6, ink)
         }
     }
 
@@ -326,7 +326,7 @@ extension BottleArtwork {
         if let vintage = t.vintage {
             pen.write(String(vintage), .didotBold, 7, v.banded ? Color(hex: v.paper) : accent, x: cx, y: r.maxY - 10)
         }
-        let band = CGRect(x: 46.5, y: 30, width: 7, height: 26)
+        let band = CGRect(x: 44.5, y: 30, width: 11, height: 26)
         pen.fill(Path(band), Color(hex: v.mark))
         pen.stroke(Path(band), .black.opacity(0.15), 0.3)
     }

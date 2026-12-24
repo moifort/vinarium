@@ -79,6 +79,14 @@ retain the type and colours while leaving the container unknown. An existing pho
 request reads these attributes. This increases token usage without adding calls,
 background jobs or a backfill.
 
+Wine glass is drawn from `BottleContour`: seven outlines measured in millimetres on real
+bottles (Bordeaux, Burgundy, Champagne, Provence, Alsace flute, clavelin, Port). Rhône
+follows Burgundy and Mosel the flute. All are drawn at the same height, so only width
+tells them apart. A scan keeps its measured proportions, but its neck stays within 0.9 to
+1.12 of the real ratio and its shoulders within 18 units of the model. Beer, spirits,
+cider, sake and other drinks keep their own profiles. Change a shape in `BottleContour`,
+never in a view: the free slot silhouette and the turning bottle use it too.
+
 Keep the resolved geometry and appearance in the artwork cache key and use the same
 label centre when cropping the bottle for a card. In Debug, `-debugScreen drawnBottles`
 shows six distinctive profiles and `-debugScreen scannedBottles` draws nine

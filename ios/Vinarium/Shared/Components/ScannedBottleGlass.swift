@@ -165,24 +165,41 @@ extension BottleArtwork.ScannedBottle {
                 p.closeSubpath()
             }
             foil.fill(band, with: Self.horizontal(gold, band.boundingRect))
-            ring(n + 1, y, 11, shade)
+            if let contour = g.contour {
+                BottleGlass.ridges(contour, profile: profile, in: foil)
+            } else {
+                ring(n + 1, y, 11, shade)
+            }
         case .capsule, .screw, .wax:
             let standard: CGFloat = switch silhouette {
             case .clavelin, .taperedRose: 68
             case .flute, .alsace, .mosel: 60
             default: 46
             }
-            let h = height(closure == .screw ? 28 : standard, minimum: 18)
-            ring(n, y, h, shade)
-            ring(n + 1, y, 9, shade)
+            let fallback = g.contour.map { $0.capsule(on: g.bounds.height) } ?? standard
+            let h = height(closure == .screw ? min(fallback, 58) : fallback, minimum: 18)
+            // The foil hugs the neck, which already widens under it.
+            let foot = profile.edges(at: y + h - 3)
+            let hem = g.contour == nil ? n : (foot.right - foot.left) / 2
+            if let contour = g.contour {
+                var foil = context
+                foil.clip(to: profile.outline)
+                for slice in profile.slices(from: y, to: y + h) {
+                    foil.fill(Path(slice), with: Self.horizontal(shade, slice))
+                }
+                BottleGlass.ridges(contour, profile: profile, in: foil)
+            } else {
+                ring(n, y, h, shade)
+                ring(n + 1, y, 9, shade)
+            }
             if closure == .wax {
                 let drops = silhouette == .clavelin ? [4, 5, 6, 5, 4, 5, 4] : [4, 7, 13, 6, 8, 4, 6]
                 for (i, drop) in drops.enumerated() {
-                    let rect = CGRect(x: x - n + CGFloat(i) * n / 3.5, y: y + h - 4, width: n / 3.5 + 0.2, height: CGFloat(drop))
-                    context.fill(Path(roundedRect: rect, cornerRadius: 1.5), with: Self.horizontal(shade, CGRect(x: x - n, y: y, width: 2 * n, height: h)))
+                    let rect = CGRect(x: x - hem + CGFloat(i) * hem / 3.5, y: y + h - 4, width: hem / 3.5 + 0.2, height: CGFloat(drop))
+                    context.fill(Path(roundedRect: rect, cornerRadius: 1.5), with: Self.horizontal(shade, CGRect(x: x - hem, y: y, width: 2 * hem, height: h)))
                 }
             } else {
-                ring(n, y + h - 3, 1.6, gold)
+                ring(hem, y + h - 3, 1.6, gold)
                 if closure == .screw {
                     for i in 0...2 { ring(n, y + 10 + CGFloat(i) * 3, 2, shade) }
                 }

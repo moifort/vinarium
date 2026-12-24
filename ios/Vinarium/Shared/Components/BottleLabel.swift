@@ -448,14 +448,14 @@ extension BottleArtwork {
             pen.write(classification, .baskervilleItalic, 2.6, ink.opacity(0.85), x: cx, y: r.minY + 62, maxWidth: r.width - 26)
         }
         // The collar on the neck carries the vintage, or a diamond for a non-vintage.
-        let collar = CGRect(x: 0, y: 94, width: 100, height: 15)
+        let collar = CGRect(x: 0, y: 114, width: 100, height: 15)
         pen.paper(Path(collar), bounds: collar, v)
-        pen.fill(Path(CGRect(x: 0, y: 95.5, width: 100, height: 0.4)), ink)
-        pen.fill(Path(CGRect(x: 0, y: 107.1, width: 100, height: 0.4)), ink)
+        pen.fill(Path(CGRect(x: 0, y: 115.5, width: 100, height: 0.4)), ink)
+        pen.fill(Path(CGRect(x: 0, y: 127.1, width: 100, height: 0.4)), ink)
         if let vintage = t.vintage {
-            pen.write(String(vintage), .didotBold, 5, ink, tracking: 0.4, x: 50, y: 104)
+            pen.write(String(vintage), .didotBold, 5, ink, tracking: 0.4, x: 50, y: 124)
         } else {
-            pen.diamond(50, 101.5, 1.6, ink)
+            pen.diamond(50, 121.5, 1.6, ink)
         }
     }
 
@@ -466,21 +466,21 @@ extension BottleArtwork {
         // Three stripes of the sea in place of the sun.
         if v.banded {
             for i in 0..<3 {
-                pen.fill(Path(CGRect(x: r.minX + 6, y: r.minY + 9 + CGFloat(i) * 4, width: r.width - 12, height: 2.2)), Color(hex: v.mark))
+                pen.fill(Path(CGRect(x: r.minX + 6, y: r.minY + 6 + CGFloat(i) * 4, width: r.width - 12, height: 2.2)), Color(hex: v.mark))
             }
         } else {
-            pen.fill(Path(ellipseIn: CGRect(x: cx - 8, y: r.minY + 8, width: 16, height: 16)), Color(hex: v.mark))
+            pen.fill(Path(ellipseIn: CGRect(x: cx - 7.5, y: r.minY + 5, width: 15, height: 15)), Color(hex: v.mark))
         }
-        pen.fill(Path(CGRect(x: r.minX + 4, y: r.minY + 22, width: r.width - 8, height: 0.4)), ink.opacity(0.5))
+        pen.fill(Path(CGRect(x: r.minX + 4, y: r.minY + 18, width: r.width - 8, height: 0.4)), ink.opacity(0.5))
         if let producer = t.producer {
-            pen.write(producer.uppercased(), .futuraMedium, 2.5, ink, tracking: 0.9, x: cx, y: r.minY + 32, maxWidth: r.width - 8)
+            pen.write(producer.uppercased(), .futuraMedium, 2.5, ink, tracking: 0.9, x: cx, y: r.minY + 27, maxWidth: r.width - 8)
         }
         let (lines, size) = pen.wrap(t.name, .futuraMedium, from: 7.5, to: 4.6, width: r.width - 8, lines: 2)
         for (i, line) in lines.enumerated() {
-            pen.write(line, .futuraMedium, size, ink, tracking: 0.2, x: cx, y: r.minY + 43 + CGFloat(i) * size * 1.1, maxWidth: r.width - 8)
+            pen.write(line, .futuraMedium, size, ink, tracking: 0.2, x: cx, y: r.minY + 37 + CGFloat(i) * size * 1.1, maxWidth: r.width - 8)
         }
         if let appellation = t.appellation, !t.name.localizedStandardContains(appellation) {
-            pen.write(appellation, .snellRoundhand, 5.6, ink, x: cx, y: r.minY + 53 + CGFloat(lines.count - 1) * size, maxWidth: r.width - 8)
+            pen.write(appellation, .snellRoundhand, 5.6, ink, x: cx, y: r.minY + 46 + CGFloat(lines.count - 1) * size, maxWidth: r.width - 8)
         }
         if let vintage = t.vintage {
             pen.write(String(vintage), .futuraMedium, 3.4, ink, tracking: 0.6, x: cx, y: r.maxY - 6)
@@ -634,7 +634,9 @@ extension BottleArtwork {
             pen.crest(cx: cx, y: r.minY + 8, ink: accent, scale: 1.1)
         }
         if v.banded { pen.fill(Path(CGRect(x: r.minX, y: r.maxY - 18, width: r.width, height: 11)), accent) }
-        let (lines, size) = pen.wrap(t.name.uppercased(), .didotBold, from: 9, to: 4.6, width: r.width - 10, lines: 2)
+        var (lines, size) = pen.wrap(t.name.uppercased(), .didotBold, from: 9, to: 4.6, width: r.width - 10, lines: 2)
+        // Two lines set smaller, so the first clears the crest.
+        if lines.count > 1 { (lines, size) = pen.wrap(t.name.uppercased(), .didotBold, from: 7, to: 4.6, width: r.width - 10, lines: 2) }
         var y = r.minY + 36 - CGFloat(lines.count - 1) * size * 0.6
         for line in lines {
             pen.write(line, .didotBold, size, ink, tracking: 0.6, x: cx, y: y, maxWidth: r.width - 10)
@@ -653,7 +655,7 @@ extension BottleArtwork {
             pen.write(String(vintage), .didotBold, 5.4, v.banded ? Color(hex: v.paper) : accent, x: cx, y: r.maxY - 11)
         }
         // The band over the capsule, the way a DOCG seals the neck.
-        let band = CGRect(x: 46.5, y: 30, width: 7, height: 26)
+        let band = CGRect(x: 44.5, y: 30, width: 11, height: 26)
         pen.fill(Path(band), Color(hex: v.mark))
         pen.stroke(Path(band), .black.opacity(0.15), 0.3)
     }

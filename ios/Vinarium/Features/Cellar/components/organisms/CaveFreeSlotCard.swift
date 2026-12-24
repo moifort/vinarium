@@ -143,21 +143,17 @@ private struct FreeSlotArt: View {
     }
 }
 
-/// The neck and shoulders of the mockup's bottle, open at the bottom of the card.
+/// A Bordeaux's neck and shoulders, the body as wide as the frame; the foot runs on
+/// below the card.
 private struct FreeBottleShape: Shape {
-    func path(in _: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: 18, y: 0))
-        path.addLine(to: CGPoint(x: 18, y: 17))
-        path.addCurve(to: CGPoint(x: 0, y: 48), control1: CGPoint(x: 18, y: 31), control2: CGPoint(x: 0, y: 26))
-        path.addLine(to: CGPoint(x: 0, y: 119))
-        path.addLine(to: CGPoint(x: 52, y: 119))
-        path.addLine(to: CGPoint(x: 52, y: 48))
-        path.addCurve(to: CGPoint(x: 34, y: 17), control1: CGPoint(x: 52, y: 26), control2: CGPoint(x: 34, y: 31))
-        path.addLine(to: CGPoint(x: 34, y: 0))
-        path.closeSubpath()
-        return path
-    }
+    private static let outline: Path = {
+        let contour = BottleContour.bordeaux
+        let unit = 26 / contour.radius
+        let top = 39 - (contour.shoulder.start + 28) * unit
+        return contour.path(x: 26, top: top, bottom: top + contour.height * unit)
+    }()
+
+    func path(in _: CGRect) -> Path { Self.outline }
 }
 
 #Preview("Places libres") {

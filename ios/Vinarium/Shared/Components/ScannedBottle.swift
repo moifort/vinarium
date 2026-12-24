@@ -132,7 +132,7 @@ extension BottleArtwork {
             }
             silhouette = traits.bottleShape ?? shape
             proportions = Proportions(traits)
-            geometry = Geometry(silhouette: silhouette, proportions: proportions)
+            geometry = Geometry(silhouette: silhouette, proportions: proportions, isWine: type == .wine)
             let defaultClosure: Closure = switch silhouette {
             case .decanter: .stopper
             case .swingTop: .swing

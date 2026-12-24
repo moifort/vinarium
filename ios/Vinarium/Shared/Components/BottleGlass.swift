@@ -73,6 +73,32 @@ enum BottleGlass {
         }
     }
 
+    /// What the foil shows of the ring of glass under it (of the cork and the wire on a
+    /// Champagne): a line of shade under a line of light at each ridge.
+    static func ridges(_ contour: BottleContour, profile: Profile, in context: GraphicsContext) {
+        for ridge in contour.ridges {
+            let y = profile.top + ridge
+            let (left, right) = profile.edges(at: y)
+            context.fill(Path(CGRect(x: left, y: y, width: right - left, height: 0.8)), with: .color(.black.opacity(0.22)))
+            context.fill(Path(CGRect(x: left, y: y - 1, width: right - left, height: 0.7)), with: .color(.white.opacity(0.25)))
+        }
+    }
+
+    /// The hollow under the foot, seen through clear glass.
+    static func punt(profile: Profile, in context: GraphicsContext) {
+        let foot = profile.bottom
+        let (left, right) = profile.edges(at: foot - 10)
+        let x = (left + right) / 2, half = (right - left) / 2 - 3
+        let arch = Path { p in
+            p.move(to: CGPoint(x: x - half, y: foot - 3))
+            p.addCurve(to: CGPoint(x: x, y: foot - 27), control1: CGPoint(x: x - half * 0.62, y: foot - 6), control2: CGPoint(x: x - half * 0.55, y: foot - 26))
+            p.addCurve(to: CGPoint(x: x + half, y: foot - 3), control1: CGPoint(x: x + half * 0.55, y: foot - 26), control2: CGPoint(x: x + half * 0.62, y: foot - 6))
+            p.closeSubpath()
+        }
+        context.fill(arch, with: .color(.white.opacity(0.18)))
+        context.stroke(arch, with: .color(.black.opacity(0.16)), lineWidth: 0.6)
+    }
+
     enum Side { case left, right }
 
     /// The glass's edges at every half unit of height, read from the outline, with
@@ -91,9 +117,9 @@ enum BottleGlass {
         /// How fast the glass widens at each row, 0…1: the shoulder faces the light.
         private let lit: [CGFloat]
 
-        init(path: Path, capsuleHeight: CGFloat) {
+        init(path: Path, capsuleHeight: CGFloat, curveSteps: Int = 24) {
             outline = path
-            let polygon = Profile.flatten(path)
+            let polygon = Profile.flatten(path, steps: curveSteps)
             let computedTop = polygon.map(\.y).min() ?? 0
             let computedBottom = polygon.map(\.y).max() ?? 300
             top = computedTop
@@ -112,7 +138,8 @@ enum BottleGlass {
             slopes.append(0)
             let heel = rows.count - 40
             for index in slopes.indices where index >= heel { slopes[index] = 0 }
-            let steepest = slopes.max() ?? 1
+            // Nor is the ring at the mouth, over the first thirty units.
+            let steepest = slopes.dropFirst(60).max() ?? 1
             let computedLit = slopes.map { steepest > 0 ? min(1, $0 / steepest) : 0 }
             lit = computedLit
 
@@ -225,10 +252,9 @@ enum BottleGlass {
             return path
         }
 
-        private static func flatten(_ path: Path) -> [CGPoint] {
+        private static func flatten(_ path: Path, steps: Int) -> [CGPoint] {
             var points: [CGPoint] = []
             var current = CGPoint.zero, start = CGPoint.zero
-            let steps = 24
             path.forEach { element in
                 switch element {
                 case let .move(to: p):
@@ -276,7 +302,7 @@ extension BottleArtwork.Shape: CaseIterable {
     static let allCases: [BottleArtwork.Shape] = [.bordeaux, .burgundy, .champagne, .provence, .flute, .whisky]
 
     private static let profiles: [BottleArtwork.Shape: BottleGlass.Profile] = Dictionary(
-        uniqueKeysWithValues: allCases.map { ($0, BottleGlass.Profile(path: $0.path, capsuleHeight: $0.capsuleHeight)) }
+        uniqueKeysWithValues: allCases.map { ($0, BottleGlass.Profile(path: $0.path, capsuleHeight: $0.capsuleHeight, curveSteps: $0.contour == nil ? 24 : 6)) }
     )
 
     /// The glass's edges at every height, worked out once per shape.

@@ -6,6 +6,9 @@ extension BottleArtwork.ScannedBottle {
     /// profile is built on a bitmap cache miss, never when measuring a rail card.
     struct Geometry: Hashable, Sendable {
         private let silhouette: Silhouette
+        /// The real wine bottle the silhouette names; nil for a silhouette without one,
+        /// and for a drink that is not wine, whose bottle has other proportions.
+        let contour: BottleContour?
         let radius: CGFloat
         let neck: CGFloat
         let top: CGFloat
@@ -17,8 +20,27 @@ extension BottleArtwork.ScannedBottle {
 
         /// Values in the design's 300-unit coordinate system. Each observation
         /// can be absent, even when the shape itself is reliable.
-        init(silhouette: Silhouette, proportions: Proportions) {
+        init(silhouette: Silhouette, proportions: Proportions, isWine: Bool) {
             self.silhouette = silhouette
+            contour = isWine ? BottleContour(silhouette) : nil
+            if let contour {
+                let mouth: CGFloat = 8, unit = (296 - mouth) / contour.height, percent = (296 - mouth) / 100
+                let body = min(102, max(23, proportions.bodyWidth.map { $0 * percent / 2 } ?? contour.radius * unit))
+                // A neck read on a photo is a few pixels wide: it stays near the real
+                // bottle's, which is always 28 to 32 mm across.
+                let real = body * contour.neck / contour.radius
+                let throat = proportions.neckWidth.map { $0 * percent / 2 } ?? real
+                let from = mouth + contour.shoulder.start * unit, to = mouth + contour.shoulder.end * unit
+                func near(_ value: CGFloat?, _ model: CGFloat) -> CGFloat {
+                    min(model + 18, max(model - 18, value.map { mouth + $0 * percent } ?? model))
+                }
+                top = mouth
+                radius = body
+                neck = min(real * 1.12, max(real * 0.9, throat))
+                shoulderStart = near(proportions.shoulderStart, from)
+                shoulderEnd = max(shoulderStart + 20, near(proportions.shoulderEnd, to))
+                return
+            }
             let model: (radius: CGFloat, neck: CGFloat, top: CGFloat, start: CGFloat, end: CGFloat) = switch silhouette {
             case .bordeaux: (38, 10.5, 8, 84, 114)
             case .burgundy: (42, 10, 8, 69, 144)
@@ -67,6 +89,8 @@ extension BottleArtwork.ScannedBottle {
 
         var labelTop: CGFloat {
             switch silhouette {
+            // The paper of a waisted bottle sits on its bust, above the waist.
+            case .provence where contour != nil: shoulderEnd - 6
             case .decanter: shoulderStart + 0.55 * (shoulderEnd - shoulderStart)
             case .bourbon: shoulderStart + 0.66 * (shoulderEnd - shoulderStart)
             case .provence: 197
@@ -76,6 +100,7 @@ extension BottleArtwork.ScannedBottle {
 
         var labelBottom: CGFloat {
             switch silhouette {
+            case .provence where contour != nil: shoulderEnd + 74
             case .taperedRose: 248
             case .decanter: 253
             default: 275
@@ -85,7 +110,8 @@ extension BottleArtwork.ScannedBottle {
         var labelRadius: CGFloat {
             let ratio: CGFloat = switch silhouette {
             case .decanter: 0.69
-            case .provence: 0.69
+            case .provence: contour == nil ? 0.69 : 0.88
+            case .port where contour != nil: 0.92
             case .antique, .rum, .tequila: 0.81
             case .taperedRose, .prestige, .steinie, .apothecary: 0.9
             case .bourbon: 0.92
@@ -99,7 +125,7 @@ extension BottleArtwork.ScannedBottle {
 
         var profile: BottleGlass.Profile {
             if let hit = Self.profileCache.withLock({ $0[self] }) { return hit }
-            let computed = BottleGlass.Profile(path: outline, capsuleHeight: 55)
+            let computed = BottleGlass.Profile(path: outline, capsuleHeight: 55, curveSteps: contour == nil ? 24 : 6)
             Self.profileCache.withLock { cache in
                 if cache.count >= 256 { cache.removeAll(keepingCapacity: true) }
                 cache[self] = computed
@@ -115,6 +141,12 @@ extension BottleArtwork.ScannedBottle {
         }
 
         private var outline: Path {
+            if let contour {
+                return contour.path(
+                    x: width / 2, top: top, bottom: 296,
+                    radius: radius, neck: neck, shoulder: (shoulderStart, shoulderEnd)
+                )
+            }
             let x = width / 2, r = radius, n = neck
             let a = shoulderStart, b = shoulderEnd, h = b - a
             var side = [Segment(end: CGPoint(x: n, y: top), controls: nil)]
@@ -189,6 +221,22 @@ extension BottleArtwork.ScannedBottle {
                 }
                 path.closeSubpath()
             }
+        }
+    }
+}
+
+private extension BottleContour {
+    /// The silhouettes that name a real wine bottle.
+    init?(_ silhouette: BottleArtwork.LabelTraits.Silhouette) {
+        switch silhouette {
+        case .bordeaux: self = .bordeaux
+        case .burgundy, .rhone: self = .burgundy
+        case .flute, .alsace, .mosel: self = .flute
+        case .champagne: self = .champagne
+        case .provence: self = .provence
+        case .clavelin: self = .clavelin
+        case .port: self = .port
+        default: return nil
         }
     }
 }
