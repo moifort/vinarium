@@ -247,6 +247,12 @@ export const findByTerm = async (ownerId: UserId, term: string): Promise<Beverag
   return docs
 }
 
+// Every bottle standing in a cellar, all accounts together: the nightly price pass.
+export const findAllInCellars = async (): Promise<Beverage[]> => {
+  const snap = await beverages().where('searchIndex', 'array-contains', 'incellar').get()
+  return snap.docs.map((doc) => doc.data())
+}
+
 export const save = async (beverage: Beverage, batch?: WriteBatch): Promise<Beverage> => {
   const ref = beverages().doc(beverage.id)
   if (batch) batch.set(ref, beverage)

@@ -4,6 +4,7 @@ import {
   labelFamily,
   readyToDrink as isReadyToDrink,
   sameWineKey,
+  shownPrice,
   urgentToDrink,
   wineDetails,
 } from '~/domain/beverage/business-rules'
@@ -184,7 +185,7 @@ export namespace DashboardQuery {
     const currentYear = now.getFullYear()
     const { favoriteCount, tastings: favoriteTastings, wines: shelfWines } = shelves
 
-    const totalValue = allBottles.reduce((sum, b) => sum + (b.wine.purchase?.price ?? 0), 0)
+    const totalValue = allBottles.reduce((sum, b) => sum + (shownPrice(b.wine) ?? 0), 0)
 
     // The placed bottles grouped by wine, for each shelf's stock and a
     // favorite's slot: one pass over what is already loaded.
@@ -307,7 +308,7 @@ export namespace DashboardQuery {
       urgent: urgentToDrink(details?.drinkWindow ?? {}, currentYear),
       drinkFrom: details?.drinkWindow?.from,
       drinkUntil: details?.drinkWindow?.until,
-      estimatedPrice: bottle.wine.purchase?.price,
+      estimatedPrice: shownPrice(bottle.wine),
       stock: bottlesByWine[sameWineKey(bottle.wine)]?.length ?? 1,
     }
   }
@@ -357,7 +358,7 @@ export namespace DashboardQuery {
           classification: details?.classification,
           labelFamily: labelFamily(wine),
           labelTraits: wine.labelTraits,
-          estimatedPrice: wine.purchase?.price,
+          estimatedPrice: shownPrice(wine),
           isFavorite: tasting.favorite === true,
           tastingDate: tasting.consumedDate,
           rating: tasting.rating,
@@ -411,7 +412,7 @@ const rebuyList = async (
         vintage: details?.vintage,
         rating: note.rating,
         isFavorite: note.favorite === true,
-        estimatedPrice: wine.purchase?.price,
+        estimatedPrice: shownPrice(wine),
         labelFamily: labelFamily(wine),
         labelTraits: wine.labelTraits,
       })

@@ -403,6 +403,13 @@ type Beverage {
   """Where the bottle was bought"""
   place: Place
 
+  """
+  The price at entry against the current market price.
+  
+  Null while there is nothing to compare: the bottle has left the cellar, it is a beer, it has no price at entry, or its first monthly reading has not come yet. One document read per wine: select it on one wine, never in a list.
+  """
+  priceTrend: PriceTrend
+
   """Maker of the beverage (chateau, domaine, distillery, brewery)"""
   producer: Producer
 
@@ -3031,6 +3038,27 @@ enum Plan {
   A running subscription. Scanning is unlimited, within a fair-use ceiling.
   """
   PREMIUM
+}
+
+"""What one bottle was worth on a day."""
+type PricePoint {
+  """The day this price dates from"""
+  at: DateTime!
+
+  """Price of one bottle, in euros"""
+  price: Eur!
+}
+
+"""
+How a bottle's price moved since it entered the cellar.
+
+The market price is read once a month, one reading per wine.
+"""
+type PriceTrend {
+  """
+  Oldest first, two at least: the price at entry (`purchase.price`), then each market reading, the last one being the current price
+  """
+  points: [PricePoint!]!
 }
 
 """

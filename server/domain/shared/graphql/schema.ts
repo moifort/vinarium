@@ -20,6 +20,9 @@ import '~/domain/cellar/infrastructure/graphql/inputs'
 import '~/domain/cellar/infrastructure/graphql/queries'
 import '~/domain/cellar/infrastructure/graphql/mutations'
 
+// Pricing domain (extends BeverageType with .priceTrend field)
+import '~/domain/pricing/infrastructure/graphql/types'
+
 // Journal domain (extends BeverageType with .history field)
 import '~/domain/journal/infrastructure/graphql/types'
 import '~/domain/journal/infrastructure/graphql/queries'

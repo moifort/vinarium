@@ -12,6 +12,7 @@ import type {
   ScanResult,
 } from '~/domain/scan/types'
 import { languageFrom } from '~/domain/shared/language'
+import { Eur } from '~/domain/shared/primitives'
 
 export const ImageHash = (value: unknown) => {
   const v = z
@@ -199,6 +200,14 @@ export const parseScanResponse = (text: string): ScanResult => {
 export const parseEnrichResponse = (text: string): EnrichResult => {
   const parsed = parseJsonObject(text)
   return EnrichSchema.parse(parsed)
+}
+
+// A market price is a positive number or nothing: a zero is a search that found none.
+export const parseMarketPrice = (text: string | undefined) => {
+  const { price } = z
+    .object({ price: z.number().nonnegative().nullish() })
+    .parse(parseJsonObject(text ?? ''))
+  return price ? Eur(price) : undefined
 }
 
 const GridBox = z.tuple([z.number(), z.number(), z.number(), z.number()])

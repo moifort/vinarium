@@ -15,6 +15,7 @@ import type {
   LabelFamily,
   WineDetails,
 } from '~/domain/beverage/types'
+import type { Eur } from '~/domain/shared/types'
 import { withoutAccents } from '~/utils/slug'
 
 // Years as plain numbers: the drink-window rules are pure arithmetic, decoupled
@@ -228,3 +229,8 @@ export const labelFamily = (beverage: Beverage): LabelFamily => {
   if (/^(domaine|clos)\b/.test(producer)) return 'burgundy'
   return wine.color === 'white' ? 'burgundy' : 'chateau'
 }
+
+/** The price a bottle is shown with. A beer never shows one, wherever it stands;
+ *  a price of zero is a lookup that found nothing. */
+export const shownPrice = ({ beverageType, purchase }: Beverage): Eur | undefined =>
+  beverageType === 'beer' ? undefined : purchase?.price || undefined

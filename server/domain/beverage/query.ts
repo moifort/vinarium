@@ -78,6 +78,10 @@ const compareBySort = (a: Beverage, b: Beverage, sort: BeverageSort, order: Sort
 export namespace BeverageQuery {
   export const findAll = async (userId: UserId) => repository.findAllByUser(userId)
 
+  // Every bottle standing in a cellar, whoever owns it. For a scheduled pass only,
+  // never behind a request of the app.
+  export const allInCellars = async () => repository.findAllInCellars()
+
   // The wines the viewer may see in their library and search: their own full
   // library, plus any household member's wine currently placed in the shared
   // cellar. A housemate's out-of-cellar wines (consumed, wishlist) stay private.

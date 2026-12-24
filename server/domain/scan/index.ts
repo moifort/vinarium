@@ -10,7 +10,7 @@ import {
   LABEL_TYPEFACES,
   LabelTraits,
 } from '~/domain/beverage/primitives'
-import type { WineColor } from '~/domain/beverage/types'
+import type { Beverage, WineColor } from '~/domain/beverage/types'
 import { MAX_BOTTLES_PER_PHOTO } from '~/domain/scan/business-rules'
 import * as repository from '~/domain/scan/infrastructure/repository'
 import {
@@ -18,6 +18,7 @@ import {
   ImageHash,
   parseDetectionResponse,
   parseEnrichResponse,
+  parseMarketPrice,
   parseScanResponse,
   ScanResultSchema,
 } from '~/domain/scan/primitives'
@@ -32,6 +33,7 @@ import type {
   ScanResult,
 } from '~/domain/scan/types'
 import { Count } from '~/domain/shared/primitives'
+import type { Eur as EurType } from '~/domain/shared/types'
 import { config } from '~/system/config/index'
 import { createLogger } from '~/system/logger'
 
@@ -820,6 +822,61 @@ Utilise les données les plus récentes disponibles sur le web. Si tu ne trouves
       }
     }
     return { result: {}, usage: lastUsage }
+  }
+
+  /** What one 75 cl bottle sells for today, looked up on the web. `reference` is the
+   *  last price read: given, the answers stay on one bottling and one format, so the
+   *  curve follows the market rather than which shops a search met. A lookup
+   *  that fails throws; one that finds nothing answers no price. */
+  export const marketPriceOf = async (
+    beverage: Beverage,
+    reference?: EurType,
+  ): Promise<{ price?: EurType; usage?: AiStepUsage }> => {
+    const wine = beverage.beverageType === 'wine' ? beverage.wine : undefined
+    const details = [
+      beverage.name,
+      beverage.producer,
+      wine?.cuvee,
+      wine?.color ? COLOR_LABELS[wine.color] : undefined,
+      beverage.subtype,
+      wine?.vintage ? `millésime ${wine.vintage}` : undefined,
+      wine?.appellation,
+      wine?.classification,
+      beverage.region,
+      beverage.country,
+      beverage.alcoholContent !== undefined ? `${beverage.alcoholContent}% vol` : undefined,
+    ]
+      .filter(Boolean)
+      .join(', ')
+    const lastReading =
+      reference === undefined
+        ? ''
+        : `\nLe dernier relevé donnait ${reference} €. Ne t'en écarte que si les prix trouvés le montrent.`
+    const response = await callGemini(
+      SEARCH_API_URL,
+      {
+        contents: [
+          {
+            parts: [
+              {
+                text: `Cherche le prix de vente actuel de ce ${BEVERAGE_LABELS[beverage.beverageType]} : ${details}.${lastReading}
+
+Donne le prix médian d'UNE bouteille au format standard (75 cl pour un vin, 70 cl pour un spiritueux), toutes taxes comprises, chez les cavistes et marchands en ligne européens. Ignore les magnums, les lots, les caisses et les enchères. Si ce millésime n'est plus en vente, donne sa cote.
+
+Réponds uniquement en JSON strict, sans markdown : { "price": number ou null }. Si rien ne permet de le chiffrer, mets null.`,
+              },
+            ],
+          },
+        ],
+        tools: [{ google_search: {} }],
+        generationConfig: { thinkingConfig: { thinkingLevel: 'LOW' } },
+      },
+      SEARCH_TIMEOUT_MS,
+    )
+    return {
+      price: parseMarketPrice(responseTextOf(response)),
+      usage: capturedUsage('enrichment', response.usageMetadata),
+    }
   }
 
   // A photo of several bottles: one vision call reads every front label it can

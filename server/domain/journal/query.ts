@@ -1,5 +1,5 @@
 import { keyBy, sortBy, uniq } from 'lodash-es'
-import { labelFamily, wineDetails } from '~/domain/beverage/business-rules'
+import { labelFamily, shownPrice, wineDetails } from '~/domain/beverage/business-rules'
 import { BeverageQuery } from '~/domain/beverage/query'
 import type { Beverage, BeverageId } from '~/domain/beverage/types'
 import { CellarCol, CellarRow } from '~/domain/cellar/primitives'
@@ -142,6 +142,6 @@ export namespace JournalQuery {
     wineVintage: wineDetails(wine)?.vintage,
     wineLabelFamily: labelFamily(wine),
     wineLabelTraits: wine.labelTraits,
-    winePrice: wine.purchase?.price,
+    winePrice: shownPrice(wine),
   })
 }
