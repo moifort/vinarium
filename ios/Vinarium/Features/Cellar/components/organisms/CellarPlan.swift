@@ -2,8 +2,9 @@ import SwiftUI
 
 /// A cellar drawn small, its bottles lit: dots for a small cellar, zones for a
 /// large reserve, a pin when its size is unknown, stacked bottles for a cellar without slots.
-/// Large on a tile, small in a list of cellars. On a tile the lit bottles send out three
-/// waves when it appears, then rest.
+/// Large on a tile, small beside a cellar's name. The whole cellar is always drawn: past
+/// six columns or five rows its dots shrink to hold in the same place. On a tile the lit
+/// bottles send out three waves when it appears, then rest.
 struct CellarPlan: View {
     let plan: CellarStock.Plan
     var size: Size = .tile
@@ -28,24 +29,30 @@ struct CellarPlan: View {
     }
 
     private func dots(rows: Int, cols: Int, lit: Set<Int>) -> some View {
-        let dot: CGFloat = size == .tile ? 10 : 6
-        let gap: CGFloat = size == .tile ? 4 : 3
-        let bleed: CGFloat = size == .tile ? 2 : 0
+        let box = size == .tile ? CGSize(width: 84, height: 70) : CGSize(width: 60, height: 38)
+        let step = min(size == .tile ? 14 : 7.5, box.width / CGFloat(cols), box.height / CGFloat(rows))
+        let dot = step * (size == .tile ? 10 / 14 : 0.68)
+        let gap = step - dot
+        let bleed: CGFloat = size == .tile ? 2 : 1
         let width = CGFloat(cols) * dot + CGFloat(max(0, cols - 1)) * gap
         let height = CGFloat(rows) * dot + CGFloat(max(0, rows - 1)) * gap
         let ring = size == .tile
         return Canvas { context, _ in
-            let step = dot + gap
             for row in 0..<rows {
                 let y = bleed + CGFloat(row) * step
                 for col in 0..<cols {
                     let x = bleed + CGFloat(col) * step
                     let rect = CGRect(x: x, y: y, width: dot, height: dot)
                     let on = lit.contains(row * cols + col)
-                    context.fill(Path(ellipseIn: rect), with: .color(on ? .winePlanLit : .planSlot))
+                    // Without a ring, a lit dot stands out by its size.
+                    let swell = on && !ring ? -dot * 0.12 : 0
+                    context.fill(
+                        Path(ellipseIn: rect.insetBy(dx: swell, dy: swell)),
+                        with: .color(on ? .winePlanLit : .planSlot)
+                    )
                     if on && ring {
                         // Matches `.strokeBorder(..., lineWidth: 1).padding(-2)` around the dot.
-                        let ringRect = rect.insetBy(dx: -1.5, dy: -1.5)
+                        let ringRect = rect.insetBy(dx: -step * 1.5 / 14, dy: -step * 1.5 / 14)
                         context.stroke(Path(ellipseIn: ringRect), with: .color(.winePlanLit), lineWidth: 1)
                     }
                 }
@@ -59,7 +66,7 @@ struct CellarPlan: View {
                         x: bleed + CGFloat(index % cols) * (dot + gap), y: bleed + CGFloat(index / cols) * (dot + gap),
                         width: dot, height: dot
                     )
-                }, cornerRadius: dot / 2, reach: CGSize(width: 8, height: 8))
+                }, cornerRadius: dot / 2, reach: CGSize(width: step * 8 / 14, height: step * 8 / 14))
             }
         }
         .padding(-bleed)
@@ -115,6 +122,7 @@ struct CellarPlan: View {
 #Preview {
     VStack(spacing: 20) {
         CellarPlan(plan: .dots(rows: 5, cols: 6, lit: [0, 4]))
+        CellarPlan(plan: .dots(rows: 10, cols: 12, lit: [31, 52, 87]))
         CellarPlan(plan: .zones(lit: [0, 15, 47])).frame(width: 148)
         HStack(spacing: 20) {
             CellarPlan(plan: .dots(rows: 3, cols: 6, lit: [5]), size: .list)

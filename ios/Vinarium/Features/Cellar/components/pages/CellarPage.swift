@@ -4,7 +4,8 @@ import SwiftUI
 /// by cellar across every cellar), with a left-edge row tab perched above each rail.
 /// A cellar without slots has one rail per kind of drink (Whisky, Rhum, Gin).
 /// The wine cases standing in a cellar beside its slots come first, on a rail of their own.
-/// A search keeps the same rails, with what it finds alone.
+/// A search leaves the rails for a grid of two columns: a card per wine found, with a line
+/// per cellar holding it. A large reserve's line unfolds its card across the grid.
 struct CellarPage: View {
     /// The household's cellars, in its order.
     var cellars: [CellarSummary] = []
@@ -32,6 +33,8 @@ struct CellarPage: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.displayScale) private var displayScale
 
     enum Action {
         /// A bottle's page: a card's first bottle, or one picked on a reserve's map.
@@ -59,6 +62,14 @@ struct CellarPage: View {
 
     /// How far a cellar slides to leave the screen.
     @State private var pageWidth: CGFloat = 0
+
+    /// The card found unfolded into a reserve's map.
+    @State private var unfolded: Unfolded?
+
+    struct Unfolded: Equatable {
+        let foundId: String
+        let cellarId: String
+    }
 
     var body: some View {
         cave
@@ -109,7 +120,9 @@ struct CellarPage: View {
                     guard let landed else { return }
                     let row = activeRails.rows.first { $0.holds(landed.position) }?.id
                     let cellar = activeRails.cellars.first { $0.id == landed.cellarId }?.id
-                    guard let rail = row ?? cellar else { return }
+                    let found = FoundRow.rows(of: activeRails.results ?? [], unfolded: unfolded)
+                        .first { $0.cards.contains { $0.holds(landed.position, in: landed.cellarId) } }?.id
+                    guard let rail = found ?? row ?? cellar else { return }
                     withAnimation(.smooth) { page.scrollTo(rail, anchor: .center) }
                 }
         }
@@ -179,6 +192,17 @@ struct CellarPage: View {
         .onChange(of: isSearchFocused) { _, isFocused in
             if isFocused { Task { await onAction(.startSearch) } }
         }
+        .onChange(of: search) { unfolded = nil }
+        .onChange(of: selectedCellarId.wrappedValue) { unfolded = nil }
+        // The grid's pictures are taller than the rails': drawn ahead while the search is
+        // typed, at most one per frame.
+        .task(id: isSearchFocused) {
+            guard isSearchFocused, foundWidth > 0 else { return }
+            await CaveCardArt.prewarm(
+                cards, colorScheme: colorScheme, displayScale: displayScale, skipScanned: true,
+                size: CGSize(width: foundWidth, height: CaveFoundCard.artHeight(width: foundWidth))
+            )
+        }
     }
 
     /// What stands under the search field for the cellar on screen.
@@ -200,6 +224,8 @@ struct CellarPage: View {
                 nothingFound
                     .padding(.horizontal, 20)
             }
+        } else if let results = activeRails.results {
+            foundGrid(results)
         } else if isOpenCellar {
             kindRailRows(activeRails.kinds)
         } else if singleCellar {
@@ -214,6 +240,88 @@ struct CellarPage: View {
                 .padding(.vertical, 12)
                 .accessibilityLabel(Text("Chargement de plus de vins"))
                 .task { await onAction(.loadMoreCuvees) }
+        }
+    }
+
+    private static let foundSpacing: CGFloat = 13
+
+    private var foundWidth: CGFloat { max(0, ((pageWidth - 40 - Self.foundSpacing) / 2).rounded(.down)) }
+
+    /// What a search finds, two cards on a line.
+    @ViewBuilder
+    private func foundGrid(_ results: [CaveFoundCard.Found]) -> some View {
+        if foundWidth > 0 {
+            ForEach(FoundRow.rows(of: results, unfolded: unfolded)) { row in
+                HStack(alignment: .top, spacing: Self.foundSpacing) {
+                    ForEach(row.cards) { found in
+                        if let reserve = row.reserve, case let .wine(item, _) = found.content {
+                            CaveReserveMap(
+                                item: item, reserve: reserve, width: pageWidth - 40,
+                                onFold: { withAnimation(.snappy) { unfolded = nil } },
+                                onOpen: { id in Task { await onAction(.openWine(id)) } }
+                            )
+                            .transition(.opacity.combined(with: .scale(scale: reduceMotion ? 1 : 0.97)))
+                        } else {
+                            foundCard(found)
+                                .transition(.opacity)
+                        }
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, Self.foundSpacing)
+                .id(row.id)
+            }
+        }
+    }
+
+    private func foundCard(_ found: CaveFoundCard.Found) -> some View {
+        CaveFoundCard(
+            found: found, width: foundWidth,
+            isLanded: landed.map { found.holds($0.position, in: $0.cellarId) } ?? false,
+            onOpen: { id in Task { await onAction(.openWine(id)) } },
+            onUnfold: { cellarId in
+                withAnimation(.snappy) { unfolded = Unfolded(foundId: found.id, cellarId: cellarId) }
+            },
+            onTakeOut: { id in Task { await onAction(.takeOut(id)) } },
+            onFill: { target in Task { await onAction(.openFreeSlot(target)) } }
+        )
+        .onAppear {
+            if cuveesHasMore, case let .wine(item, _) = found.content {
+                Task { await onAction(.prefetchCuvees(after: item.id)) }
+            }
+        }
+    }
+
+    /// One line of the grid: two cards, or the unfolded one alone.
+    struct FoundRow: Identifiable, Equatable {
+        let cards: [CaveFoundCard.Found]
+        /// Set when the line is the unfolded card.
+        var reserve: CaveReserveMap.Reserve?
+        var id: String { "found-\(cards[0].id)" }
+
+        /// The unfolded card waits for the line begun before it to be filled, so it leaves no
+        /// hole beside a card.
+        static func rows(of results: [CaveFoundCard.Found], unfolded: Unfolded?) -> [FoundRow] {
+            var rows: [FoundRow] = []
+            var pending: CaveFoundCard.Found?
+            var waiting: FoundRow?
+            for found in results {
+                if found.id == unfolded?.foundId,
+                   let reserve = found.lines.first(where: { $0.id == unfolded?.cellarId })?.reserve {
+                    let row = FoundRow(cards: [found], reserve: reserve)
+                    if pending == nil { rows.append(row) } else { waiting = row }
+                } else if let first = pending {
+                    rows.append(FoundRow(cards: [first, found]))
+                    pending = nil
+                    if let row = waiting { rows.append(row) }
+                    waiting = nil
+                } else {
+                    pending = found
+                }
+            }
+            if let pending { rows.append(FoundRow(cards: [pending])) }
+            if let waiting { rows.append(waiting) }
+            return rows
         }
     }
 
@@ -440,12 +548,17 @@ struct CellarPage: View {
         let rows: [RowRail]
         let kinds: [RowRail]
         let cellars: [CellarRail]
+        /// What a search finds, in the order met along the cellars; nil without a search. The
+        /// rails are then empty.
+        var results: [CaveFoundCard.Found]?
         /// What the line above the rails says of the slots.
         var freeSlots = FreeSlots.uncounted
         /// The tags the search field offers.
         var offer = CaveSearch.Offer()
 
-        var isEmpty: Bool { cases == nil && rows.isEmpty && kinds.isEmpty && cellars.isEmpty }
+        var isEmpty: Bool {
+            cases == nil && rows.isEmpty && kinds.isEmpty && cellars.isEmpty && results?.isEmpty != false
+        }
 
         static let empty = Rails(rows: [], kinds: [], cellars: [])
 
@@ -482,12 +595,11 @@ struct CellarPage: View {
                 namesRows: activeCellar?.isOpen == false, year: year
             )
             if let filter = search.filter(rows: rowCount) {
-                var rails = found(
-                    filter, cards: cards, cellars: cellars, activeCellar: activeCellar,
-                    knowsFreeSlots: knowsFreeSlots, year: year
+                return Rails(
+                    rows: [], kinds: [], cellars: [],
+                    results: found(filter, cards: cards, shown: shown, knowsFreeSlots: knowsFreeSlots, year: year),
+                    offer: offer
                 )
-                rails.offer = offer
-                return rails
             }
             let freeSlots = countFreeSlots(
                 in: shown, cards: cards, knowsFreeSlots: knowsFreeSlots
@@ -531,42 +643,82 @@ struct CellarPage: View {
             cellars.filter { !$0.isOpen }.map { min($0.rows, 26) }.max() ?? 0
         }
 
-        /// The same rails with what the search finds. Free slots are put aside, except the
-        /// only one asked for by its name.
+        /// A card per wine found in the cellars on screen, with a line per cellar. Free slots
+        /// are put aside, except the only one asked for by its name.
         private static func found(
-            _ filter: CaveSearch.Filter, cards: [CaveCuveeCard.Item], cellars: [CellarSummary],
-            activeCellar: CellarSummary?, knowsFreeSlots: Bool, year: Int
-        ) -> Rails {
-            let names = Dictionary(
-                cellars.map { ($0.id, CaveSearch.fold($0.displayName)) }, uniquingKeysWith: { first, _ in first }
-            )
-            let kept = cards.compactMap { card -> CaveCuveeCard.Item? in
-                guard filter.holds(card.facts, year: year) else { return nil }
-                var card = card
-                card.slots = card.slots.filter {
-                    filter.holds($0) && filter.holdsWords(card.facts, cellarName: names[$0.cellarId] ?? "")
+            _ filter: CaveSearch.Filter, cards: [CaveCuveeCard.Item], shown: [CellarSummary],
+            knowsFreeSlots: Bool, year: Int
+        ) -> [CaveFoundCard.Found] {
+            let names = shown.map { CaveSearch.fold($0.displayName) }
+            var ranked: [(cellar: Int, loose: Int, row: Int, col: Int, title: String, found: CaveFoundCard.Found)] = []
+            for card in cards where filter.holds(card.facts, year: year) {
+                var lines: [CaveFoundCard.Found.Line] = []
+                var first: (cellar: Int, slot: CuveeSlot, isLoose: Bool)?
+                for (index, cellar) in shown.enumerated() {
+                    guard filter.holdsWords(card.facts, cellarName: names[index]) else { continue }
+                    let bottles = card.slots
+                        .filter { $0.cellarId == cellar.id && filter.holds($0) }
+                        .sorted { ($0.row, $0.col) < ($1.row, $1.col) }
+                    // Whatever the server says of a slot in a cellar that keeps none.
+                    let placed = cellar.isOpen ? [] : bottles.filter(\.hasSlot)
+                    let loose = cellar.isOpen ? bottles : bottles.filter { !$0.hasSlot }
+                    guard let bottle = placed.first ?? loose.first else { continue }
+                    if first == nil { first = (index, bottle, placed.isEmpty) }
+                    lines.append(line(in: cellar, placed: placed, loose: loose.count))
                 }
-                return card.slots.isEmpty ? nil : card
-            }
-            func asked(in cellar: CellarSummary) -> [CellarStock.Slot] {
-                guard knowsFreeSlots, !cellar.isOpen, let only = filter.onlySlot else { return [] }
-                return Rails.freeSlots(of: cellar, cards: cards).filter { $0.rowLabel == only.row && $0.colLabel == only.col }
-            }
-            guard let activeCellar else {
-                return Rails(rows: [], kinds: [], cellars: buildCellarRails(
-                    cards: kept, cellars: cellars, free: Dictionary(
-                        cellars.map { ($0.id, asked(in: $0)) }, uniquingKeysWith: { first, _ in first }
-                    )
+                guard let first else { continue }
+                ranked.append((
+                    first.cellar, first.isLoose ? 1 : 0, first.slot.row, first.slot.col, card.title,
+                    .init(id: card.id, content: .wine(card, bottleId: first.slot.beverageId), lines: lines)
                 ))
             }
-            if activeCellar.isOpen {
-                return Rails(rows: [], kinds: buildKindRails(cards: kept, activeCellar: activeCellar), cellars: [])
+            if knowsFreeSlots, let only = filter.onlySlot {
+                for (index, cellar) in shown.enumerated() where !cellar.isOpen {
+                    guard let slot = freeSlots(of: cellar, cards: cards)
+                        .first(where: { $0.rowLabel == only.row && $0.colLabel == only.col }) else { continue }
+                    ranked.append((
+                        index, 0, slot.row, slot.col, "",
+                        .init(
+                            id: "free-\(cellar.id)",
+                            content: .free(SlotTarget(
+                                cellarId: cellar.id, cellarName: cellar.displayName,
+                                rowLabel: slot.rowLabel, colLabel: slot.colLabel
+                            )),
+                            lines: [.init(
+                                stock: CellarStock(
+                                    id: cellar.id, name: cellar.displayName, rows: cellar.rows, cols: cellar.cols,
+                                    slots: [slot]
+                                ),
+                                slots: [slot]
+                            )]
+                        )
+                    ))
+                }
             }
-            return Rails(
-                cases: buildCaseRail(cards: kept, activeCellar: activeCellar),
-                rows: buildRowRails(cards: kept, activeCellar: activeCellar, free: asked(in: activeCellar)),
-                kinds: [], cellars: []
+            return ranked
+                .sorted { ($0.cellar, $0.loose, $0.row, $0.col, $0.title) < ($1.cellar, $1.loose, $1.row, $1.col, $1.title) }
+                .map(\.found)
+        }
+
+        /// One cellar's share of a wine found, unfolding when the cellar is a large reserve.
+        private static func line(in cellar: CellarSummary, placed: [CuveeSlot], loose: Int) -> CaveFoundCard.Found.Line {
+            let slots = placed.map {
+                CellarStock.Slot(row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel)
+            }
+            let stock = CellarStock(
+                id: cellar.id, name: cellar.displayName, rows: cellar.rows, cols: cellar.cols,
+                slots: slots, slotless: loose
             )
+            var line = CaveFoundCard.Found.Line(stock: stock, slots: slots, cased: cellar.isOpen ? 0 : loose)
+            if case .zones = stock.plan {
+                line.reserve = .init(
+                    cellarId: cellar.id, name: stock.name, rows: cellar.rows, cols: cellar.cols,
+                    bottles: placed.map {
+                        .init(id: $0.beverageId, row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel)
+                    }
+                )
+            }
+            return line
         }
 
         /// The slots left across these cellars. Until every bottle is loaded the server's
@@ -734,7 +886,7 @@ struct CellarPage: View {
         /// three stack two lines each so they fill the page; from four on, only the
         /// cellars too large for a single line do.
         private static func buildCellarRails(
-            cards: [CaveCuveeCard.Item], cellars: [CellarSummary], free: [String: [CellarStock.Slot]] = [:]
+            cards: [CaveCuveeCard.Item], cellars: [CellarSummary]
         ) -> [CellarRail] {
             var byCellar: [String: [(item: CaveCuveeCard.Item, slots: [CuveeSlot])]] = [:]
             for item in cards {
@@ -748,8 +900,7 @@ struct CellarPage: View {
             let isFew = cellars.count { $0.placedCount > 0 || byCellar[$0.id] != nil } <= fewRails
             return cellars.compactMap { cellar in
                 let pairs = byCellar[cellar.id] ?? []
-                let left = freeEntries(free[cellar.id] ?? [], in: cellar, gathers: false, namesRow: true)
-                guard !pairs.isEmpty || !left.isEmpty else { return nil }
+                guard !pairs.isEmpty else { return nil }
                 let loose = pairs.compactMap { CellarPage.slotlessEntry($0.item, $0.slots, prefix: cellar.id, isCase: !cellar.isOpen) }
                 let placed: [RailEntry] = pairs.compactMap { item, slots in
                     let ordered = slots.filter(\.hasSlot).sorted { ($0.row, $0.col) < ($1.row, $1.col) }
@@ -763,7 +914,7 @@ struct CellarPage: View {
                         slots: stockSlots, positions: positions
                     )
                 }
-                let entries = (placed + left).sorted(by: RailEntry.inOrder) + loose.sorted(by: RailEntry.inOrder)
+                let entries = placed.sorted(by: RailEntry.inOrder) + loose.sorted(by: RailEntry.inOrder)
                 let isLarge = cellar.rows > CellarStock.reserveSide || cellar.cols > CellarStock.reserveSide
                 return CellarRail(cellar: cellar, entries: entries, twoLines: (isFew || isLarge) && entries.count > 2)
             }

@@ -14,9 +14,8 @@ struct CellarStock: Identifiable, Equatable, Sendable {
     let positions: [String]
 
     enum Plan: Equatable, Sendable {
-        /// The cellar as dots, at most `CellarStock.dotCols` across and `dotRows`
-        /// down: a larger cellar shows the window around its first bottle. `lit`
-        /// holds the dots with a bottle, numbered row by row in the window.
+        /// The whole cellar as dots, one per slot. `lit` holds the dots with a bottle,
+        /// numbered row by row.
         case dots(rows: Int, cols: Int, lit: Set<Int>)
         /// A large reserve as `zoneCols` × `zoneRows` rectangles, each covering a
         /// part of the grid; `lit` holds the zones with a bottle, row by row.
@@ -35,8 +34,6 @@ struct CellarStock: Identifiable, Equatable, Sendable {
         let colLabel: Int
     }
 
-    static let dotCols = 6
-    static let dotRows = 5
     static let zoneCols = 10
     static let zoneRows = 5
     /// Past this many rows or columns a cellar is a reserve: drawn in zones, its
@@ -72,16 +69,7 @@ struct CellarStock: Identifiable, Equatable, Sendable {
                 return zoneRow * Self.zoneCols + zoneCol
             }))
         } else {
-            let shownCols = min(cols, Self.dotCols)
-            let shownRows = min(rows, Self.dotRows)
-            let firstCol = Self.window(start: inside[0].col, count: shownCols, total: cols)
-            let firstRow = Self.window(start: inside[0].row, count: shownRows, total: rows)
-            plan = .dots(rows: shownRows, cols: shownCols, lit: Set(inside.compactMap { slot in
-                let row = slot.row - firstRow
-                let col = slot.col - firstCol
-                guard (0..<shownRows).contains(row), (0..<shownCols).contains(col) else { return nil }
-                return row * shownCols + col
-            }))
+            plan = .dots(rows: rows, cols: cols, lit: Set(inside.map { $0.row * cols + $0.col }))
         }
         positions = reserve ? Self.runs(ordered) : ordered.map { "\($0.rowLabel)\($0.colLabel)" }
     }
@@ -94,12 +82,6 @@ struct CellarStock: Identifiable, Equatable, Sendable {
             slots: placed.map { .init(row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel) },
             slotless: bottles.count - placed.count
         )
-    }
-
-    /// The first row or column shown, so the slot sits in the window.
-    private static func window(start: Int, count: Int, total: Int) -> Int {
-        guard total > count else { return 0 }
-        return min(max(start - count / 2, 0), total - count)
     }
 
     /// Neighbours on a row read as one run: C8, C9, C10 is "C08–10".

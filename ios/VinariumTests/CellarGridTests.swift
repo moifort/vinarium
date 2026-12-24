@@ -118,7 +118,10 @@ final class CellarGridTests: XCTestCase {
         let slotted = CellarCuvee.withCases.flatMap(\.slots).filter(\.hasSlot).count
         XCTAssertEqual(all.freeSlots, .count(30 - slotted))
         XCTAssertNil(shown(freeOnly: true).cases)
-        XCTAssertEqual(shown(CaveSearch(text: "tempier")).cases?.entries.count, 1)
+        // Found, a wine's case and its slots share a line.
+        let found = shown(CaveSearch(text: "tempier")).results
+        XCTAssertEqual(found?.map { $0.lines.map(\.cased) }, [[11]])
+        XCTAssertEqual(found?.first?.lines.first?.stock.positions, ["B1"])
         XCTAssertNil(rails([Self.racks], freeOnly: false, filled: [("racks", 0, 0)]).cases)
     }
 

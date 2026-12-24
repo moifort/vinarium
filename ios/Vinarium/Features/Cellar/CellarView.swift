@@ -97,7 +97,7 @@ struct CellarView: View {
             // Flatten the upcoming rail cards ahead, genuinely paced to at most one per
             // frame, so neither scrolling the cave nor a swipe along a row stops to draw them.
             .task(id: CardsWarmup(ids: viewModel.cards.map(\.id), dark: colorScheme == .dark)) {
-                await CaveRailCard.prewarm(
+                await CaveCardArt.prewarm(
                     viewModel.cards,
                     colorScheme: colorScheme,
                     displayScale: displayScale,

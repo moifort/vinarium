@@ -753,10 +753,14 @@ private struct DebugCellarReturn: View {
 }
 
 /// The cave on its preview cellars: every cellar, or the one given with
-/// `-debugCellar <id>`.
+/// `-debugCellar <id>`, searched for the text of `-debugSearch <text>`.
 private struct DebugCellarHost: View {
     @State private var journalShown = false
-    @State private var search = CaveSearch()
+    @State private var search: CaveSearch = {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-debugSearch"), index + 1 < arguments.count else { return CaveSearch() }
+        return CaveSearch(text: arguments[index + 1])
+    }()
     @State private var freeOnly = ProcessInfo.processInfo.arguments.contains("-debugFreeOnly")
     @State private var freeSlot: SlotTarget?
     @State private var filling: SlotTarget?

@@ -113,16 +113,16 @@ final class CaveGalleryTest: XCTestCase {
         XCTAssertLessThan(pavillon.frame.maxY, charmes.frame.minY)
     }
 
-    func testASearchKeepsTheRailsWithWhatItFinds() throws {
+    func testASearchShowsACardPerWineFound() throws {
         let app = open(cellar: "bas")
         let field = try app.textFields["cave-search"].waitOrFail()
         field.tap()
         try app.buttons["cave-search-offer-white"].tapOrFail()
         XCTAssertTrue(app.buttons["cave-rail-card-A-pavillon-1"].waitForNonExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["cave-rail-card-A-charmes-1"].exists)
+        XCTAssertTrue(app.buttons["cave-found-charmes-1"].exists)
         try app.buttons["cave-search-offer-C"].tapOrFail()
-        XCTAssertTrue(app.buttons["cave-rail-card-A-charmes-1"].waitForNonExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["cave-rail-card-C-charmes-2"].exists)
+        XCTAssertTrue(app.buttons["cave-found-charmes-1"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["cave-found-charmes-2"].exists)
         // Delete picks the last tag, then takes it out.
         field.typeText(XCUIKeyboardKey.delete.rawValue)
         XCTAssertTrue(app.buttons["cave-search-tag-C"].exists)
@@ -140,11 +140,11 @@ final class CaveGalleryTest: XCTestCase {
         field.typeText("c1 ")
         XCTAssertTrue(app.buttons["cave-search-tag-C01"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["cave-free-slot-C1"].exists)
-        XCTAssertFalse(app.buttons["cave-rail-card-C-charmes-2"].exists)
+        XCTAssertFalse(app.buttons["cave-found-charmes-2"].exists)
         try app.buttons["cave-search-tag-C01"].tapOrFail()
         // The menu's own row, the same tag being offered behind it.
         try app.collectionViews.buttons["Rangée A"].tapOrFail()
-        XCTAssertTrue(app.buttons["cave-rail-card-A-pavillon-1"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["cave-found-pavillon-1"].waitForExistence(timeout: 3))
     }
 
     func testChangingCellarsKeepsTheQueryAndUpdatesTheTitleAndResults() throws {
@@ -154,7 +154,7 @@ final class CaveGalleryTest: XCTestCase {
         XCTAssertTrue(app.buttons["cellar-picker-all"].isSelected)
         field.tap()
         field.typeText("Bandol")
-        let bandol = try app.buttons["cave-rail-card-bas-bandol-1"].waitOrFail()
+        let bandol = try app.buttons["cave-found-bandol-1"].waitOrFail()
         let garage = try app.buttons["cellar-picker-garage"].waitOrFail()
         garage.tap()
         XCTAssertTrue(bandol.waitForNonExistence(timeout: 3))
@@ -190,7 +190,7 @@ final class CaveGalleryTest: XCTestCase {
         let field = try app.textFields["cave-search"].waitOrFail()
         field.tap()
         field.typeText("Pavillon")
-        XCTAssertTrue(app.buttons["cave-rail-card-A-pavillon-1"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["cave-found-pavillon-1"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.buttons["cave-free-slot-C1"].exists)
         XCTAssertFalse(app.buttons["cave-free-only"].exists)
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8))

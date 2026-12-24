@@ -8,6 +8,10 @@ struct CaveFreeSlotCard: View {
     /// What VoiceOver reads: "A02".
     let spokenPosition: String
     let identifier: String
+    var size = CGSize(width: CaveRailCard.width, height: CaveRailCard.height)
+    /// False when the slot is read under the card.
+    var showsTag = true
+    var cornerRadius: CGFloat = 16
     var onTap: () -> Void = {}
 
     @Environment(\.colorScheme) private var colorScheme
@@ -38,15 +42,17 @@ struct CaveFreeSlotCard: View {
             .padding(.top, typeSize.isAccessibilitySize ? 44 : 0)
             .background { art }
             .overlay(alignment: .topTrailing) {
-                HomeWinePosition(position: .slot(tag), compact: true, dense: true)
-                    .background(.white.opacity(colorScheme == .dark ? 0.06 : 0.22), in: .rect(cornerRadius: 4))
-                    .padding([.top, .trailing], 9)
-                    .accessibilityHidden(true)
+                if showsTag {
+                    HomeWinePosition(position: .slot(tag), compact: true, dense: true)
+                        .background(.white.opacity(colorScheme == .dark ? 0.06 : 0.22), in: .rect(cornerRadius: 4))
+                        .padding([.top, .trailing], 9)
+                        .accessibilityHidden(true)
+                }
             }
             .foregroundStyle(Self.ink)
-            .frame(width: CaveRailCard.width, height: typeSize.isAccessibilitySize ? nil : CaveRailCard.height)
-            .frame(minHeight: CaveRailCard.height)
-            .clipShape(.rect(cornerRadius: 16, style: .continuous))
+            .frame(width: size.width, height: typeSize.isAccessibilitySize ? nil : size.height)
+            .frame(minHeight: size.height)
+            .clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -65,7 +71,7 @@ struct CaveFreeSlotCard: View {
     @ViewBuilder
     private var art: some View {
         if let image = Self.cachedArt(colorScheme: colorScheme, displayScale: displayScale) {
-            Image(uiImage: image).resizable()
+            Image(uiImage: image).resizable().scaledToFill()
         } else {
             FreeSlotArt()
         }

@@ -50,33 +50,36 @@ final class CaveSearchTests: XCTestCase {
         )
     }
 
-    /// "A: Margaux, Bandol", a free slot as "+".
+    /// "Margaux racks A1 B1": the wine, then each cellar with its slots; a free slot is "+".
     private func found(_ tags: [CaveSearchTag] = [], _ text: String = "", in cellar: String? = "racks") -> [String] {
         let rails = rails(tags, text, in: cellar)
-        func names(_ entries: [CellarPage.RailEntry]) -> String {
-            entries.map { if case let .wine(item, _) = $0.content { item.title } else { "+" } }.joined(separator: ", ")
+        XCTAssertTrue(rails.rows.isEmpty && rails.kinds.isEmpty && rails.cellars.isEmpty && rails.cases == nil)
+        return (rails.results ?? []).map { found in
+            let name = if case let .wine(item, _) = found.content { item.title } else { "+" }
+            return ([name] + found.lines.flatMap { [$0.id] + $0.stock.positions }).joined(separator: " ")
         }
-        return (rails.rows + rails.kinds).map { "\($0.label): \(names($0.entries))" }
-            + rails.cellars.map { "\($0.cellar.id): \(names($0.entries))" }
     }
 
     // MARK: Finding
 
     func testTagsOfOneFamilyAddUpAndFamiliesNarrowEachOther() {
-        XCTAssertEqual(found([.drink(.red)]), ["A: Margaux, Bandol", "B: Margaux"])
-        XCTAssertEqual(found([.drink(.red), .drink(.white)]), ["A: Margaux, Bandol", "B: Margaux, Chablis"])
-        XCTAssertEqual(found([.drink(.red), .moment(.ready)]), ["A: Margaux", "B: Margaux"])
-        XCTAssertEqual(found([.drink(.red), .moment(.ready), .place(row: "B", col: nil)]), ["B: Margaux"])
+        XCTAssertEqual(found([.drink(.red)]), ["Margaux racks A1 B1", "Bandol racks A2"])
+        XCTAssertEqual(
+            found([.drink(.red), .drink(.white)]),
+            ["Margaux racks A1 B1", "Bandol racks A2", "Chablis racks B2"]
+        )
+        XCTAssertEqual(found([.drink(.red), .moment(.ready)]), ["Margaux racks A1 B1"])
+        XCTAssertEqual(found([.drink(.red), .moment(.ready), .place(row: "B", col: nil)]), ["Margaux racks B1"])
     }
 
     func testASparklingWineIsNotAmongTheWhites() {
-        XCTAssertEqual(found([.drink(.white)]), ["B: Chablis"])
-        XCTAssertEqual(found([.drink(.sparkling)]), ["B: Krug"])
+        XCTAssertEqual(found([.drink(.white)]), ["Chablis racks B2"])
+        XCTAssertEqual(found([.drink(.sparkling)]), ["Krug racks B3"])
     }
 
     func testMomentsFollowTheHomesRules() {
-        XCTAssertEqual(found([.moment(.soon)]), ["B: Chablis"])
-        XCTAssertEqual(found([.moment(.keep)]), ["A: Bandol"])
+        XCTAssertEqual(found([.moment(.soon)]), ["Chablis racks B2"])
+        XCTAssertEqual(found([.moment(.keep)]), ["Bandol racks A2"])
         let holds = CaveSearchTag.Moment.ready.holds
         XCTAssertFalse(holds(nil, nil, 2026))
         XCTAssertTrue(holds(2026, nil, 2026))
@@ -86,17 +89,17 @@ final class CaveSearchTests: XCTestCase {
     }
 
     func testTextFindsTheWineItsKindAndItsCellar() {
-        XCTAssertEqual(found([], "chateau MARG"), ["A: Margaux", "B: Margaux"])
-        XCTAssertEqual(found([], "champ"), ["B: Krug"])
+        XCTAssertEqual(found([], "chateau MARG"), ["Margaux racks A1 B1"])
+        XCTAssertEqual(found([], "champ"), ["Krug racks B3"])
         XCTAssertEqual(found([.drink(.white)], "krug"), [])
-        XCTAssertEqual(found([], "garage", in: nil), ["garage: Chablis"])
-        XCTAssertEqual(found([], "rosso"), ["A: Margaux, Bandol", "B: Margaux"])
+        XCTAssertEqual(found([], "garage", in: nil), ["Chablis garage A1"])
+        XCTAssertEqual(found([], "rosso"), ["Margaux racks A1 B1", "Bandol racks A2"])
         XCTAssertEqual(found([], "ross"), [])
     }
 
     func testASlotIsReadHoweverItIsTyped() {
-        for text in ["a2", "A02", "A 02", "a-2"] { XCTAssertEqual(found([], text), ["A: Bandol"], text) }
-        XCTAssertEqual(found([], "a0"), ["A: Margaux, Bandol"])
+        for text in ["a2", "A02", "A 02", "a-2"] { XCTAssertEqual(found([], text), ["Bandol racks A2"], text) }
+        XCTAssertEqual(found([], "a0"), ["Margaux racks A1", "Bandol racks A2"])
         // A letter alone may still begin a name: nothing is hidden yet.
         XCTAssertEqual(rails([], "a").rows.count, 3)
         // No cellar has a row Z.
@@ -104,20 +107,64 @@ final class CaveSearchTests: XCTestCase {
     }
 
     func testAFreeSlotShowsOnlyWhenItIsAllThatIsAsked() {
-        XCTAssertEqual(found([.place(row: "A", col: 3)]), ["A: +"])
-        XCTAssertEqual(found([.place(row: "A", col: 3)], in: nil), ["racks: +", "garage: +"])
+        XCTAssertEqual(found([.place(row: "A", col: 3)]), ["+ racks A3"])
+        XCTAssertEqual(found([.place(row: "A", col: 3)], in: nil), ["+ racks A3", "+ garage A3"])
         XCTAssertEqual(found([.place(row: "A", col: 3), .drink(.red)]), [])
-        XCTAssertEqual(found([.place(row: "A", col: nil)]), ["A: Margaux, Bandol"])
+        XCTAssertEqual(found([.place(row: "A", col: nil)]), ["Margaux racks A1", "Bandol racks A2"])
         XCTAssertEqual(found([.place(row: "A", col: 9)]), [])
     }
 
     func testACellarWithoutSlotsAnswersToKindsNotToPlaces() {
-        XCTAssertEqual(rails([.drink(.whisky)], in: "placard").kinds.map(\.label), [BeverageSubtype.whisky.label])
-        XCTAssertEqual(rails([.drink(.spirit)], in: "placard").kinds.count, 4)
+        XCTAssertEqual(rails([.drink(.whisky)], in: "placard").results?.count, 3)
+        XCTAssertEqual(rails([.drink(.spirit)], in: "placard").results?.count, Self.cupboard.count)
         XCTAssertTrue(rails([.place(row: "A", col: nil)], in: "placard").isEmpty)
         // There, "a1" is a word like any other.
         XCTAssertTrue(rails([], "a1", in: "placard").isEmpty)
-        XCTAssertEqual(rails([.drink(.whisky), .drink(.white)], in: nil).cellars.map(\.id), ["racks", "garage", "placard"])
+        XCTAssertEqual(
+            Array(found([.drink(.whisky), .drink(.white)], in: nil).prefix(2)),
+            ["Chablis racks B2 garage A1", "Lagavulin 16 ans placard"]
+        )
+    }
+
+    // MARK: Laying out
+
+    func testAWineShowsEveryCellarOfItsOwnOnOneCard() throws {
+        let found = CellarPage.Rails.build(
+            cards: CaveCuveeCard.Item.previews, cellars: CellarSummary.previews, selectedCellarId: nil,
+            freeOnly: false, knowsFreeSlots: true, search: CaveSearch(text: "pavillon")
+        ).results
+        let lines = try XCTUnwrap(found?.first?.lines)
+        XCTAssertEqual(found?.count, 1)
+        XCTAssertEqual(lines.map(\.id), ["bas", "garage", "large", "reserve"])
+        XCTAssertEqual(lines[3].stock.positions, ["C08–10", "M63–64", "X92"])
+        // Only the cellars drawn in zones unfold.
+        XCTAssertEqual(lines.map { $0.reserve != nil }, [false, false, true, true])
+        XCTAssertEqual(lines[3].reserve?.runs.map(\.count), [3, 2, 1])
+    }
+
+    func testAnUnfoldedCardTakesALineOfItsOwnAndLeavesNoHole() {
+        let results = CellarPage.Rails.build(
+            cards: Array(CaveCuveeCard.Item.previews.prefix(5)), cellars: CellarSummary.previews,
+            selectedCellarId: "reserve", freeOnly: false, knowsFreeSlots: true,
+            search: CaveSearch(tags: [.drink(.red), .drink(.white), .drink(.rosé), .drink(.sparkling)])
+        ).results ?? []
+        func layout(_ index: Int?) -> [Int] {
+            CellarPage.FoundRow.rows(
+                of: results, unfolded: index.map { .init(foundId: results[$0].id, cellarId: "reserve") }
+            ).map { $0.reserve == nil ? $0.cards.count : 0 }
+        }
+        XCTAssertEqual(results.count, 5)
+        XCTAssertEqual(layout(nil), [2, 2, 1])
+        XCTAssertEqual(layout(0), [0, 2, 2])
+        XCTAssertEqual(layout(1), [2, 0, 2])
+        XCTAssertEqual(layout(4), [2, 2, 0])
+        XCTAssertEqual(layout(3), [2, 2, 0])
+    }
+
+    func testTheWholeCellarIsDrawnHoweverLarge() {
+        let slot = CellarStock.Slot(row: 9, col: 11, rowLabel: "J", colLabel: 12)
+        let stock = CellarStock(id: "c", name: "Cellier", rows: 10, cols: 12, slots: [slot])
+        XCTAssertEqual(stock.plan, .dots(rows: 10, cols: 12, lit: [119]))
     }
 
     // MARK: Editing
@@ -198,7 +245,7 @@ final class CaveSearchTests: XCTestCase {
         await model.startSearch()
         XCTAssertEqual(model.cuvees.count, wines.count)
         model.search.text = "bandol"
-        XCTAssertEqual(model.rails.cellars.flatMap(\.entries).count, model.cards.first { $0.id == "bandol" }.map {
+        XCTAssertEqual(model.rails.results?.first?.lines.count, model.cards.first { $0.id == "bandol" }.map {
             Set($0.slots.map(\.cellarId)).count
         })
         XCTAssertEqual(model.cards.count, wines.count)
