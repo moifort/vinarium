@@ -254,4 +254,11 @@ describe('architecture', () => {
       })
     }
   })
+
+  describe('deploy workflow avoids Artifact Registry BuildKit cache egress', () => {
+    test('deploy.yml does not pull or push a BuildKit cache in docker.pkg.dev', () => {
+      const content = readFile(join(SERVER_DIR, '..', '.github/workflows/deploy.yml'))
+      expect(content).not.toMatch(/cache-(?:from|to):[^\n]*docker\.pkg\.dev/)
+    })
+  })
 })

@@ -125,8 +125,11 @@ jobs:
         id: bun-version
         run: echo "version=$(tr -d '[:space:]' < .bun-version)" >> "$GITHUB_OUTPUT"
 
-      # Production runs the Bun the tests ran on. node_modules sits in its own layer,
-      # cached in the registry, so a routine deploy pushes only the bundle.
+      # Production runs the Bun the tests ran on. The Dockerfile compiles the
+      # whole Nitro bundle into one binary on every commit, so only the base
+      # images would ever hit a registry cache — pulling them back from Artifact
+      # Registry over the internet bills ~125 MB of egress per deploy, whereas
+      # Docker Hub and gcr.io serve them for free.
       - name: Build and push the server image
         id: docker
         uses: docker/build-push-action@v7
@@ -136,8 +139,6 @@ jobs:
           build-args: BUN_VERSION=${{ steps.bun-version.outputs.version }}
           push: true
           tags: europe-west3-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/gcf-artifacts/vinarium-server:${{ github.sha }}
-          cache-from: type=registry,ref=europe-west3-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/gcf-artifacts/vinarium-server-cache:latest
-          cache-to: type=registry,ref=europe-west3-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/gcf-artifacts/vinarium-server-cache:latest,mode=max
 
       - name: Decide whether Terraform applies
         id: plan-mode
