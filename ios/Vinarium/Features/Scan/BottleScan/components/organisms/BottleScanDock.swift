@@ -90,7 +90,7 @@ extension Color {
         BottleScanDock(title: "Ajouter \(7) bouteilles")
         BottleScanDock(title: "Placer en \("A02")", isWorking: true, link: .init(title: "Plus tard", id: "later") {})
         BottleScanDock(
-            warning: "\(24) bouteilles au plus par ajout : \(1) à retirer", title: "Ajouter \(25) bouteilles", isEnabled: false
+            warning: "\(60) bouteilles au plus par ajout : \(1) à retirer", title: "Ajouter \(61) bouteilles", isEnabled: false
         )
     }
 }

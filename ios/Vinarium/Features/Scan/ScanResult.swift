@@ -1,6 +1,6 @@
 import Foundation
 
-struct ScanResult: Decodable, Sendable {
+struct ScanResult: Sendable {
     /// False when the image was not an identifiable label: it opens the "no result"
     /// screen rather than an empty form to fill in.
     let recognized: Bool
@@ -22,12 +22,17 @@ struct ScanResult: Decodable, Sendable {
     let estimatedPrice: Double?
     /// What the photographed label looks like; nil for a typed description.
     var labelTraits: BottleArtwork.LabelTraits? = nil
+    /// A wine case, closed or open, rather than a bottle.
+    var isCase = false
+    /// The bottles the case holds; nil when nothing on it says so.
+    var caseSize: Int? = nil
 }
 
 extension ScanResult {
     /// Keep the paper outline in sync with the silhouette inferred by the renderer.
     var hybridLabelTraits: BottleArtwork.LabelTraits? {
-        guard recognized, [.wine, .beer, .spirit].contains(beverageType),
+        // A case shows its wood or its cardboard, not the label of its bottles.
+        guard recognized, !isCase, [.wine, .beer, .spirit].contains(beverageType),
               var traits = labelTraits, traits.directPrint != true,
               traits.unreadableLabel != true else { return nil }
         if subtype == .vinJaune, traits.bottleShape == nil { traits.bottleShape = .clavelin }
@@ -54,7 +59,9 @@ extension ScanResult {
             drinkFrom: s.drinkFrom,
             drinkUntil: s.drinkUntil,
             estimatedPrice: s.estimatedPrice,
-            labelTraits: BottleArtwork.LabelTraits(s.labelTraits?.fragments.labelTraitsFields)
+            labelTraits: BottleArtwork.LabelTraits(s.labelTraits?.fragments.labelTraitsFields),
+            isCase: s.isCase,
+            caseSize: s.caseSize.map { Int($0) }
         )
     }
 }

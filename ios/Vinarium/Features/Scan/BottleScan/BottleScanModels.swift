@@ -14,6 +14,29 @@ struct DetectedWine: Identifiable, Sendable {
     let boxes: [CGRect]
     /// The reader's bottles of this wine already standing in a cellar.
     var inCellar: Int
+    /// The wine cases of this wine; none when its bottles stand loose.
+    let cases: Int
+    /// The bottles the photo showed, whatever the reader makes of them since.
+    let detected: Int
+    /// Nothing on the case says how many bottles it holds: the reader has to.
+    private(set) var needsCount: Bool
+
+    init(id: Int, label: ScanResult, count: Int, boxes: [CGRect], inCellar: Int, cases: Int = 0) {
+        self.id = id
+        self.label = label
+        self.count = count
+        self.boxes = boxes
+        self.inCellar = inCellar
+        self.cases = cases
+        detected = count
+        needsCount = cases > 0 && label.caseSize == nil
+    }
+
+    /// The number the reader gives, which settles a case that did not say its own.
+    mutating func setCount(_ count: Int) {
+        self.count = count
+        needsCount = false
+    }
 
     /// A label the model could not read cannot be added until the reader names it.
     var isNamed: Bool {
@@ -49,6 +72,20 @@ struct DetectedWine: Identifiable, Sendable {
             country: label.country,
             classification: label.classification,
             labelTraits: label.labelTraits
+        )
+    }
+}
+
+extension [DetectedWine] {
+    /// "4 bouteilles et 1 caisse détectées": what the photo showed, the bottles of a case
+    /// left to the case.
+    var summary: String {
+        let bottles = filter { $0.cases == 0 }.reduce(0) { $0 + $1.detected }
+        let cases = reduce(0) { $0 + $1.cases }
+        if cases == 0 { return String(localized: "\(bottles) bouteilles détectées") }
+        if bottles == 0 { return String(localized: "\(cases) caisses détectées") }
+        return String(
+            localized: "\(String(localized: "\(bottles) bouteilles")) et \(String(localized: "\(cases) caisses")) détectées"
         )
     }
 }
@@ -195,7 +232,9 @@ struct BottleCorrection: Equatable, Sendable {
             drinkFrom: sameType ? label.drinkFrom : nil,
             drinkUntil: sameType ? label.drinkUntil : nil,
             estimatedPrice: sameType ? label.estimatedPrice : nil,
-            labelTraits: traits
+            labelTraits: traits,
+            isCase: label.isCase,
+            caseSize: label.caseSize
         )
     }
 }

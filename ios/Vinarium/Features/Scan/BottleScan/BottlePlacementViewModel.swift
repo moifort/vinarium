@@ -16,6 +16,8 @@ final class BottlePlacementViewModel {
     private(set) var cellarId: String?
     private(set) var selected: String?
     private(set) var isPlacing = false
+    /// Every bottle went somewhere, or waits outside.
+    private(set) var isFinished = false
     /// The bottle did not go where it was asked to.
     var placeFailed = false
 
@@ -24,7 +26,7 @@ final class BottlePlacementViewModel {
 
     init(
         bottles: [BottleToPlace], cellarId: String?, client: BottleScanClient,
-        onFinished: @escaping () -> Void
+        onFinished: @escaping () -> Void = {}
     ) {
         self.bottles = bottles
         self.cellarId = cellarId
@@ -148,7 +150,7 @@ final class BottlePlacementViewModel {
             )
             index += 1
         }
-        onFinished()
+        finish()
     }
 
     /// The bottle stays as it is, out of the cellar or where it was put; the next one comes.
@@ -176,10 +178,13 @@ final class BottlePlacementViewModel {
     }
 
     /// Every bottle left waits out of the cellar.
-    func finish() { onFinished() }
+    func finish() {
+        isFinished = true
+        onFinished()
+    }
 
     private func next() {
-        guard index + 1 < bottles.count else { return onFinished() }
+        guard index + 1 < bottles.count else { return finish() }
         index += 1
         selected = nil
         suggest()

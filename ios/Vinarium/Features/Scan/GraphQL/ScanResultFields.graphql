@@ -16,6 +16,8 @@ fragment ScanResultFields on ScanResult {
   drinkFrom
   drinkUntil
   estimatedPrice
+  isCase
+  caseSize
   labelTraits {
     ...LabelTraitsFields
   }

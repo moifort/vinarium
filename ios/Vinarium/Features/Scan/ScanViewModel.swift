@@ -6,6 +6,8 @@ enum ScanStep {
     /// The photo read, absent when the beverage was named in words.
     case review(ScanResult, Data?)
     case placing(id: String, name: String, beverageType: BeverageType, color: WineColor?, vintage: Int?)
+    /// The bottles of a wine case, placed one after another.
+    case placingCase([BottleToPlace])
     case confirmed(name: String, beverageType: BeverageType, color: WineColor?, position: BottlePlace)
     case favoriteSaved
     case recommendationSaved
@@ -19,6 +21,11 @@ struct ScanSubmission {
     let request: CreateWineRequest
     let peoplePhotos: WineContactPhotos
     let choice: ScanDestination
+    /// One, or those of a wine case.
+    let bottles: Int
+    /// How the placement draws each bottle, and the line under its name.
+    let look: WineSheetPreview
+    let details: String
     let favorite: Bool
     let rating: Int
     let tastingDate: Date
@@ -193,11 +200,15 @@ final class ScanViewModel {
             let formatter = ISO8601DateFormatter()
             let photos = CompanionPhotoCache()
             let labels = HybridLabelStore()
-            let wine = try await WineAPI.create(
-                submission.request,
-                tasting: tastingEntry(submission, formatter: formatter),
-                recommendation: recommendationEntry(submission)
-            )
+            let tasting = tastingEntry(submission, formatter: formatter)
+            let recommendation = recommendationEntry(submission)
+            let wines = submission.bottles > 1
+                ? try await WineAPI.createCase(
+                    submission.request, bottles: submission.bottles, tasting: tasting, recommendation: recommendation
+                )
+                : [try await WineAPI.create(submission.request, tasting: tasting, recommendation: recommendation)]
+            // The tasting, the people and their photos go with the first bottle.
+            guard let wine = wines.first else { throw APIError.invalidResponse }
             if let crop = await labelTask?.value {
                 await labels.save([wine.id: crop])
             }
@@ -211,9 +222,11 @@ final class ScanViewModel {
             // The activation metric, counted where the bottle is really created.
             // Every bottle reaches the form through a scan today; the source is
             // carried anyway, for the day one does not.
-            track(.bottleAdded(source: .scan))
+            for _ in wines { track(.bottleAdded(source: .scan)) }
 
             switch submission.choice {
+            case .cellar where wines.count > 1:
+                step = .placingCase(wines.map { BottleToPlace($0, of: submission) })
             case .cellar:
                 step = .placing(
                     id: wine.id,
@@ -299,8 +312,19 @@ extension ScanStep: Equatable {
     static func == (lhs: ScanStep, rhs: ScanStep) -> Bool {
         switch (lhs, rhs) {
         case (.camera, .camera), (.favoriteSaved, .favoriteSaved), (.recommendationSaved, .recommendationSaved), (.saved, .saved): return true
-        case (.review, .review), (.placing, .placing), (.confirmed, .confirmed): return true
+        case (.review, .review), (.placing, .placing), (.placingCase, .placingCase), (.confirmed, .confirmed): return true
         default: return false
         }
+    }
+}
+
+extension BottleToPlace {
+    /// One bottle of the case the reader just added.
+    init(_ wine: Wine, of submission: ScanSubmission) {
+        self.init(
+            id: wine.id, line: 0,
+            producer: ProducerOverline.text(for: submission.request.domain, name: wine.name),
+            details: submission.details, look: submission.look
+        )
     }
 }

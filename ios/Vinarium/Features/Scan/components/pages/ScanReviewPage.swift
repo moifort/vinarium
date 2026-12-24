@@ -29,7 +29,7 @@ struct ScanReviewPage: View {
     @FocusState private var isWriting: Bool
 
     /// What the page leaves free under its content: the button, its fade and its margin.
-    private static let dockHeight: CGFloat = 34 + 57 + 6
+    private var dockHeight: CGFloat { 34 + 57 + 6 + (draft.bottles == nil ? 28 : 0) }
 
     private static let tastingCard = "tasting-card"
 
@@ -82,6 +82,12 @@ struct ScanReviewPage: View {
                         .overlay(alignment: .bottomTrailing) { labelButton }
                     VStack(alignment: .leading, spacing: 0) {
                         identity(hero)
+                        if draft.isCase {
+                            ScanCaseCard(bottles: draft.bottles, maxBottles: BottleScanViewModel.maxBottles) { count in
+                                withAnimation(.smooth(duration: 0.25)) { draft.bottles = count }
+                            }
+                            .padding(.top, 20)
+                        }
                         facts
                         tasting(hero)
                     }
@@ -107,7 +113,7 @@ struct ScanReviewPage: View {
         .background(Color(.systemBackground))
         .scrollDismissesKeyboard(.interactively)
         .scrollEdgeEffectHidden(true, for: .top)
-        .contentMargins(.bottom, Self.dockHeight)
+        .contentMargins(.bottom, dockHeight)
         .overlay {
             // Stays where it is when the keyboard rises over it: a bar that moves or leaves
             // then makes the page lose the words being typed.
@@ -151,7 +157,7 @@ struct ScanReviewPage: View {
             ) {
                 Button("Quitter", role: .destructive, action: onCancel)
             } message: {
-                Text("La bouteille ne sera pas ajoutée.")
+                Text(draft.isCase ? "La caisse ne sera pas ajoutée." : "La bouteille ne sera pas ajoutée.")
             }
         }
         ToolbarItem(placement: .primaryAction) {
@@ -291,12 +297,49 @@ struct ScanReviewPage: View {
         Task { await onSubmit(draft.submission(choice, traits: scanResult.labelTraits)) }
     }
 
+    private var addTitle: LocalizedStringKey {
+        guard let bottles = draft.bottles else { return "Ajouter les bouteilles" }
+        return bottles > 1 ? "Ajouter \(bottles) bouteilles" : "Ajouter la bouteille"
+    }
+
+    private var dialogTitle: LocalizedStringKey {
+        guard let bottles = draft.bottles, bottles > 1 else { return "Ajouter cette bouteille" }
+        return "Ajouter ces \(bottles) bouteilles"
+    }
+
     private var dock: some View {
+        VStack(spacing: 9) {
+            if draft.bottles == nil {
+                Text("Indiquez le nombre de bouteilles de la caisse")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.scanWarning)
+                    .multilineTextAlignment(.center)
+            }
+            addButton
+        }
+        .padding(.horizontal, 23)
+        .padding(.top, 34)
+        .padding(.bottom, 6)
+        .background {
+            LinearGradient(
+                stops: [
+                    .init(color: Color(.systemBackground).opacity(0), location: 0),
+                    // Opaque from the warning down, which would otherwise lie over the facts.
+                    .init(color: Color(.systemBackground), location: draft.bottles == nil ? 0.22 : 0.5),
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+        }
+    }
+
+    private var addButton: some View {
         // The dialog hangs off the button that opens it, so it pops out of it rather
         // than floating mid-screen.
         Button { if cellar?.isMeantForIt == true { submit(.cellar) } else { showChoices = true } } label: {
             WorkingLabel {
-                Label("Ajouter la bouteille", systemImage: "plus")
+                Label(addTitle, systemImage: "plus")
                     .font(.system(size: 17, weight: .semibold))
                     .tracking(-0.35)
             }
@@ -308,28 +351,15 @@ struct ScanReviewPage: View {
         }
         .buttonStyle(.plain)
         .actionWorking(isSaving)
+        .disabled(draft.bottles == nil)
         .accessibilityIdentifier("review-save-button")
-        .confirmationDialog("Ajouter cette bouteille", isPresented: $showChoices, titleVisibility: .visible) {
+        .confirmationDialog(dialogTitle, isPresented: $showChoices, titleVisibility: .visible) {
             ForEach(ScanDestination.allCases) { choice in
                 Button(choice.label(in: cellar?.cellar)) { submit(choice) }
                 .accessibilityIdentifier(choice.accessibilityId)
             }
         } message: {
             Text("Que veux-tu en faire ?")
-        }
-        .padding(.horizontal, 23)
-        .padding(.top, 34)
-        .padding(.bottom, 6)
-        .background {
-            LinearGradient(
-                stops: [
-                    .init(color: Color(.systemBackground).opacity(0), location: 0),
-                    .init(color: Color(.systemBackground), location: 0.5),
-                ],
-                startPoint: .top, endPoint: .bottom
-            )
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
         }
     }
 
@@ -446,6 +476,18 @@ extension ScanReviewDraft {
 #Preview("Tasted") {
     NavigationStack {
         ScanReviewPage(scanResult: .preview, imageData: nil, draft: .previewTasted, onSubmit: { _ in })
+    }
+}
+
+#Preview("Case") {
+    NavigationStack {
+        ScanReviewPage(scanResult: .previewCase, imageData: nil, onSubmit: { _ in })
+    }
+}
+
+#Preview("Case of an unknown size") {
+    NavigationStack {
+        ScanReviewPage(scanResult: .previewCaseUnknown, imageData: nil, onSubmit: { _ in })
     }
 }
 

@@ -39,6 +39,11 @@ struct ScanReviewDraft: Equatable {
     var drinkFrom: String
     var drinkUntil: String
 
+    /// A wine case rather than a bottle.
+    let isCase: Bool
+    /// The bottles to add: one, or those of the case; nil until the reader says how many.
+    var bottles: Int?
+
     var favorite = false
     var rating = 0
     var tastingDate = Date()
@@ -66,6 +71,8 @@ struct ScanReviewDraft: Equatable {
         price = scan.estimatedPrice.map(Money.editableTextFromEur) ?? ""
         drinkFrom = scan.drinkFrom.map(String.init) ?? ""
         drinkUntil = scan.drinkUntil.map(String.init) ?? ""
+        isCase = scan.isCase
+        bottles = scan.isCase ? scan.caseSize : 1
         self.location = location
         // A subtype the picker does not know would make its selection silently empty.
         dropForeignSubtype()
@@ -168,6 +175,12 @@ extension ScanReviewDraft {
         return [kind, region, country].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
+    /// "2016 · Pays d'Hérault", under the name while the bottles are placed.
+    private var placeDetails: String {
+        let known = [vintage, appellation.isEmpty ? region : appellation].filter { !$0.isEmpty }
+        return known.isEmpty ? origin : known.joined(separator: " · ")
+    }
+
     /// "13,5 %" in French, "13 %" for a round degree.
     var alcoholLabel: String? {
         Money.number(alcohol).map { "\($0.formatted(.number.precision(.fractionLength(0...1)))) %" }
@@ -197,6 +210,9 @@ extension ScanReviewDraft {
             peoplePhotos: WineContactPhotos(giver: giver, recommender: recommender)
                 .matching(giver: giver?.name, recommender: recommender?.name),
             choice: choice,
+            bottles: bottles ?? 1,
+            look: preview(traits: traits),
+            details: placeDetails,
             favorite: favorite,
             rating: rating,
             tastingDate: tastingDate,

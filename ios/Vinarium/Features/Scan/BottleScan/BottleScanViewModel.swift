@@ -121,7 +121,7 @@ final class BottleScanViewModel {
             kept.remove(id)
             return
         }
-        wines[index].count = min(count, Self.maxBottles)
+        wines[index].setCount(min(count, Self.maxBottles))
         kept.insert(id)
     }
 
@@ -144,16 +144,18 @@ final class BottleScanViewModel {
     }
 
     var keptWines: [DetectedWine] { wines.filter { kept.contains($0.id) } }
+    /// A case kept still waits for its number of bottles.
+    var needsCount: Bool { keptWines.contains(where: \.needsCount) }
     var keptBottleCount: Int { keptWines.reduce(0) { $0 + $1.count } }
 
     /// The server takes at most this many bottles in one add.
-    static let maxBottles = 24
+    static let maxBottles = 60
 
     // MARK: Adding
 
     func addKept() async {
         let keptWines = keptWines
-        guard step == .checklist, !keptWines.isEmpty, keptBottleCount <= Self.maxBottles else { return }
+        guard step == .checklist, !keptWines.isEmpty, !needsCount, keptBottleCount <= Self.maxBottles else { return }
         step = .adding
         error = nil
         do {

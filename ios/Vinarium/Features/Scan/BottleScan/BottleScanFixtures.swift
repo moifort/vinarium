@@ -37,6 +37,16 @@ extension ScanResult {
     }
 }
 
+extension ScanResult {
+    /// The same wine, read on a case.
+    func cased(_ size: Int?) -> ScanResult {
+        var label = self
+        label.isCase = true
+        label.caseSize = size
+        return label
+    }
+}
+
 extension DetectedWine {
     /// A shelf of five wines, one of them already in the cellar and one unreadable.
     static let shelf: [DetectedWine] = [
@@ -126,7 +136,7 @@ extension DetectedWine {
         line(0, .shelfLabel(
             name: "Romanée-Saint-Vivant Grand Cru Marey-Monge", domain: "Domaine de la Romanée-Conti", vintage: 2017,
             appellation: "Romanée-Saint-Vivant", color: .red
-        ), count: 21),
+        ), count: 57),
         line(1, .shelfLabel(
             name: "Single Barrel Kentucky Straight Bourbon Whisky Private Selection", domain: "Maker's Mark",
             vintage: nil, appellation: nil, color: nil, type: .spirit, subtype: .whisky, region: "Kentucky"
@@ -145,8 +155,28 @@ extension DetectedWine {
         ))
     }
 
-    private static func line(_ id: Int, _ label: ScanResult, count: Int = 1, inCellar: Int = 0) -> DetectedWine {
-        DetectedWine(id: id, label: label, count: count, boxes: [], inCellar: inCellar)
+    /// Loose bottles around a case of six, and a case that does not say what it holds.
+    static let withCases: [DetectedWine] = [
+        line(0, .shelfLabel(
+            name: "Château Talbot", domain: nil, vintage: 2018, appellation: "Saint-Julien", color: .red
+        ).cased(6), count: 6, cases: 1),
+        line(1, .shelfLabel(
+            name: "Clos des Mouches", domain: "Joseph Drouhin", vintage: 2019, appellation: "Beaune Premier Cru",
+            color: .white
+        ).cased(nil), count: 1, cases: 1),
+        line(2, .shelfLabel(
+            name: "Les Pierrelles", domain: "Domaine Belle", vintage: 2020, appellation: "Crozes-Hermitage", color: .red
+        ), count: 3, inCellar: 2),
+        line(3, .shelfLabel(
+            name: "Whispering Angel", domain: "Château d'Esclans", vintage: 2023, appellation: "Côtes de Provence",
+            color: .rosé
+        )),
+    ]
+
+    private static func line(
+        _ id: Int, _ label: ScanResult, count: Int = 1, inCellar: Int = 0, cases: Int = 0
+    ) -> DetectedWine {
+        DetectedWine(id: id, label: label, count: count, boxes: [], inCellar: inCellar, cases: cases)
     }
 }
 

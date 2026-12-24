@@ -43,6 +43,12 @@ extension ScanResult {
     )
 }
 
+extension ScanResult {
+    static let previewCase = ScanResult.preview.cased(6)
+    /// Nothing on the case says how many bottles it holds.
+    static let previewCaseUnknown = ScanResult.preview.cased(nil)
+}
+
 extension ScanReviewDraft {
     static let preview = ScanReviewDraft(.preview)
 

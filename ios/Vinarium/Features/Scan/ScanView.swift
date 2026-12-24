@@ -237,6 +237,15 @@ struct ScanView: View {
             }
             .transition(.opacity)
 
+        case .placingCase(let bottles):
+            CasePlacementScreen(
+                bottles: bottles, cellar: cellar?.cellar, cellarId: slot?.cellarId
+            ) { isPlaced in
+                viewModel.reset()
+                onFlowCompleted(isPlaced ? .addedToCellar : .added)
+            }
+            .transition(.opacity)
+
         case .confirmed(let name, let beverageType, let color, let position):
             ScanConfirmationPage(
                 wineName: name,

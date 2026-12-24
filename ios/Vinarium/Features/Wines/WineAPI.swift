@@ -59,22 +59,48 @@ enum WineAPI {
         tasting: TastingEntry? = nil,
         recommendation: RecommendationEntry? = nil
     ) async throws -> Wine {
+        let data = try await GraphQLHelpers.perform(
+            GraphQLClient.shared.apollo,
+            mutation: VinariumGraphQL.AddWineMutation(input: completeInput(request, tasting, recommendation))
+        )
+        return added(data.addBeverage.fragments.addedBeverageFields)
+    }
+
+    /// Adds a wine case, one bottle per bottle it holds, in one mutation. What was said of
+    /// the wine lands with the first one.
+    static func createCase(
+        _ request: CreateWineRequest,
+        bottles: Int,
+        tasting: TastingEntry? = nil,
+        recommendation: RecommendationEntry? = nil
+    ) async throws -> [Wine] {
+        let data = try await GraphQLHelpers.perform(
+            GraphQLClient.shared.apollo,
+            mutation: VinariumGraphQL.AddCaseMutation(
+                input: completeInput(request, tasting, recommendation), bottles: Int32(bottles)
+            )
+        )
+        return data.addCase.map { added($0.fragments.addedBeverageFields) }
+    }
+
+    private static func completeInput(
+        _ request: CreateWineRequest, _ tasting: TastingEntry?, _ recommendation: RecommendationEntry?
+    ) -> VinariumGraphQL.AddBeverageInput {
         var input = addWineInput(from: request)
         input.tasting = tasting.map { .some($0.graphQLInput) } ?? .none
         input.recommendation = recommendation.map { .some($0.graphQLInput) } ?? .none
-        let data = try await GraphQLHelpers.perform(
-            GraphQLClient.shared.apollo,
-            mutation: VinariumGraphQL.AddWineMutation(input: input)
-        )
-        let created = data.addBeverage
-        let createdDetails = created.details?.asWineDetails
+        return input
+    }
+
+    private static func added(_ created: VinariumGraphQL.AddedBeverageFields) -> Wine {
+        let details = created.details?.asWineDetails
         return Wine(
             id: created.id,
             name: created.name,
             beverageType: BeverageType(graphql: created.beverageType),
-            color: createdDetails?.color.map { WineColor(graphql: $0) },
+            color: details?.color.map { WineColor(graphql: $0) },
             subtype: created.subtype.flatMap { BeverageSubtype(graphql: $0) },
-            vintage: createdDetails?.vintage,
+            vintage: details?.vintage,
             createdAt: GraphQLHelpers.parseISO8601(created.createdAt) ?? Date(),
             updatedAt: GraphQLHelpers.parseISO8601(created.updatedAt) ?? Date()
         )

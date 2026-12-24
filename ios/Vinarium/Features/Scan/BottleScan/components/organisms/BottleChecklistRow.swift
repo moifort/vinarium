@@ -11,10 +11,14 @@ struct BottleChecklistRow: View {
         let inCellar: Int
         let isKept: Bool
         let count: Int
+        /// The wine cases of the line, none for loose bottles.
+        var cases = 0
+        /// The case does not say how many bottles it holds.
+        var needsCount = false
     }
 
     let item: Item
-    var maxCount = 24
+    var maxCount = 60
     let onCount: (Int) -> Void
     let onRestore: () -> Void
     let onCorrect: () -> Void
@@ -22,6 +26,22 @@ struct BottleChecklistRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            line
+            if item.isKept, item.needsCount {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("Combien de bouteilles ?")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.scanWarning)
+                    CaseSizeChoices(cases: item.cases, onCount: onCount)
+                }
+                .padding(.leading, Self.bottleColumn + 10)
+                .padding(.bottom, 13)
+            }
+        }
+    }
+
+    @ViewBuilder private var line: some View {
         // Side by side, the largest letters would leave the name a word per line.
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 8))
@@ -33,11 +53,13 @@ struct BottleChecklistRow: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityHint("Corriger")
             if item.isKept {
-                BottleCountStepper(count: item.count, maxCount: maxCount, onCount: onCount)
+                if !item.needsCount {
+                    BottleCountStepper(count: item.count, maxCount: maxCount, onCount: onCount)
+                }
             } else {
                 Button(action: onRestore) {
                     Group {
-                        if item.count > 1 { Text("Rétablir (\(item.count))") } else { Text("Rétablir") }
+                        if item.count > 1, !item.needsCount { Text("Rétablir (\(item.count))") } else { Text("Rétablir") }
                     }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.wineInk)
@@ -68,6 +90,7 @@ struct BottleChecklistRow: View {
                 Text(verbatim: item.details)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                if item.cases > 0 { CaseTag(count: item.cases).padding(.top, 2) }
                 if item.inCellar > 0 {
                     Text("\(item.inCellar) déjà en cave")
                         .font(.caption.weight(.medium))
@@ -89,7 +112,10 @@ struct BottleChecklistRow: View {
 /// line is dropped.
 struct BottleCountStepper: View {
     let count: Int
+    /// Below it, the minus rests.
+    var minCount = 0
     let maxCount: Int
+    var ground = Color(.secondarySystemBackground)
     let onCount: (Int) -> Void
 
     /// On a dark ground the wine red sinks into the capsule.
@@ -98,6 +124,8 @@ struct BottleCountStepper: View {
     var body: some View {
         HStack(spacing: 0) {
             button("minus") { onCount(count - 1) }
+                .disabled(count <= minCount)
+                .opacity(count <= minCount ? 0.38 : 1)
             Text(verbatim: "\(count)")
                 .font(.callout.weight(.semibold).monospacedDigit())
                 .fixedSize()
@@ -108,7 +136,7 @@ struct BottleCountStepper: View {
                 .opacity(count >= maxCount ? 0.38 : 1)
         }
         .frame(width: 102, height: 44)
-        .background { Capsule().fill(Color(.secondarySystemBackground)).frame(height: 36) }
+        .background { Capsule().fill(ground).frame(height: 36) }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Bouteilles")
@@ -116,7 +144,7 @@ struct BottleCountStepper: View {
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: if count < maxCount { onCount(count + 1) }
-            case .decrement: onCount(count - 1)
+            case .decrement: if count > minCount { onCount(count - 1) }
             @unknown default: break
             }
         }

@@ -16,7 +16,7 @@ struct BottleChecklistPage: View {
 
     let wines: [DetectedWine]
     let kept: Set<Int>
-    var maxBottles = 24
+    var maxBottles = 60
     let onAction: (Action) -> Void
 
     private static let heroHeight: CGFloat = 163
@@ -24,7 +24,9 @@ struct BottleChecklistPage: View {
     private var readable: [DetectedWine] { wines.filter(\.isNamed) }
     private var unreadable: [DetectedWine] { wines.filter { !$0.isNamed } }
     private var keptWines: [DetectedWine] { readable.filter { kept.contains($0.id) } }
-    private var keptBottles: Int { keptWines.reduce(0) { $0 + $1.count } }
+    /// The bottles kept whose number is known.
+    private var keptBottles: Int { keptWines.filter { !$0.needsCount }.reduce(0) { $0 + $1.count } }
+    private var needsCount: Bool { keptWines.contains(where: \.needsCount) }
 
     /// The landscape follows what is kept: a wine's vineyard first, else the drink's own.
     private var scene: WineSheetPreview {
@@ -67,7 +69,14 @@ struct BottleChecklistPage: View {
         VStack(spacing: 0) {
             HeroLandscape(hero: .of(scene), height: Self.heroHeight)
             VStack(spacing: 14) {
-                BottleScanSheetTitle("Vérifier les bouteilles")
+                VStack(spacing: 6) {
+                    BottleScanSheetTitle("Vérifier les bouteilles")
+                    Text(verbatim: wines.summary)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("bottle-scan-summary")
+                }
                 if let first = unreadable.first { unreadableCard(first) }
             }
             .padding(.horizontal, 20)
@@ -85,8 +94,14 @@ struct BottleChecklistPage: View {
                     .font(.title3)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("\(unreadable.count) étiquettes illisibles")
-                        .font(.subheadline.weight(.semibold))
+                    Group {
+                        if unreadable.allSatisfy({ $0.cases > 0 }) {
+                            Text("\(unreadable.reduce(0) { $0 + $1.cases }) caisses illisibles")
+                        } else {
+                            Text("\(unreadable.count) étiquettes illisibles")
+                        }
+                    }
+                    .font(.subheadline.weight(.semibold))
                     Text(readable.isEmpty ? "Identifier une bouteille" : "Identifier ou laisser de côté")
                         .font(.footnote)
                 }
@@ -115,7 +130,8 @@ struct BottleChecklistPage: View {
         return BottleChecklistRow(
             item: .init(
                 look: wine.look, producer: wine.producer, name: wine.label.name, details: wine.details,
-                inCellar: wine.inCellar, isKept: isKept, count: wine.count
+                inCellar: wine.inCellar, isKept: isKept, count: wine.count,
+                cases: wine.cases, needsCount: wine.needsCount
             ),
             maxCount: maxBottles,
             onCount: { onAction(.count(wine.id, $0)) },
@@ -137,11 +153,25 @@ struct BottleChecklistPage: View {
 
     private var dock: some View {
         let extra = keptBottles - maxBottles
+        let warning: LocalizedStringKey? = if needsCount {
+            "Indiquez le nombre de bouteilles de la caisse"
+        } else if extra > 0 {
+            "\(maxBottles) bouteilles au plus par ajout : \(extra) à retirer"
+        } else {
+            nil
+        }
+        let title: LocalizedStringKey = if keptBottles > 0 {
+            "Ajouter \(keptBottles) bouteilles"
+        } else if needsCount {
+            "Ajouter les bouteilles"
+        } else {
+            "Aucune bouteille sélectionnée"
+        }
         return BottleScanDock(
-            warning: extra > 0 ? "\(maxBottles) bouteilles au plus par ajout : \(extra) à retirer" : nil,
-            title: keptBottles == 0 ? "Aucune bouteille sélectionnée" : "Ajouter \(keptBottles) bouteilles",
+            warning: warning,
+            title: title,
             id: "bottle-scan-add",
-            isEnabled: keptBottles > 0 && extra <= 0
+            isEnabled: keptBottles > 0 && extra <= 0 && !needsCount
         ) { onAction(.add) }
     }
 }
@@ -149,6 +179,12 @@ struct BottleChecklistPage: View {
 #Preview("Mixte") {
     NavigationStack {
         BottleChecklistPage(wines: DetectedWine.mixed, kept: [0, 1, 2, 3, 4], onAction: { _ in })
+    }
+}
+
+#Preview("Caisses") {
+    NavigationStack {
+        BottleChecklistPage(wines: DetectedWine.withCases, kept: [0, 1, 2, 3], onAction: { _ in })
     }
 }
 

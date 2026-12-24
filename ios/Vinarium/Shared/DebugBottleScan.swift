@@ -6,9 +6,18 @@ import SwiftUI
 struct DebugBottleScan: View {
     let name: String
 
+    /// The preview client, reading a shelf that holds wine cases.
+    private var caseClient: BottleScanClient {
+        var client = BottleScanClient.preview
+        client.detect = { _ in DetectedWine.withCases }
+        return client
+    }
+
     var body: some View {
         if name == "bottleScanFlow" {
             BottleScanScreen(client: .preview, onFinished: { _ in })
+        } else if name == "bottleScanCaseFlow" {
+            BottleScanScreen(client: caseClient, onFinished: { _ in })
         } else {
             NavigationStack { page }
         }
@@ -17,6 +26,8 @@ struct DebugBottleScan: View {
     @ViewBuilder
     private var page: some View {
         switch name {
+        case "bottleScanCases":
+            BottleChecklistPage(wines: DetectedWine.withCases, kept: [0, 1, 2, 3], onAction: { _ in })
         case "bottleScanDropped":
             BottleChecklistPage(wines: DetectedWine.mixed, kept: [1, 2, 4], onAction: { _ in })
         case "bottleScanUnreadable":

@@ -1,6 +1,7 @@
 mutation DetectBottles($imageBase64: String!) {
   detectBottles(imageBase64: $imageBase64) {
     count
+    cases
     inCellar
     label {
       ...ScanResultFields

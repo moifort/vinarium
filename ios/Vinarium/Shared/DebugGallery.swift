@@ -151,6 +151,10 @@ struct DebugGallery: View {
             scanReview(.preview)
         case "scanReviewTasted":
             scanReview(.preview, draft: .previewTasted)
+        case "scanReviewCase":
+            scanReview(.previewCase)
+        case "scanReviewCaseUnknown":
+            scanReview(.previewCaseUnknown)
         case "scanReviewBeer":
             scanReview(.previewBeer)
         case "scanAnalyzing":

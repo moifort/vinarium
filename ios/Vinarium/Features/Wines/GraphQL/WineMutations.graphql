@@ -1,18 +1,28 @@
 mutation AddWine($input: AddBeverageInput!) {
   addBeverage(input: $input) {
-    id
-    name
-    beverageType
-    subtype
-    details {
-      ... on WineDetails {
-        color
-        vintage
-      }
-    }
-    createdAt
-    updatedAt
+    ...AddedBeverageFields
   }
+}
+
+mutation AddCase($input: AddBeverageInput!, $bottles: Int!) {
+  addCase(input: $input, bottles: $bottles) {
+    ...AddedBeverageFields
+  }
+}
+
+fragment AddedBeverageFields on Beverage {
+  id
+  name
+  beverageType
+  subtype
+  details {
+    ... on WineDetails {
+      color
+      vintage
+    }
+  }
+  createdAt
+  updatedAt
 }
 
 mutation DeleteWine($id: BeverageId!) {

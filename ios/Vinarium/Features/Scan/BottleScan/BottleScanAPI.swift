@@ -19,7 +19,8 @@ enum BottleScanAPI {
                 label: ScanResult(wine.label.fragments.scanResultFields),
                 count: wine.count,
                 boxes: wine.boxes.map { CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height) },
-                inCellar: wine.inCellar
+                inCellar: wine.inCellar,
+                cases: wine.cases
             )
         }
     }
