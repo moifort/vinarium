@@ -24,7 +24,10 @@ struct TabBarPage {
 
     @discardableResult
     func goToWineList() throws -> WineListPage {
-        try app.tabBars.buttons["Wines"].tapOrFail()
+        try app.tabBars.buttons["Drinks"].tapOrFail()
+        // The tab opens on its first page, or stays on the list opened before.
+        let allWines = app.buttons["wines-list-all"]
+        if allWines.waitForExistence(timeout: 5) { allWines.tap() }
         return WineListPage(app: app)
     }
 

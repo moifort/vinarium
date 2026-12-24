@@ -1,5 +1,5 @@
-// Generates the custom SF Symbol templates (Accueil, Cave, Vins, Scanner and Add tabs, and the
-// single bottle of the add sheet) into
+// Generates the custom SF Symbol templates (Accueil, Cave, Alcools, Scanner and Add tabs, and the
+// bottles of the add sheet) into
 // ios/Vinarium/Assets.xcassets/<name>.symbolset/.
 // Run from the repo root: swift scripts/generate-tab-symbols.swift
 //
@@ -214,7 +214,7 @@ func cellarElements(for weight: String) -> [Element] {
   return elements
 }
 
-/// Vins (`tab.wines.fill`): contrasting Burgundy and Bordeaux bottle duo with a
+/// Several bottles (`tab.wines.fill`): contrasting Burgundy and Bordeaux bottle duo with a
 /// clean SF depth cutout and a negative-space wine label on the front bottle.
 func winesElements(for weight: String) -> [Element] {
   let (widthScale, bottleGap, labelWidth, labelHeight): (CGFloat, CGFloat, CGFloat, CGFloat) =
@@ -244,6 +244,57 @@ func winesElements(for weight: String) -> [Element] {
   return [
     .filled(backTrimmed, evenOdd: false),
     .filled(frontLabeled, evenOdd: false),
+  ]
+}
+
+/// Alcools (`tab.drinks.fill`): a labelled wine bottle in front of a whisky and a beer,
+/// their caps detached and level with the glass of their necks. Drawn in a 48 x 52 box.
+func drinksElements(for weight: String) -> [Element] {
+  let (gap, labelInset): (CGFloat, CGFloat) =
+    switch weight {
+    case "Ultralight": (2.5, -0.3)
+    case "Black": (2.6, 0.6)
+    default: (2.5, 0)
+    }
+  let unit: CGFloat = 380 / 52
+
+  /// A bottle standing on y 50.5, symmetric around `x`: half widths of its neck and body,
+  /// the heights where the neck starts, the shoulders start and the body starts.
+  func bottle(
+    x: CGFloat, neck: CGFloat, body: CGFloat, top: CGFloat, shoulder: CGFloat, bodyTop: CGFloat, curve: CGFloat
+  ) -> CGMutablePath {
+    let p = CGMutablePath()
+    func pt(_ dx: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: (x + dx - 24) * unit, y: (y - 26) * unit) }
+    p.move(to: pt(-neck, top))
+    p.addLine(to: pt(neck, top))
+    p.addLine(to: pt(neck, shoulder))
+    p.addCurve(
+      to: pt(body, bodyTop), control1: pt(neck, shoulder + curve), control2: pt(body, bodyTop - (bodyTop - shoulder) * 0.55))
+    p.addLine(to: pt(body, 47.5))
+    p.addQuadCurve(to: pt(body - 3, 50.5), control: pt(body, 50.5))
+    p.addLine(to: pt(-body + 3, 50.5))
+    p.addQuadCurve(to: pt(-body, 47.5), control: pt(-body, 50.5))
+    p.addLine(to: pt(-body, bodyTop))
+    p.addCurve(
+      to: pt(-neck, shoulder), control1: pt(-body, bodyTop - (bodyTop - shoulder) * 0.55), control2: pt(-neck, shoulder + curve))
+    p.closeSubpath()
+    return p
+  }
+  func box(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) -> CGPath {
+    CGPath(rect: CGRect(x: (x - 24) * unit, y: (y - 26) * unit, width: width * unit, height: height * unit), transform: nil)
+  }
+
+  let wine = bottle(x: 25, neck: 2.7, body: 8.2, top: 2, shoulder: 15.5, bodyTop: 27, curve: 4)
+  let whisky = bottle(x: 12, neck: 3.2, body: 9.5, top: 11, shoulder: 16.5, bodyTop: 24, curve: 2)
+    .union(box(8.8, 6, 6.4, 3.2))
+  let beer = bottle(x: 38, neck: 2.3, body: 7.2, top: 16.5, shoulder: 22.5, bodyTop: 34, curve: 4.5)
+    .union(box(35.7, 12.2, 4.6, 2.6))
+  let halo = expandedHalo(wine, gap: gap * unit)
+  let label = box(20 + labelInset, 30 + labelInset, 10 - labelInset * 2, 11 - labelInset * 2)
+  return [
+    .filled(whisky.subtracting(halo), evenOdd: false),
+    .filled(beer.subtracting(halo), evenOdd: false),
+    .filled(wine.subtracting(label), evenOdd: false),
   ]
 }
 
@@ -322,6 +373,9 @@ let glyphs: [Glyph] = [
   Glyph(
     name: "tab.wines.fill", halfWidth: 145,
     elementsForWeight: winesElements(for:)),
+  Glyph(
+    name: "tab.drinks.fill", halfWidth: 162,
+    elementsForWeight: drinksElements(for:)),
   Glyph(
     name: "bottle.fill", halfWidth: 78,
     elementsForWeight: bottleElements(for:)),

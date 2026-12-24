@@ -118,6 +118,16 @@ extension WineSheetPreview {
         )
     }
 
+    /// A wine of the wines tab's first page.
+    init(bottle: WinesShowcase.Bottle) {
+        self.init(
+            id: bottle.id, name: bottle.name, beverageType: bottle.beverageType, subtype: bottle.subtype,
+            color: bottle.color, producer: bottle.producer, vintage: bottle.vintage,
+            appellation: bottle.appellation, region: bottle.region, country: bottle.country,
+            labelFamily: bottle.labelFamily, labelTraits: bottle.labelTraits
+        )
+    }
+
     /// A wine of the cave, opened on its first bottle and that bottle's slot.
     init(cuvee: CellarCuvee) {
         let wine = cuvee.wine

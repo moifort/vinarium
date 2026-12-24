@@ -101,6 +101,7 @@ final class ScreenshotTest: XCTestCase {
         save("cellar")
 
         try open("wines", at: 2)
+        try app.buttons["wines-list-all"].tapOrFail()
         let firstWine = app.collectionViews.buttons.firstMatch
         try firstWine.waitOrFail()
         save("wine-list")

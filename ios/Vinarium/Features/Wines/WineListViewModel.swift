@@ -112,8 +112,8 @@ private let wineMonthYearFormatter: DateFormatter = {
 /// own snapshot, so switching between them never empties the list either.
 @MainActor @Observable
 final class WineListViewModel {
-    init() {
-        let filters = WineListFilters.stored()
+    init(opening: WineListOpening) {
+        let filters = WineListFilters.stored().opened(on: opening)
         mode = filters.mode
         sort = filters.sort
         sortDescending = filters.sortDescending
@@ -175,21 +175,7 @@ final class WineListViewModel {
         )
     }
 
-    // Apply the home shortcut as one change, even if several filters were active.
-    private var applyingShortcut = false
-
-    func openTastings() {
-        applyingShortcut = true
-        mode = .all
-        statusFilter = .consumed
-        colorFilter = nil
-        beverageTypeFilter = nil
-        applyingShortcut = false
-        filtersChanged()
-    }
-
     private func filtersChanged() {
-        guard !applyingShortcut else { return }
         filters.save()
         scheduleReload()
     }

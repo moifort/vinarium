@@ -2,9 +2,8 @@ import SwiftUI
 
 struct DashboardView: View {
     @Binding var selectedTab: TabSelection
-    /// Opens the wine list on the favorites.
-    var showFavorites: Binding<Bool> = .constant(false)
-    var showTastings: Binding<Bool> = .constant(false)
+    /// The list the wines tab opens on, for a shortcut of the home.
+    var wineListOpening: Binding<WineListOpening?> = .constant(nil)
     @State private var journalShown = false
 
     @State private var viewModel = DashboardViewModel()
@@ -45,7 +44,7 @@ struct DashboardView: View {
                         },
                         onFavoriteTapped: { favoriteCandidate = $0 },
                         onTastingsTapped: {
-                            showTastings.wrappedValue = true
+                            wineListOpening.wrappedValue = .tasted
                             selectedTab = .wines
                         },
                         onRecentTapped: { journalShown = true },
@@ -160,7 +159,7 @@ struct DashboardView: View {
     }
 
     private func openFavorites() {
-        showFavorites.wrappedValue = true
+        wineListOpening.wrappedValue = .favorites
         selectedTab = .wines
     }
 

@@ -45,6 +45,24 @@ struct DebugGallery: View {
             NavigationStack { AdminDashboard(adminShown: true, metrics: .previewFirstMonth) }
         case "adminSheetBeforeRefresh":
             NavigationStack { AdminDashboard(adminShown: true, metrics: .previewBeforeRefresh) }
+        case "wines":
+            NavigationStack { WinesPage(showcase: .preview, onAction: { _ in }) }
+                .environment(SearchPresenter())
+        case "winesBeer":
+            NavigationStack { WinesPage(showcase: .previewBeer, onAction: { _ in }) }
+                .environment(SearchPresenter())
+        case "winesSpirits":
+            NavigationStack { WinesPage(showcase: .previewSpirits, onAction: { _ in }) }
+                .environment(SearchPresenter())
+        case "winesEverything":
+            NavigationStack { WinesPage(showcase: .previewEverything, onAction: { _ in }) }
+                .environment(SearchPresenter())
+        case "winesStyles":
+            NavigationStack { WinesPage(showcase: .previewStyles, onAction: { _ in }) }
+                .environment(SearchPresenter())
+        case "winesEmpty":
+            NavigationStack { WinesPage(showcase: WinesShowcase(), onAction: { _ in }) }
+                .environment(SearchPresenter())
         case "wineList":
             NavigationStack { wineList }
         case "cellar":

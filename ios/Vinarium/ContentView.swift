@@ -8,7 +8,7 @@ enum TabSelection: Int, CaseIterable, Identifiable {
         switch self {
         case .home: String(localized: "Accueil")
         case .cellar: String(localized: "Cave")
-        case .wines: String(localized: "Vins")
+        case .wines: String(localized: "Alcools")
         case .scan: String(localized: "Ajouter")
         }
     }
@@ -37,9 +37,8 @@ struct ContentView: View {
     // A visit starts on tab selection, never on a detail sheet's dismissal.
     @State private var cellarRefreshTrigger: UUID?
     @State private var wineListRefreshTrigger = UUID()
-    @State private var showTastings = false
-    @State private var showFavorites = false
-    @State private var showRecommended = false
+    /// The list the wines tab must open, asked by the home or by a scan.
+    @State private var wineListOpening: WineListOpening?
     @State private var searchPresenter = SearchPresenter()
 
     /// The trailing "Scanner" entry must stay detached from the content tabs.
@@ -78,8 +77,7 @@ struct ContentView: View {
         TabView(selection: $selectedTab) {
             Tab(value: .home) {
                 DashboardView(
-                    selectedTab: $selectedTab, showFavorites: $showFavorites,
-                    showTastings: $showTastings
+                    selectedTab: $selectedTab, wineListOpening: $wineListOpening
                 )
             } label: {
                 tabLabel(for: .home)
@@ -96,10 +94,8 @@ struct ContentView: View {
             }
             .accessibilityIdentifier("tab-cellar")
             Tab(value: .wines) {
-                WineListView(
-                    showFavorites: $showFavorites,
-                    showRecommended: $showRecommended,
-                    showTastings: $showTastings,
+                WinesScreen(
+                    listOpening: $wineListOpening,
                     refreshTrigger: wineListRefreshTrigger
                 )
             } label: {
@@ -165,12 +161,14 @@ struct ContentView: View {
                     cellarRefreshTrigger = UUID()
                 case .addedToFavorites:
                     selectedTab = .wines
-                    showFavorites = true
+                    wineListOpening = .favorites
                 case .addedToRecommendations:
                     selectedTab = .wines
-                    showRecommended = true
+                    wineListOpening = .recommended
                 case .added:
                     selectedTab = .wines
+                    // The list, where the new wine comes first.
+                    wineListOpening = .all
                 }
             }
         }
@@ -206,7 +204,7 @@ struct ContentView: View {
             case .cellar:
                 Label(tab.label, image: "tab.cellar.fill")
             case .wines:
-                Label(tab.label, image: "tab.wines.fill")
+                Label(tab.label, image: "tab.drinks.fill")
             case .scan:
                 Label(tab.label, image: "tab.add.fill")
             }
