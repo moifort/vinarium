@@ -414,7 +414,7 @@ export namespace Scan {
           type: 'integer',
           nullable: true,
           description:
-            'Bouteilles dans la caisse, si le nombre est écrit ou se compte ; sinon null',
+            'Bouteilles dans la caisse, si le nombre est écrit dessus ou se compte en entier ; sinon null',
         },
         name: {
           type: 'string',
@@ -634,7 +634,7 @@ Dans le même objet labelTraits, relève séparément les détails du contenant.
   // What tells a wine case from bottles, shared by the two photo readings. The
   // number is never guessed from the look of a case: a wrong one adds bottles
   // nobody owns, an absent one is asked.
-  const CASE_RULE = `isCase et caseSize — Une caisse est un emballage de vente fermé ou ouvert (caisse en bois, carton, coffret) qui contient UN SEUL vin. Un casier, une étagère, un frigo ou un panier n'en est pas une, ni un emballage qui mélange plusieurs vins. Pour une caisse, isCase=true et lis le vin imprimé ou gravé sur la caisse comme son étiquette, ou celui de ses bouteilles si elle est ouverte. caseSize : le nombre de bouteilles qu'elle contient, seulement s'il est écrit (« 6 x 75 cl », « 12 bouteilles », « 6 btl ») ou si la caisse est ouverte et que toutes ses places se comptent ; sinon null. Ne le déduis jamais de la taille ni de la forme de la caisse. Sur une caisse fermée, mets labelTraits à null. Pour une bouteille, isCase=false et caseSize=null.`
+  const CASE_RULE = `isCase et caseSize — Une caisse est un emballage de vente fermé ou ouvert (caisse en bois, carton, coffret) qui contient UN SEUL vin. Elle reste une caisse ouverte, sans couvercle, vue de près ou coupée par le bord de la photo : des bouteilles du même vin couchées ou debout entre les parois d'un emballage en bois ou en carton sont une caisse, pas des bouteilles seules. Un casier, une étagère, un frigo ou un panier n'en est pas une, ni un emballage qui mélange plusieurs vins. Pour une caisse, isCase=true et lis le vin imprimé ou gravé sur la caisse comme son étiquette, ou celui de ses bouteilles si elle est ouverte : recoupe alors leurs étiquettes, chacune en montrant une partie, pour en donner le nom entier, sans en oublier un mot (« Haut- », « Clos », « Vieux »). caseSize : le nombre de bouteilles qu'elle contient, seulement s'il est écrit sur la caisse (« 6 x 75 cl », « 12 bouteilles », « 6 btl »), ou si ses bouteilles sont debout et que toutes se comptent ; sinon null. Des bouteilles couchées en cachent d'autres dessous : null. Ne le déduis jamais de la taille ni de la forme de la caisse, ni de l'usage. Sur une caisse fermée, mets labelTraits à null. Pour une bouteille, isCase=false et caseSize=null.`
 
   const scanLabel = async (
     imageBuffer: Buffer,
@@ -890,7 +890,7 @@ Réponds uniquement en JSON strict, sans markdown : { "price": number ou null }.
     if (import.meta.dev && config().scanStub) return { bottles: STUBBED_BOTTLES }
     const prompt = `Cette photo montre plusieurs bouteilles de boissons alcoolisées (une caisse, une étagère, un casier, une table). Repère chaque bouteille dont l'étiquette principale est tournée vers l'objectif, de gauche à droite puis de haut en bas, au plus ${MAX_BOTTLES_PER_PHOTO}. Ignore une bouteille vue de dos, couchée sans étiquette visible ou coupée par le bord au point de n'en rien voir.
 
-Repère aussi chaque caisse de vin, au même titre qu'une bouteille. Une caisse est UNE entrée, dont box_2d englobe la caisse entière : ses bouteilles visibles n'ont pas d'entrée à elles. Un emballage ouvert qui mélange plusieurs vins n'est pas une caisse : liste ses bouteilles une à une.
+Commence par les caisses de vin, fermées ou ouvertes : si des bouteilles sont couchées entre les parois d'un emballage en bois ou en carton, c'est lui l'entrée, même s'il occupe toute la photo. Une caisse est UNE entrée, dont box_2d englobe la caisse entière : ses bouteilles visibles n'ont pas d'entrée à elles. Un emballage ouvert qui mélange plusieurs vins n'est pas une caisse : liste ses bouteilles une à une.
 
 Pour chaque bouteille, donne box_2d : son cadre [ymin, xmin, ymax, xmax] sur une grille de 0 à 1000, qui englobe la bouteille entière, goulot compris. Puis lis son étiquette comme si elle était seule.
 
