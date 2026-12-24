@@ -22,7 +22,8 @@ export type CellarBottle = {
   cellarId?: CellarId
   row: CellarRow
   col: CellarCol
-  // Placed in an open cellar: `row` and `col` only rank the bottle among the others
+  // Placed in an open cellar, or left in its case on the floor of a grid one: `row`
+  // and `col` only rank the bottle among the others
   // there, they are never shown. The mark follows the bottle rather than the cellar,
   // so one that falls back to the primary cellar is not read as standing in A1.
   slotless?: true

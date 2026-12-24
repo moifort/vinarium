@@ -125,6 +125,28 @@ describe('BottleDescription', () => {
     expect(multi[1].label.labelTraits).not.toHaveProperty('bottleShape')
   })
 
+  test.each([
+    [
+      { isCase: true, caseSize: 6 },
+      { isCase: true, caseSize: 6 },
+    ],
+    [{ isCase: true, caseSize: null }, { isCase: true }],
+    [{ isCase: true, caseSize: 750 }, { isCase: true }],
+    [{ isCase: false, caseSize: 6 }, {}],
+    [{ isCase: null, caseSize: null }, {}],
+    [{}, {}],
+  ])('reads the case %j as %j, the same once cached', (read, kept) => {
+    const caseOf = (value: object) => {
+      const { isCase, caseSize } = parseScanResponse(JSON.stringify(value))
+      return { isCase, caseSize }
+    }
+    const parsed = parseScanResponse(
+      JSON.stringify({ name: 'Talbot', beverageType: 'wine', ...read }),
+    )
+    expect(caseOf(parsed) as object).toEqual(kept)
+    expect('isCase' in parsed).toBe('isCase' in kept)
+  })
+
   test('keeps reliable geometry when the paper is unreadable, even on a group photo', () => {
     const labelTraits = {
       bottleShape: 'swingTop',

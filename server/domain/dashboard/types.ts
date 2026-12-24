@@ -38,7 +38,10 @@ export type SubtypeCount = { subtype: BeverageSubtype; count: number }
 
 export type CellarStatistics = {
   cellarId: CellarId
+  // Slots taken in a grid, every bottle in an open cellar.
   occupied: number
+  // The bottles standing in a grid without a slot: the cases set down whole.
+  besideSlots: number
   red: number
   white: number
   rose: number

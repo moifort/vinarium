@@ -38,6 +38,10 @@ export type ScanResult = {
   // What the label looks like, read off the photo; absent for a typed
   // description, and on results cached before the scan read it.
   labelTraits?: LabelTraits
+  // The photo shows a wine case holding one wine, rather than a bottle.
+  isCase?: true
+  // How many bottles that case holds; absent when neither printed nor countable.
+  caseSize?: number
 }
 
 export type EnrichResult = {
@@ -96,10 +100,14 @@ export type DetectedBottle = { label: ScanResult; box: BottleBox }
 
 // The bottles of one photo that are the same wine, gathered on one line of the
 // checklist: a case of six is one wine with `count` 6. `inCellar` counts the
-// reader's bottles of that wine already standing in a cellar.
+// reader's bottles of that wine already standing in a cellar. Wine cases have a
+// line of their own, apart from the loose bottles of the same wine: `cases` says
+// how many, `count` the bottles they hold together, one per case when the label
+// carries no `caseSize`.
 export type DetectedWine = {
   label: ScanResult
   count: number
+  cases: number
   boxes: BottleBox[]
   inCellar: number
 }

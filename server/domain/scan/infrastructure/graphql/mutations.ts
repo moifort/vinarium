@@ -142,7 +142,8 @@ builder.mutationField('detectBottles', (t) =>
     description:
       'Find every bottle on a photo of several (a case, a rack, a shelf) and read its label.\n\n' +
       'One vision call (Gemini) reads each front label and says where the bottle stands; ' +
-      'bottles of the same wine are gathered into one `DetectedWine` with their `count`, and ' +
+      'bottles of the same wine are gathered into one `DetectedWine` with their `count`, a wine ' +
+      'case is a line of its own with the bottles it holds, and ' +
       '`inCellar` says how many of the reader already has in a cellar. Nothing is enriched nor ' +
       'saved: the reader ticks the wines to keep, then calls `addDetectedBeverages`.\n\n' +
       'Premium only. Spends no scan of the allowance, but needs one left: the wines kept are ' +
@@ -199,7 +200,7 @@ builder.mutationField('addDetectedBeverages', (t) =>
       'Premium only. Spends one scan of the allowance per wine, whatever its count. Fails with ' +
       '`PREMIUM_REQUIRED` without Premium, `QUOTA_EXHAUSTED` when fewer scans are left than ' +
       'wines sent (nothing is added), and with a bad-user-input error for an empty list, a count ' +
-      'below one, more than 24 bottles, a nameless wine or a wine without its color.',
+      'below one, more than 60 bottles, a nameless wine or a wine without its color.',
     args: {
       wines: t.arg({
         type: [KeptWineInputType],

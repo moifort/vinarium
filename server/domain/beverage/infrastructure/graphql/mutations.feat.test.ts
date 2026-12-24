@@ -122,6 +122,43 @@ describe('addBeverage', () => {
   })
 })
 
+describe('addCase', () => {
+  const addCase = (bottles: number, color = 'color: RED') =>
+    execute(`
+      mutation {
+        addCase(bottles: ${bottles}, input: {
+          name: "Talbot"
+          ${color}
+          giftedBy: "Marc"
+          tasting: { rating: 4 }
+          recommendation: { recommenderName: "Léa" }
+        }) { id name }
+      }
+    `)
+
+  test('writes one beverage per bottle, and what was said of the wine once', async () => {
+    const result = await addCase(6)
+
+    expect(result.errors).toBeUndefined()
+    const added = result.data?.addCase as { id: string; name: string }[]
+    expect(new Set(added.map(({ id }) => id)).size).toBe(6)
+    // The margaux seeded above, and the case.
+    expect(fake.snapshot('beverages').size).toBe(7)
+    for (const collection of ['tasting', 'gift', 'recommendation'])
+      expect([collection, fake.snapshot(collection).size]).toEqual([collection, 1])
+  })
+
+  test.each([0, 61])('refuses a case of %d bottles', async (bottles) => {
+    expect((await addCase(bottles)).errors?.[0]?.extensions?.code).toBe('BAD_USER_INPUT')
+    expect(fake.snapshot('beverages').size).toBe(1)
+  })
+
+  test('writes nothing when the wine is refused', async () => {
+    expect((await addCase(6, '')).errors?.[0]?.extensions?.code).toBe('BAD_USER_INPUT')
+    expect(fake.snapshot('beverages').size).toBe(1)
+  })
+})
+
 describe('saveBeverageSheet', () => {
   const tastingDoc = () => fake.snapshot('tasting').get(`${userId}~${wineId}`)
 

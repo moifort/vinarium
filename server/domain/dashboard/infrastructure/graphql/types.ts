@@ -313,7 +313,12 @@ const CellarStatisticsType = builder.objectRef<CellarStatistics>('CellarStatisti
       type: 'CellarId',
       description: 'Identifier in the household’s cellars.',
     }),
-    occupied: t.exposeInt('occupied', { description: 'Slots occupied by any beverage.' }),
+    occupied: t.exposeInt('occupied', {
+      description: 'Slots occupied by any beverage; every bottle of an open cellar.',
+    }),
+    besideSlots: t.exposeInt('besideSlots', {
+      description: 'Bottles standing in a cellar with slots without taking one (whole cases).',
+    }),
     red: t.exposeInt('red', { description: 'Still red wines.' }),
     white: t.exposeInt('white', { description: 'Still white wines.' }),
     rose: t.exposeInt('rose', { description: 'Still rosé wines.' }),

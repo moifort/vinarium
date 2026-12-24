@@ -51,7 +51,7 @@ builder.mutationField('placeBottle', (t) =>
     type: CellarBottleType,
     description:
       'Place a wine in a cellar: in the slot named by `row` and `col`, or without any in an ' +
-      'open cellar',
+      'open cellar, or beside the slots of a grid with `slotless` (a case set down whole)',
     args: {
       beverageId: t.arg({ type: 'BeverageId', required: true, description: 'Wine to place' }),
       row: t.arg.int({
@@ -61,13 +61,18 @@ builder.mutationField('placeBottle', (t) =>
         description: 'Target grid column (0-based); required unless the cellar is open',
       }),
       cellarId: t.arg({ type: 'CellarId', description: 'Target cellar; primary if absent' }),
+      slotless: t.arg.boolean({
+        defaultValue: false,
+        description: 'Stand in a cellar with slots without taking one; `row` and `col` are ignored',
+      }),
     },
-    resolve: async (_root, { beverageId, row, col, cellarId }, { userId }) => {
+    resolve: async (_root, { beverageId, row, col, cellarId, slotless }, { userId }) => {
       const result = await CellarCommand.placeBeverage(
         userId,
         beverageId,
         ...parseSlot(row, col),
         cellarId ?? undefined,
+        slotless ?? false,
       )
       if (typeof result !== 'string') await SearchIndexUseCase.refresh(userId, beverageId)
       return match(result)

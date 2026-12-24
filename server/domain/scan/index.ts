@@ -404,6 +404,16 @@ export namespace Scan {
           description:
             "false si l'image n'est pas une étiquette de boisson identifiable, true sinon",
         },
+        isCase: {
+          type: 'boolean',
+          description: "true si c'est une caisse d'un seul vin, false pour une bouteille",
+        },
+        caseSize: {
+          type: 'integer',
+          nullable: true,
+          description:
+            'Bouteilles dans la caisse, si le nombre est écrit ou se compte ; sinon null',
+        },
         name: {
           type: 'string',
           description: "Nom de la boisson tel qu'indiqué sur l'étiquette",
@@ -569,6 +579,8 @@ export namespace Scan {
       required: ['recognized', 'name', 'beverageType'],
       propertyOrdering: [
         'recognized',
+        'isCase',
+        'caseSize',
         'name',
         'beverageType',
         'subtype',
@@ -617,12 +629,17 @@ Dans le même objet labelTraits, relève séparément les détails du contenant.
 - closure : capsule, wax (cire), foil (coiffe longue), screw (vis), wood (bois), crown (couronne), cage (muselet), cork (liège apparent), swing (étrier mécanique), stopper (bouchon de carafe). closureColor : couleur de la fermeture. neckBandColor : couleur de la collerette si présente.
 - ribbed : cannelures verticales du verre. thickBase : fond de verre épais.`
 
+  // What tells a wine case from bottles, shared by the two photo readings. The
+  // number is never guessed from the look of a case: a wrong one adds bottles
+  // nobody owns, an absent one is asked.
+  const CASE_RULE = `isCase et caseSize — Une caisse est un emballage de vente fermé ou ouvert (caisse en bois, carton, coffret) qui contient UN SEUL vin. Un casier, une étagère, un frigo ou un panier n'en est pas une, ni un emballage qui mélange plusieurs vins. Pour une caisse, isCase=true et lis le vin imprimé ou gravé sur la caisse comme son étiquette, ou celui de ses bouteilles si elle est ouverte. caseSize : le nombre de bouteilles qu'elle contient, seulement s'il est écrit (« 6 x 75 cl », « 12 bouteilles », « 6 btl ») ou si la caisse est ouverte et que toutes ses places se comptent ; sinon null. Ne le déduis jamais de la taille ni de la forme de la caisse. Sur une caisse fermée, mets labelTraits à null. Pour une bouteille, isCase=false et caseSize=null.`
+
   const scanLabel = async (
     imageBuffer: Buffer,
     language: ScanLanguage,
     description?: BottleDescription,
   ): Promise<{ result: ScanResult; usage?: AiStepUsage }> => {
-    const prompt = `Analyse cette image d'étiquette de boisson alcoolisée et extrais fidèlement les informations visibles.\n\nÉTAPE 0 — Détermine recognized : mets recognized=false et name="" si l'image n'est PAS une étiquette de boisson identifiable (aucune étiquette lisible, objet quelconque, photo floue ou illisible). Sinon mets recognized=true et poursuis. Ne mets recognized=false que si tu ne peux vraiment rien identifier.\n\n${extractionSteps(language, false)}\n\n${LABEL_STEP}`
+    const prompt = `Analyse cette image d'étiquette de boisson alcoolisée et extrais fidèlement les informations visibles.\n\nÉTAPE 0 — Détermine recognized : mets recognized=false et name="" si l'image n'est PAS une étiquette ni une caisse de boisson identifiable (aucune étiquette lisible, objet quelconque, photo floue ou illisible). Sinon mets recognized=true et poursuis. Ne mets recognized=false que si tu ne peux vraiment rien identifier.\n\n${extractionSteps(language, false)}\n\n${CASE_RULE}\n\n${LABEL_STEP}`
     // What the photographer typed alongside goes last: the label comes first,
     // the text fills what it does not show and settles what it leaves unclear.
     const complement = description
@@ -816,6 +833,8 @@ Utilise les données les plus récentes disponibles sur le web. Si tu ne trouves
     if (import.meta.dev && config().scanStub) return { bottles: STUBBED_BOTTLES }
     const prompt = `Cette photo montre plusieurs bouteilles de boissons alcoolisées (une caisse, une étagère, un casier, une table). Repère chaque bouteille dont l'étiquette principale est tournée vers l'objectif, de gauche à droite puis de haut en bas, au plus ${MAX_BOTTLES_PER_PHOTO}. Ignore une bouteille vue de dos, couchée sans étiquette visible ou coupée par le bord au point de n'en rien voir.
 
+Repère aussi chaque caisse de vin, au même titre qu'une bouteille. Une caisse est UNE entrée, dont box_2d englobe la caisse entière : ses bouteilles visibles n'ont pas d'entrée à elles. Un emballage ouvert qui mélange plusieurs vins n'est pas une caisse : liste ses bouteilles une à une.
+
 Pour chaque bouteille, donne box_2d : son cadre [ymin, xmin, ymax, xmax] sur une grille de 0 à 1000, qui englobe la bouteille entière, goulot compris. Puis lis son étiquette comme si elle était seule.
 
 Deux bouteilles identiques (même vin, même millésime) sont deux entrées distinctes, chacune avec son propre cadre, et la même lecture d'étiquette.
@@ -823,6 +842,8 @@ Deux bouteilles identiques (même vin, même millésime) sont deux entrées dist
 ÉTAPE 0 — recognized : true si l'étiquette se lit assez pour nommer la boisson, false sinon (floue, trop petite, masquée). Une bouteille illisible reste dans la liste avec recognized=false, name="" et son cadre.
 
 ${extractionSteps(language, false)}
+
+${CASE_RULE}
 
 ${LABEL_STEP}`
 

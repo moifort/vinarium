@@ -3,16 +3,16 @@ import { BeverageQuery } from '~/domain/beverage/query'
 import type { BeverageId } from '~/domain/beverage/types'
 import { isOutsideGrid } from '~/domain/cellar/business-rules'
 import * as repository from '~/domain/cellar/infrastructure/repository'
-import { OPEN_CELLAR_SIZE, randomCellarId } from '~/domain/cellar/primitives'
+import { CellarCol, CellarRow, OPEN_CELLAR_SIZE, randomCellarId } from '~/domain/cellar/primitives'
 import { CellarQuery } from '~/domain/cellar/query'
 import {
   type Cellar,
   type CellarBottle,
-  type CellarCol,
+  type CellarCol as CellarColType,
   type CellarCols,
   type CellarId,
   type CellarName,
-  type CellarRow,
+  type CellarRow as CellarRowType,
   type CellarRows,
   type CellarZones,
   MAX_CELLARS,
@@ -113,13 +113,16 @@ export namespace CellarCommand {
   }
 
   // Place a bottle in a slot of a grid, or simply in an open cellar, which takes no
-  // slot: the one given is ignored there.
+  // slot: the one given is ignored there. A grid takes one without a slot only when
+  // asked in so many words (`slotless`), for a case set down whole: an app that just
+  // forgot the slot is still refused.
   export const placeBeverage = async (
     userId: UserId,
     beverageId: BeverageId,
-    row?: CellarRow,
-    col?: CellarCol,
+    row?: CellarRowType,
+    col?: CellarColType,
     cellarId?: CellarId,
+    slotless = false,
   ) => {
     // You only place your own wine into the shared grid — placing a housemate's
     // beverage would write a second, mis-attributed bottle for it.
@@ -128,7 +131,7 @@ export namespace CellarCommand {
 
     const cellar = await CellarQuery.byId(userId, cellarId)
     if (cellar === 'not-found') return 'cellar-not-found' as const
-    const place = await placeIn(userId, cellar, row, col)
+    const place = await placeIn(userId, cellar, row, col, slotless)
     if (typeof place === 'string') return place
 
     // The grid is shared: a slot filled by any household member is taken. The
@@ -177,8 +180,8 @@ export namespace CellarCommand {
   export const moveBottle = async (
     actorId: UserId,
     beverageId: BeverageId,
-    targetRow?: CellarRow,
-    targetCol?: CellarCol,
+    targetRow?: CellarRowType,
+    targetCol?: CellarColType,
     targetCellarId?: CellarId,
   ) => {
     // Both the moved bottle and the target's occupant may belong to a housemate,
@@ -256,19 +259,28 @@ export namespace CellarCommand {
   const samePlace = (a: Place, b: Place) => a.row === b.row && a.col === b.col
 
   // Where a bottle goes in a cellar: the slot asked in a grid, the next rank in an
-  // open one.
-  const placeIn = async (userId: UserId, cellar: Cellar, row?: CellarRow, col?: CellarCol) => {
+  // open one, or beside the slots of a grid.
+  const placeIn = async (
+    userId: UserId,
+    cellar: Cellar,
+    row?: CellarRowType,
+    col?: CellarColType,
+    slotless = false,
+  ) => {
     if (cellar.layout === 'open') {
       const rank = await CellarQuery.nextRankIn(userId, cellar.id)
       return { ...rank, slotless: true as const }
     }
+    // Unranked: a grid lists these bottles by wine, and ranking one would read every
+    // bottle of the primary cellar.
+    if (slotless) return { row: CellarRow(0), col: CellarCol(0), slotless: true as const }
     if (row === undefined || col === undefined) return 'slot-required' as const
     if (isOutsideGrid(cellar, row, col)) return 'out-of-grid' as const
     return { row, col }
   }
 
-  const occupantOf = async (userId: UserId, cellar: Cellar, { row, col }: Place) =>
-    cellar.layout === 'open' ? undefined : CellarQuery.occupantAt(userId, cellar.id, row, col)
+  const occupantOf = async (userId: UserId, cellar: Cellar, { row, col, slotless }: Place) =>
+    slotless ? undefined : CellarQuery.occupantAt(userId, cellar.id, row, col)
 
   // Freeze each side of the movement before a rename or deletion can change it.
   // Slotless follows the bottle even when it fell back to the primary grid.

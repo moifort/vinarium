@@ -111,6 +111,16 @@ export const ScanResultType = builder.objectRef<ScanResult>('ScanResult').implem
         'description or when no label is visible',
       resolve: (r) => r.labelTraits,
     }),
+    isCase: t.boolean({
+      description: 'True when the photo shows a wine case holding one wine, not a bottle',
+      resolve: (r) => r.isCase ?? false,
+    }),
+    caseSize: t.exposeInt('caseSize', {
+      nullable: true,
+      description:
+        'How many bottles the case holds; null for a bottle, and for a case whose number is ' +
+        'neither printed nor countable: ask the reader',
+    }),
   }),
 })
 
@@ -197,7 +207,16 @@ export const DetectedWineType = builder.objectRef<DetectedWine>('DetectedWine').
       resolve: (wine) => wine.label,
       description: 'The label as read, not yet enriched from the web',
     }),
-    count: t.exposeInt('count', { description: 'How many bottles of it the photo shows' }),
+    count: t.exposeInt('count', {
+      description:
+        'How many bottles of it the photo shows, those inside its cases included. A case of ' +
+        'unknown size (`label.caseSize` null) counts for one',
+    }),
+    cases: t.exposeInt('cases', {
+      description:
+        'How many wine cases these bottles come in, all of `label.caseSize`; 0 for loose ' +
+        'bottles, which never share a line with a case of the same wine',
+    }),
     boxes: t.field({
       type: [BottleBoxType],
       resolve: (wine) => wine.boxes,

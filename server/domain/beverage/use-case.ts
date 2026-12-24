@@ -89,6 +89,20 @@ export namespace BeverageUseCase {
       return result
     })
 
+  // A wine case: one beverage per bottle, the extras (who gave it, the tasting, the
+  // recommendation, the note) written once, on the first. The lists show bottles, so
+  // a case offered would otherwise read as six gifts. The first is added alone, so a
+  // refused wine leaves nothing behind.
+  export const addCase = async (bottles: number, ...wine: Parameters<typeof add>) => {
+    const [userId, name, beverageType, data, extras] = wine
+    const first = await add(userId, name, beverageType, data, extras)
+    if (typeof first === 'string') return first
+    const others = await Promise.all(
+      Array.from({ length: bottles - 1 }, () => add(userId, name, beverageType, data)),
+    )
+    return [first, ...others.filter((beverage) => typeof beverage !== 'string')]
+  }
+
   export const update = async (
     userId: UserId,
     id: BeverageId,

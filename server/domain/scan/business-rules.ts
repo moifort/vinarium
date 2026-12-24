@@ -16,8 +16,11 @@ export const MAX_BOTTLES_PER_PHOTO = 24
  *  scan of the allowance, so this ceiling is what bounds its vision calls. */
 export const MAX_DETECTIONS_PER_DAY = 20
 
-/** Most bottles added from one photo, all wines together. */
-export const MAX_BOTTLES_PER_ADD = MAX_BOTTLES_PER_PHOTO
+/** Most bottles added from one photo, all wines together: five cases of twelve. */
+export const MAX_BOTTLES_PER_ADD = 60
+
+/** Most bottles one case is read for: past it, the number was misread. */
+export const MAX_CASE_SIZE = 24
 
 const normalized = (value?: string | number): string =>
   value === undefined
@@ -36,7 +39,8 @@ export const sameWineKey = (label: ScanResult): string =>
     .map(normalized)
     .join('|')
 
-/** The bottles of a photo gathered into wines, in the order they were read.
+/** The bottles of a photo gathered into wines, in the order they were read. A case
+ *  is never gathered with loose bottles, nor with a case of another size.
  *  Every unreadable label stays a line of its own, after the readable ones: it
  *  has nothing to be matched on, and the reader names each one apart. */
 export const gatheredWines = (bottles: DetectedBottle[]): Omit<DetectedWine, 'inCellar'>[] => {
@@ -47,7 +51,7 @@ export const gatheredWines = (bottles: DetectedBottle[]): Omit<DetectedWine, 'in
       unreadable.push({ label, boxes: [box] })
       continue
     }
-    const key = sameWineKey(label)
+    const key = [sameWineKey(label), label.isCase, label.caseSize].join('|')
     const wine = readable.get(key)
     if (wine) wine.boxes.push(box)
     else readable.set(key, { label, boxes: [box] })
@@ -55,7 +59,8 @@ export const gatheredWines = (bottles: DetectedBottle[]): Omit<DetectedWine, 'in
   return [...readable.values(), ...unreadable].map(({ label, boxes }) => ({
     label,
     boxes,
-    count: boxes.length,
+    count: boxes.length * (label.caseSize ?? 1),
+    cases: label.isCase ? boxes.length : 0,
   }))
 }
 

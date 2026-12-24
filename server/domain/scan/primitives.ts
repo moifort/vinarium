@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { retainedSubtype } from '~/domain/beverage/business-rules'
 import { pureColor, subtypeFromLegacy } from '~/domain/beverage/legacy-mapping'
 import { BEVERAGE_SUBTYPE_VALUES, LabelTraits } from '~/domain/beverage/primitives'
-import { boxFromGrid } from '~/domain/scan/business-rules'
+import { boxFromGrid, MAX_CASE_SIZE } from '~/domain/scan/business-rules'
 import type {
   BottleDescription as BottleDescriptionType,
   DetectedBottle,
@@ -110,10 +110,14 @@ export const ScanResultSchema = z
     drinkUntil: nullToUndefined(z.number().int().nullable()).optional(),
     estimatedPrice: nullToUndefined(z.number().nullable()).optional(),
     labelTraits: lenientLabelTraits.optional(),
+    isCase: z.boolean().nullish().catch(undefined),
+    // A number out of range is a number not read: the reader is asked for it.
+    caseSize: z.number().int().min(1).max(MAX_CASE_SIZE).nullish().catch(undefined),
   })
-  .transform(({ style, labelTraits, ...raw }) => ({
+  .transform(({ style, labelTraits, isCase, caseSize, ...raw }) => ({
     ...raw,
     ...(labelTraits ? { labelTraits } : {}),
+    ...(isCase ? { isCase: true as const, ...(caseSize ? { caseSize } : {}) } : {}),
     color: pureColor(raw.color),
     // retainedSubtype also guards against a model answer incoherent with the
     // beverage type (a 'junmai' beer) — better no subtype than a nonsensical one.

@@ -113,6 +113,24 @@ const ERASABLE: Record<ErasableField, true> = {
 const colorRequired = () => badUserInput('A wine requires a color')
 const subtypeInvalid = () => badUserInput('This subtype does not fit the beverage type')
 
+// Most bottles one case is added for: what a multi-bottle scan adds at once.
+const MAX_CASE_BOTTLES = 60
+
+const added = (input: typeof AddBeverageInput.$inferInput) => {
+  const clean = stripNulls(input)
+  return [
+    clean.name,
+    clean.beverageType ?? 'wine',
+    toData(clean),
+    {
+      receivedFrom: clean.giftedBy,
+      tasting: clean.tasting ? stripNulls(clean.tasting) : undefined,
+      recommendation: clean.recommendation ? stripNulls(clean.recommendation) : undefined,
+      notes: clean.notes,
+    },
+  ] as const
+}
+
 builder.mutationField('addBeverage', (t) =>
   t.field({
     type: BeverageType,
@@ -128,23 +146,36 @@ builder.mutationField('addBeverage', (t) =>
       }),
     },
     resolve: async (_root, { input }, { userId }) => {
-      const clean = stripNulls(input)
-      const result = await BeverageUseCase.add(
-        userId,
-        clean.name,
-        clean.beverageType ?? 'wine',
-        toData(clean),
-        {
-          receivedFrom: clean.giftedBy,
-          tasting: clean.tasting ? stripNulls(clean.tasting) : undefined,
-          recommendation: clean.recommendation ? stripNulls(clean.recommendation) : undefined,
-          notes: clean.notes,
-        },
-      )
+      const result = await BeverageUseCase.add(userId, ...added(input))
       return match(result)
         .with('color-required', colorRequired)
         .with('subtype-invalid', subtypeInvalid)
         .with(P.not(P.string), (beverage) => beverage)
+        .exhaustive()
+    },
+  }),
+)
+
+builder.mutationField('addCase', (t) =>
+  t.field({
+    type: [BeverageType],
+    description:
+      'Add a wine case: one beverage per bottle it holds, all returned.\n\n' +
+      'The tasting, the gift, the recommendation and the notes are saved once, with the first ' +
+      'bottle. None is placed in a cellar. Fails like `addBeverage`, and with a bad-user-input ' +
+      'error for a number of bottles below 1 or above 60.',
+    args: {
+      input: t.arg({ type: AddBeverageInput, required: true, description: 'The wine it holds' }),
+      bottles: t.arg.int({ required: true, description: 'Bottles in the case, 1 to 60' }),
+    },
+    resolve: async (_root, { input, bottles }, { userId }) => {
+      if (bottles < 1 || bottles > MAX_CASE_BOTTLES)
+        return badUserInput(`A case holds 1 to ${MAX_CASE_BOTTLES} bottles`)
+      const result = await BeverageUseCase.addCase(bottles, userId, ...added(input))
+      return match(result)
+        .with('color-required', colorRequired)
+        .with('subtype-invalid', subtypeInvalid)
+        .with(P.not(P.string), (beverages) => beverages)
         .exhaustive()
     },
   }),

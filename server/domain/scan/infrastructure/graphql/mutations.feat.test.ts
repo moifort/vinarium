@@ -28,7 +28,7 @@ const madiranLabel = {
   domain: 'Château Montus',
   vintage: 2016,
 }
-const aShelf = [
+const aShelf: { label: object; box: object }[] = [
   { label: madiranLabel, box: { x: 0, y: 0.1, width: 0.2, height: 0.8 } },
   { label: madiranLabel, box: { x: 0.3, y: 0.1, width: 0.2, height: 0.8 } },
   {
@@ -414,7 +414,7 @@ describe('decoupled scan enrichment', () => {
 
 const detect = () =>
   execute(
-    `mutation { detectBottles(imageBase64: "aGVsbG8=") { count inCellar label { name recognized } boxes { x width } } }`,
+    `mutation { detectBottles(imageBase64: "aGVsbG8=") { count cases inCellar label { name recognized isCase caseSize } boxes { x width } } }`,
   )
 
 const addKept = (wines: string) =>
@@ -439,8 +439,9 @@ describe('detecting the bottles of a photo', () => {
     expect(result.data?.detectBottles).toEqual([
       {
         count: 2,
+        cases: 0,
         inCellar: 0,
-        label: { name: 'Madiran', recognized: true },
+        label: { name: 'Madiran', recognized: true, isCase: false, caseSize: null },
         boxes: [
           { x: 0, width: 0.2 },
           { x: 0.3, width: 0.2 },
@@ -448,10 +449,27 @@ describe('detecting the bottles of a photo', () => {
       },
       {
         count: 1,
+        cases: 0,
         inCellar: 0,
-        label: { name: '', recognized: false },
+        label: { name: '', recognized: false, isCase: false, caseSize: null },
         boxes: [{ x: 0.6, width: 0.2 }],
       },
+    ])
+  })
+
+  test('says which wines come in a case, and that its size is unknown', async () => {
+    aShelf.push(
+      { label: { ...aShelf[0].label, isCase: true, caseSize: 6 }, box: aShelf[0].box },
+      { label: { ...aShelf[0].label, isCase: true }, box: aShelf[0].box },
+    )
+    const result = await detect().finally(() => aShelf.splice(-2))
+
+    const wines = result.data?.detectBottles as object[]
+    expect(wines).toMatchObject([
+      { count: 2, cases: 0, label: { isCase: false } },
+      { count: 6, cases: 1, label: { isCase: true, caseSize: 6 } },
+      { count: 1, cases: 1, label: { isCase: true, caseSize: null } },
+      { cases: 0, label: { recognized: false } },
     ])
   })
 
@@ -532,7 +550,8 @@ describe('adding the wines kept from a photo', () => {
     expect(errorCodeOf(result)).toBe('BAD_USER_INPUT')
   })
 
-  test('refuses more than twenty-four bottles at once', async () => {
-    expect(errorCodeOf(await addKept(`[${madiranTimes(25)}]`))).toBe('BAD_USER_INPUT')
+  test('refuses more than sixty bottles at once', async () => {
+    expect((await addKept(`[${madiranTimes(48)}, ${madiranTimes(12)}]`)).errors).toBeUndefined()
+    expect(errorCodeOf(await addKept(`[${madiranTimes(61)}]`))).toBe('BAD_USER_INPUT')
   })
 })

@@ -209,6 +209,7 @@ describe('DashboardQuery.view', () => {
       {
         cellarId: CellarId('usr_user-1'),
         occupied: 13,
+        besideSlots: 0,
         red: 1,
         white: 0,
         rose: 1,

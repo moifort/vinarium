@@ -171,6 +171,45 @@ describe('an open cellar', () => {
   })
 })
 
+describe('a case set down in a cellar with slots', () => {
+  const setDown = (id: string) =>
+    execute(`mutation { placeBottle(beverageId: "${id}", slotless: true) { cellarId hasSlot } }`)
+
+  test('takes no slot, even in a full cellar, and leaves them all free', async () => {
+    fake.seed('cellar-configs', PRIMARY, { rows: 1, cols: 1, zones: 1 })
+    await placeInGrid(W1, 0, 0)
+    for (const id of [W2, W3])
+      expect((await setDown(id)).data.placeBottle).toEqual({ cellarId: PRIMARY, hasSlot: false })
+
+    const { data } = await execute(
+      '{ dashboard { bottleCount cellarStatistics { occupied besideSlots } } }',
+    )
+    expect(data.dashboard).toEqual({
+      bottleCount: 3,
+      cellarStatistics: [{ occupied: 1, besideSlots: 2 }],
+    })
+  })
+
+  test('never takes the first slot from the next bottle', async () => {
+    await setDown(W1)
+    expect((await placeInGrid(W2, 0, 0)).errors).toBeUndefined()
+  })
+
+  test('gives its bottles a slot one by one', async () => {
+    await setDown(W1)
+    const { errors } = await execute(
+      `mutation { moveBottle(beverageId: "${W1}", row: 0, col: 0) { hasSlot } }`,
+    )
+    expect(errors).toBeUndefined()
+    expect(stored(W1)).not.toHaveProperty('slotless')
+  })
+
+  test('is not what a forgotten slot means', async () => {
+    const { errors } = await execute(`mutation { placeBottle(beverageId: "${W1}") { hasSlot } }`)
+    expect(errors?.[0]?.extensions.code).toBe('BAD_USER_INPUT')
+  })
+})
+
 describe('moving between a grid and an open cellar', () => {
   const move = (id: string, args: string) =>
     execute(`mutation { moveBottle(beverageId: "${id}", ${args}) { cellarId hasSlot row col } }`)

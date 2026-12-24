@@ -31,6 +31,24 @@ describe('sameWineKey', () => {
 })
 
 describe('gatheredWines', () => {
+  test('counts the bottles of a case, apart from the loose ones of the same wine', () => {
+    const caseOfSix: ScanResult = { ...madiran, isCase: true, caseSize: 6 }
+    const wines = gatheredWines([
+      { label: caseOfSix, box: box(0) },
+      { label: madiran, box: box(0.2) },
+      { label: caseOfSix, box: box(0.4) },
+      { label: { ...caseOfSix, caseSize: 12 }, box: box(0.6) },
+      { label: { ...madiran, isCase: true }, box: box(0.8) },
+    ])
+
+    expect(wines.map(({ count, cases }) => [count, cases])).toEqual([
+      [12, 2],
+      [1, 0],
+      [12, 1],
+      [1, 1],
+    ])
+  })
+
   test('gathers a case into one wine with its count and every box', () => {
     const wines = gatheredWines([
       { label: madiran, box: box(0) },
