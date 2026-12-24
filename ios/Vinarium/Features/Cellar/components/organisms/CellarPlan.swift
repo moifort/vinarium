@@ -2,10 +2,12 @@ import SwiftUI
 
 /// A cellar drawn small, its bottles lit: dots for a small cellar, zones for a
 /// large reserve, a pin when its size is unknown, stacked bottles for a cellar without slots.
-/// Large on a tile, small in a list of cellars.
+/// Large on a tile, small in a list of cellars. On a tile the lit bottles send out three
+/// waves when it appears, then rest.
 struct CellarPlan: View {
     let plan: CellarStock.Plan
     var size: Size = .tile
+    var pulses = false
 
     enum Size { case tile, list }
 
@@ -50,6 +52,16 @@ struct CellarPlan: View {
             }
         }
         .frame(width: width + bleed * 2, height: height + bleed * 2)
+        .background {
+            if pulses {
+                SlotPulse(slots: lit.map { index in
+                    CGRect(
+                        x: bleed + CGFloat(index % cols) * (dot + gap), y: bleed + CGFloat(index / cols) * (dot + gap),
+                        width: dot, height: dot
+                    )
+                }, cornerRadius: dot / 2, reach: CGSize(width: 8, height: 8))
+            }
+        }
         .padding(-bleed)
         .accessibilityHidden(true)
     }
@@ -83,6 +95,19 @@ struct CellarPlan: View {
         }
         .frame(maxWidth: fixedWidth == nil ? .infinity : nil)
         .frame(width: fixedWidth, height: totalHeight)
+        .background {
+            if pulses {
+                GeometryReader { proxy in
+                    let cellWidth = (proxy.size.width - CGFloat(cols - 1) * across) / CGFloat(cols)
+                    SlotPulse(slots: lit.map { index in
+                        CGRect(
+                            x: CGFloat(index % cols) * (cellWidth + across), y: CGFloat(index / cols) * (cellHeight + down),
+                            width: cellWidth, height: cellHeight
+                        )
+                    }, cornerRadius: cornerRadius, reach: CGSize(width: 3, height: 3))
+                }
+            }
+        }
         .accessibilityHidden(true)
     }
 }
@@ -98,6 +123,7 @@ struct CellarPlan: View {
             CellarPlan(plan: .open, size: .list)
         }
         CellarPlan(plan: .open)
+        CellarPlan(plan: .dots(rows: 5, cols: 6, lit: [8]), pulses: true)
     }
     .padding()
 }

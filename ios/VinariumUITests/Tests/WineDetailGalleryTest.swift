@@ -100,6 +100,31 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertTrue(app.buttons["wine-detail-slot"].label.contains("C08–10"))
     }
 
+    func testCrowdedSlotTagsScrollAndStillAnswerATap() throws {
+        for (screen, x, y) in [("wineDetailCrowded", 0.86, 0.3), ("wineDetailCrowdedReserve", 0.3, 0.5)] {
+            for appearance in ["light", "dark"] {
+                let app = open(screen, appearance: appearance)
+                let slot = try app.buttons["wine-detail-slot"].waitOrFail()
+                attach(app, "\(screen)-\(appearance)")
+                let tags = slot.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+                let before = slot.frame
+                tags.press(forDuration: 0.05, thenDragTo: tags.withOffset(CGVector(dx: 0, dy: -40)))
+                attach(app, "\(screen)-\(appearance)-scrolled")
+                XCTAssertEqual(slot.frame.minY, before.minY, accuracy: 1, "the tags scroll, not the page")
+                guard screen == "wineDetailCrowded" else { continue }
+                tags.tap()
+                XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Garage'")).firstMatch.waitForExistence(timeout: 3))
+            }
+        }
+    }
+
+    private func attach(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func testTastedWineShowsBothContactsBelowThePlaceAndOpensItsTastingComment() throws {
         let app = open("wineDetailOut", appearance: "dark")
         let place = try app.buttons["wine-detail-location"].waitOrFail()

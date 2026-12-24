@@ -181,6 +181,10 @@ struct DebugGallery: View {
             WinePageHost(content: Self.makeWine(missingDetails: false, stock: .cellars))
         case "wineDetailReserve":
             WinePageHost(content: Self.makeWine(missingDetails: false, stock: .reserve))
+        case "wineDetailCrowded":
+            WinePageHost(content: Self.makeWine(missingDetails: false, stock: .crowded))
+        case "wineDetailCrowdedReserve":
+            WinePageHost(content: Self.makeWine(missingDetails: false, stock: .crowdedReserve))
         case "wineDetailForeign":
             WinePageHost(content: Self.foreignWine)
         case "scanReview":
@@ -497,8 +501,8 @@ extension DebugGallery {
     static var completeWine: WineDetailPage.Content { makeWine(missingDetails: false) }
 
     /// Where the debug wine's bottles stand: this one alone, the same wine in three
-    /// cellars, or several bottles in a large reserve.
-    enum DebugStock { case single, cellars, reserve }
+    /// cellars, several bottles in a large reserve, or more than the tile shows at once.
+    enum DebugStock { case single, cellars, reserve, crowded, crowdedReserve }
 
     private static func makeWine(missingDetails: Bool, rating: Int? = 4, stock: DebugStock = .single) -> WineDetailPage.Content {
         let day: (Int, Int, Int) -> Date = { y, m, d in
@@ -520,8 +524,10 @@ extension DebugGallery {
         case .single: []
         case .cellars: [slot("lower", 0, 0), slot("lower", 0, 4), slot("garage", 0, 5)] + reserve
         case .reserve: reserve
+        case .crowded: (0..<3).flatMap { row in (0..<4).map { slot("lower", row, $0) } } + [slot("garage", 0, 5)]
+        case .crowdedReserve: reserve + [slot("reserve", 7, 41), slot("reserve", 18, 80), slot("reserve", 23, 54), slot("reserve", 23, 57)]
         }
-        let own = stock == .reserve ? CellarInfo(row: "C", col: 8, dateIn: day(2026, 10, 4), dateOut: nil,
+        let own = stock == .reserve || stock == .crowdedReserve ? CellarInfo(row: "C", col: 8, dateIn: day(2026, 10, 4), dateOut: nil,
                                                  cellarId: "reserve", rowIndex: 2, colIndex: 7)
             : CellarInfo(row: "A", col: 1, dateIn: day(2026, 10, 4), dateOut: nil,
                          cellarId: "lower", rowIndex: 0, colIndex: 0)

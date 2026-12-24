@@ -67,31 +67,27 @@ struct CellarStockTile: View {
 
     private func label(_ stock: CellarStock) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            switch stock.plan {
-            case .zones:
-                VStack(alignment: .leading, spacing: 8) {
-                    CellarPlan(plan: stock.plan)
-                    positionRow(stock.positions, compact: true)
-                }
-            case .open:
-                CellarPlan(plan: stock.plan)
-            case .dots, .pin:
-                HStack(alignment: .top, spacing: 7) {
-                    CellarPlan(plan: stock.plan)
-                    Spacer(minLength: 0)
-                    VStack(alignment: .trailing, spacing: 6) {
-                        ForEach(stock.positions.prefix(2), id: \.self) { position in
-                            HomeWinePosition(position: .slot(position), compact: true)
-                        }
-                        if stock.positions.count > 2 {
-                            Text(verbatim: "+\(stock.positions.count - 2)")
-                                .font(.caption2.weight(.semibold))
-                        }
+            // Another cellar shows its own waves, and its tags from the top.
+            Group {
+                switch stock.plan {
+                case .zones:
+                    VStack(alignment: .leading, spacing: 8) {
+                        CellarPlan(plan: stock.plan, pulses: true)
+                        reservePositions(stock.positions)
                     }
-                    .foregroundStyle(Color(light: 0x8B2442, dark: 0xD2D0D5))
-                    .accessibilityIdentifier("wine-detail-position")
+                case .open:
+                    CellarPlan(plan: stock.plan)
+                case .dots, .pin:
+                    HStack(alignment: .top, spacing: 7) {
+                        CellarPlan(plan: stock.plan, pulses: true)
+                        Spacer(minLength: 0)
+                        slotPositions(stock.positions)
+                            .foregroundStyle(Color.winePlanLit)
+                            .accessibilityIdentifier("wine-detail-position")
+                    }
                 }
             }
+            .id(stock.id)
             Spacer(minLength: 8)
             HStack(spacing: 6) {
                 HStack(spacing: 6) {
@@ -129,6 +125,35 @@ struct CellarStockTile: View {
         .contentShape(.rect)
     }
 
+    /// The coordinates one under the other: two stand whole, more scroll.
+    @ViewBuilder private func slotPositions(_ positions: [String]) -> some View {
+        let column = VStack(alignment: .trailing, spacing: 6) { tags(positions) }
+        if positions.count > 2 {
+            SlotTagScroll(height: 66) { column }
+                .fixedSize(horizontal: true, vertical: false)
+        } else {
+            column
+        }
+    }
+
+    /// A reserve's coordinates under its plan: on one line when they fit, otherwise on
+    /// several that scroll.
+    private func reservePositions(_ positions: [String]) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) { tags(positions, dense: true) }.fixedSize()
+            SlotTagScroll(height: 35) {
+                WrappingRow(spacing: 4) { tags(positions, dense: true) }
+            }
+        }
+        .foregroundStyle(Color.winePlanLit)
+    }
+
+    private func tags(_ positions: [String], dense: Bool = false) -> some View {
+        ForEach(positions, id: \.self) { position in
+            HomeWinePosition(position: .slot(position), compact: true, dense: dense)
+        }
+    }
+
     /// The coordinates on one line, as many as fit.
     private func positionRow(_ positions: [String], compact: Bool) -> some View {
         ViewThatFits(in: .horizontal) {
@@ -145,7 +170,7 @@ struct CellarStockTile: View {
                 .fixedSize()
             }
         }
-        .foregroundStyle(Color(light: 0x8B2442, dark: 0xD2D0D5))
+        .foregroundStyle(Color.winePlanLit)
     }
 
     /// One row per cellar: its plan, its name with its count, its coordinates.
