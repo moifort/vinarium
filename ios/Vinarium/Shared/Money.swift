@@ -48,6 +48,24 @@ enum Money {
         return Decimal(amount).formatted(style)
     }
 
+    /// "18€": the rounded amount, its symbol against the figure.
+    static func glued(_ eur: Double) -> String {
+        formattedFromEur(eur, fractionLength: 0).replacing(/\s+(?=\D+$)/, with: "")
+    }
+
+    /// `glued`, in thousands once the figure gets long: "3,5k€", "$3.5k". A yen
+    /// amount counts a hundred times more and turns to thousands later.
+    static func short(_ eur: Double) -> String {
+        let amount = fromEur(eur)
+        guard amount >= ((ratesPerEur[displayCurrencyCode] ?? 1) >= 100 ? 100_000 : 1_000) else { return glued(eur) }
+        let thousands = (amount / 1000).formatted(
+            .currency(code: displayCurrencyCode).precision(.fractionLength(0...(amount < 100_000 ? 1 : 0)))
+        )
+        return thousands
+            .replacing(/\s+(?=\D+$)/, with: "")
+            .replacing(/\d(?=\D*$)/) { "\($0.output)k" }
+    }
+
     /// Convert an amount the user typed in their display currency back to euros
     /// for storage.
     static func toEur(_ displayAmount: Double) -> Double {

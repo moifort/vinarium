@@ -350,7 +350,7 @@ private func wine(_ w: VinariumGraphQL.CellarWineFields) -> Wine {
         region: w.region,
         country: w.country,
         classification: details?.classification,
-        purchasePrice: w.purchase?.price,
+        purchasePrice: BeverageType(graphql: w.beverageType).showsPrice ? w.purchase?.price : nil,
         drinkFrom: details?.drinkWindow?.from,
         drinkUntil: details?.drinkWindow?.until,
         isFavorite: w.consumption?.favorite ?? false,

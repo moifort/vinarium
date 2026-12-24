@@ -200,7 +200,7 @@ struct WineFactList: View {
 #Preview("Few facts") {
     WineFactList(facts: [
         .init(title: "Millésime", value: "2021", size: .compact, id: "vintage"),
-        .init(title: "Prix", value: "18 €", size: .compact, id: "price"),
+        .init(title: "Prix", value: "18€", size: .compact, id: "price"),
         .init(title: "Domaine", value: "Weingut Dr. Loosen", id: "producer"),
         .init(title: "Appellation", value: "Mosel", id: "appellation"),
         .init(title: "Région", value: "Mosel", id: "region"),
@@ -214,7 +214,7 @@ struct WineFactList: View {
     WineFactList(facts: [
         .init(title: "Millésime", value: "2015", size: .compact, id: "vintage"),
         .init(title: "Alcool", value: "13,5 %", size: .compact, id: "alcohol"),
-        .init(title: "Prix", value: "250 €", size: .compact, id: "price"),
+        .init(title: "Prix", value: "250€", size: .compact, id: "price"),
         .init(title: "Domaine", value: "Château Margaux", id: "producer"),
         .init(title: "Cuvée", value: "Pavillon Rouge", id: "cuvee"),
         .init(title: "Appellation", value: "Margaux", id: "appellation"),
@@ -233,7 +233,7 @@ struct WineFactList: View {
         facts: [
             .init(title: "Millésime", value: "2016", size: .compact, id: "vintage"),
             .init(title: "Alcool", value: nil, size: .compact, id: "alcohol"),
-            .init(title: "Prix", value: "180 €", size: .compact, id: "price"),
+            .init(title: "Prix", value: "180€", size: .compact, id: "price"),
         ],
         onEdit: { _ in },
         disclosure: .init(isExpanded: false, toggle: {})

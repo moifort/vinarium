@@ -26,7 +26,7 @@ extension WineDetailView {
 
         // How it came.
         if let (date, giver) = detail.acquisition {
-            let price = detail.purchasePrice.map { Money.formattedFromEur($0, fractionLength: 0) }
+            let price = detail.shownPrice.map(Money.glued)
             if let giver {
                 steps.append(.init(
                     id: "acquired",

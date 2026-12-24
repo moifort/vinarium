@@ -244,16 +244,18 @@ struct WineEditForm: View {
                     Label("Degré", systemImage: "drop")
                 }
 
-                LabeledContent {
-                    HStack(spacing: 4) {
-                        TextField("0", text: $purchasePrice)
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                        Text(Money.displayCurrencySymbol)
-                            .foregroundStyle(.secondary)
+                if beverageType.showsPrice {
+                    LabeledContent {
+                        HStack(spacing: 4) {
+                            TextField("0", text: $purchasePrice)
+                                .keyboardType(.decimalPad)
+                                .multilineTextAlignment(.trailing)
+                            Text(Money.displayCurrencySymbol)
+                                .foregroundStyle(.secondary)
+                        }
+                    } label: {
+                        Label("Prix", systemImage: "eurosign.circle")
                     }
-                } label: {
-                    Label("Prix", systemImage: "eurosign.circle")
                 }
 
                 LabeledContent {

@@ -127,6 +127,14 @@ struct DebugGallery: View {
             WinePageHost(content: Self.completeWine)
         case "wineDetailActions":
             WinePageHost(content: Self.makeWine(missingDetails: true))
+        case "wineDetailPrice":
+            WinePageHost(content: Self.pricedWine())
+        case "wineDetailPriceGift":
+            WinePageHost(content: Self.pricedWine(giver: true))
+        case "wineDetailPriceDown":
+            WinePageHost(content: Self.pricedWine(.sample(from: 58, to: 49)))
+        case "wineDetailPriceLaunch":
+            WinePageHost(content: Self.pricedWine(.sample(from: 95, to: 118, months: 1)))
         case "wineDetailShared":
             WinePageHost(content: Self.sharedWine)
         case "wineDetailFull":
@@ -527,6 +535,14 @@ extension DebugGallery {
         return WineDetailView.mapContent(wine, cellars: cellars, isUploadingAttachment: false)
     }
 
+    /// A bottle whose price is followed, alone on its row or beside who gave it.
+    fileprivate static func pricedWine(_ trend: PriceTrend = .sample(from: 24, to: 34), giver: Bool = false) -> WineDetailPage.Content {
+        var content = makeWine(missingDetails: true)
+        content.priceTrend = trend
+        if giver { content.giver = .init(name: "Julie") }
+        return content
+    }
+
     static var sharedWine: WineDetailPage.Content {
         var content = completeWine
         content.canEdit = false
@@ -764,6 +780,7 @@ private struct WinePageHost: View {
     @State private var showRecommendation = false
     @State private var showConsumption = false
     @State private var showLocationMap = false
+    @State private var showPrice = ProcessInfo.processInfo.arguments.contains("-debugPriceSheet")
 
     private func perform(_ action: WineDetailPage.Action) {
         var updated = edited ?? content
@@ -781,6 +798,9 @@ private struct WinePageHost: View {
             return
         case .showLocation:
             showLocationMap = true
+            return
+        case .showPrice:
+            showPrice = true
             return
         case .addAttachment:
             updated.attachments.append(BeverageAttachment(
@@ -839,6 +859,17 @@ private struct WinePageHost: View {
                                 }
                                 edited = updated
                                 peopleTarget = nil
+                            }
+                        }
+                        .sheet(isPresented: $showPrice) {
+                            if let trend = (edited ?? content).priceTrend {
+                                PriceTrendSheet(trend: trend) { price in
+                                    try? await Task.sleep(for: .seconds(1))
+                                    let entry = PriceTrend.Point(price: price, date: trend.entry.date)
+                                    var updated = edited ?? content
+                                    updated.priceTrend = PriceTrend(points: [entry] + trend.points.dropFirst())
+                                    edited = updated
+                                }
                             }
                         }
                         .sheet(isPresented: $showRecommendation) {

@@ -52,6 +52,8 @@ struct UserWineDetail: Codable, Identifiable, Sendable {
     var opinions: [WineOpinion] = []
     /// Every bottle of the same wine in the household's cellars, this one included.
     var cuveeSlots: [CuveeSlot] = []
+    /// The price at entry against the market's; nil while there is nothing to compare.
+    var priceTrend: PriceTrend?
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -92,6 +94,7 @@ struct UserWineDetail: Codable, Identifiable, Sendable {
         moves = try container.decodeIfPresent([CellarMove].self, forKey: .moves) ?? []
         opinions = try container.decodeIfPresent([WineOpinion].self, forKey: .opinions) ?? []
         cuveeSlots = try container.decodeIfPresent([CuveeSlot].self, forKey: .cuveeSlots) ?? []
+        priceTrend = try container.decodeIfPresent(PriceTrend.self, forKey: .priceTrend)
     }
 
     init(
@@ -111,7 +114,8 @@ struct UserWineDetail: Codable, Identifiable, Sendable {
         labelTraits: BottleArtwork.LabelTraits? = nil,
         moves: [CellarMove] = [],
         opinions: [WineOpinion] = [],
-        cuveeSlots: [CuveeSlot] = []
+        cuveeSlots: [CuveeSlot] = [],
+        priceTrend: PriceTrend? = nil
     ) {
         self.id = id
         self.name = name
@@ -150,10 +154,14 @@ struct UserWineDetail: Codable, Identifiable, Sendable {
         self.opinions = opinions
         self.moves = moves
         self.cuveeSlots = cuveeSlots
+        self.priceTrend = priceTrend
     }
 }
 
 extension UserWineDetail {
+    /// The price the page draws; the editor keeps the one on record.
+    var shownPrice: Double? { beverageType.showsPrice ? purchasePrice : nil }
+
     /// Only this value belongs in the editor. Older records can hold a calendar
     /// day, while the current API supplies a timestamp with a time zone.
     var recordedPurchaseDate: Date? {

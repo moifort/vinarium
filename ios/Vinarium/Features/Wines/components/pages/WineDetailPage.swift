@@ -28,6 +28,7 @@ struct WineDetailPage: View {
         case removeFromCellar
         case rate(Int)
         case move
+        case showPrice
         case edit
         case showLocation
         case editLocation
@@ -413,6 +414,8 @@ extension WineDetailPage {
         /// drawn, over a spinner; once it answers, the rest settles in.
         var phase: Phase = .loaded
         var slot: Slot?
+        /// Nil, no price box: a beer, a bottle gone, or a single price so far.
+        var priceTrend: PriceTrend?
         let facts: [WineFactList.Fact]
         var consumption: Consumption?
         /// The bottle's life, oldest first, ending on the present.
@@ -527,10 +530,11 @@ extension WineDetailPage.Content {
             ]),
             CellarStock(id: "garage", name: "Garage", rows: 3, cols: 6, slots: [.init(row: 0, col: 5, rowLabel: "A", colLabel: 6)]),
         ]),
+        priceTrend: .sample(from: 176, to: 250),
         facts: [
             .init(title: "Millésime", value: "2015", size: .compact, id: "vintage"),
             .init(title: "Alcool", value: "13,5 %", size: .compact, id: "alcohol"),
-            .init(title: "Prix", value: "250 €", size: .compact, id: "price"),
+            .init(title: "Prix", value: "250€", size: .compact, id: "price"),
             .init(title: "Domaine", value: "Château Margaux", id: "producer"),
             .init(title: "Cuvée", value: "Pavillon Rouge", id: "cuvee"),
             .init(title: "Appellation", value: "Margaux", id: "appellation"),

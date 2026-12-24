@@ -421,6 +421,11 @@ private func mapDetail(_ w: VinariumGraphQL.WineDetailFields) -> UserWineDetail 
                 row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel,
                 hasSlot: $0.hasSlot
             )
+        },
+        priceTrend: w.priceTrend.flatMap { trend in
+            PriceTrend(points: trend.points.compactMap { point in
+                GraphQLHelpers.parseISO8601(point.at).map { .init(price: point.price, date: $0) }
+            })
         }
     )
 }

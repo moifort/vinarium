@@ -10,6 +10,9 @@ enum BeverageType: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
+    /// A beer never shows a price, wherever it stands.
+    var showsPrice: Bool { self != .beer }
+
     /// An unspecified style still has a useful name, e.g. beer instead of "Other".
     func kindLabel(_ subtype: BeverageSubtype?) -> String {
         guard let subtype, subtype != .other, BeverageSubtype.allowed(for: self).contains(subtype) else { return label }

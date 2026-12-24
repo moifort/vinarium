@@ -18,7 +18,9 @@ struct ScanReviewDraft: Equatable {
             }
         }
 
-        func applies(to type: BeverageType) -> Bool { type == .wine || !isWineOnly }
+        func applies(to type: BeverageType) -> Bool {
+            self == .price ? type.showsPrice : type == .wine || !isWineOnly
+        }
     }
 
     var name: String
@@ -187,7 +189,7 @@ extension ScanReviewDraft {
     }
 
     var priceLabel: String? {
-        Money.number(price).map { Money.formattedFromEur(Money.toEur($0), fractionLength: 0) }
+        Money.number(price).map { Money.glued(Money.toEur($0)) }
     }
 
     /// "2023 à 2036", or the one end that is known.

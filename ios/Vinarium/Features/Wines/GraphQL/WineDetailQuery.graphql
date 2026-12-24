@@ -21,6 +21,13 @@ fragment WineDetailFields on Beverage {
     price
     date
   }
+  # The price at entry, then the market's month by month: the sheet's curve.
+  priceTrend {
+    points {
+      price
+      at
+    }
+  }
   place {
     latitude
     longitude

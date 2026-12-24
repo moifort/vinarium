@@ -21,7 +21,7 @@ extension Wine {
             grapeVarieties: details?.grapeVarieties,
             alcoholContent: w.alcoholContent,
             classification: details?.classification,
-            purchasePrice: w.purchase?.price,
+            purchasePrice: BeverageType(graphql: w.beverageType).showsPrice ? w.purchase?.price : nil,
             purchaseDate: w.purchase?.date,
             drinkFrom: details?.drinkWindow?.from,
             drinkUntil: details?.drinkWindow?.until,

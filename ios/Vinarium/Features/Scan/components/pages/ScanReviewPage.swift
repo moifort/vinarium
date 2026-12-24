@@ -450,8 +450,7 @@ extension ScanReviewDraft {
         let figures = [
             fact(.vintage, vintage, .compact),
             fact(.alcohol, alcoholLabel, .compact),
-            fact(.price, priceLabel, .compact),
-        ]
+        ] + (beverageType.showsPrice ? [fact(.price, priceLabel, .compact)] : [])
         guard isWine else { return figures + [type, subtype] + (all ? origin : []) }
         let window = WineFactList.Fact(title: String(localized: "Garde"), value: windowLabel, id: Self.windowFact)
         let first = figures + [fact(.appellation, appellation), window]

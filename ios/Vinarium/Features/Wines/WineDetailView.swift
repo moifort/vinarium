@@ -33,6 +33,7 @@ struct WineDetailView: View {
     @State private var showLocationEditor = false
     @State private var showLocationMap = false
     @State private var adjustFromMap = false
+    @State private var showPrice = false
     /// The household's cellars, to name the bottle's one once there are several.
     @State private var cellars: [CellarSummary]
     /// Cached mapped page content so opening sheets or menus does not re-run
@@ -340,6 +341,18 @@ struct WineDetailView: View {
                 .errorAlert(sheetError)
             }
         }
+        .sheet(isPresented: $showPrice) {
+            if let detail, let trend = detail.priceTrend {
+                PriceTrendSheet(trend: trend, canEdit: detail.isMine) { price in
+                    await sheetError.run {
+                        applyDetail(try await WineAPI.saveSheet(id: detail.id, wine: UpdateWineRequest(purchasePrice: price)))
+                    } onSuccess: {
+                        onUpdated?()
+                    }
+                }
+                .errorAlert(sheetError)
+            }
+        }
         .sheet(isPresented: $showLocationEditor) {
             if let detail {
                 locationEditor(for: detail) { showLocationEditor = false }
@@ -525,6 +538,7 @@ struct WineDetailView: View {
         case .removeFromCellar: showRemovalChoice = true
         case .rate(let stars): rate(stars)
         case .move: showMove = true
+        case .showPrice: showPrice = true
         case .edit: isEditing = true
         case .showLocation: showLocationMap = detail != nil
         case .editLocation: showLocationEditor = detail?.isMine == true
@@ -755,7 +769,7 @@ struct WineDetailView: View {
         fact(String(localized: "Alcool"), detail.alcoholContent.map {
             "\($0.formatted(.number.precision(.fractionLength(0...1)))) %"
         }, size: .compact, "alcohol")
-        fact(String(localized: "Prix"), detail.purchasePrice.map { Money.formattedFromEur($0, fractionLength: 0) }, size: .compact, "price")
+        fact(String(localized: "Prix"), detail.shownPrice.map(Money.glued), size: .compact, "price")
         fact(detail.beverageType.producerLabel, detail.domain, "producer")
         fact(String(localized: "Cuvée"), detail.cuvee, "cuvee")
         fact(String(localized: "Appellation"), detail.appellation, "appellation")
@@ -805,6 +819,7 @@ struct WineDetailView: View {
                     stocks: Self.stocks(of: detail, in: cellar, cellars: cellars)
                 )
             } : nil,
+            priceTrend: inCellar ? detail.priceTrend : nil,
             facts: facts,
             consumption: detail.consumption.map { consumption in
                 .init(
@@ -893,7 +908,7 @@ struct WineDetailView: View {
         fact(String(localized: "Alcool"), preview.alcoholContent.map {
             "\($0.formatted(.number.precision(.fractionLength(0...1)))) %"
         }, size: .compact, "alcohol")
-        fact(String(localized: "Prix"), preview.purchasePrice.map { Money.formattedFromEur($0, fractionLength: 0) }, size: .compact, "price")
+        fact(String(localized: "Prix"), (preview.beverageType.showsPrice ? preview.purchasePrice : nil).map(Money.glued), size: .compact, "price")
         fact(preview.beverageType.producerLabel, preview.producer, "producer")
         fact(String(localized: "Appellation"), preview.appellation, "appellation")
         fact(String(localized: "Classification"), preview.classification, "classification")

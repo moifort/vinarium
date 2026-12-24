@@ -74,8 +74,17 @@ struct WineQuickActions: View {
                         }
                         .fixedSize(horizontal: false, vertical: true)
                     }
-                    if !paired && !people.isEmpty {
-                        row(people)
+                    // The price comes under the cellar and the place: short beside a
+                    // lone person, otherwise alone on its row.
+                    if let trend = content.priceTrend, !stacked, let person = people.first, people.count == 1 {
+                        HStack(spacing: 8) {
+                            price(trend, .short)
+                            button(person, compact: false)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        if let trend = content.priceTrend { price(trend, .long) }
+                        if !paired && !people.isEmpty { row(people) }
                     }
                 }
                 .padding(.horizontal, -4)
@@ -97,6 +106,10 @@ struct WineQuickActions: View {
                 .padding(.top, 28)
             }
         }
+    }
+
+    private func price(_ trend: PriceTrend, _ width: PriceTrendCard.Width) -> some View {
+        PriceTrendCard(trend: trend, width: width) { onAction(.showPrice) }
     }
 
     private func row(_ tiles: [Tile]) -> some View {
