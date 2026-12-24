@@ -6,8 +6,8 @@ extension BottleArtwork.ScannedBottle {
     /// profile is built on a bitmap cache miss, never when measuring a rail card.
     struct Geometry: Hashable, Sendable {
         private let silhouette: Silhouette
-        /// The real wine bottle the silhouette names; nil for a silhouette without one,
-        /// and for a drink that is not wine, whose bottle has other proportions.
+        /// The real bottle this one is drawn from; nil for a silhouette without a measured
+        /// model, such as a decanter or a flask.
         let contour: BottleContour?
         let radius: CGFloat
         let neck: CGFloat
@@ -20,11 +20,11 @@ extension BottleArtwork.ScannedBottle {
 
         /// Values in the design's 300-unit coordinate system. Each observation
         /// can be absent, even when the shape itself is reliable.
-        init(silhouette: Silhouette, proportions: Proportions, isWine: Bool) {
+        init(silhouette: Silhouette, proportions: Proportions, contour: BottleContour?) {
             self.silhouette = silhouette
-            contour = isWine ? BottleContour(silhouette) : nil
+            self.contour = contour
             if let contour {
-                let mouth: CGFloat = 8, unit = (296 - mouth) / contour.height, percent = (296 - mouth) / 100
+                let mouth = contour.mouth, unit = (296 - mouth) / contour.height, percent = (296 - mouth) / 100
                 let body = min(102, max(23, proportions.bodyWidth.map { $0 * percent / 2 } ?? contour.radius * unit))
                 // A neck read on a photo is a few pixels wide: it stays near the real
                 // bottle's, which is always 28 to 32 mm across.
@@ -38,7 +38,7 @@ extension BottleArtwork.ScannedBottle {
                 radius = body
                 neck = min(real * 1.12, max(real * 0.9, throat))
                 shoulderStart = near(proportions.shoulderStart, from)
-                shoulderEnd = max(shoulderStart + 20, near(proportions.shoulderEnd, to))
+                shoulderEnd = max(shoulderStart + min(20, to - from), near(proportions.shoulderEnd, to))
                 return
             }
             let model: (radius: CGFloat, neck: CGFloat, top: CGFloat, start: CGFloat, end: CGFloat) = switch silhouette {
@@ -89,6 +89,8 @@ extension BottleArtwork.ScannedBottle {
 
         var labelTop: CGFloat {
             switch silhouette {
+            // On the round face of the flask, not under its widest point.
+            case _ where contour == .basquaise: shoulderStart + 46
             // The paper of a waisted bottle sits on its bust, above the waist.
             case .provence where contour != nil: shoulderEnd - 6
             case .decanter: shoulderStart + 0.55 * (shoulderEnd - shoulderStart)
@@ -100,6 +102,7 @@ extension BottleArtwork.ScannedBottle {
 
         var labelBottom: CGFloat {
             switch silhouette {
+            case _ where contour == .basquaise: shoulderEnd + 29
             case .provence where contour != nil: shoulderEnd + 74
             case .taperedRose: 248
             case .decanter: 253
@@ -112,6 +115,8 @@ extension BottleArtwork.ScannedBottle {
             case .decanter: 0.69
             case .provence: contour == nil ? 0.69 : 0.88
             case .port where contour != nil: 0.92
+            case _ where contour == .basquaise: 0.72
+            case .steinie where contour != nil, .apothecary where contour != nil, .rum where contour != nil: 0.99
             case .antique, .rum, .tequila: 0.81
             case .taperedRose, .prestige, .steinie, .apothecary: 0.9
             case .bourbon: 0.92
@@ -225,18 +230,58 @@ extension BottleArtwork.ScannedBottle {
     }
 }
 
-private extension BottleContour {
-    /// The silhouettes that name a real wine bottle.
-    init?(_ silhouette: BottleArtwork.LabelTraits.Silhouette) {
+extension BottleContour {
+    /// The real bottle a scan names, when its silhouette has a measured model.
+    init?(observed silhouette: BottleArtwork.LabelTraits.Silhouette, type: BeverageType) {
         switch silhouette {
         case .bordeaux: self = .bordeaux
         case .burgundy, .rhone: self = .burgundy
-        case .flute, .alsace, .mosel: self = .flute
+        case .flute: self = type == .sake ? .sake : .flute
+        case .alsace, .mosel: self = .flute
         case .champagne: self = .champagne
         case .provence: self = .provence
         case .clavelin: self = .clavelin
         case .port: self = .port
-        default: return nil
+        case .longneck: self = .longneck
+        case .belgian, .steinie: self = .steinie
+        case .largeBeer: self = .largeBeer
+        case .round: self = .cognac
+        case .square: self = .square
+        case .apothecary: self = .gin
+        case .vodka: self = .vodka
+        case .rum: self = .rum
+        case .taperedRose, .prestige, .antique, .stubby, .decanter, .bourbon, .malt, .tequila, .faceted, .swingTop, .trappist:
+            return nil
+        }
+    }
+
+    /// The usual bottle of a drink that is not wine, the one its shipped template shows.
+    init?(usualFor type: BeverageType, subtype: BeverageSubtype?) {
+        switch type {
+        case .wine: return nil
+        case .beer:
+            self = switch subtype {
+            case .amber, .stout: .ale
+            case .brune, .blanche: .steinie
+            case .triple: .largeBeer
+            default: .longneck
+            }
+        case .spirit:
+            self = switch subtype {
+            case .whisky: .whisky
+            case .cognac: .cognac
+            case .armagnac: .basquaise
+            case .rum: .rum
+            case .gin: .gin
+            case .tequila: .square
+            case .vodka: .vodka
+            case .liqueur: .liqueur
+            case .eauDeVie: .flute
+            default: .digestif
+            }
+        case .cider: self = .champagne
+        case .sake: self = .sake
+        case .other: self = .bordeaux
         }
     }
 }

@@ -4,9 +4,8 @@ import UIKit
 /// A whole bottle drawn with its label written on it, in the house style of the
 /// wine's family (see `BottleLabel.swift`): a framed château label on a Bordeaux
 /// bottle, a domaine label on a Burgundy one, a shield on a Champagne, a veil on a
-/// Provence flute. Scans use the observed label and bottle. Unscanned beers
-/// and spirits use the shipped templates for their subtype; ciders, sakes and
-/// other drinks a bottle of their own (`LabelTraits.drawn`).
+/// Provence flute. Scans use the observed label and bottle. Unscanned drinks
+/// that are not wine use the shipped template of their type or subtype.
 /// Drawn in a 300-unit-tall space scaled to `height`, then cached as a rasterized image so
 /// scrolling, tab switching and pushing detail pages never redraw the glass
 /// slices, five blur filters or custom-font label layout.
@@ -159,14 +158,17 @@ struct BottleArtwork: View {
                 context.draw(Image(uiImage: image), in: canvas)
                 let ink = Color(artworkHex: template.ink)
                 let pen = LabelPen(context: context)
-                pen.write(
+                pen.writeWrapped(
                     text.name.uppercased(), .baskervilleBold, template.nameSize, ink,
-                    x: canvas.midX, y: template.nameY + template.nameSize * 0.32, maxWidth: template.width
+                    in: CGRect(
+                        x: canvas.midX - template.width / 2, y: template.nameY - template.nameHeight / 2,
+                        width: template.width, height: template.nameHeight
+                    )
                 )
                 if let kind = text.kind {
                     pen.write(
                         kind.uppercased(), .baskervilleBold, template.kindSize, ink, tracking: 1.1,
-                        x: canvas.midX, y: template.kindY + template.kindSize * 0.32, maxWidth: template.width
+                        x: canvas.midX, y: template.kindY + template.kindSize * 0.32, maxWidth: template.width * 0.9
                     )
                 }
                 return
@@ -255,7 +257,7 @@ extension BottleArtwork {
         var labelCenter: CGPoint {
             if let scan { return CGPoint(x: scan.label.midX, y: scan.label.midY) }
             guard let template else { return CGPoint(x: shape.label.midX, y: shape.label.midY) }
-            return CGPoint(x: canvasWidth / 2, y: template.baseY * 0.62)
+            return CGPoint(x: canvasWidth / 2, y: template.labelY)
         }
 
         /// Width of the actual glass and position of its foot, excluding transparent
@@ -309,11 +311,11 @@ extension BottleArtwork {
             case .sparkling: (.champagne, .green)
             }
             var style = Style(shape: shape, glass: glass, capsule: look.capsule, look: look, kind: kind)
-            if let traits = traits ?? .drawn(for: beverageType) {
+            if let traits = traits {
                 style.scan = ScannedBottle(
                     id: id, traits: traits, type: beverageType, subtype: subtype, color: color, family: family, fallback: style
                 )
-            } else if beverageType == .beer || beverageType == .spirit {
+            } else if beverageType != .wine {
                 let key = BeverageArtwork.key(for: beverageType, subtype: subtype)
                 style.template = BeverageArtwork.shipped?.bottles[key]
             }

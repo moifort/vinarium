@@ -101,11 +101,19 @@ struct DebugGallery: View {
         case "dashboardSpirits":
             NavigationStack { DashboardPage(content: .withSpirits) }
         case "drawnBottles":
-            DebugScannedBottles(detailed: true)
+            DebugScannedBottles(gallery: .detailed)
         case "scannedBottles":
             DebugScannedBottles()
         case "otherDrinks":
-            DebugScannedBottles(drawn: true)
+            DebugScannedBottles(gallery: .others)
+        case "beerBottles":
+            DebugScannedBottles(gallery: .beers)
+        case "spiritBottles":
+            DebugScannedBottles(gallery: .spirits)
+        case "longNamedBottles":
+            DebugScannedBottles(gallery: .longNames)
+        case "unseenBottles":
+            DebugScannedBottles(gallery: .unseenBottles)
         case "bottleLabels":
             DebugBottleLabels()
         case "labelMatch":

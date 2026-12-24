@@ -1288,6 +1288,47 @@ struct LabelPen {
         }, with: .color(ink), lineWidth: 0.6)
     }
 
+    /// `text` centred in `rect`, broken between words and set as large as it fits: a long
+    /// name takes several lines instead of shrinking on one.
+    func writeWrapped(_ text: String, _ face: Face, _ size: CGFloat, _ color: Color, in rect: CGRect) {
+        let words = text.split(separator: " ").map(String.init)
+        guard !words.isEmpty else { return }
+        // Widths grow with the size: measured once, then scaled.
+        func width(_ string: String) -> CGFloat {
+            resolve(string, face, size, color, tracking: 0)
+                .measure(in: CGSize(width: CGFloat.infinity, height: .infinity)).width / size
+        }
+        let widths = words.map(width), space = width("a a") - width("aa")
+        let leading: CGFloat = 1.04
+        func lines(at size: CGFloat) -> [(text: String, width: CGFloat)] {
+            var result: [(text: String, width: CGFloat)] = []
+            for (word, width) in zip(words, widths) {
+                if let last = result.last, (last.width + space + width) * size <= rect.width {
+                    result[result.count - 1] = (last.text + " " + word, last.width + space + width)
+                } else {
+                    result.append((word, width))
+                }
+            }
+            return result
+        }
+        var fitted = size
+        var set = lines(at: fitted)
+        func fits() -> Bool {
+            // Several lines at full size would touch the emblem and the rule.
+            set.allSatisfy { $0.width * fitted <= rect.width }
+                && CGFloat(set.count) * fitted * leading <= rect.height
+                && (set.count == 1 || fitted <= size * 0.8)
+        }
+        while fitted > 4, !fits() {
+            fitted -= 0.3
+            set = lines(at: fitted)
+        }
+        let first = rect.midY - CGFloat(set.count - 1) * fitted * leading / 2 + fitted * 0.33
+        for (index, line) in set.enumerated() {
+            write(line.text, face, fitted, color, x: rect.midX, y: first + CGFloat(index) * fitted * leading, maxWidth: rect.width)
+        }
+    }
+
     private func resolve(_ text: String, _ face: Face, _ size: CGFloat, _ color: Color, tracking: CGFloat) -> GraphicsContext.ResolvedText {
         context.resolve(Text(verbatim: text).font(face.font(size)).tracking(tracking).foregroundStyle(color))
     }

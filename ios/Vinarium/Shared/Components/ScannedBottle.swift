@@ -58,8 +58,8 @@ extension BottleArtwork {
             switch type {
             case .beer:
                 shape = switch subtype {
-                case .triple: .trappist
-                case .brune, .blanche: .belgian
+                case .triple: .largeBeer
+                case .brune, .blanche: .steinie
                 default: .longneck
                 }
                 tint = subtype == .pils ? 0x254319 : 0x502008
@@ -71,7 +71,7 @@ extension BottleArtwork {
                 case .gin: .apothecary
                 case .whisky: .malt
                 case .rum: .rum
-                case .tequila: .tequila
+                case .tequila: .square
                 default: .round
                 }
                 tint = subtype == .gin ? 0x207377 : 0xFFFFFF
@@ -132,7 +132,12 @@ extension BottleArtwork {
             }
             silhouette = traits.bottleShape ?? shape
             proportions = Proportions(traits)
-            geometry = Geometry(silhouette: silhouette, proportions: proportions, isWine: type == .wine)
+            geometry = Geometry(
+                silhouette: silhouette, proportions: proportions,
+                contour: traits.bottleShape == nil
+                    ? BottleContour(usualFor: type, subtype: subtype) ?? BottleContour(observed: shape, type: type)
+                    : BottleContour(observed: silhouette, type: type)
+            )
             let defaultClosure: Closure = switch silhouette {
             case .decanter: .stopper
             case .swingTop: .swing

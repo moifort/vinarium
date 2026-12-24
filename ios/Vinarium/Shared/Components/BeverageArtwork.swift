@@ -14,14 +14,19 @@ struct BeverageArtwork: Decodable, Sendable {
     struct Bottle: Decodable, Hashable, Sendable {
         let file: String
         let ink: String
-        let swatch: String
+        /// The dot beside the origin; nil keeps the drink's own tint.
+        let swatch: String?
+        /// The middle of the room left for the name, which wraps on as many lines as fit.
         let nameY: CGFloat
+        let nameHeight: CGFloat
         let kindY: CGFloat
         let width: CGFloat
         let nameSize: CGFloat
         let kindSize: CGFloat
         let glassWidth: CGFloat
         let baseY: CGFloat
+        /// The middle of the paper, which cropped cards are framed on.
+        let labelY: CGFloat
     }
 
     let landscapes: [String: Landscape]

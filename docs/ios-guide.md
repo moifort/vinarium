@@ -51,8 +51,7 @@ The dashboard and detail page choose artwork offline. Wine uses the appellation,
 country matcher in `VineyardAtlas`. For other drinks, the keys in
 [`beverage-artwork.json`](../ios/Vinarium/Resources/BeverageArtwork/beverage-artwork.json)
 come from the raw values of `BeverageType` and `BeverageSubtype`. Beer and spirits each have
-an `other` fallback. Cider, sake and other drinks use one landscape per type and keep their
-existing bottle renderer. The generated scenes illustrate a style. Only the record's own
+an `other` fallback. Cider, sake and other drinks use one landscape and one bottle per type. The generated scenes illustrate a style. Only the record's own
 fields supply the origin shown to the user.
 
 Each landscape has a 1206 × 1206 WebP and two colours for the sky and ground on the home
@@ -79,12 +78,13 @@ retain the type and colours while leaving the container unknown. An existing pho
 request reads these attributes. This increases token usage without adding calls,
 background jobs or a backfill.
 
-Wine glass is drawn from `BottleContour`: seven outlines measured in millimetres on real
-bottles (Bordeaux, Burgundy, Champagne, Provence, Alsace flute, clavelin, Port). Rhône
-follows Burgundy and Mosel the flute. All are drawn at the same height, so only width
-tells them apart. A scan keeps its measured proportions, but its neck stays within 0.9 to
-1.12 of the real ratio and its shoulders within 18 units of the model. Beer, spirits,
-cider, sake and other drinks keep their own profiles. Change a shape in `BottleContour`,
+Glass is drawn from `BottleContour`: outlines measured in millimetres on real bottles. Seven
+are wines (Bordeaux, Burgundy, Champagne, Provence, Alsace flute, clavelin, Port), all drawn
+at the same height, so only width tells them apart. Rhône follows Burgundy and Mosel the
+flute. The others are beers, spirits and sake, and `mouth` keeps the short ones short. A scan
+that saw no bottle takes the usual one of its subtype. A silhouette without a measured model
+(decanter, bourbon flask, swing top, malt) keeps its own profile. A scan keeps its measured proportions, but its neck stays within 0.9 to
+1.12 of the real ratio and its shoulders within 18 units of the model. Change a shape in `BottleContour`,
 never in a view: the free slot silhouette and the turning bottle use it too.
 
 Keep the resolved geometry and appearance in the artwork cache key and use the same
@@ -93,11 +93,14 @@ shows six distinctive profiles and `-debugScreen scannedBottles` draws nine
 fixtures through the same renderer and cache. Use `-debugScreen labelMatch` to check
 the fallback when only the printed label was visible.
 
-For beers and spirits without scan traits, use the transparent 480 × 900 WebP templates.
+For drinks that are not wine and have no scan traits, use the transparent 480 × 900 WebP templates.
 Keep names, subtypes, ages and grades out of the images. The app supplies the name and
 localized kind at runtime.
-Measure the two line centres (`nameY`, `kindY`), available text width and font sizes in a
-160 × 300 coordinate space. Measure `glassWidth` and `baseY` on the visible silhouette so
+The templates share the outlines of `BottleContour`: change both together.
+Measure in a 160 × 300 coordinate space the room left for the name (`nameY` its middle,
+`nameHeight`), the kind's centre (`kindY`), the text width, the font sizes and the middle of
+the paper (`labelY`). A long name wraps inside that room. `-debugScreen beerBottles`,
+`spiritBottles`, `otherDrinks` and `longNamedBottles` show them all. Measure `glassWidth` and `baseY` on the visible silhouette so
 cropped tiles keep the same alignment across shapes.
 
 ## Feature Pattern

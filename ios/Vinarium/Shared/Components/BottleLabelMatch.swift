@@ -66,32 +66,6 @@ extension BottleArtwork {
     }
 }
 
-extension BottleArtwork.LabelTraits {
-    /// The bottle of a drink nobody photographed and no template draws: a corked green
-    /// cider, a slender blue sake, a plain pale bottle for the rest. Nil for the drinks
-    /// that have a drawing of their own.
-    static func drawn(for type: BeverageType) -> Self? {
-        switch type {
-        case .cider:
-            .init(
-                paper: 0xF3E7C8, ink: 0x3A2A17, accent: 0xA55326, typeface: .garalde, frame: true,
-                shape: .oval, bottleShape: .champagne, neckBandColor: 0xBA944C
-            )
-        case .sake:
-            .init(
-                paper: 0xFFFDF3, ink: 0x24252A, accent: 0xA83122, typeface: .garalde,
-                bottleShape: .flute, closureColor: 0x29354F, labelHeight: 46, labelWidth: 56
-            )
-        case .other:
-            .init(
-                paper: 0xECEBE7, ink: 0x24252A, accent: 0x89888A, typeface: .garalde,
-                shape: .square, bottleShape: .bordeaux, closureColor: 0x8C9197
-            )
-        case .wine, .beer, .spirit: nil
-        }
-    }
-}
-
 // MARK: - API
 
 extension BottleArtwork.LabelTraits {

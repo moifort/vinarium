@@ -4,8 +4,8 @@ import SwiftUI
 /// Visual references for full-bottle scans. Each fixture goes through
 /// the production style resolver and bitmap cache. No account or camera needed.
 struct DebugScannedBottles: View {
-    var detailed = false
-    var drawn = false
+    enum Gallery { case samples, detailed, beers, spirits, others, longNames, unseenBottles }
+    var gallery = Gallery.samples
 
     private struct Sample {
         let name: String
@@ -51,12 +51,23 @@ struct DebugScannedBottles: View {
             shape: .shield, bottleShape: .champagne, glassColor: 0x461C02, closure: .cage, neckBandColor: 0x861315)),
     ]
 
-    /// The drinks without a photo nor a template: their own drawing.
-    private static let drawnSamples: [Sample] = [
-        Sample(name: "Sidre Original", type: .cider, traits: nil),
-        Sample(name: "Dassai 45", type: .sake, traits: nil),
-        Sample(name: "Gimber", type: .other, traits: nil),
-    ]
+    /// The bottles nobody photographed, one per shipped template.
+    private static func templates(_ types: [BeverageType], long: Bool) -> [Sample] {
+        types.flatMap { type -> [Sample] in
+            let subtypes: [BeverageSubtype?] = [.beer, .spirit].contains(type) ? BeverageSubtype.allowed(for: type) : [nil]
+            return subtypes.map { subtype in
+                let kind = subtype.map { $0 == .other ? "\(type.rawValue) other" : $0.rawValue } ?? type.rawValue
+                return Sample(name: long ? "Vieille Réserve du Domaine \(kind)" : kind.capitalized, type: type, subtype: subtype, traits: nil)
+            }
+        }
+    }
+
+    /// The same drinks scanned, their label read but not their bottle.
+    private static let unseenBottles: [Sample] = templates([.beer, .spirit, .cider, .sake, .other], long: false).map { sample in
+        Sample(name: sample.name, type: sample.type, subtype: sample.subtype, traits: .init(
+            paper: 0xF7EAC9, ink: 0x352119, accent: 0x941813, typeface: .garalde, frame: true, emblem: .crest
+        ))
+    }
 
     // Each pair exercises a different combination of visible evidence and
     // defaults. The wine subtype alone supplies the Clavelin silhouette.
@@ -89,12 +100,26 @@ struct DebugScannedBottles: View {
             closureColor: 0xD4B779, labelTop: 53, labelHeight: 37, labelWidth: 99)),
     ]
 
+    private var samples: [Sample] {
+        switch gallery {
+        case .samples: Self.samples
+        case .detailed: Self.detailedSamples
+        case .beers: Self.templates([.beer], long: false)
+        case .spirits: Self.templates([.spirit], long: false)
+        case .others: Self.templates([.cider, .sake, .other], long: false)
+        case .longNames: Self.templates([.beer, .spirit, .cider, .sake, .other], long: true)
+        case .unseenBottles: Self.unseenBottles
+        }
+    }
+
     var body: some View {
         GeometryReader { proxy in
-            let count = detailed ? 2 : 3
-            let height = min(detailed ? 237 : 224, (proxy.size.height - 96) / 3, proxy.size.width / CGFloat(count) * 1.28)
+            let samples = samples
+            let count = switch gallery { case .detailed: 2; case .longNames, .unseenBottles: 5; default: 3 }
+            let rows = CGFloat((samples.count + count - 1) / count)
+            let height = min(gallery == .detailed ? 237 : 224, (proxy.size.height - 32 * rows) / rows, proxy.size.width / CGFloat(count) * 1.7)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: count), spacing: 16) {
-                ForEach(drawn ? Self.drawnSamples : detailed ? Self.detailedSamples : Self.samples, id: \.name) { sample in
+                ForEach(samples, id: \.name) { sample in
                     let style = BottleArtwork.Style.of(
                         id: sample.name, beverageType: sample.type, subtype: sample.subtype, color: sample.color,
                         family: sample.family, traits: sample.traits, vintage: sample.year
@@ -102,7 +127,7 @@ struct DebugScannedBottles: View {
                     VStack(spacing: 4) {
                         BottleArtwork(style: style, producer: nil, name: sample.name, vintage: sample.year,
                                       appellation: sample.vineyard, height: height)
-                        Text(verbatim: sample.name).font(.caption.weight(.medium))
+                        Text(verbatim: sample.name).font(.caption.weight(.medium)).lineLimit(1)
                             .accessibilityValue(Text(verbatim: style.scan.map { $0.silhouette.rawValue + "/" + $0.closure.rawValue } ?? "catalogue"))
                     }
                 }

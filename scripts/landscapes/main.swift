@@ -90,23 +90,26 @@ for type in [BeverageType.beer, .spirit] {
         precondition(type.kindLabel(subtype) == type.label)
     }
 }
-precondition(keys == Set(artwork.bottles.keys), "Unexpected or missing bottle templates")
 for type in [BeverageType.cider, .sake, .other] {
     for subtype in BeverageSubtype.allowed(for: type) {
         precondition(BeverageArtwork.key(for: type, subtype: subtype) == type.rawValue)
     }
     keys.insert(type.rawValue)
 }
+precondition(keys == Set(artwork.bottles.keys), "Unexpected or missing bottle templates")
 precondition(keys == Set(artwork.landscapes.keys), "Unexpected or missing landscapes")
 for (key, bottle) in artwork.bottles {
     precondition(bottle.file == "bottle-\(key).webp")
     precondition((0...160).contains(bottle.glassWidth) && bottle.glassWidth >= bottle.width && bottle.width > 0)
     precondition(bottle.nameY > 0 && bottle.nameY < bottle.kindY && bottle.kindY < bottle.baseY && bottle.baseY <= 300)
+    precondition(bottle.nameHeight > bottle.nameSize && bottle.labelY > 0 && bottle.labelY < bottle.kindY)
     precondition(bottle.nameSize > 0 && bottle.kindSize > 0)
 }
 let files = Set(artwork.bottles.values.map(\.file) + artwork.landscapes.values.map(\.file))
 let inAtlas = Set(atlas.entries.map(\.file))
-let bundled = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".webp") }
+// The headers and type cards of the drinks tab live beside them, outside the catalogue.
+let bundled = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+    .filter { $0.hasSuffix(".webp") && !$0.hasPrefix("header-") && !$0.hasPrefix("type-") }
 precondition(files.subtracting(inAtlas) == Set(bundled), "Unreferenced or missing asset")
 for file in bundled {
     let url = folder.appendingPathComponent(file)

@@ -184,7 +184,7 @@ struct WineDetailPage: View {
         if let origin = content.hero.origin {
             HStack(spacing: 7) {
                 Circle()
-                    .fill(content.hero.bottle.style.template.map { Color(artworkHex: $0.swatch) } ?? content.hero.tint.swatch)
+                    .fill(content.hero.bottle.style.template?.swatch.map { Color(artworkHex: $0) } ?? content.hero.tint.swatch)
                     .frame(width: 10, height: 10)
                     .accessibilityHidden(true)
                 Text(origin)

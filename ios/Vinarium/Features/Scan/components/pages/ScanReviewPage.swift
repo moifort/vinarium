@@ -211,7 +211,7 @@ struct ScanReviewPage: View {
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 7) {
                     Circle()
-                        .fill(hero.bottle.style.template.map { Color(artworkHex: $0.swatch) } ?? hero.tint.swatch)
+                        .fill(hero.bottle.style.template?.swatch.map { Color(artworkHex: $0) } ?? hero.tint.swatch)
                         .frame(width: 10, height: 10)
                         .accessibilityHidden(true)
                     Text(verbatim: draft.origin)
