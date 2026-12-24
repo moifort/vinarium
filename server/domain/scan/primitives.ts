@@ -1,3 +1,4 @@
+import { sortBy } from 'lodash-es'
 import { make } from 'ts-brand'
 import { z } from 'zod'
 import { retainedSubtype } from '~/domain/beverage/business-rules'
@@ -202,12 +203,18 @@ export const parseEnrichResponse = (text: string): EnrichResult => {
   return EnrichSchema.parse(parsed)
 }
 
-// A market price is a positive number or nothing: a zero is a search that found none.
+// The market price is the median of the offers read: one shop far off the others
+// does not move it. No offer, no price.
 export const parseMarketPrice = (text: string | undefined) => {
-  const { price } = z
-    .object({ price: z.number().nonnegative().nullish() })
+  const { prices } = z
+    .object({ prices: z.array(z.number().nonnegative()) })
     .parse(parseJsonObject(text ?? ''))
-  return price ? Eur(price) : undefined
+  const offers = sortBy(prices.filter((price) => price > 0))
+  const middle = Math.floor(offers.length / 2)
+  const upper = offers[middle]
+  if (upper === undefined) return undefined
+  const lower = offers.length % 2 ? upper : (offers[middle - 1] ?? upper)
+  return Eur(Math.round((lower + upper) * 50) / 100)
 }
 
 const GridBox = z.tuple([z.number(), z.number(), z.number(), z.number()])

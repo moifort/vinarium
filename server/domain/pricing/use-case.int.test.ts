@@ -20,7 +20,7 @@ let answer: () => unknown
 beforeEach(() => {
   fake = resetFakeFirestore()
   prompts = []
-  answer = () => ({ price: 30 })
+  answer = () => ({ prices: [30] })
   ;(globalThis as Record<string, unknown>).$fetch = async (
     _url: string,
     { body }: { body: { contents: { parts: { text: string }[] }[] } },

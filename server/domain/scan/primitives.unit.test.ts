@@ -5,6 +5,7 @@ import {
   MAX_BOTTLE_DESCRIPTION_LENGTH,
   parseDetectionResponse,
   parseEnrichResponse,
+  parseMarketPrice,
   parseScanResponse,
   scanLanguageFrom,
 } from '~/domain/scan/primitives'
@@ -288,5 +289,29 @@ describe('parseDetectionResponse', () => {
 
     expect(bottles.map((bottle) => bottle.label.name)).toEqual(['Madiran', ''])
     expect(bottles[0].box).toEqual({ x: 0, y: 0.1, width: 0.2, height: 0.8 })
+  })
+})
+
+describe('parseMarketPrice', () => {
+  const answer = (...prices: number[]) =>
+    `* Au Bec Fin : 29,95 €\n* Nicolas : 32 €\n\n\`\`\`json\n${JSON.stringify({ prices })}\n\`\`\``
+
+  test('takes the median of the offers, whatever the order they were read in', () => {
+    expect(parseMarketPrice(answer(77, 29.95, 32))).toBe(32 as never)
+    expect(parseMarketPrice(answer(40, 30, 100, 20))).toBe(35 as never)
+    expect(parseMarketPrice(answer(29.9))).toBe(29.9 as never)
+  })
+
+  test('sets a zero aside', () => {
+    expect(parseMarketPrice(answer(0, 30))).toBe(30 as never)
+  })
+
+  test('answers nothing when no offer was found', () => {
+    expect(parseMarketPrice(answer())).toBeUndefined()
+    expect(parseMarketPrice(answer(0))).toBeUndefined()
+  })
+
+  test('refuses an answer without its closing list', () => {
+    expect(() => parseMarketPrice('* Nicolas : 32 €')).toThrow()
   })
 })

@@ -826,8 +826,10 @@ Utilise les données les plus récentes disponibles sur le web. Si tu ne trouves
 
   /** What one 75 cl bottle sells for today, looked up on the web. `reference` is the
    *  last price read: given, the answers stay on one bottling and one format, so the
-   *  curve follows the market rather than which shops a search met. A lookup
-   *  that fails throws; one that finds nothing answers no price. */
+   *  curve follows the market rather than which shops a search met. The model names
+   *  each shop it read a price at and the median is taken here: asked for the median
+   *  itself, it answered from 216 to 334 € for one same wine. A lookup that fails throws; one
+   *  that finds nothing answers no price. */
   export const marketPriceOf = async (
     beverage: Beverage,
     reference?: EurType,
@@ -861,9 +863,9 @@ Utilise les données les plus récentes disponibles sur le web. Si tu ne trouves
               {
                 text: `Cherche le prix de vente actuel de ce ${BEVERAGE_LABELS[beverage.beverageType]} : ${details}.${lastReading}
 
-Donne le prix médian d'UNE bouteille au format standard (75 cl pour un vin, 70 cl pour un spiritueux), toutes taxes comprises, chez les cavistes et marchands en ligne européens. Ignore les magnums, les lots, les caisses et les enchères. Si ce millésime n'est plus en vente, donne sa cote.
+Relève le prix d'UNE bouteille au format standard (75 cl pour un vin, 70 cl pour un spiritueux), toutes taxes comprises, chez trois à six cavistes ou marchands en ligne européens. C'est exactement cette cuvée : si aucune n'est précisée, la cuvée classique, jamais une cuvée de prestige du même domaine. Ignore les magnums, les lots, les caisses et les enchères. Si ce millésime n'est plus en vente, relève sa cote. N'écris que des prix lus dans les résultats de recherche.
 
-Réponds uniquement en JSON strict, sans markdown : { "price": number ou null }. Si rien ne permet de le chiffrer, mets null.`,
+Écris une ligne par marchand : son nom et son prix. Termine par une dernière ligne en JSON strict : { "prices": [number] }, vide si tu n'as rien trouvé.`,
               },
             ],
           },
@@ -874,7 +876,10 @@ Réponds uniquement en JSON strict, sans markdown : { "price": number ou null }.
       SEARCH_TIMEOUT_MS,
     )
     return {
-      price: parseMarketPrice(responseTextOf(response)),
+      price: parseMarketPrice(
+        // The shops and the closing JSON may come in separate parts.
+        response.candidates?.[0]?.content?.parts?.map(({ text }) => text ?? '').join(''),
+      ),
       usage: capturedUsage('enrichment', response.usageMetadata),
     }
   }
