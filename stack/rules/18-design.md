@@ -179,7 +179,7 @@ updated (rule 9); rules 6, 8 and 9 are the parent's own. The project writes this
 page, `docs/orchestrator.md`, and nowhere else: its `CLAUDE.md` keeps one line per rule and
 points there. `scripts/orchestrator-sweep.sh` prints, in one call, what the parent checks on
 each of the person's messages: `main` ahead or dirty, the slots, stray worktrees and branches,
-the build slot's owner, open pull requests, the server's routines waiting on a session.
+the build slot's owner, open pull requests.
 
 ## Mockups
 

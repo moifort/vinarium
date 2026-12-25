@@ -103,6 +103,12 @@ Never an ignore without `ignoreCount`, which would hide the issue for good; neve
 regression, nor on an error the code mishandles. An issue that keeps coming back gets a fix
 (retry, fallback, handling) before it is ignored again.
 
+**User feedback is read every night.** The app's feedback form lands in Sentry under
+`issue.category:feedback`, which the normal issue search leaves out: it is queried apart. A bug
+confirmed in the code or an event is fixed and reported; a feature request is reported with a
+proposal and built only once the person validates it. A feedback issue is never ignored
+automatically, and the sender's identity is never looked up or written down unasked.
+
 Source maps upload is part of the release workflow, never asked again.
 
 ## Backups and recovery

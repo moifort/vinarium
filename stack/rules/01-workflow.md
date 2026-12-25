@@ -3,7 +3,8 @@
 ## The cycle
 
 1. **Framing.** Understand the intent before coding. If two readings of the request lead to two
-   different pieces of work, ask now, not at the end.
+   different pieces of work, ask now, not at the end. A decision hard to undo gets
+   [Neon's opinion](03-code-review.md#second-review-by-neon) before any code.
 2. **No spec, no plan, no backlog in the repository: the code is the source of truth.** A
    design is discussed in the conversation (the plain explanation below) and the work starts;
    what is decided goes into the code, the guide it changes and the commit message. A plan
@@ -11,7 +12,7 @@
    repository are never kept up and end up contradicting the code. A paid API call states its cost either way, see [13-ai.md](13-ai.md).
 3. **Implementation**, inline, to the final result, without checkpoints.
 4. **Verification**, below.
-5. **Review** before commit, see [03-code-review.md](03-code-review.md).
+5. **Review** before commit, inline, then by Neon when the change is risky, see [03-code-review.md](03-code-review.md).
 6. **Commit**, see [02-commits.md](02-commits.md).
 7. **Screenshot** when a screen changed, below.
 
