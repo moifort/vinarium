@@ -263,9 +263,14 @@ final class WineDetailGalleryTest: XCTestCase {
         let confirm = app.buttons["wine-people-confirm"]
         XCTAssertFalse(confirm.isEnabled)
         field.tap()
+        // Typed text folds the keyboard, and the next touch brings it back with
+        // the sheet: a button would move away under its own tap, so the field
+        // takes that touch first.
         field.typeText("Camille")
+        field.tap()
         try app.buttons["wine-person-add"].tapOrFail()
         field.typeText("Julien")
+        field.tap()
         try confirm.tapOrFail()
         XCTAssertTrue(field.waitForNonExistence(timeout: 5))
         for _ in 0..<4 where !company.isHittable { app.swipeDown() }
