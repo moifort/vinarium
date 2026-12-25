@@ -5,7 +5,9 @@ import {
   bottlesInCellar,
   boxFromGrid,
   gatheredWines,
+  jpegRatio,
   sameWineKey,
+  titleSlantFrom,
 } from '~/domain/scan/business-rules'
 import type { BottleBox, ScanResult } from '~/domain/scan/types'
 
@@ -110,6 +112,84 @@ describe('boxFromGrid', () => {
     expect(clamped.y).toBe(0)
     expect(clamped.width).toBeCloseTo(0.1)
     expect(clamped.height).toBe(1)
+  })
+})
+
+describe('titleSlantFrom', () => {
+  const level = [630, 470, 630, 646] as const
+
+  test('reads a name climbing to the right, and one going down', () => {
+    expect(titleSlantFrom([508, 448, 418, 674], level, 1)).toBe(22)
+    expect(titleSlantFrom([418, 448, 508, 674], level, 1)).toBe(-22)
+  })
+
+  test('counts the grid in the proportions of the photo', () => {
+    expect(titleSlantFrom([508, 448, 418, 674], level, 0.75)).toBe(28)
+    expect(titleSlantFrom([508, 448, 418, 674], undefined, 4 / 3)).toBe(17)
+  })
+
+  test('takes out the tilt of the photo', () => {
+    expect(titleSlantFrom([500, 300, 460, 600], [700, 300, 660, 600], 1)).toBe(0)
+  })
+
+  test('holds a name off by a few degrees as level, and caps a wild one', () => {
+    expect(titleSlantFrom([510, 222, 497, 860], [833, 494, 836, 606], 0.75)).toBe(0)
+    expect(titleSlantFrom([900, 400, 100, 600], level, 1)).toBe(30)
+  })
+
+  test('gives nothing for a line without length', () => {
+    expect(titleSlantFrom([500, 400, 480, 405], level, 1)).toBeUndefined()
+  })
+})
+
+describe('jpegRatio', () => {
+  // A JPEG cut after its frame header: a comment segment, then the size.
+  const jpeg = (marker: number, height: number, width: number) =>
+    Buffer.from([
+      0xff,
+      0xd8,
+      0xff,
+      0xfe,
+      0,
+      4,
+      1,
+      2,
+      0xff,
+      marker,
+      0,
+      11,
+      8,
+      height >> 8,
+      height & 255,
+      width >> 8,
+      width & 255,
+      1,
+      1,
+      0x11,
+      0,
+    ])
+
+  test('reads the size of a photo, baseline or progressive', () => {
+    expect(jpegRatio(jpeg(0xc0, 1000, 750))).toBe(0.75)
+    expect(jpegRatio(jpeg(0xc2, 600, 900))).toBe(1.5)
+  })
+
+  test('reads past the filling a segment may start with', () => {
+    const photo = jpeg(0xc0, 1000, 750)
+    const filled = Buffer.concat([
+      photo.subarray(0, 8),
+      Buffer.from([0xff, 0xff]),
+      photo.subarray(8),
+    ])
+    expect(jpegRatio(filled)).toBe(0.75)
+  })
+
+  test('gives nothing for bytes that are no photo', () => {
+    expect(
+      jpegRatio(Buffer.concat([Buffer.from([0, 0]), jpeg(0xc0, 1000, 750).subarray(2)])),
+    ).toBeUndefined()
+    expect(jpegRatio(Buffer.from('not a photo at all'))).toBeUndefined()
+    expect(jpegRatio(Buffer.alloc(0))).toBeUndefined()
   })
 })
 

@@ -151,6 +151,8 @@ export type LabelTypeface =
 export type LabelEmblem =
   'castle' | 'crest' | 'keys' | 'grapes' | 'mountains' | 'sun' | 'stars' | 'illustration' | 'none'
 export type LabelShape = 'portrait' | 'landscape' | 'square' | 'oval' | 'shield' | 'irregular'
+export type LabelCut = 'straight' | 'arched' | 'crenellated' | 'notched' | 'scalloped' | 'torn'
+export type LabelBandPlace = 'top' | 'middle' | 'bottom'
 export type BottleShape =
   | 'bordeaux'
   | 'burgundy'
@@ -215,6 +217,14 @@ export type LabelTraits = {
   band: boolean
   emblem: LabelEmblem
   shape: LabelShape
+  /** How the top of the paper is cut. */
+  cut?: LabelCut
+  bandColor?: HexColor
+  bandPlace?: LabelBandPlace
+  /** Degrees the name climbs to the right, negative when it goes down, 0 when level. */
+  titleSlant?: number
+  /** The name itself is in gold or silver, whatever the ink of the other lines. */
+  titleMetallic?: boolean
 }
 
 // Fields shared by every beverage, whatever its type.

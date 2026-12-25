@@ -42,6 +42,27 @@ export const LabelShapeEnum = builder.enumType('LabelShape', {
   } as const,
 })
 
+const LabelCutEnum = builder.enumType('LabelCut', {
+  description: 'How the top of the label is cut.',
+  values: {
+    STRAIGHT: { value: 'straight', description: 'A straight edge' },
+    ARCHED: { value: 'arched', description: 'A rounded top' },
+    CRENELLATED: { value: 'crenellated', description: 'The battlements of a castle' },
+    NOTCHED: { value: 'notched', description: 'Corners cut inwards' },
+    SCALLOPED: { value: 'scalloped', description: 'A row of small curves' },
+    TORN: { value: 'torn', description: 'A torn or deckled edge' },
+  } as const,
+})
+
+const LabelBandPlaceEnum = builder.enumType('LabelBandPlace', {
+  description: 'Where the coloured band crosses the label.',
+  values: {
+    TOP: { value: 'top', description: 'Along the top edge' },
+    MIDDLE: { value: 'middle', description: 'Between two areas of paper' },
+    BOTTOM: { value: 'bottom', description: 'Along the bottom edge' },
+  } as const,
+})
+
 const BottleShapeEnum = builder.enumType('BottleShape', {
   description: 'Silhouette observed in the photo',
   values: {
@@ -220,6 +241,31 @@ export const LabelTraitsType = builder.objectRef<LabelTraits>('LabelTraits').imp
     band: t.exposeBoolean('band', { description: 'A coloured band across the label' }),
     emblem: t.expose('emblem', { type: LabelEmblemEnum, description: 'Main picture' }),
     shape: t.expose('shape', { type: LabelShapeEnum, description: 'Outline of the label' }),
+    cut: t.expose('cut', {
+      type: LabelCutEnum,
+      nullable: true,
+      description: 'How the top of the label is cut',
+    }),
+    bandColor: t.expose('bandColor', {
+      type: 'HexColor',
+      nullable: true,
+      description: 'Colour of the band across the label',
+    }),
+    bandPlace: t.expose('bandPlace', {
+      type: LabelBandPlaceEnum,
+      nullable: true,
+      description: 'Where the band crosses the label',
+    }),
+    titleSlant: t.expose('titleSlant', {
+      type: 'Int',
+      nullable: true,
+      description: 'Degrees the name climbs to the right, negative when it goes down',
+    }),
+    titleMetallic: t.expose('titleMetallic', {
+      type: 'Boolean',
+      nullable: true,
+      description: 'The name itself printed in gold or silver',
+    }),
   }),
 })
 
@@ -298,5 +344,19 @@ export const LabelTraitsInput = builder.inputType('LabelTraitsInput', {
     band: t.boolean({ required: true, description: 'A coloured band across the label' }),
     emblem: t.field({ type: LabelEmblemEnum, required: true, description: 'Main picture' }),
     shape: t.field({ type: LabelShapeEnum, required: true, description: 'Outline of the label' }),
+    cut: t.field({ type: LabelCutEnum, description: 'How the top of the label is cut' }),
+    bandColor: t.field({ type: 'HexColor', description: 'Colour of the band across the label' }),
+    bandPlace: t.field({
+      type: LabelBandPlaceEnum,
+      description: 'Where the band crosses the label',
+    }),
+    titleSlant: t.field({
+      type: 'Int',
+      description: 'Degrees the name climbs to the right, negative when it goes down',
+    }),
+    titleMetallic: t.field({
+      type: 'Boolean',
+      description: 'The name itself printed in gold or silver',
+    }),
   }),
 })

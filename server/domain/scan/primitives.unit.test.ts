@@ -91,6 +91,57 @@ describe('BottleDescription', () => {
     })
   })
 
+  test('keeps the band, the cut and the slant of the name, the lines only as an angle', () => {
+    const labelTraits = {
+      ...traits,
+      band: true,
+      cut: 'crenellated',
+      bandColor: '#1D2325',
+      bandPlace: 'bottom',
+      titleLine: [520, 442, 427, 672],
+      levelLine: [632, 470, 634, 646],
+      titleMetallic: true,
+    }
+    const photo = { name: 'La Tour', beverageType: 'wine', labelTraits }
+    const read = parseScanResponse(JSON.stringify(photo), 1569 / 1600)
+    expect(read.labelTraits).toMatchObject({
+      cut: 'crenellated',
+      bandColor: '#1d2325',
+      bandPlace: 'bottom',
+      titleSlant: 23,
+      titleMetallic: true,
+    })
+    expect(read.labelTraits).not.toHaveProperty('titleLine')
+    expect(read.labelTraits).not.toHaveProperty('levelLine')
+
+    const detected = parseDetectionResponse(
+      JSON.stringify({ bottles: [{ ...photo, box_2d: [0, 0, 800, 200] }] }),
+      1569 / 1600,
+    )
+    expect(detected[0].label.labelTraits).toEqual(read.labelTraits)
+  })
+
+  test('drops a cut, a band or a line it cannot read and keeps the rest of the label', () => {
+    const read = parseScanResponse(
+      JSON.stringify({
+        name: 'Talbot',
+        labelTraits: {
+          ...traits,
+          cut: 'wavy',
+          bandColor: 'navy',
+          bandPlace: null,
+          titleLine: [1],
+          titleMetallic: null,
+        },
+      }),
+      1,
+    )
+    expect(read.labelTraits).toMatchObject({ paper: '#f3ead6', emblem: 'castle' })
+    for (const key of ['cut', 'bandColor', 'bandPlace', 'titleSlant', 'titleMetallic']) {
+      expect(read.labelTraits).not.toHaveProperty(key)
+    }
+  })
+
   test('retains observed bottle details independently of an unreadable closure or tint', () => {
     const labelTraits = {
       ...traits,

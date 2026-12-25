@@ -5,13 +5,15 @@ import {
   BEVERAGE_SUBTYPE_VALUES,
   BOTTLE_CLOSURES,
   BOTTLE_SHAPES,
+  LABEL_BAND_PLACES,
+  LABEL_CUTS,
   LABEL_EMBLEMS,
   LABEL_SHAPES,
   LABEL_TYPEFACES,
   LabelTraits,
 } from '~/domain/beverage/primitives'
 import type { Beverage, WineColor } from '~/domain/beverage/types'
-import { MAX_BOTTLES_PER_PHOTO } from '~/domain/scan/business-rules'
+import { jpegRatio, MAX_BOTTLES_PER_PHOTO } from '~/domain/scan/business-rules'
 import * as repository from '~/domain/scan/infrastructure/repository'
 import {
   EnrichSchema,
@@ -543,6 +545,12 @@ export namespace Scan {
               enum: [...LABEL_SHAPES],
               description: "Contour de l'étiquette",
             },
+            cut: { type: 'string', nullable: true, enum: [...LABEL_CUTS] },
+            bandColor: { type: 'string', nullable: true },
+            bandPlace: { type: 'string', nullable: true, enum: [...LABEL_BAND_PLACES] },
+            titleLine: { type: 'array', nullable: true, items: { type: 'integer' } },
+            levelLine: { type: 'array', nullable: true, items: { type: 'integer' } },
+            titleMetallic: { type: 'boolean', nullable: true },
           },
           propertyOrdering: [
             'paper',
@@ -555,6 +563,12 @@ export namespace Scan {
             'band',
             'emblem',
             'shape',
+            'cut',
+            'bandColor',
+            'bandPlace',
+            'titleLine',
+            'levelLine',
+            'titleMetallic',
             'bottleShape',
             'glassColor',
             'liquidColor',
@@ -619,7 +633,7 @@ export namespace Scan {
   // Step 5, for a photo only: describe the label and each visible part of
   // the bottle separately. Colours are the printed ones, corrected for
   // the light of the photo: a white paper under a warm bulb is still white.
-  const LABEL_STEP = `ÉTAPE 5 — Décris l'allure de l'étiquette principale dans labelTraits, sans tenir compte de la bouteille, de la capsule ni du fond de la photo :\n- paper : couleur dominante du papier, en #rrggbb, telle qu'imprimée (corrige la lumière de la photo : un papier blanc sous une lampe chaude reste blanc).\n- ink : couleur du texte principal (le nom), en #rrggbb. accent : seconde couleur nette du texte ou des ornements, sinon null. metallic : true si l'or, l'argent ou une dorure à chaud domine.\n- typeface : police du nom. didone (Didot, Bodoni, fort contraste), garalde (Garamond, Baskerville, empattements classiques, capitales romaines gravées comprises), script (anglaise, calligraphie liée), geometric-sans (Futura, Avenir), humanist-sans (Gill Sans, Optima), slab (empattements carrés), blackletter (gothique), hand (lettrage dessiné à la main). capitals : true si le nom est en capitales.\n- frame : true si un cadre ou un filet entoure le texte. band : true si un bandeau de couleur traverse l'étiquette.\n- emblem : castle (château, bâtiment), crest (blason, écusson, monogramme), keys (clés croisées), grapes (grappe, feuilles de vigne), mountains, sun, stars, illustration (tout autre dessin : animal, personnage), none (texte seul).\n- shape : portrait, landscape, square, oval, shield (écusson ou haut cintré), irregular (découpe libre).\nQuand le décor est lisible, renseigne tous ses champs, même les booléens faux. Si ni étiquette ni contenant reconnaissable, mets labelTraits à null. Si le contenant est net mais le décor illisible, mets unreadableLabel à true et laisse les champs graphiques inconnus absents, sinon false. Un marquage sur verre compte comme décor.
+  const LABEL_STEP = `ÉTAPE 5 — Décris l'allure de l'étiquette principale dans labelTraits, sans tenir compte de la bouteille, de la capsule ni du fond de la photo :\n- paper : couleur dominante du papier, en #rrggbb, telle qu'imprimée (corrige la lumière de la photo : un papier blanc sous une lampe chaude reste blanc).\n- ink : couleur du texte principal (le nom), en #rrggbb. accent : seconde couleur nette du texte ou des ornements, sinon null. metallic : true si l'or, l'argent ou une dorure à chaud domine.\n- typeface : police du nom. didone (Didot, Bodoni, fort contraste), garalde (Garamond, Baskerville, empattements classiques, capitales romaines gravées comprises), script (anglaise, calligraphie liée), geometric-sans (Futura, Avenir), humanist-sans (Gill Sans, Optima), slab (empattements carrés), blackletter (gothique), hand (lettrage dessiné à la main). capitals : true si le nom est en capitales.\n- frame : true si un cadre ou un filet entoure le texte. band : true si un bandeau de couleur traverse l'étiquette.\n- emblem : castle (château, bâtiment), crest (blason, écusson, monogramme), keys (clés croisées), grapes (grappe, feuilles de vigne), mountains, sun, stars, illustration (tout autre dessin : animal, personnage), none (texte seul).\n- shape : portrait, landscape, square, oval, shield (écusson ou haut cintré), irregular (découpe libre).\n- cut : découpe du haut de l'étiquette. straight (droite), arched (cintrée), crenellated (créneaux d'un château), notched (coins échancrés), scalloped (festons), torn (bord déchiré). null si illisible.\n- bandColor : couleur de fond du bandeau, si band est vrai, sinon null. bandPlace : sa position. top (au bord haut), middle (entre deux zones de papier), bottom (au bord bas, rien d'autre dessous).\n- titleLine : ligne de base des plus grandes lettres du nom, [y, x, y, x] : le pied de leur première lettre à gauche puis le pied de leur dernière lettre à droite, normalisés de 0 à 1000 dans l'image. levelLine : même mesure sur la ligne de texte la plus basse de l'étiquette. titleMetallic : true si les lettres du nom sont dorées, argentées ou cuivrées.\nQuand le décor est lisible, renseigne tous ses champs, même les booléens faux. Si ni étiquette ni contenant reconnaissable, mets labelTraits à null. Si le contenant est net mais le décor illisible, mets unreadableLabel à true et laisse les champs graphiques inconnus absents, sinon false. Un marquage sur verre compte comme décor.
 Dans le même objet labelTraits, relève séparément les détails du contenant. Pour chaque champ masqué, hors cadre ou incertain, mets null. Ne déduis rien de la marque, du type ni de la région.
 - bottleShape : bordeaux (épaules hautes, flancs droits), burgundy (épaules tombantes), flute (haute et fine), provence (cintrée), champagne (large et épaisse), round (flacon cylindrique), square (carré), stubby (trapue), longneck (bière à long col). Si le contour est distinctif, préfère le profil précis :
   vins : clavelin (corps large, col court), alsace (flûte très haute), mosel (flûte à pente douce), taperedRose (ventre large rétréci au pied), rhone (col long et épaules obliques), prestige (champenoise large à épaules basses), port (épaulement marqué), antique (ventrue).
@@ -667,7 +681,7 @@ Dans le même objet labelTraits, relève séparément les détails du contenant.
     const usage = capturedUsage('vision', response.usageMetadata)
     const text = responseTextOf(response)
     if (!text) throw new Error('Gemini did not return structured wine data')
-    return { result: parseScanResponse(text), usage }
+    return { result: parseScanResponse(text, jpegRatio(imageBuffer)), usage }
   }
 
   // One grounded call for a typed description: identifies the bottle and
@@ -933,7 +947,7 @@ ${LABEL_STEP}`
     const text = responseTextOf(response)
     if (!text) throw new Error('Gemini did not return the bottles of the photo')
     return {
-      bottles: parseDetectionResponse(text).slice(0, MAX_BOTTLES_PER_PHOTO),
+      bottles: parseDetectionResponse(text, jpegRatio(imageBuffer)).slice(0, MAX_BOTTLES_PER_PHOTO),
       usage,
     }
   }

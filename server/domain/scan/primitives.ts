@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { retainedSubtype } from '~/domain/beverage/business-rules'
 import { pureColor, subtypeFromLegacy } from '~/domain/beverage/legacy-mapping'
 import { BEVERAGE_SUBTYPE_VALUES, LabelTraits } from '~/domain/beverage/primitives'
-import { boxFromGrid, MAX_CASE_SIZE } from '~/domain/scan/business-rules'
+import { boxFromGrid, MAX_CASE_SIZE, titleSlantFrom } from '~/domain/scan/business-rules'
 import type {
   BottleDescription as BottleDescriptionType,
   DetectedBottle,
@@ -64,6 +64,11 @@ const unreadablePrint = {
   paper: '#f5efdf',
   ink: '#372b20',
   accent: undefined,
+  cut: undefined,
+  bandColor: undefined,
+  bandPlace: undefined,
+  titleSlant: undefined,
+  titleMetallic: undefined,
   unreadableLabel: true,
 }
 const lenientLabelTraits = z.unknown().transform((v) => {
@@ -193,9 +198,30 @@ const parseJsonObject = (text: string): unknown => {
   }
 }
 
-export const parseScanResponse = (text: string): ScanResult => {
+const GridLine = z.tuple([z.number(), z.number(), z.number(), z.number()])
+const TitleLines = z.object({
+  labelTraits: z.object({
+    titleLine: GridLine,
+    levelLine: GridLine.optional().catch(undefined),
+  }),
+})
+
+// The two lines the model points at become the slant of the name: the traits kept
+// with a wine say how its label looks, not where it stood in the photo.
+const withTitleSlant = (reading: unknown, ratio: number | undefined): unknown => {
+  const lines = TitleLines.safeParse(reading)
+  if (!lines.success || ratio === undefined) return reading
+  const { titleLine, levelLine } = lines.data.labelTraits
+  const { labelTraits, ...rest } = reading as { labelTraits: object }
+  return {
+    ...rest,
+    labelTraits: { ...labelTraits, titleSlant: titleSlantFrom(titleLine, levelLine, ratio) },
+  }
+}
+
+export const parseScanResponse = (text: string, ratio?: number): ScanResult => {
   const parsed = parseJsonObject(text)
-  return ScanResultSchema.parse(parsed)
+  return ScanResultSchema.parse(withTitleSlant(parsed, ratio))
 }
 
 export const parseEnrichResponse = (text: string): EnrichResult => {
@@ -222,11 +248,11 @@ const GridBox = z.tuple([z.number(), z.number(), z.number(), z.number()])
 // A multi-bottle reply: one entry per bottle, each the fields of a single label
 // plus where the bottle stands. An entry that does not parse is dropped alone,
 // and a bottle without a usable box is dropped too: the app could not cut it out.
-export const parseDetectionResponse = (text: string): DetectedBottle[] => {
+export const parseDetectionResponse = (text: string, ratio?: number): DetectedBottle[] => {
   const parsed = z.object({ bottles: z.array(z.unknown()) }).parse(parseJsonObject(text))
   return parsed.bottles.flatMap((entry) => {
     const box = GridBox.safeParse((entry as { box_2d?: unknown } | null)?.box_2d)
-    const label = ScanResultSchema.safeParse(entry)
+    const label = ScanResultSchema.safeParse(withTitleSlant(entry, ratio))
     if (!box.success || !label.success) return []
     const bottleBox = boxFromGrid(box.data)
     if (bottleBox.width <= 0 || bottleBox.height <= 0) return []

@@ -2079,6 +2079,39 @@ type KnownPerson {
   tasted: Int!
 }
 
+"""Where the coloured band crosses the label."""
+enum LabelBandPlace {
+  """Along the bottom edge"""
+  BOTTOM
+
+  """Between two areas of paper"""
+  MIDDLE
+
+  """Along the top edge"""
+  TOP
+}
+
+"""How the top of the label is cut."""
+enum LabelCut {
+  """A rounded top"""
+  ARCHED
+
+  """The battlements of a castle"""
+  CRENELLATED
+
+  """Corners cut inwards"""
+  NOTCHED
+
+  """A row of small curves"""
+  SCALLOPED
+
+  """A straight edge"""
+  STRAIGHT
+
+  """A torn or deckled edge"""
+  TORN
+}
+
 """The main picture a label carries, if any."""
 enum LabelEmblem {
   """A château or a building"""
@@ -2210,6 +2243,12 @@ type LabelTraits {
   """A coloured band across the label"""
   band: Boolean!
 
+  """Colour of the band across the label"""
+  bandColor: HexColor
+
+  """Where the band crosses the label"""
+  bandPlace: LabelBandPlace
+
   """Body diameter as a percentage of the full bottle height"""
   bodyWidth: Int
 
@@ -2227,6 +2266,9 @@ type LabelTraits {
 
   """Main colour of the closure"""
   closureColor: HexColor
+
+  """How the top of the label is cut"""
+  cut: LabelCut
 
   """Main lettering printed directly on glass"""
   directPrint: Boolean
@@ -2287,6 +2329,12 @@ type LabelTraits {
 
   """Visibly thick glass bottom"""
   thickBase: Boolean
+
+  """The name itself printed in gold or silver"""
+  titleMetallic: Boolean
+
+  """Degrees the name climbs to the right, negative when it goes down"""
+  titleSlant: Int
 
   """Type of the name"""
   typeface: LabelTypeface!
@@ -2303,6 +2351,12 @@ input LabelTraitsInput {
   """A coloured band across the label"""
   band: Boolean!
 
+  """Colour of the band across the label"""
+  bandColor: HexColor
+
+  """Where the band crosses the label"""
+  bandPlace: LabelBandPlace
+
   """Body diameter as a percentage of the full bottle height"""
   bodyWidth: Int
 
@@ -2320,6 +2374,9 @@ input LabelTraitsInput {
 
   """Main colour of the closure"""
   closureColor: HexColor
+
+  """How the top of the label is cut"""
+  cut: LabelCut
 
   """Main lettering printed directly on glass"""
   directPrint: Boolean
@@ -2380,6 +2437,12 @@ input LabelTraitsInput {
 
   """Visibly thick glass bottom"""
   thickBase: Boolean
+
+  """The name itself printed in gold or silver"""
+  titleMetallic: Boolean
+
+  """Degrees the name climbs to the right, negative when it goes down"""
+  titleSlant: Int
 
   """Type of the name"""
   typeface: LabelTypeface!

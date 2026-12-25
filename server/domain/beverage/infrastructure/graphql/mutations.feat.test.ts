@@ -393,10 +393,12 @@ describe('the label traits of a scanned wine', () => {
           paper: "#ffffff", ink: "#154612", metallic: false, typeface: SCRIPT, capitals: false,
           frame: false, band: false, emblem: CREST, shape: OVAL, bottleShape: SWINGTOP, closure: SWING,
           neckWidth: 12, bodyWidth: 31, shoulderStart: 39, shoulderEnd: 55, capsuleHeight: 6,
-          labelTop: 24, labelWidth: 97, labelHeight: 16, embossed: true, neckLabel: true, directPrint: false
+          labelTop: 24, labelWidth: 97, labelHeight: 16, embossed: true, neckLabel: true, directPrint: false,
+          cut: CRENELLATED, bandColor: "#1D2325", bandPlace: BOTTOM, titleSlant: 22, titleMetallic: true
         } }) {
           labelTraits { bottleShape closure neckWidth bodyWidth shoulderStart shoulderEnd capsuleHeight
-            labelTop labelWidth labelHeight embossed neckLabel directPrint unreadableLabel }
+            labelTop labelWidth labelHeight embossed neckLabel directPrint unreadableLabel
+            cut bandColor bandPlace titleSlant titleMetallic }
         }
       }
     `)
@@ -417,6 +419,11 @@ describe('the label traits of a scanned wine', () => {
         neckLabel: true,
         directPrint: false,
         unreadableLabel: null,
+        cut: 'CRENELLATED',
+        bandColor: '#1d2325',
+        bandPlace: 'BOTTOM',
+        titleSlant: 22,
+        titleMetallic: true,
       },
     })
   })

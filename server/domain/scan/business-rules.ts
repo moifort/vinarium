@@ -3,6 +3,7 @@ import {
   Classification,
   Cuvee,
   GrapeVariety,
+  MAX_TITLE_SLANT,
   Producer,
 } from '~/domain/beverage/primitives'
 import type { Beverage, BeverageData } from '~/domain/beverage/types'
@@ -83,6 +84,53 @@ const asLabel = (beverage: Beverage): ScanResult => ({
   vintage: beverage.beverageType === 'wine' ? beverage.wine.vintage : undefined,
   color: beverage.beverageType === 'wine' ? beverage.wine.color : undefined,
 })
+
+/**
+ * How much a label's name climbs, in degrees. The model reads an angle badly and a
+ * position well: it gives the foot of the first and last letters of the name, as
+ * [y, x, y, x] on its 0 to 1000 grid, and those of a line it reads as level, which
+ * takes out the tilt of the hand holding the phone. `ratio` is the photo's width over
+ * its height, the grid being square on any photo. Under eight degrees the two lines
+ * are within the error of the reading: the name is level.
+ */
+export const titleSlantFrom = (
+  title: readonly [number, number, number, number],
+  level: readonly [number, number, number, number] | undefined,
+  ratio: number,
+): number | undefined => {
+  const angle = ([y1, x1, y2, x2]: readonly [number, number, number, number]) =>
+    x2 - x1 < 20 ? undefined : (Math.atan2(y1 - y2, (x2 - x1) * ratio) * 180) / Math.PI
+  const read = angle(title)
+  if (read === undefined) return undefined
+  const slant = Math.round(read - ((level && angle(level)) ?? 0))
+  if (Math.abs(slant) < 8) return 0
+  return Math.min(MAX_TITLE_SLANT, Math.max(-MAX_TITLE_SLANT, slant))
+}
+
+/**
+ * Width over height of a JPEG, read from its frame header. The app draws every photo
+ * upright before sending it, so there is no rotation to undo.
+ */
+export const jpegRatio = (jpeg: Buffer): number | undefined => {
+  if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8) return undefined
+  let at = 2
+  while (at + 9 < jpeg.length && jpeg[at] === 0xff) {
+    const marker = jpeg[at + 1] ?? 0
+    // Any number of 0xff may come before a marker.
+    if (marker === 0xff) {
+      at += 1
+      continue
+    }
+    // SOF0 to SOF15 hold the size, but for the three tables sharing their range.
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      const height = jpeg.readUInt16BE(at + 5)
+      const width = jpeg.readUInt16BE(at + 7)
+      return width > 0 && height > 0 ? width / height : undefined
+    }
+    at += 2 + jpeg.readUInt16BE(at + 2)
+  }
+  return undefined
+}
 
 /** A box the model drew, in its 0 to 1000 `[ymin, xmin, ymax, xmax]` grid,
  *  turned into fractions of the image, clamped inside it. */

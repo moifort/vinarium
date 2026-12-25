@@ -106,6 +106,17 @@ export const LABEL_SHAPES = [
   'irregular',
 ] as const
 
+export const LABEL_CUTS = [
+  'straight',
+  'arched',
+  'crenellated',
+  'notched',
+  'scalloped',
+  'torn',
+] as const
+export const LABEL_BAND_PLACES = ['top', 'middle', 'bottom'] as const
+export const MAX_TITLE_SLANT = 30
+
 export const BOTTLE_SHAPES = [
   'bordeaux',
   'burgundy',
@@ -151,7 +162,7 @@ export const BOTTLE_CLOSURES = [
   'stopper',
 ] as const
 
-const percentage = (min: number, max: number) =>
+const readInt = (min: number, max: number) =>
   z.number().int().min(min).max(max).optional().catch(undefined)
 
 export const LabelTraitsSchema = z.object({
@@ -165,6 +176,13 @@ export const LabelTraitsSchema = z.object({
   band: z.boolean(),
   emblem: z.enum(LABEL_EMBLEMS),
   shape: z.enum(LABEL_SHAPES),
+  // Absent on a label read before the scan looked for them: one that cannot be
+  // read leaves the rest of the label untouched.
+  cut: z.enum(LABEL_CUTS).optional().catch(undefined),
+  bandColor: hexColor.optional().catch(undefined),
+  bandPlace: z.enum(LABEL_BAND_PLACES).optional().catch(undefined),
+  titleSlant: readInt(-MAX_TITLE_SLANT, MAX_TITLE_SLANT),
+  titleMetallic: z.boolean().optional().catch(undefined),
   // An unreadable bottle detail must not discard the rest of the scan.
   bottleShape: z.enum(BOTTLE_SHAPES).optional().catch(undefined),
   glassColor: hexColor.optional().catch(undefined),
@@ -174,14 +192,14 @@ export const LabelTraitsSchema = z.object({
   ribbed: z.boolean().optional().catch(undefined),
   thickBase: z.boolean().optional().catch(undefined),
   neckBandColor: hexColor.optional().catch(undefined),
-  bodyWidth: percentage(12, 76),
-  neckWidth: percentage(3, 24),
-  shoulderStart: percentage(10, 49),
-  shoulderEnd: percentage(22, 72),
-  capsuleHeight: percentage(2, 38),
-  labelTop: percentage(10, 87),
-  labelHeight: percentage(6, 66),
-  labelWidth: percentage(20, 100),
+  bodyWidth: readInt(12, 76),
+  neckWidth: readInt(3, 24),
+  shoulderStart: readInt(10, 49),
+  shoulderEnd: readInt(22, 72),
+  capsuleHeight: readInt(2, 38),
+  labelTop: readInt(10, 87),
+  labelHeight: readInt(6, 66),
+  labelWidth: readInt(20, 100),
   embossed: z.boolean().optional().catch(undefined),
   directPrint: z.boolean().optional().catch(undefined),
   neckLabel: z.boolean().optional().catch(undefined),
