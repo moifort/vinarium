@@ -59,6 +59,32 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertTrue(rating.label.contains("3"))
     }
 
+    func testAScrollFromTheStarsMovesThePageAndASlideRates() throws {
+        let app = open("wineDetailOut", appearance: "light")
+        let rating = try app.descendants(matching: .any)["hero-rating"].firstMatch.waitOrFail()
+        let before = rating.frame.minY
+        let stars = rating.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+        stars.press(forDuration: 0.05, thenDragTo: stars.withOffset(CGVector(dx: 0, dy: -200)))
+        XCTAssertLessThan(rating.frame.minY, before - 100)
+        XCTAssertEqual(rating.label, "Note : 4 sur 5")
+        app.swipeDown()
+        let first = rating.coordinate(withNormalizedOffset: .init(dx: 0.1, dy: 0.5))
+        first.press(forDuration: 0.05, thenDragTo: rating.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)))
+        XCTAssertEqual(rating.label, "Note : 3 sur 5")
+    }
+
+    func testAScrollFromTheCellarTileMovesThePageAndASwipeChangesCellar() throws {
+        let app = open("wineDetailCellars", appearance: "light")
+        let slot = try app.buttons["wine-detail-slot"].waitOrFail()
+        let before = slot.frame.minY
+        let tile = slot.coordinate(withNormalizedOffset: .init(dx: 0.3, dy: 0.5))
+        tile.press(forDuration: 0.05, thenDragTo: tile.withOffset(CGVector(dx: 0, dy: -200)))
+        XCTAssertLessThan(slot.frame.minY, before - 100)
+        XCTAssertTrue(slot.label.hasPrefix("Cave du bas"))
+        slot.swipeLeft()
+        XCTAssertFalse(slot.label.hasPrefix("Cave du bas"))
+    }
+
     func testAddingFavoriteKeepsTheRatingOutsideTheCellar() throws {
         let app = open("wineDetailOut", appearance: "dark")
         let rating = try app.descendants(matching: .any)["hero-rating"].firstMatch.waitOrFail()
@@ -83,7 +109,7 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertTrue((slot.value as? String)?.contains("En cave depuis") == true)
         XCTAssertEqual(place.label, "Lieu de dégustation")
         XCTAssertEqual(place.value as? String, "Margaux, France")
-        try editComment("wine-notes", in: app)
+        try editComment(in: app)
         XCTAssertTrue(app.buttons["remove-from-cellar-button"].exists)
     }
 
@@ -137,7 +163,7 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertEqual(company.frame.width, advice.frame.width, accuracy: 1)
         XCTAssertFalse(app.buttons["wine-detail-slot"].exists)
         XCTAssertFalse(app.buttons["remove-from-cellar-button"].exists)
-        try editComment("wine-tasting-notes", in: app)
+        try editComment(in: app)
     }
 
     func testLargestTextStacksTheTilesAndKeepsTheAddAction() throws {
@@ -206,7 +232,7 @@ final class WineDetailGalleryTest: XCTestCase {
         let giver = try app.buttons["wine-add-giver"].waitOrFail()
         let advice = try app.buttons["wine-add-recommendation"].waitOrFail()
         XCTAssertEqual(add.label, "Pièce jointe")
-        XCTAssertLessThan(app.buttons["wine-notes"].frame.maxY, giver.frame.minY)
+        XCTAssertLessThan(app.buttons["wine-my-comment"].frame.maxY, giver.frame.minY)
         XCTAssertGreaterThan(advice.frame.minY, giver.frame.maxY)
         XCTAssertLessThan(advice.frame.maxX, add.frame.minX)
         let company = try app.buttons["wine-add-company"].waitOrFail()
@@ -357,11 +383,10 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertFalse(app.buttons["add-attachment-button"].exists)
     }
 
-    private func editComment(_ identifier: String, in app: XCUIApplication) throws {
+    /// The comment button opens the viewer's own comment in the composer, and what is
+    /// saved shows in their bubble.
+    private func editComment(in app: XCUIApplication) throws {
         try app.buttons["wine-detail-comments"].tapOrFail()
-        let bubble = try app.buttons[identifier].waitOrFail()
-        XCTAssertTrue(bubble.wait(for: \.isHittable, toEqual: true, timeout: 5))
-        bubble.tap()
         let save = try app.buttons["wine-comment-save"].waitOrFail()
         XCTAssertFalse(save.isEnabled)
         let field = try app.descendants(matching: .any)["wine-comment-text"].firstMatch.waitOrFail()
@@ -370,6 +395,7 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertTrue(save.isEnabled)
         save.tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        let bubble = try app.buttons["wine-my-comment"].waitOrFail(timeout: 5)
         XCTAssertTrue(bubble.label.contains("Cassis."))
     }
 }
