@@ -45,6 +45,7 @@ export const verificationEnvironments = (): Environment[] => {
 // and the subscriber's money is already gone.
 const verifyAcrossEnvironments = async <T>(
   verify: (verifier: SignedDataVerifier) => Promise<T>,
+  level: 'info' | 'warn' = 'warn',
 ): Promise<T | 'invalid-signature'> => {
   const {
     SignedDataVerifier: Verifier,
@@ -80,7 +81,7 @@ const verifyAcrossEnvironments = async <T>(
       refusals.push(`${environment}: ${refusalOf(error)}`)
     }
   }
-  logger.warn(`Apple signed data verified by no environment (${refusals.join(', ')})`)
+  logger[level]('Apple signed data verified by no environment', { refusals })
   return 'invalid-signature'
 }
 
@@ -139,8 +140,11 @@ export namespace Apple {
   export const verifyNotification = async (
     signedPayload: string,
   ): Promise<AppleNotification | 'invalid-signature'> => {
-    const payload = await verifyAcrossEnvironments((verifier) =>
-      verifier.verifyAndDecodeNotification(signedPayload),
+    // Anyone can post to the webhook, so a forged payload is logged without an alert.
+    // A misconfiguration of ours still raises one, through the app's transactions.
+    const payload = await verifyAcrossEnvironments(
+      (verifier) => verifier.verifyAndDecodeNotification(signedPayload),
+      'info',
     )
     if (payload === 'invalid-signature') return 'invalid-signature'
 

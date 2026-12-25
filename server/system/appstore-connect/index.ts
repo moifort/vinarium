@@ -3,12 +3,9 @@ import { gunzipSync } from 'node:zlib'
 import { chunk } from 'lodash-es'
 import type { Month } from '~/domain/shared/types'
 import { config } from '~/system/config/index'
-import { createLogger } from '~/system/logger'
 import { parseSalesReport, premiumTotals } from './sales-report'
 
 const API_URL = 'https://api.appstoreconnect.apple.com/v1/salesReports'
-
-const logger = createLogger('appstore-connect')
 
 export namespace AppStoreConnect {
   // What the App Store sold over the month so far, summed from its daily sales
@@ -73,7 +70,6 @@ export namespace AppStoreConnect {
     })
     if (response.status === 404) return undefined
     if (!response.ok) {
-      logger.error(`salesReports ${day} answered ${response.status}`)
       throw new Error(`App Store Connect salesReports answered ${response.status}`)
     }
     return gunzipSync(Buffer.from(await response.arrayBuffer())).toString('utf8')

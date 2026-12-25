@@ -7,7 +7,11 @@ import { exhausted, totalRemaining } from '~/domain/quota/business-rules'
 import { QuotaCommand } from '~/domain/quota/command'
 import { QuotaQuery } from '~/domain/quota/query'
 import { Scan } from '~/domain/scan'
-import { MAX_BOTTLES_PER_ADD, MAX_DETECTIONS_PER_DAY } from '~/domain/scan/business-rules'
+import {
+  MAX_BOTTLES_PER_ADD,
+  MAX_DETECTIONS_PER_DAY,
+  modelUnavailable,
+} from '~/domain/scan/business-rules'
 import * as ScanCommand from '~/domain/scan/command'
 import { KeptWineInputType } from '~/domain/scan/infrastructure/graphql/inputs'
 import { DetectedWineType, ScanResultType } from '~/domain/scan/infrastructure/graphql/types'
@@ -131,7 +135,7 @@ const meteredScan = async (
   } catch (error) {
     // The cause stays on the server: a fetch error quotes the model URL, and a
     // deliberate GraphQLError is never captured by Sentry, so log it here.
-    logger.error('scan failed', error)
+    logger[modelUnavailable(error) ? 'info' : 'error']('scan failed', { error })
     return domainError('SCAN_FAILED', 'The model could not read this beverage')
   }
 }
@@ -182,7 +186,7 @@ builder.mutationField('detectBottles', (t) =>
         await AdminCommand.recordAiUsage({ cacheHit: false, vision: usage }).catch(() => {})
         return wines
       } catch (error) {
-        logger.error('bottle detection failed', error)
+        logger[modelUnavailable(error) ? 'info' : 'error']('bottle detection failed', { error })
         return domainError('SCAN_FAILED', 'The model could not read this photo')
       }
     },

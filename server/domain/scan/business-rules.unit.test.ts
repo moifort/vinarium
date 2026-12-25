@@ -5,6 +5,7 @@ import {
   bottlesInCellar,
   boxFromGrid,
   gatheredWines,
+  modelUnavailable,
   sameWineKey,
 } from '~/domain/scan/business-rules'
 import type { BottleBox, ScanResult } from '~/domain/scan/types'
@@ -156,5 +157,22 @@ describe('beverageDataOf', () => {
     expect(
       beverageDataOf({ recognized: true, name: 'La Chouffe', beverageType: 'beer' }).wine,
     ).toBeUndefined()
+  })
+})
+
+describe('a model call that failed', () => {
+  const answered = (status: number) => Object.assign(new Error(`${status}`), { status })
+
+  test('is an outage when the model is down or too slow', () => {
+    expect(modelUnavailable(answered(503))).toBe(true)
+    // As ofetch reports a timeout: an error of its own around the real one.
+    const slow = new Error('no response', { cause: new DOMException('timeout', 'TimeoutError') })
+    expect(modelUnavailable(slow)).toBe(true)
+  })
+
+  test('is ours to look at for anything else', () => {
+    expect(modelUnavailable(answered(429))).toBe(false)
+    expect(modelUnavailable(answered(400))).toBe(false)
+    expect(modelUnavailable(new Error('Gemini did not return structured wine data'))).toBe(false)
   })
 })

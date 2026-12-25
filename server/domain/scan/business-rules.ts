@@ -154,3 +154,17 @@ export const beverageDataOf = (label: ScanResult): BeverageData => {
     ...(label.beverageType === 'wine' ? { wine: wine ?? {} } : {}),
   }
 }
+
+const UNAVAILABLE_STATUSES = new Set([500, 502, 503, 504])
+
+/** The model's own outage, or an answer that took too long: nothing here can fix it,
+ *  so it is counted in the logs and raises no alert. A 429 or a 4xx is ours (a spent
+ *  quota, a request the model refuses) and does. ofetch wraps a timeout in an error
+ *  of its own, hence the cause. */
+export const modelUnavailable = (error: unknown): boolean => {
+  if (!(error instanceof Error)) return false
+  const { statusCode, status = statusCode } = error as { statusCode?: number; status?: number }
+  if (status !== undefined) return UNAVAILABLE_STATUSES.has(status)
+  const names = [error.name, (error.cause as { name?: string } | undefined)?.name]
+  return names.includes('TimeoutError') || names.includes('AbortError')
+}

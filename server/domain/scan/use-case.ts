@@ -151,7 +151,7 @@ const enrichedLabel = async (
     )
     return { label: Scan.mergeEnrichment(label, result), usage }
   } catch (error) {
-    logger.info('kept wine enrichment failed', { error, name: label.name })
+    logger.info('kept wine enrichment failed', { error, typed: { name: label.name } })
     return { label }
   }
 }

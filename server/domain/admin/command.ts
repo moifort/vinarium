@@ -100,7 +100,7 @@ const revenueOf = async (month: Month, last: Revenue | undefined) => {
     if (!sales) return last
     return { month, proceedsEur: Eur(sales.proceedsEur), grossEur: Eur(sales.grossEur) }
   } catch (error) {
-    logger.error('App Store revenue refresh failed, keeping the last figure', error)
+    logger.warn('App Store revenue refresh failed, keeping the last figure', { error })
     return last
   }
 }
@@ -130,7 +130,7 @@ const costsOf = async (month: Month, last: MonthCosts | undefined) => {
       ...(previousMonthEur !== undefined ? { previousMonthEur: Eur(previousMonthEur) } : {}),
     } satisfies MonthCosts
   } catch (error) {
-    logger.error('GCP billing refresh failed, keeping the last figure', error)
+    logger.warn('GCP billing refresh failed, keeping the last figure', { error })
     return ofMonth(month, last)
   }
 }
@@ -144,7 +144,7 @@ const sessionsOf = async (month: Month, now: Date, last: MonthSessions | undefin
       days: days.map((day) => ({ day: Day(day.day), sessions: Count(day.sessions) })),
     } satisfies MonthSessions
   } catch (error) {
-    logger.error('GA4 sessions refresh failed, keeping the last figure', error)
+    logger.warn('GA4 sessions refresh failed, keeping the last figure', { error })
     return ofMonth(month, last)
   }
 }

@@ -1,10 +1,7 @@
 import type { Month } from '~/domain/shared/types'
 import { config } from '~/system/config/index'
 import * as firebase from '~/system/firebase'
-import { createLogger } from '~/system/logger'
 import { type BilledDay, parseDailyCosts } from './daily-costs'
-
-const logger = createLogger('gcp-billing')
 
 // How the export names the Gemini API. Every other service of the project is
 // infrastructure (functions, Firestore, storage, scheduler…).
@@ -59,7 +56,6 @@ export namespace GcpBilling {
       },
     )
     if (!response.ok) {
-      logger.error(`BigQuery query answered ${response.status}`)
       throw new Error(`BigQuery billing query answered ${response.status}`)
     }
     return parseDailyCosts(await response.json())

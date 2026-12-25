@@ -174,7 +174,7 @@ Because there is no read-model layer, composite views are assembled in two ways:
 
 ## Observability
 
-- **Logging** — structured logging via [consola](https://github.com/unjs/consola). Each module creates a tagged logger:
+- **Logging** — one JSON line per log in production, read by Cloud Logging with its `severity` (`severity>=WARNING`); [consola](https://github.com/unjs/consola) in development. Each module creates a tagged logger:
 
   ```ts
   import { createLogger } from '~/system/logger'
@@ -183,4 +183,7 @@ Because there is no read-model layer, composite views are assembled in two ways:
   ```
 
   The factory is in `server/system/logger.ts`. Never use raw `console.log`.
+  Every `warn` and `error` also goes to Sentry, `info` never does: an expected failure (a model
+  outage, a forged webhook call) is an `info`. Text a person typed goes under `typed`, which stays
+  in our logs: `log.warn('enrichment failed', { error, typed: { name } })`.
 - **Sentry** — initialised in `server/plugins/00-sentry.ts` with the instrumentation in `server/system/sentry/`. Unexpected errors (thrown from resolvers/commands) are captured automatically.
