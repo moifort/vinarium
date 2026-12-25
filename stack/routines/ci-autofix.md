@@ -182,8 +182,7 @@ Only when `daily` is true. For every repository:
    Renovate's own branches (`renovate/*`, `dependabot/*`) are left to Renovate.
 3. **Who owns a branch.** A `claude/*` branch belongs to the routine its prefix names
    (`claude/ci-*` this one, `claude/sentry-*` Sentry triage, `claude/android-*` the Android
-   catch-up...), and so do the branches a routine has another agent push: `astra/android-*` the
-   Android catch-up by Astra, `gemini/audit-*` the Gemini audit. Its owner is **gone** when no session of that routine is running (`tmux ls`, the
+   catch-up...). Its owner is **gone** when no session of that routine is running (`tmux ls`, the
    routine's lock or state file) and the branch has not moved for 24 hours; otherwise it is left to
    its owner, untouched. Any other branch is **a person's**: never pushed to, rerun, merged or
    opened as a pull request; it is closed or deleted only by the 7-day rule (steps 4 and 5).
