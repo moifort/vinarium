@@ -103,8 +103,9 @@ final class WineDetailGalleryTest: XCTestCase {
         let place = try app.buttons["wine-detail-location"].waitOrFail()
         XCTAssertLessThan(slot.frame.maxX, place.frame.minX)
         XCTAssertEqual(slot.frame.midY, place.frame.midY, accuracy: 1)
-        XCTAssertEqual(slot.frame.height, 112, accuracy: 1)
-        XCTAssertEqual(place.frame.height, 112, accuracy: 1)
+        // The coordinates have their own line above the cellar's name: the map follows the tile.
+        XCTAssertGreaterThanOrEqual(slot.frame.height, 112)
+        XCTAssertEqual(place.frame.height, slot.frame.height, accuracy: 1)
         XCTAssertTrue(slot.label.contains("A1"))
         XCTAssertTrue((slot.value as? String)?.contains("En cave depuis") == true)
         XCTAssertEqual(place.label, "Lieu de dégustation")
