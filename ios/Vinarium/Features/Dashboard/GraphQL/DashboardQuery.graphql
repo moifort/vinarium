@@ -119,6 +119,7 @@ query Dashboard {
       winePrice
       position
       hasSlot
+      cellarId
       cellarName
       actor {
         displayName
@@ -142,6 +143,7 @@ query Dashboard {
       winePrice
       position
       hasSlot
+      cellarId
       cellarName
       actor {
         displayName

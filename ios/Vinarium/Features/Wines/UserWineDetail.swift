@@ -238,6 +238,8 @@ struct CellarMove: Codable, Sendable {
     let place: BottlePlace
     /// The housemate who moved it; nil when the viewer did.
     var byName: String?
+    /// The cellar it was in, nil when it was not recorded.
+    var cellar: MovementCellar? = nil
 }
 
 struct GiftInfo: Codable, Sendable {

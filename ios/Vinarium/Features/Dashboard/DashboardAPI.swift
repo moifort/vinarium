@@ -184,7 +184,8 @@ private func mapHistory<T: DashboardJournalEvent>(_ e: T) -> DashboardHistoryEve
         producer: e.producerValue,
         labelFamily: e.labelFamilyValue,
         labelTraits: e.labelTraitsValue,
-        price: e.winePriceValue
+        price: e.winePriceValue,
+        cellar: e.cellarValue
     )
 }
 
@@ -199,6 +200,7 @@ protocol DashboardJournalEvent {
     var wineVintageValue: Int? { get }
     /// The slot, or the name of a cellar without slots.
     var placeValue: BottlePlace { get }
+    var cellarValue: MovementCellar? { get }
     /// The household member behind the move, nil when it was you.
     var memberNameValue: String? { get }
     var producerValue: String? { get }
@@ -225,6 +227,7 @@ extension VinariumGraphQL.DashboardQuery.Data.Dashboard.LastExit: DashboardJourn
     var wineColorValue: WineColor? { wineColor.map { WineColor(graphql: $0) } }
     var wineVintageValue: Int? { wineVintage }
     var placeValue: BottlePlace { .journal(position, hasSlot: hasSlot, cellarName: cellarName) }
+    var cellarValue: MovementCellar? { MovementCellar(id: cellarId, name: cellarName) }
     var memberNameValue: String? { actor.isMine ? nil : actor.displayName }
     var producerValue: String? { beverageProducer }
     var labelFamilyValue: BottleArtwork.LabelFamily? { BottleArtwork.LabelFamily(graphql: wineLabelFamily) }
@@ -249,6 +252,7 @@ extension VinariumGraphQL.DashboardQuery.Data.Dashboard.History: DashboardJourna
     var wineColorValue: WineColor? { wineColor.map { WineColor(graphql: $0) } }
     var wineVintageValue: Int? { wineVintage }
     var placeValue: BottlePlace { .journal(position, hasSlot: hasSlot, cellarName: cellarName) }
+    var cellarValue: MovementCellar? { MovementCellar(id: cellarId, name: cellarName) }
     var memberNameValue: String? { actor.isMine ? nil : actor.displayName }
     var producerValue: String? { beverageProducer }
     var labelFamilyValue: BottleArtwork.LabelFamily? { BottleArtwork.LabelFamily(graphql: wineLabelFamily) }

@@ -163,8 +163,8 @@ extension DebugGallery {
             consumption: nil, gift: nil, recommendation: nil,
             moves: [
                 CellarMove(kind: .placed, date: placed.addingTimeInterval(86400 * 20), place: .cellar("Placard")),
-                CellarMove(kind: .removed, date: placed.addingTimeInterval(86400 * 20), place: "B3"),
-                CellarMove(kind: .placed, date: placed, place: "B3"),
+                CellarMove(kind: .removed, date: placed.addingTimeInterval(86400 * 20), place: "B3", cellar: .init(id: "bas", name: nil)),
+                CellarMove(kind: .placed, date: placed, place: "B3", cellar: .init(id: "bas", name: nil)),
             ],
             cuveeSlots: bottles + (inTwoCellars ? [elsewhere] : [])
         )

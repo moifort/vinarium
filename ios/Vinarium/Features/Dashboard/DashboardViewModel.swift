@@ -150,7 +150,7 @@ final class DashboardViewModel {
             },
             tastings: data.recentTastings.map(shelfItem),
             recent: moves.enumerated().map { index, event in
-                event.activityItem(index: index)
+                event.activityItem(index: index, cellarIDs: data.cellars.map(\.id))
             },
             favorites: data.favorites.map(shelfItem)
         )
@@ -182,7 +182,8 @@ final class DashboardViewModel {
 }
 
 extension DashboardHistoryEvent {
-    @MainActor func activityItem(index: Int) -> HomeWineList.Item {
+    /// `cellarIDs` are the household's cellars, to tell when the move must name its own.
+    @MainActor func activityItem(index: Int, cellarIDs: [String] = []) -> HomeWineList.Item {
         .init(
             id: "\(index)-\(id)",
             wineId: wineId,
@@ -194,6 +195,7 @@ extension DashboardHistoryEvent {
             vintage: wineVintage,
             domain: ProducerOverline.domain(for: producer, name: wineName),
             position: place,
+            cellar: cellar?.shown(at: place, among: cellarIDs),
             hasLeftCellar: hasLeftCellar,
             memberName: memberName,
             labelFamily: labelFamily,

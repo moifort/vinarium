@@ -49,6 +49,7 @@ struct HomeWineList: View {
             HomeWineCard(
                 item: item, title: item.name,
                 subtitle: corner == .rating ? item.tastingSubtitle : item.vintageFirstSubtitle,
+                spokenSubtitle: corner == .rating ? item.spokenTastingSubtitle : nil,
                 tag: tag(item), titleLines: 1, aspectRatio: Self.aspectRatio
             )
         }
@@ -93,6 +94,9 @@ extension HomeWineList {
         var caption: String? = nil
         /// The slot, nil when the wine is out of the cellar.
         var position: BottlePlace? = nil
+        /// The cellar to name before the slot, nil when the slot says enough. A cellar
+        /// without slots keeps its own here, for the color of its tag.
+        var cellar: MovementCellar? = nil
         var hasLeftCellar = false
         /// The household member behind a cellar move, nil when it was you.
         var memberName: String? = nil
@@ -106,21 +110,29 @@ extension HomeWineList {
         var rating: Int? = nil
         var isFavorite = false
 
-        var dateLabel: String? {
+        var dateLabel: String? { day(today: String(localized: "Auj."), month: .abbreviated) }
+
+        /// The date read out, nothing abbreviated.
+        var spokenDate: String? { day(today: String(localized: "Aujourd’hui"), month: .wide) }
+
+        private func day(today: String, month: Date.FormatStyle.Symbol.Month) -> String? {
             guard let date else { return nil }
             let calendar = Calendar.autoupdatingCurrent
-            if calendar.isDateInToday(date) { return String(localized: "Aujourd’hui") }
+            if calendar.isDateInToday(date) { return today }
             if calendar.isDateInYesterday(date) { return String(localized: "Hier") }
             let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: .now).day
             if let days, (2...6).contains(days) {
                 return date.formatted(.dateTime.weekday(.wide)).localizedCapitalized
             }
-            let format = Date.FormatStyle.dateTime.day().month(.abbreviated)
-            return date.formatted(calendar.isDate(date, equalTo: .now, toGranularity: .year) ? format : format.year())
+            let format = Date.FormatStyle.dateTime.day().month(month)
+            return date.compact(calendar.isDate(date, equalTo: .now, toGranularity: .year) ? format : format.year())
         }
 
-        var tastingSubtitle: String? {
-            let parts = [vintage.map { String($0) }, dateLabel].compactMap { $0 }
+        var tastingSubtitle: String? { tastingSubtitle(on: dateLabel) }
+        var spokenTastingSubtitle: String? { tastingSubtitle(on: spokenDate) }
+
+        private func tastingSubtitle(on day: String?) -> String? {
+            let parts = [vintage.map { String($0) }, day].compactMap { $0 }
             return parts.isEmpty ? nil : parts.joined(separator: " · ")
         }
 

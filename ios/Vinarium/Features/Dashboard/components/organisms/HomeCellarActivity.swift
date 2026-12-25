@@ -10,11 +10,6 @@ struct HomeCellarActivity: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     private let ground = Color(light: 0xF6F5F6, dark: 0x1C1C1E)
 
-    private var captionLayout: AnyLayout {
-        typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3)) : AnyLayout(HStackLayout(spacing: 6))
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HomeSectionHeader(title: "Activité récente de la cave", onTapped: onSeeAll)
@@ -41,32 +36,92 @@ struct HomeCellarActivity: View {
         CellarActivityRow(
             item: item, ground: ground, first: item.id == items.first?.id, last: item.id == items.last?.id
         ) {
-            captionLayout {
-                if let member = item.memberName { MemberTag(name: member) }
+            caption(item)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    /// One line while everything fits; else the member takes a line of their own.
+    @ViewBuilder private func caption(_ item: HomeWineList.Item) -> some View {
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 3) {
+                member(item)
+                cellar(item)
                 if let position = item.position, !position.isEmpty {
-                    if typeSize.isAccessibilitySize {
-                        Text(verbatim: position.text)
-                            .accessibilityLabel(Text(verbatim: position.spoken))
-                    } else {
-                        // Only the names give way: the slot and the date stay whole.
-                        let isSlot = if case .slot = position { true } else { false }
-                        HomeWinePosition(position: position, compact: true)
-                            .layoutPriority(isSlot ? 1 : 0)
-                    }
+                    Text(verbatim: position.text)
+                        .accessibilityLabel(Text(verbatim: position.spoken))
                 }
-                if let date = item.dateLabel {
-                    HStack(spacing: 6) {
-                        if !typeSize.isAccessibilitySize, item.memberName != nil || item.position?.isEmpty == false {
-                            Text(verbatim: "·").accessibilityHidden(true)
-                        }
-                        Text(verbatim: date).lineLimit(1)
-                    }
-                    .layoutPriority(1)
+                date(item)
+            }
+        } else if item.memberName == nil {
+            place(item)
+        } else {
+            let place = place(item)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Self.spacing(item)) {
+                    member(item)
+                    place
+                }
+                // It fits, yet a stack offers each half the width: the slot would be cut.
+                .fixedSize()
+                VStack(alignment: .leading, spacing: 4) {
+                    member(item)
+                    place
                 }
             }
-            .font(.footnote)
-            .foregroundStyle(.secondary)
         }
+    }
+
+    /// Only the names give way: the slot and the date stay whole.
+    private func place(_ item: HomeWineList.Item) -> some View {
+        HStack(spacing: Self.spacing(item)) {
+            cellar(item)
+            if let position = item.position, !position.isEmpty {
+                switch position {
+                case .slot:
+                    HomeWinePosition(position: position, compact: true)
+                        .layoutPriority(1)
+                case let .cellar(name):
+                    CellarTag(name: name, cellarID: item.cellar?.id)
+                }
+                if item.date != nil, Self.namedCellar(item) == nil {
+                    Text(verbatim: "·").accessibilityHidden(true)
+                        .layoutPriority(1)
+                }
+            }
+            date(item)
+        }
+    }
+
+    @ViewBuilder private func member(_ item: HomeWineList.Item) -> some View {
+        if let member = item.memberName { MemberTag(name: member) }
+    }
+
+    /// A name a little too long shrinks before it is cut.
+    @ViewBuilder private func cellar(_ item: HomeWineList.Item) -> some View {
+        if let cellar = Self.namedCellar(item) {
+            CellarTag(name: cellar.name, cellarID: cellar.id)
+                .minimumScaleFactor(0.85)
+        }
+    }
+
+    @ViewBuilder private func date(_ item: HomeWineList.Item) -> some View {
+        if let date = item.dateLabel {
+            Text(verbatim: date)
+                .lineLimit(1)
+                .accessibilityLabel(Text(verbatim: item.spokenDate ?? date))
+                .layoutPriority(1)
+        }
+    }
+
+    /// A cellar without slots already reads as its name.
+    private static func namedCellar(_ item: HomeWineList.Item) -> MovementCellar? {
+        if case .slot = item.position { item.cellar } else { nil }
+    }
+
+    private static func spacing(_ item: HomeWineList.Item) -> CGFloat {
+        namedCellar(item) == nil ? 6 : 5
     }
 }
 

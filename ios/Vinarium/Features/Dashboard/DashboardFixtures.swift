@@ -38,16 +38,25 @@ extension DashboardCellar {
 }
 
 extension DashboardPage.Content {
+    /// The sample's moves, all in one cellar; nil in a household that has no other.
+    private static func moves(in cellar: MovementCellar?) -> [HomeWineList.Item] {
+        sample.recent.map { move in
+            var move = move
+            move.cellar = cellar
+            return move
+        }
+    }
+
     static let singleCellar = DashboardPage.Content(
         figures: .init(bottleCount: 13, readyCount: 5, favoriteCount: 4, totalValue: 1850),
         cellars: [DashboardCellar.samples[0]], featured: Array(sample.featured.prefix(3)),
-        tastings: sample.tastings, recent: sample.recent, favorites: sample.favorites
+        tastings: sample.tastings, recent: moves(in: nil), favorites: sample.favorites
     )
 
     static let withSpirits = DashboardPage.Content(
         figures: .init(bottleCount: 17, readyCount: 5, favoriteCount: 4, totalValue: 1850),
         cellars: DashboardCellar.withSpirits, featured: Array(sample.featured.prefix(3)),
-        tastings: sample.tastings, recent: sample.recent, favorites: sample.favorites
+        tastings: sample.tastings, recent: moves(in: .init(id: "main", name: nil)), favorites: sample.favorites
     )
 
     static let mixedCellars = DashboardPage.Content(
@@ -64,7 +73,7 @@ extension DashboardPage.Content {
         .init(
             figures: .init(bottleCount: inventory.occupied, readyCount: 5, favoriteCount: 4, totalValue: 1850),
             cellars: [.init(id: "main", name: nil, inventory: inventory, pendingSetup: pendingSetup)],
-            featured: singleCellar.featured, tastings: sample.tastings, recent: sample.recent, favorites: sample.favorites
+            featured: singleCellar.featured, tastings: sample.tastings, recent: singleCellar.recent, favorites: sample.favorites
         )
     }
 

@@ -460,7 +460,8 @@ private struct VintageTile: View {
             } else if let lastAddedAt {
                 Spacer(minLength: 8)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(lastAddedAt, format: .dateTime.day().month(.abbreviated))
+                    Text(verbatim: lastAddedAt.compact(.dateTime.day().month(.abbreviated)))
+                        .accessibilityLabel(Text(lastAddedAt, format: .dateTime.day().month(.wide)))
                         .font(.title.weight(.semibold)).tracking(-1)
                         .foregroundStyle(Color.vintageAccent)
                     Text(lastAddedAt, format: .dateTime.year())

@@ -755,7 +755,7 @@ struct WineDetailView: View {
         peoplePhotos: WineContactPhotos = .init(),
         now: Date = .now
     ) -> WineDetailPage.Content {
-        let day: (Date) -> String = { $0.formatted(date: .abbreviated, time: .omitted) }
+        let day: (Date) -> String = { $0.compactDay }
         let inCellar = detail.cellar.map { $0.dateOut == nil } ?? false
 
         var facts: [WineFactList.Fact] = []
@@ -784,14 +784,14 @@ struct WineDetailView: View {
         let portraits = peoplePhotos.matching(giver: acquisition?.giver, recommender: detail.recommendation?.recommenderName)
         let purchased = acquisition?.giver == nil ? acquisition?.date : detail.recordedPurchaseDate
         var startsCellarRow = true
-        func cellarFact(_ title: String, _ value: String?, _ id: String) {
+        func cellarFact(_ title: String, _ value: String?, spoken: String? = nil, _ id: String) {
             guard let value, !value.isEmpty else { return }
-            facts.append(.init(title: title, value: value, startsRow: startsCellarRow, id: id))
+            facts.append(.init(title: title, value: value, spoken: spoken, startsRow: startsCellarRow, id: id))
             startsCellarRow = false
         }
         cellarFact(String(localized: "Propriétaire"), detail.ownerName, "owner")
-        cellarFact(String(localized: "Date d'achat"), purchased.map(day), "purchaseDate")
-        cellarFact(String(localized: "Entrée le"), detail.cellar.map { day($0.dateIn) }, "dateIn")
+        cellarFact(String(localized: "Date d'achat"), purchased.map(day), spoken: purchased?.spokenDay, "purchaseDate")
+        cellarFact(String(localized: "Entrée le"), detail.cellar.map { day($0.dateIn) }, spoken: detail.cellar?.dateIn.spokenDay, "dateIn")
 
         return WineDetailPage.Content(
             hero: .of(
@@ -828,7 +828,7 @@ struct WineDetailView: View {
                     contacts: (consumption.contacts ?? []).map { .init(name: $0, thumbnail: photos[$0]) }
                 )
             },
-            timeline: timeline(detail, now: now),
+            timeline: timeline(detail, cellars: cellars, now: now),
             recommendation: detail.recommendation.map {
                 .init(
                     recommenderName: $0.recommenderName.flatMap { $0.isEmpty ? nil : $0 },
@@ -899,7 +899,7 @@ struct WineDetailView: View {
             content.phase = .loading
             return content
         }
-        let day: (Date) -> String = { $0.formatted(date: .abbreviated, time: .omitted) }
+        let day: (Date) -> String = { $0.compactDay }
         var facts: [WineFactList.Fact] = []
         func fact(_ title: String, _ value: String?, size: WineFactList.Size = .half, startsRow: Bool = false, _ id: String) {
             guard let value, !value.isEmpty else { return }
@@ -917,17 +917,17 @@ struct WineDetailView: View {
         fact(String(localized: "Pays"), preview.country, "country")
         fact(String(localized: "Cépages"), preview.grapeVarieties.isEmpty ? nil : preview.grapeVarieties.joined(separator: ", "), size: .wide, "grapes")
         var startsCellarRow = true
-        func cellarFact(_ title: String, _ value: String?, _ id: String) {
+        func cellarFact(_ title: String, _ value: String?, spoken: String? = nil, _ id: String) {
             guard let value, !value.isEmpty else { return }
-            facts.append(.init(title: title, value: value, startsRow: startsCellarRow, id: id))
+            facts.append(.init(title: title, value: value, spoken: spoken, startsRow: startsCellarRow, id: id))
             startsCellarRow = false
         }
         cellarFact(String(localized: "Propriétaire"), preview.ownerName, "owner")
         if preview.giftedBy == nil, let rawDate = preview.purchaseDate,
            let parsed = GraphQLHelpers.parseISO8601(rawDate) ?? GraphQLHelpers.parseISODate(rawDate) {
-            cellarFact(String(localized: "Date d'achat"), day(parsed), "purchaseDate")
+            cellarFact(String(localized: "Date d'achat"), day(parsed), spoken: parsed.spokenDay, "purchaseDate")
         }
-        cellarFact(String(localized: "Entrée le"), preview.slotDateIn.map(day), "dateIn")
+        cellarFact(String(localized: "Entrée le"), preview.slotDateIn.map(day), spoken: preview.slotDateIn?.spokenDay, "dateIn")
 
         var slot: WineDetailPage.Content.Slot?
         if preview.isInCellar, let position = preview.slotPosition {

@@ -18,6 +18,8 @@ struct WineFactList: View {
         let title: String
         /// Nil for a fact still unknown.
         let value: String?
+        /// The value read out, when it is abbreviated.
+        var spoken: String?
         var size: Size = .half
         /// Forces a new row before this tile so unrelated themes never pair up.
         var startsRow = false
@@ -158,6 +160,7 @@ struct WineFactList: View {
                 Text(verbatim: value)
                     .font(.body.weight(.semibold))
                     .multilineTextAlignment(.leading)
+                    .accessibilityLabel(Text(verbatim: fact.spoken ?? value))
             } else {
                 Text("Ajouter")
                     .foregroundStyle(Color.wineInk)
@@ -178,7 +181,7 @@ struct WineFactList: View {
         .init(title: "Appellation", value: "Mosel", id: "appellation"),
         .init(title: "Région", value: "Mosel", id: "region"),
         .init(title: "Pays", value: "Allemagne", id: "country"),
-        .init(title: "Date d'achat", value: "26 févr. 2026", startsRow: true, id: "purchaseDate"),
+        .init(title: "Date d'achat", value: "26 févr 2026", startsRow: true, id: "purchaseDate"),
     ])
     .padding(24)
 }
@@ -195,8 +198,8 @@ struct WineFactList: View {
         .init(title: "Région", value: "Bordeaux", id: "region"),
         .init(title: "Pays", value: "France", id: "country"),
         .init(title: "Cépages", value: "Cabernet Sauvignon, Merlot", size: .wide, id: "grapes"),
-        .init(title: "Date d'achat", value: "12 sept. 2026", startsRow: true, id: "purchaseDate"),
-        .init(title: "Entrée le", value: "4 oct. 2026", id: "dateIn"),
+        .init(title: "Date d'achat", value: "12 sept 2026", startsRow: true, id: "purchaseDate"),
+        .init(title: "Entrée le", value: "4 oct 2026", id: "dateIn"),
     ])
     .padding(24)
 }

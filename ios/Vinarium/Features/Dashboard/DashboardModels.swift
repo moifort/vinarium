@@ -183,6 +183,9 @@ struct DashboardHistoryEvent: Codable, Identifiable, Sendable {
     /// What one bottle cost, in euros; optional so a dashboard cached before it
     /// existed still decodes.
     var price: Double? = nil
+    /// The cellar of the move, nil when it was not recorded; optional so a dashboard
+    /// cached before it existed still decodes.
+    var cellar: MovementCellar? = nil
 
     var id: String { "\(type)-\(wineName)-\(date.timeIntervalSince1970)" }
 

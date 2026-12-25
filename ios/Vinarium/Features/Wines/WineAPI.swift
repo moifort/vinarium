@@ -419,7 +419,8 @@ private func mapDetail(_ w: VinariumGraphQL.WineDetailFields) -> UserWineDetail 
                 kind: event.type == .out ? .removed : .placed,
                 date: date,
                 place: .journal(event.position, hasSlot: event.hasSlot, cellarName: event.cellarName),
-                byName: event.actor.isMine ? nil : event.actor.displayName
+                byName: event.actor.isMine ? nil : event.actor.displayName,
+                cellar: MovementCellar(id: event.cellarId, name: event.cellarName)
             )
         },
         opinions: w.opinions.map { WineOpinion(fields: $0.fragments.wineOpinionFields) },

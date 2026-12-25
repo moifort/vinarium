@@ -10,8 +10,9 @@ extension WineDetailView {
     /// Empty when nothing is known of it. Each step carries its full day for the unfolded
     /// story and a short one for the strip: the day and month within the current year,
     /// the month and year before it.
-    static func timeline(_ detail: UserWineDetail, now: Date = .now) -> [WineTimeline.Step] {
-        let steps = history(detail, now: now)
+    /// `cellars` are the household's, to tell when a slot must name its own.
+    static func timeline(_ detail: UserWineDetail, cellars: [CellarSummary] = [], now: Date = .now) -> [WineTimeline.Step] {
+        let steps = history(detail, cellars: cellars, now: now)
         guard !steps.isEmpty else { return [] }
         let inCellar = detail.cellar.map { $0.dateOut == nil } ?? false
         let window = inCellar
@@ -21,19 +22,22 @@ extension WineDetailView {
     }
 
     /// What happened to the bottle, up to today or to how it left.
-    private static func history(_ detail: UserWineDetail, now: Date) -> [WineTimeline.Step] {
+    private static func history(_ detail: UserWineDetail, cellars: [CellarSummary], now: Date) -> [WineTimeline.Step] {
         let calendar = Calendar.current
-        let day: (Date) -> String = { $0.formatted(date: .abbreviated, time: .omitted) }
+        let day: (Date) -> String = { $0.compactDay }
         let shortDay: (Date) -> String = { date in
             calendar.isDate(date, equalTo: now, toGranularity: .year)
-                ? date.formatted(.dateTime.day().month(.abbreviated))
-                : date.formatted(.dateTime.month(.abbreviated).year())
+                ? date.compact(.dateTime.day().month(.abbreviated))
+                : date.compact(.dateTime.month(.abbreviated).year())
         }
         let joined: ([String?]) -> String? = { parts in
             let kept = parts.compactMap { $0 }.filter { !$0.isEmpty }
             return kept.isEmpty ? nil : kept.joined(separator: " · ")
         }
         let inCellar = detail.cellar.map { $0.dateOut == nil } ?? false
+        let stop: (CellarMove) -> WineTimeline.Step.Stop = { move in
+            .init(place: move.place, cellar: move.cellar?.shown(at: move.place, among: cellars.map(\.id)))
+        }
         var steps: [WineTimeline.Step] = []
 
         // How it came.
@@ -69,12 +73,14 @@ extension WineDetailView {
         var moves = detail.moves.sorted {
             $0.date != $1.date ? $0.date < $1.date : ($0.kind == .removed && $1.kind == .placed)
         }
+        let recordedCellar = cellars.first { $0.id == detail.cellar?.cellarId }
+            .flatMap { MovementCellar(id: $0.id, name: $0.name) }
         if moves.isEmpty, let cellar = detail.cellar {
-            moves = [CellarMove(kind: .placed, date: cellar.dateIn, place: cellar.recordedPlace)]
+            moves = [CellarMove(kind: .placed, date: cellar.dateIn, place: cellar.recordedPlace, cellar: recordedCellar)]
         }
         // Older bottles have cellar dates but no journal entry for their exit.
         if let cellar = detail.cellar, let date = cellar.dateOut, moves.last?.kind != .removed {
-            moves.append(CellarMove(kind: .removed, date: date, place: cellar.recordedPlace))
+            moves.append(CellarMove(kind: .removed, date: date, place: cellar.recordedPlace, cellar: recordedCellar))
         }
         // A gift or a bare removal ends the story. A dated tasting keeps the
         // removal in the journal, even when both occurred at the same instant.
@@ -91,9 +97,9 @@ extension WineDetailView {
                calendar.isDate(move.date, inSameDayAs: next.date) {
                 let by = next.byName ?? move.byName
                 let slot: WineTimeline.Step.Slot? = switch (move.place.isEmpty, next.place.isEmpty) {
-                case (false, false): .move(from: move.place, to: next.place)
-                case (true, false): .single(next.place)
-                case (false, true): .single(move.place)
+                case (false, false): .move(from: stop(move), to: stop(next))
+                case (true, false): .single(stop(next))
+                case (false, true): .single(stop(move))
                 case (true, true): nil
                 }
                 steps.append(.init(
@@ -119,7 +125,7 @@ extension WineDetailView {
                     date: day(move.date),
                     shortDate: shortDay(move.date),
                     detail: joined([move.byName]),
-                    slot: move.place.isEmpty ? nil : .single(move.place)
+                    slot: move.place.isEmpty ? nil : .single(stop(move))
                 ))
             } else {
                 steps.append(.init(
@@ -131,7 +137,7 @@ extension WineDetailView {
                     date: day(move.date),
                     shortDate: shortDay(move.date),
                     detail: joined([move.byName]),
-                    slot: move.place.isEmpty ? nil : .single(move.place)
+                    slot: move.place.isEmpty ? nil : .single(stop(move))
                 ))
             }
             index += 1
@@ -170,7 +176,7 @@ extension WineDetailView {
                 state: .current
             ))
         } else if let gift = detail.gift {
-            let exitSlot = exit.flatMap { $0.place.isEmpty ? nil : WineTimeline.Step.Slot.single($0.place) }
+            let exitSlot = exit.flatMap { $0.place.isEmpty ? nil : WineTimeline.Step.Slot.single(stop($0)) }
             steps.append(.init(
                 id: "end",
                 symbol: "gift",
@@ -193,7 +199,7 @@ extension WineDetailView {
                 date: day(exit.date),
                 shortDate: shortDay(exit.date),
                 detail: joined([exit.byName]),
-                slot: exit.place.isEmpty ? nil : .single(exit.place),
+                slot: exit.place.isEmpty ? nil : .single(stop(exit)),
                 state: .current
             ))
         }

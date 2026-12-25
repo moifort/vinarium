@@ -9,6 +9,8 @@ struct HomeWineCard: View {
     let item: HomeWineList.Item
     let title: String
     let subtitle: String?
+    /// The subtitle read out, when it carries an abbreviation.
+    var spokenSubtitle: String? = nil
     /// What the top trailing corner says; nil leaves it empty.
     let tag: Tag?
     /// The name's line count: two on the "À racheter" shelf, one on the favourites.
@@ -85,6 +87,7 @@ struct HomeWineCard: View {
                 .lineLimit(typeSize.isAccessibilitySize ? nil : titleLines)
             if let subtitle {
                 Text(verbatim: subtitle)
+                    .accessibilityLabel(Text(verbatim: spokenSubtitle ?? subtitle))
                     .font(.footnote)
                     .tracking(-0.2)
                     .opacity(0.8)

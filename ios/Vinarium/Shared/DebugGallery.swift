@@ -573,12 +573,12 @@ extension DebugGallery {
             recommendation: missingDetails ? nil : RecommendationInfo(recommenderName: "Marie", comment: "Le second vin de Margaux, à attendre encore cinq ans."),
             latitude: 45.0436, longitude: -0.6731, placeName: "Margaux, France",
             attachments: attachments,
-            // Placed in B3, then moved to A1 by a housemate: a removal and a placement
+            // Placed in the garage, then moved to the lower cellar by a housemate: a removal and a placement
             // on the same day, most recent first as the journal gives them.
             moves: [
-                CellarMove(kind: .placed, date: day(2026, 11, 2), place: "A1", byName: "Marie"),
-                CellarMove(kind: .removed, date: day(2026, 11, 2), place: "B3", byName: "Marie"),
-                CellarMove(kind: .placed, date: day(2026, 10, 4), place: "B3"),
+                CellarMove(kind: .placed, date: day(2026, 11, 2), place: "A1", byName: "Marie", cellar: .init(id: "lower", name: "Cave du bas")),
+                CellarMove(kind: .removed, date: day(2026, 11, 2), place: "B3", byName: "Marie", cellar: .init(id: "garage", name: "Garage")),
+                CellarMove(kind: .placed, date: day(2026, 10, 4), place: "B3", cellar: .init(id: "garage", name: "Garage")),
             ],
             opinions: WineOpinion.previewThread,
             cuveeSlots: cuveeSlots

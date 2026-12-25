@@ -103,6 +103,7 @@ fragment WineDetailFields on Beverage {
     date
     position
     hasSlot
+    cellarId
     cellarName
     actor {
       displayName
