@@ -54,27 +54,33 @@ export const lookupsLeft = (histories: PriceHistory[], now: Date) => {
   return Math.max(0, MAX_LOOKUPS_PER_DAY - made.length)
 }
 
+const sameBottle = (one: Eur, other: Eur) =>
+  one <= other * LARGEST_MONTHLY_FACTOR && one >= other / LARGEST_MONTHLY_FACTOR
+
 /** The history once a lookup answered: the price added when it is one, the date
- *  moved either way. */
+ *  moved either way. A price too far from the last reading is set aside, and two in
+ *  a row that agree with each other outweigh it: the first reading of a wine is
+ *  compared with nothing, so a magnum read there would refuse every right price
+ *  after it, for good. */
 export const withLookup = (
-  history: PriceHistory,
+  { refused, ...history }: PriceHistory,
   price: Eur | undefined,
   now: Date,
 ): PriceHistory => {
+  const lookedUp = { ...history, lookedUpAt: now }
+  if (price === undefined || price <= 0) return { ...lookedUp, ...(refused && { refused }) }
+  const reading: PriceReading = { price, at: now }
+  const settled = (readings: PriceReading[]) => ({
+    ...lookedUp,
+    readings: readings.slice(-MAX_READINGS),
+  })
   const last = history.readings.at(-1)
-  const plausible =
-    price !== undefined &&
-    price > 0 &&
-    (!last ||
-      (price <= last.price * LARGEST_MONTHLY_FACTOR &&
-        price >= last.price / LARGEST_MONTHLY_FACTOR))
-  return {
-    ...history,
-    readings: plausible
-      ? [...history.readings, { price, at: now }].slice(-MAX_READINGS)
-      : history.readings,
-    lookedUpAt: now,
-  }
+  if (!last || sameBottle(price, last.price)) return settled([...history.readings, reading])
+  if (!refused || !sameBottle(price, refused.price)) return { ...lookedUp, refused: reading }
+  // A lone reading nothing ever confirmed was the stray one. Several had confirmed
+  // each other: they stay, and the price has moved.
+  const confirmed = history.readings.length > 1 ? history.readings : []
+  return settled([...confirmed, refused, reading])
 }
 
 /** The bottle's price from its entry to today. Absent while there is nothing to

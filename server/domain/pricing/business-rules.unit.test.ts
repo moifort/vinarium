@@ -124,4 +124,41 @@ describe('withLookup', () => {
       expect(next.lookedUpAt).toEqual(now)
     }
   })
+
+  // The first reading is compared with nothing: when it was a magnum, every right
+  // price after it looks like the stray one.
+  test('two lookups that agree outweigh a first reading that was another bottle', () => {
+    const stray = history(['2026-02-10', 300])
+    const april = new Date('2026-04-11')
+    const doubted = withLookup(stray, Eur(30), now)
+    expect(doubted.readings).toEqual(stray.readings)
+
+    const settled = withLookup(doubted, Eur(32), april)
+    expect(settled.readings).toEqual([
+      { price: Eur(30), at: now },
+      { price: Eur(32), at: april },
+    ])
+    expect(settled.refused).toBeUndefined()
+  })
+
+  test('readings that agreed with one another are kept when the price moves for good', () => {
+    const settled = withLookup(
+      withLookup(history(['2026-01-10', 25], ['2026-02-10', 26]), Eur(90), now),
+      Eur(95),
+      new Date('2026-04-11'),
+    )
+    expect(settled.readings.map(({ price }) => price)).toEqual([25, 26, 90, 95].map(Eur))
+  })
+
+  test('two strays that disagree change nothing, and a right price forgets them', () => {
+    const doubted = withLookup(withLookup(read, Eur(160), now), Eur(4), new Date('2026-04-11'))
+    expect(doubted.readings).toEqual(read.readings)
+
+    const nothing = withLookup(doubted, undefined, new Date('2026-05-11'))
+    expect(nothing.refused?.price).toBe(Eur(4))
+
+    const right = withLookup(nothing, Eur(27), new Date('2026-06-10'))
+    expect(right.readings.map(({ price }) => price)).toEqual([Eur(26), Eur(27)])
+    expect(right.refused).toBeUndefined()
+  })
 })
