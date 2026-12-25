@@ -63,7 +63,7 @@ struct WineLocationMap: View {
     }
 
     private func map(_ coordinate: CLLocationCoordinate2D) -> some View {
-        MapSnapshotBackdrop(coordinate: coordinate, fullWidth: fullWidth)
+        MapSnapshotBackdrop(coordinate: coordinate)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .overlay {
@@ -110,31 +110,31 @@ struct WineLocationMap: View {
 /// of instantiating a live Metal `MKMapView` on every wine sheet open.
 private struct MapSnapshotBackdrop: View {
     let coordinate: CLLocationCoordinate2D
-    let fullWidth: Bool
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
-    @State private var snapshot: (key: String, image: UIImage)?
+    /// The last map drawn, which stays while the same place is drawn at another size.
+    @State private var snapshot: (place: String, image: UIImage)?
 
-    private var requestKey: String {
+    private var place: String {
         MapSnapshotCache.key(
-            latitude: coordinate.latitude,
-            longitude: coordinate.longitude,
-            fullWidth: fullWidth,
-            dark: colorScheme == .dark
+            latitude: coordinate.latitude, longitude: coordinate.longitude, dark: colorScheme == .dark
         )
     }
 
-    private var displayed: UIImage? {
-        if let snapshot, snapshot.key == requestKey { return snapshot.image }
-        return MapSnapshotCache.shared.cachedInMemory(forKey: requestKey)
+    private func displayed(_ key: String) -> UIImage? {
+        if let image = MapSnapshotCache.shared.cachedInMemory(forKey: key) { return image }
+        return snapshot?.place == place ? snapshot?.image : nil
     }
 
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
+            // Kept by size: a sheet lays its tile out narrow before it takes its place, and
+            // that first map, stretched, would otherwise stand for the place from then on.
+            let key = "\(place)_\(Int(size.width.rounded()))x\(Int(size.height.rounded()))"
             ZStack {
-                if let displayed {
+                if let displayed = displayed(key) {
                     Image(uiImage: displayed)
                         .resizable()
                         .aspectRatio(contentMode: .fill)
@@ -144,11 +144,11 @@ private struct MapSnapshotBackdrop: View {
                     Color(.secondarySystemBackground)
                 }
             }
-            .task(id: "\(requestKey)-\(Int(size.width.rounded()))x\(Int(size.height.rounded()))") {
+            .task(id: key) {
                 guard size.width > 1, size.height > 1 else { return }
-                let key = requestKey
+                let place = place
                 if let hit = MapSnapshotCache.shared.cachedInMemory(forKey: key) {
-                    snapshot = (key, hit)
+                    snapshot = (place, hit)
                     return
                 }
                 let image = await MapSnapshotCache.shared.snapshot(
@@ -159,7 +159,7 @@ private struct MapSnapshotBackdrop: View {
                     scale: displayScale
                 )
                 guard !Task.isCancelled, let image else { return }
-                snapshot = (key, image)
+                snapshot = (place, image)
             }
         }
     }
@@ -181,11 +181,11 @@ private final class MapSnapshotCache: @unchecked Sendable {
 
     private init() {}
 
-    static func key(latitude: Double, longitude: Double, fullWidth: Bool, dark: Bool) -> String {
+    static func key(latitude: Double, longitude: Double, dark: Bool) -> String {
         let lat = String(format: "%.4f", latitude)
         let lon = String(format: "%.4f", longitude)
-        // Raise the version when the marker or the tile's height changes: older images are ignored.
-        return "v6_\(lat)_\(lon)_\(fullWidth ? "w" : "h")_\(dark ? "d" : "l")"
+        // Raise the version when the marker changes: older images are ignored.
+        return "v7_\(lat)_\(lon)_\(dark ? "d" : "l")"
     }
 
     func cachedInMemory(forKey key: String) -> UIImage? {
@@ -223,7 +223,7 @@ private final class MapSnapshotCache: @unchecked Sendable {
         options.traitCollection = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
 
         let snapshotter = MKMapSnapshotter(options: options)
-        guard let result = try? await snapshotter.start() else { return nil }
+        guard let result = try? await snapshotter.start(), !Task.isCancelled else { return nil }
 
         let rendered = await Task.detached(priority: .userInitiated) { () -> UIImage in
             let format = UIGraphicsImageRendererFormat()
