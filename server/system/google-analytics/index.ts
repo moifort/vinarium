@@ -1,8 +1,5 @@
 import { config } from '~/system/config/index'
-import { createLogger } from '~/system/logger'
 import { type DailySessionCount, parseSessionsReport } from './sessions-report'
-
-const logger = createLogger('google-analytics')
 
 // The GA4 Data API only takes a token carrying an Analytics scope, and the one
 // firebase-admin hands out carries cloud-platform alone. The metadata server
@@ -42,7 +39,6 @@ export namespace GoogleAnalytics {
       },
     )
     if (!response.ok) {
-      logger.error(`GA4 runReport answered ${response.status}`)
       throw new Error(`GA4 runReport answered ${response.status}`)
     }
     return parseSessionsReport(await response.json())

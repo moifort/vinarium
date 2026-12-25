@@ -1,5 +1,6 @@
 import { recordBootStep } from '~/system/boot-marks'
 import { config } from '~/system/config/index'
+import { registerErrorReporter, reportToSentry } from '~/system/logger'
 
 const SERVER_INTEGRATIONS = new Set([
   'BunServer',
@@ -54,6 +55,12 @@ export const ensureSentry = (): Promise<SentryModule | undefined> => {
           ({ name }) => !SERVER_INTEGRATIONS.has(name),
         ),
       })
+      registerErrorReporter(
+        (level, tag, message, context) => reportToSentry(Sentry, level, tag, message, context),
+        async () => {
+          await Sentry.flush(2000)
+        },
+      )
       recordBootStep('sentryMs', performance.now() - started)
       return Sentry
     })

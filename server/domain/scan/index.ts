@@ -11,7 +11,7 @@ import {
   LabelTraits,
 } from '~/domain/beverage/primitives'
 import type { Beverage, WineColor } from '~/domain/beverage/types'
-import { MAX_BOTTLES_PER_PHOTO } from '~/domain/scan/business-rules'
+import { MAX_BOTTLES_PER_PHOTO, modelUnavailable } from '~/domain/scan/business-rules'
 import * as repository from '~/domain/scan/infrastructure/repository'
 import {
   EnrichSchema,
@@ -727,7 +727,7 @@ Réponds UNIQUEMENT avec un objet JSON strict (sans markdown, sans commentaire) 
         return { result: withoutPhoto(parseScanResponse(text)), usage: lastUsage }
       } catch (error) {
         if (attempt === 0) {
-          logger.warn('identify response unparseable, retrying', { error })
+          logger.info('identify response unparseable, retrying', { error })
           continue
         }
         throw error
@@ -814,10 +814,14 @@ Utilise les données les plus récentes disponibles sur le web. Si tu ne trouves
         return { result: parseEnrichResponse(text), usage: lastUsage }
       } catch (error) {
         if (attempt === 0 && error instanceof SyntaxError) {
-          logger.warn('enrichment JSON unparseable, retrying', { error, name: input.name })
+          logger.info('enrichment JSON unparseable, retrying', {
+            error,
+            typed: { name: input.name },
+          })
           continue
         }
-        logger.warn('enrichment failed', { error, name: input.name })
+        const level = modelUnavailable(error) ? 'info' : 'warn'
+        logger[level]('enrichment failed', { error, typed: { name: input.name } })
         return { result: {}, usage: lastUsage }
       }
     }

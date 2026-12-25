@@ -86,9 +86,9 @@ const sentryErrorCapture = {
 // One line per operation, to tell which screen asks for what: on 2026-11-04/07
 // one iPhone sent the same request about 8 times a second for minutes, and the
 // request log could not say which operation it was. The line names the
-// operation, its duration and the Firestore reads it made; it is plain text on
-// one line, like the other log lines of this server, so Cloud Logging keeps it
-// as one entry (textPayload) that a filter on "[graphql]" finds.
+// operation, its duration and the Firestore reads it made; it is one
+// message, like the other log lines of this server, so Cloud Logging keeps it
+// as one entry (jsonPayload.message) that a filter on "[graphql]" finds.
 const operationMetrics: ApolloServerPlugin<GraphQLContext> = {
   requestDidStart: async ({ contextValue }) => {
     const started = performance.now()
