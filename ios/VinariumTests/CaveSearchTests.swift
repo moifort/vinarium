@@ -62,6 +62,34 @@ final class CaveSearchTests: XCTestCase {
 
     // MARK: Finding
 
+    func testACardShowsThePriceOfTheBottleItOpens() {
+        let bottles: [(cellar: String, row: Int, price: Double?)] = [("racks", 0, 250), ("racks", 1, 310), ("garage", 0, nil)]
+        let slots = bottles.enumerated().map { index, bottle in
+            CuveeSlot(
+                beverageId: "b\(index)", cellarId: bottle.cellar, row: bottle.row, col: 0,
+                rowLabel: ["A", "B"][bottle.row], colLabel: 1, price: bottle.price
+            )
+        }
+        let margaux = Wine(
+            id: "b0", name: "Margaux", purchasePrice: 250, isInCellar: true, createdAt: .now, updatedAt: .now
+        )
+        func opened(_ text: String) -> [String] {
+            let rails = CellarPage.Rails.build(
+                cards: [.init(cuvee: CellarCuvee(key: "margaux", wine: margaux, slots: slots), year: Self.year)],
+                cellars: [Self.racks, Self.garage], selectedCellarId: nil,
+                freeOnly: false, knowsFreeSlots: false, search: CaveSearch(text: text), year: Self.year
+            )
+            return (rails.results ?? []).map { found in
+                guard case let .wine(item, bottleId) = found.content else { return "" }
+                return "\(bottleId) \(item.price ?? "none")"
+            }
+        }
+        XCTAssertEqual(opened("margaux"), ["b0 \(Money.formattedFromEur(250, fractionLength: 0))"])
+        XCTAssertEqual(opened("b1"), ["b1 \(Money.formattedFromEur(310, fractionLength: 0))"])
+        // The bottle found in the garage has no price: none is borrowed from the others.
+        XCTAssertEqual(opened("garage"), ["b2 none"])
+    }
+
     func testTagsOfOneFamilyAddUpAndFamiliesNarrowEachOther() {
         XCTAssertEqual(found([.drink(.red)]), ["Margaux racks A1 B1", "Bandol racks A2"])
         XCTAssertEqual(

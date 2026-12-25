@@ -643,8 +643,9 @@ struct CellarPage: View {
             cellars.filter { !$0.isOpen }.map { min($0.rows, 26) }.max() ?? 0
         }
 
-        /// A card per wine found in the cellars on screen, with a line per cellar. Free slots
-        /// are put aside, except the only one asked for by its name.
+        /// A card per wine found in the cellars on screen, at the price of the bottle it opens,
+        /// with a line per cellar. Free slots are put aside, except the only one asked for by
+        /// its name.
         private static func found(
             _ filter: CaveSearch.Filter, cards: [CaveCuveeCard.Item], shown: [CellarSummary],
             knowsFreeSlots: Bool, year: Int
@@ -669,7 +670,11 @@ struct CellarPage: View {
                 guard let first else { continue }
                 ranked.append((
                     first.cellar, first.isLoose ? 1 : 0, first.slot.row, first.slot.col, card.title,
-                    .init(id: card.id, content: .wine(card, bottleId: first.slot.beverageId), lines: lines)
+                    .init(
+                        id: card.id,
+                        content: .wine(card.priced(first.slot.price), bottleId: first.slot.beverageId),
+                        lines: lines
+                    )
                 ))
             }
             if knowsFreeSlots, let only = filter.onlySlot {
