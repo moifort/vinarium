@@ -245,6 +245,8 @@ struct WineDetailPage: View {
     private var details: some View {
         VStack(alignment: .leading, spacing: 0) {
             WineQuickActions(placement: .summary, content: content, onAction: onAction)
+                // Its open list of cellars takes the taps meant for what follows: they close it.
+                .zIndex(1)
             if !content.timeline.isEmpty || !content.attachments.isEmpty {
                 WineTimeline(
                     steps: content.timeline,

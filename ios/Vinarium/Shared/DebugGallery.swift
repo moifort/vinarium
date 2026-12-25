@@ -167,6 +167,8 @@ struct DebugGallery: View {
             WinePageHost(content: Self.pricedWine(.sample(from: 95, to: 118, months: 1)))
         case "wineDetailShared":
             WinePageHost(content: Self.sharedWine)
+        case "wineDetailSharedUnplaced":
+            WinePageHost(content: Self.shared(Self.bareWine))
         case "wineDetailFull":
             WinePageHost(content: Self.fullWine)
         case "wineDetailOpening":
@@ -593,8 +595,11 @@ extension DebugGallery {
         return content
     }
 
-    static var sharedWine: WineDetailPage.Content {
-        var content = completeWine
+    static var sharedWine: WineDetailPage.Content { shared(completeWine) }
+
+    /// The bottle of someone else in the household: read, not edited.
+    fileprivate static func shared(_ wine: WineDetailPage.Content) -> WineDetailPage.Content {
+        var content = wine
         content.canEdit = false
         content.canAttach = false
         return content

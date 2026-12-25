@@ -16,9 +16,10 @@ struct CellarStockTile: View {
     @State private var selected = 0
     @State private var isPicking = false
 
-    private var current: CellarStock? {
-        stocks.isEmpty ? nil : stocks[min(selected, stocks.count - 1)]
-    }
+    /// The cellar shown, still one of them once a bottle has left the last.
+    private var shown: Int { max(0, min(selected, stocks.count - 1)) }
+    private var current: CellarStock? { stocks.isEmpty ? nil : stocks[shown] }
+    private var showsPicker: Bool { isPicking && stocks.count > 1 }
 
     var body: some View {
         if let current {
@@ -37,7 +38,7 @@ struct CellarStockTile: View {
             // The list rises above the tile, rounded as the mockup draws it; a tap
             // anywhere around it closes it.
             .overlay {
-                if isPicking {
+                if showsPicker {
                     Color.black.opacity(0.001)
                         .frame(width: 2400, height: 2400)
                         .onTapGesture { withAnimation(.snappy) { isPicking = false } }
@@ -45,7 +46,7 @@ struct CellarStockTile: View {
                 }
             }
             .overlay(alignment: .topLeading) {
-                if isPicking {
+                if showsPicker {
                     picker
                         .background(.regularMaterial, in: .rect(cornerRadius: 24, style: .continuous))
                         .overlay {
@@ -93,7 +94,7 @@ struct CellarStockTile: View {
         .frame(maxWidth: .infinity, minHeight: 112, maxHeight: .infinity, alignment: .leading)
         .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 19))
         .overlay {
-            if isPicking {
+            if showsPicker {
                 RoundedRectangle(cornerRadius: 19).strokeBorder(Color.wine.opacity(0.8), lineWidth: 1.5)
             }
         }
@@ -110,7 +111,7 @@ struct CellarStockTile: View {
     /// Which cellar is shown, and that a tap lists the others.
     private var switcher: some View {
         HStack(spacing: 6) {
-            Text(verbatim: "\(min(selected, stocks.count - 1) + 1)/\(stocks.count)")
+            Text(verbatim: "\(shown + 1)/\(stocks.count)")
                 .font(.caption)
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
@@ -181,7 +182,7 @@ struct CellarStockTile: View {
                         Image(systemName: "checkmark")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Color.wine)
-                            .opacity(index == selected ? 1 : 0)
+                            .opacity(index == shown ? 1 : 0)
                             .frame(width: 18)
                             .accessibilityHidden(true)
                     }
@@ -192,7 +193,7 @@ struct CellarStockTile: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(verbatim: accessibilityText(stock)))
-                .accessibilityAddTraits(index == selected ? .isSelected : [])
+                .accessibilityAddTraits(index == shown ? .isSelected : [])
             }
         }
         .frame(width: 310)
@@ -204,7 +205,7 @@ struct CellarStockTile: View {
             .onEnded { value in
                 guard stocks.count > 1, abs(value.translation.width) > abs(value.translation.height) else { return }
                 withAnimation(.snappy) {
-                    selected = (selected + (value.translation.width < 0 ? 1 : stocks.count - 1)) % stocks.count
+                    selected = (shown + (value.translation.width < 0 ? 1 : stocks.count - 1)) % stocks.count
                 }
             }
     }

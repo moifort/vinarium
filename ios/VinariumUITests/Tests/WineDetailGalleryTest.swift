@@ -412,6 +412,30 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertFalse(app.staticTexts["Pièces jointes"].exists)
     }
 
+    func testAnUnknownPlaceStaysHiddenFromWhoCannotSetIt() throws {
+        let app = open("wineDetailSharedUnplaced", appearance: "light")
+        XCTAssertTrue(app.scrollTo(app.buttons["wine-add-company"]))
+        XCTAssertFalse(app.buttons["wine-add-place"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["wine-detail-location"].exists)
+    }
+
+    func testATapBesideTheListOfCellarsOnlyClosesIt() throws {
+        let app = open("wineDetailCellars", appearance: "light")
+        let slot = try app.buttons["wine-detail-slot"].waitOrFail()
+        let fold = app.buttons["wine-history-fold"]
+        // Lift the history clear of the action bar, the cellar still on screen.
+        for _ in 0..<4 where fold.frame.maxY > app.buttons["remove-from-cellar-button"].frame.minY {
+            let tile = slot.coordinate(withNormalizedOffset: .init(dx: 0.3, dy: 0.5))
+            tile.press(forDuration: 0.05, thenDragTo: tile.withOffset(CGVector(dx: 0, dy: -200)))
+        }
+        try slot.tapOrFail()
+        let garage = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Garage")).firstMatch
+        try garage.waitOrFail(timeout: 5)
+        fold.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(garage.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(fold.label, "Voir plus")
+    }
+
     func testSharedAttachmentsAreReadOnly() throws {
         let app = open("wineDetailShared", appearance: "light")
         try unfoldHistory(app, attachmentCount: 2)
