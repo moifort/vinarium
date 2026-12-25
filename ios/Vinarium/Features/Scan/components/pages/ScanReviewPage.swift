@@ -23,7 +23,6 @@ struct ScanReviewPage: View {
     @State private var reading: ScanReviewDraft
     @State private var draft: ScanReviewDraft
     @State private var sheet: Sheet?
-    @State private var showsAllFacts = false
     @State private var showChoices = false
     @State private var confirmsLeaving = false
     @State private var tastingHeight: CGFloat = 0
@@ -275,11 +274,8 @@ struct ScanReviewPage: View {
                 .accessibilityIdentifier("review-edit")
             }
             WineFactList(
-                facts: draft.facts(all: showsAllFacts),
-                onEdit: { sheet = .details(ScanReviewDraft.fields(ofFact: $0.id)) },
-                disclosure: .init(isExpanded: showsAllFacts) {
-                    withAnimation(.smooth) { showsAllFacts.toggle() }
-                }
+                facts: draft.facts,
+                onEdit: { sheet = .details(ScanReviewDraft.fields(ofFact: $0.id)) }
             )
         }
         .padding(.top, 24)
@@ -466,8 +462,9 @@ extension ScanReviewDraft {
         id == windowFact ? [.drinkFrom, .drinkUntil] : Set(Field.allCases.filter { "\($0)" == id })
     }
 
-    /// The facts worth checking first, or every one of them.
-    func facts(all: Bool) -> [WineFactList.Fact] {
+    /// Every fact, the ones worth checking first at the top: nothing is folded away, or a
+    /// bottle would be added without a word on what the scan did not find.
+    var facts: [WineFactList.Fact] {
         func fact(_ field: Field, _ value: String?, _ size: WineFactList.Size = .half) -> WineFactList.Fact {
             .init(
                 title: field.label(for: beverageType),
@@ -482,11 +479,9 @@ extension ScanReviewDraft {
             fact(.vintage, vintage, .compact),
             fact(.alcohol, alcoholLabel, .compact),
         ] + (beverageType.showsPrice ? [fact(.price, priceLabel, .compact)] : [])
-        guard isWine else { return figures + [type, subtype] + (all ? origin : []) }
+        guard isWine else { return figures + [type, subtype] + origin }
         let window = WineFactList.Fact(title: String(localized: "Garde"), value: windowLabel, id: Self.windowFact)
-        let first = figures + [fact(.appellation, appellation), window]
-        guard all else { return first }
-        return first + origin + [
+        return figures + [fact(.appellation, appellation), window] + origin + [
             fact(.grapes, grapes, .wide),
             type, fact(.color, color.label),
             subtype, fact(.classification, classification),

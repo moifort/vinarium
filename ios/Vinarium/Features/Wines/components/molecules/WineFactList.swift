@@ -12,13 +12,6 @@ struct WineFactList: View {
     let facts: [Fact]
     /// Opens a fact to correct it; nil where the grid is only read.
     var onEdit: ((Fact) -> Void)?
-    /// The grid's last row, unfolding the facts left out.
-    var disclosure: Disclosure?
-
-    struct Disclosure {
-        let isExpanded: Bool
-        let toggle: () -> Void
-    }
 
     struct Fact: Identifiable {
         /// Already localised: the screen words it, the producer's title by beverage.
@@ -65,26 +58,6 @@ struct WineFactList: View {
                     if index > 0 {
                         Rectangle().fill(Color(.separator)).frame(height: hairline)
                     }
-                }
-            }
-            if let disclosure {
-                Button(action: disclosure.toggle) {
-                    HStack(spacing: 6) {
-                        Text(disclosure.isExpanded ? "Voir moins" : "Voir tous les détails")
-                        Image(systemName: "chevron.down")
-                            .font(.caption.weight(.semibold))
-                            .rotationEffect(.degrees(disclosure.isExpanded ? 180 : 0))
-                            .accessibilityHidden(true)
-                    }
-                    .font(.subheadline)
-                    .foregroundStyle(Color.wineInk)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("wine-facts-disclosure")
-                .overlay(alignment: .top) {
-                    Rectangle().fill(Color(.separator)).frame(height: hairline)
                 }
             }
         }
@@ -235,8 +208,7 @@ struct WineFactList: View {
             .init(title: "Alcool", value: nil, size: .compact, id: "alcohol"),
             .init(title: "Prix", value: "180€", size: .compact, id: "price"),
         ],
-        onEdit: { _ in },
-        disclosure: .init(isExpanded: false, toggle: {})
+        onEdit: { _ in }
     )
     .padding(24)
 }

@@ -92,6 +92,21 @@ final class WineCaseScanTests: XCTestCase {
         XCTAssertEqual(unknown.submission(.justSave, traits: nil).bottles, 12)
     }
 
+    /// Nothing the page can correct is left out of the grid, read or not. The name is above it.
+    func testTheReviewShowsEveryFactOfTheBottle() {
+        for type in BeverageType.allCases {
+            var draft = ScanReviewDraft(.preview)
+            draft.beverageType = type
+            let shown = draft.facts.flatMap { ScanReviewDraft.fields(ofFact: $0.id) }
+            let expected = ScanReviewDraft.Field.allCases.filter { $0 != .name && $0.applies(to: type) }
+            XCTAssertEqual(Set(shown), Set(expected), "\(type)")
+            XCTAssertEqual(shown.count, expected.count, "\(type)")
+        }
+        let grapes = ScanReviewDraft(.preview).facts.first { $0.id == "grapes" }
+        XCTAssertEqual(grapes?.value, "Syrah, Mourvèdre, Cabernet Sauvignon, Counoise")
+        XCTAssertTrue(ScanReviewDraft(.preview).facts.contains { $0.id == "cuvee" && $0.value == nil })
+    }
+
     func testACaseDrawsNoLabelFromItsPhoto() {
         var label = ScanResult.preview
         label.labelTraits = BottleArtwork.LabelTraits(paper: 0xF4EFE4, ink: 0x222222, typeface: .garalde)
