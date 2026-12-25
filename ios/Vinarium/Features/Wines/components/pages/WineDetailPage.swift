@@ -406,7 +406,7 @@ extension WineDetailPage {
 
         /// The landscape, the bottle and the words under it.
         struct Hero {
-            let bottle: SpinningBottle.Wine
+            let bottle: BottleArtwork.Labelled
             let tint: WineTint
             /// The painted landscape of a drink that is not a wine.
             var scene: VineyardLandscape.Scene = .plain

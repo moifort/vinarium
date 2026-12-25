@@ -18,36 +18,27 @@ extension BottleArtwork.ScannedBottle {
             p.closeSubpath()
         }
         let cuts = Gradient(colors: [
-            .black.opacity(0.65), .black.opacity(0.26), .white.opacity(0.37), .clear, .black.opacity(0.6),
+            .black.opacity(0.42), .black.opacity(0.14), .white.opacity(0.16), .clear, .black.opacity(0.36),
         ])
         let glint = Path(ellipseIn: CGRect(x: -5, y: 53, width: 7, height: 33))
         for index in 0..<28 {
             fan.fill(facet, with: Self.horizontal(cuts, facet.boundingRect))
-            fan.stroke(facet, with: .color(.black.opacity(0.25)), lineWidth: 0.9)
-            fan.fill(glint, with: .color(.white.opacity(index.isMultiple(of: 3) ? 0.62 : 0.28)))
+            fan.stroke(facet, with: .color(.black.opacity(0.25)), lineWidth: 0.5)
+            fan.fill(glint, with: .color(.white.opacity(index.isMultiple(of: 3) ? 0.2 : 0.07)))
             fan.rotate(by: .degrees(360.0 / 28))
         }
     }
 
-    /// The arched punt of the clear Provençal bottle is visible through the wine.
-    func drawPunt(_ context: GraphicsContext) {
-        let g = geometry
-        var inside = context
-        inside.translateBy(x: g.width / 2, y: g.labelBottom)
-        inside.scaleBy(x: g.radius / 56, y: 1)
-        let arch = Path { p in
-            p.move(to: CGPoint(x: -50, y: 37))
-            p.addCurve(to: CGPoint(x: 0, y: 2), control1: CGPoint(x: -23, y: 39), control2: CGPoint(x: -34, y: 2))
-            p.addCurve(to: CGPoint(x: 50, y: 37), control1: CGPoint(x: 34, y: 2), control2: CGPoint(x: 23, y: 39))
+    /// Flutes round the barrel, closer to each other towards its edges.
+    func drawRibs(_ count: Int, _ context: GraphicsContext) {
+        let g = geometry, x = g.width / 2
+        let gradient = Gradient(colors: [.black.opacity(0.32), .white.opacity(0.23), .clear, .black.opacity(0.18)])
+        for index in -count..<count {
+            let left = x + g.radius * sin(CGFloat(index) * .pi / CGFloat(count * 2))
+            let right = x + g.radius * sin(CGFloat(index + 1) * .pi / CGFloat(count * 2))
+            let rib = CGRect(x: left, y: g.shoulderEnd - 5, width: right - left, height: 283 - g.shoulderEnd)
+            context.fill(Path(roundedRect: rib, cornerRadius: 2), with: Self.horizontal(gradient, rib))
         }
-        let edges = Gradient(colors: [
-            .black.opacity(0.85), .white.opacity(0.84), .black.opacity(0.66), .white.opacity(0.53),
-            .white.opacity(0.35), .black.opacity(0.57), .white.opacity(0.86), .black.opacity(0.85),
-        ])
-        inside.fill(arch, with: Self.horizontal(edges, arch.boundingRect))
-        inside.stroke(arch, with: .color(.black.opacity(0.58)), lineWidth: 2.4)
-        inside.translateBy(x: 0, y: 2.2)
-        inside.stroke(arch, with: .color(.white.opacity(0.84)), lineWidth: 1.4)
     }
 
     /// Molded glass has the colour of the body. The relief is the offset
@@ -72,29 +63,7 @@ extension BottleArtwork.ScannedBottle {
         }
     }
 
-    /// The wire bail sits outside the neck, so it must be drawn without the
-    /// glass clip and within the canvas for narrow, partially observed bottles.
-    func drawWire(_ context: GraphicsContext, height: CGFloat) {
-        let g = geometry
-        let reach = min(g.neck * 1.85, g.width / 2 - 5)
-        let length = min(g.shoulderStart - g.top - 3, height + 51)
-        for side: CGFloat in [-1, 1] {
-            var wire = context
-            wire.translateBy(x: g.width / 2, y: g.top)
-            wire.scaleBy(x: side * reach / 30, y: length / 65)
-            let bail = Path { p in
-                p.move(to: CGPoint(x: 14, y: 7))
-                p.addQuadCurve(to: CGPoint(x: 22, y: 14), control: CGPoint(x: 20, y: 6))
-                p.addCurve(to: CGPoint(x: 23, y: 64), control1: CGPoint(x: 29, y: 42), control2: CGPoint(x: 35, y: 63))
-                p.addLine(to: CGPoint(x: 20, y: 50))
-                p.addQuadCurve(to: CGPoint(x: 12, y: 45), control: CGPoint(x: 18, y: 43))
-                p.addLine(to: CGPoint(x: 24, y: 45))
-                p.addQuadCurve(to: CGPoint(x: 23, y: 64), control: CGPoint(x: 30, y: 44))
-            }
-            wire.stroke(bail, with: .color(.black.opacity(0.92)), lineWidth: 3.4)
-            wire.stroke(bail, with: .color(Color(hex: 0xC2BDB3)), lineWidth: 1.9)
-            wire.translateBy(x: -0.5, y: -0.4)
-            wire.stroke(bail, with: .color(.white), lineWidth: 0.72)
-        }
+    private static func horizontal(_ gradient: Gradient, _ rect: CGRect) -> GraphicsContext.Shading {
+        .linearGradient(gradient, startPoint: CGPoint(x: rect.minX, y: 0), endPoint: CGPoint(x: rect.maxX, y: 0))
     }
 }

@@ -152,7 +152,7 @@ struct DebugBottleLabels: View {
         )
         var look = BottleArtwork.LabelLook.looks(of: family)[index]
         look.aged = base.look.aged
-        return BottleArtwork.Style(shape: base.shape, glass: base.glass, capsule: look.capsule, look: look, kind: base.kind)
+        return BottleArtwork.Style(shape: base.shape, glass: base.glass, capsule: look.capsule, look: look, drink: base.drink, kind: base.kind)
     }
 
     private func vignette(_ sample: Sample, family: BottleArtwork.LabelFamily, look index: Int) -> some View {
@@ -171,7 +171,7 @@ struct DebugBottleLabels: View {
         )
         var look = BottleArtwork.LabelLook.looks(of: family)[index]
         look.aged = base.look.aged
-        let style = BottleArtwork.Style(shape: base.shape, glass: base.glass, capsule: look.capsule, look: look, kind: base.kind)
+        let style = BottleArtwork.Style(shape: base.shape, glass: base.glass, capsule: look.capsule, look: look, drink: base.drink, kind: base.kind)
         return BottleArtwork(
             style: style, producer: sample.producer, name: sample.name, vintage: sample.vintage,
             appellation: sample.appellation, classification: sample.classification, height: 230

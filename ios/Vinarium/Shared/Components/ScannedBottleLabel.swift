@@ -20,68 +20,73 @@ extension BottleArtwork.ScannedBottle {
         LabelPen(context: column).write(name, face, size, ink, x: 0, y: size * 0.34, maxWidth: room)
     }
 
-    func drawPaper(_ text: BottleArtwork.LabelText, legible: Bool, context: GraphicsContext) {
-        let photo = labelPhoto.flatMap { UIImage(data: $0) }
-        let rect = photo.map { fittedLabel($0.size) } ?? label
-        guard rect.width > 0, rect.height > 0 else { return }
-        let paper = outline(rect)
+    /// The gold and the silver of a leaf, as inks: the photograph makes the gold one shine.
+    static let goldInk: UInt32 = 0xD6A552
+    private static let silverInk: UInt32 = 0xC6C9CD
+
+    private static func channels(_ rgb: UInt32) -> [Int] { [Int(rgb >> 16 & 255), Int(rgb >> 8 & 255), Int(rgb & 255)] }
+
+    private static func isSilver(_ rgb: UInt32) -> Bool {
+        let channels = channels(rgb)
+        return channels.allSatisfy { $0 > 115 && abs($0 - channels[0]) < 22 }
+    }
+
+    /// Whether the label carries gold leaf its paper does not drown.
+    var isGilded: Bool {
+        let golden = traits.metallic && !(traits.accent.map(Self.isSilver) ?? false)
+            || traits.titleMetallic == true && !Self.isSilver(traits.ink)
+        let gap = zip(Self.channels(traits.paper), Self.channels(Self.goldInk)).reduce(0) { $0 + ($1.0 - $1.1) * ($1.0 - $1.1) }
+        return golden && gap > 110 * 110
+    }
+
+    /// Draws the paper flat over `sheet`. It turns round the glass afterwards, so what is
+    /// read keeps to the `visible` width in its middle.
+    func drawPaper(_ text: BottleArtwork.LabelText, legible: Bool, in sheet: CGRect, visible: CGFloat, context: GraphicsContext) {
         let direct = traits.directPrint == true
         let medallion = traits.shape == .oval
         // The narrowest collar and a full wrap use the same artwork.
-        let unit = min(1, min(rect.width, rect.height) / 82)
+        let unit = min(1, min(sheet.width, sheet.height) / 82)
+        // The metal rim of a carafe's medallion stands round its paper.
+        let rect = medallion && silhouette == .decanter ? sheet.insetBy(dx: 4.8 * unit, dy: 4.8 * unit) : sheet
+        let paper = outline(rect)
         let ink = Color(hex: traits.ink)
         let ornament = Color(hex: traits.accent ?? traits.ink)
-        let silver = traits.accent.map { rgb in
-            let channels = [rgb >> 16, rgb >> 8 & 255, rgb & 255]
-            return channels.allSatisfy { $0 > 115 && abs(Int($0) - Int(channels[0])) < 22 }
-        } ?? false
-        let metal: [UInt32] = silver
-            ? [0x686D73, 0xC6C9CD, 0xFFFFFF, 0x949DA9, 0xECF2F9, 0x777F88]
-            : [0x895625, 0xD6A552, 0xFFEBB9, 0xB5792D, 0xFFDE92, 0xA46A20]
-        let foil = Gradient(colors: metal.map { Color(hex: $0) })
-        let accent: GraphicsContext.Shading = traits.metallic ? Self.horizontal(foil, rect) : .color(ornament)
-        let surface = Gradient(stops: [
-            .init(color: Color(hex: LabelPen.shade(traits.paper, 0.62)), location: 0),
-            .init(color: Color(hex: traits.paper), location: 0.21),
-            .init(color: Color(hex: traits.paper), location: 0.72),
-            .init(color: Color(hex: LabelPen.shade(traits.paper, 0.56)), location: 1),
-        ])
-        if silhouette == .swingTop, traits.embossed == true {
-            drawMouldedName(text, below: rect, context: context)
-        }
+        let metal = Color(hex: traits.accent.map(Self.isSilver) ?? false ? Self.silverInk : Self.goldInk)
+        let motif = traits.metallic ? metal : ornament
         if !direct {
             if medallion, silhouette == .decanter {
                 let rim = Path(ellipseIn: rect.insetBy(dx: -4 * unit, dy: -4 * unit))
                 context.fill(rim, with: .color(.black.opacity(0.35)))
-                context.stroke(rim, with: Self.horizontal(foil, rect), lineWidth: 1.4 * unit)
+                context.stroke(rim, with: .color(metal), lineWidth: 1.4 * unit)
             }
-            context.fill(paper, with: Self.horizontal(surface, rect))
+            context.fill(paper, with: .color(Color(hex: traits.paper)))
         }
         var print = context
         print.clip(to: paper)
-        if let photo {
-            print.draw(Image(uiImage: photo), in: rect)
-            // The ink is already on the paper. Keep just the falloff at the
-            // sides of the bottle and the existing rim around a medallion.
-            let wrap = Gradient(stops: [
-                .init(color: .black.opacity(0.26), location: 0),
-                .init(color: .clear, location: 0.19),
-                .init(color: .clear, location: 0.76),
-                .init(color: .black.opacity(0.32), location: 1),
-            ])
-            print.fill(paper, with: Self.horizontal(wrap, rect))
-            return
+        // The band takes its place first; the rest of the label is laid out in what it leaves.
+        let bandColour = traits.bandColor ?? traits.accent ?? traits.ink
+        let crown = crown(of: rect)
+        var zone = CGRect(x: rect.minX, y: rect.minY + crown, width: rect.width, height: rect.height - crown)
+        var strip: CGRect?
+        if traits.band, let place = traits.bandPlace, place != .middle, !medallion {
+            let height = rect.height * 0.115
+            strip = CGRect(x: rect.minX, y: place == .top ? zone.minY : zone.maxY - height, width: rect.width, height: height)
+            zone.size.height -= height
+            if place == .top { zone.origin.y += height }
         }
+        if traits.cut == .crenellated, crown > 0, !direct { drawWall(rect, crown: crown, context: print) }
         if traits.frame {
             for inset: CGFloat in [3, 4.6] {
                 let d = inset * unit
-                print.stroke(outline(rect.insetBy(dx: d, dy: d)), with: accent, lineWidth: (inset == 3 ? 0.9 : 0.35) * unit)
+                let plain = strip != nil || ![nil, .straight, .arched].contains(traits.cut)
+                let line = plain ? Path(zone.insetBy(dx: d, dy: d)) : outline(rect.insetBy(dx: d, dy: d))
+                print.stroke(line, with: .color(motif), lineWidth: (inset == 3 ? 0.9 : 0.35) * unit)
             }
         }
         let pen = LabelPen(context: print)
         let x = rect.midX
-        let h = rect.height
-        let width = (rect.width - (traits.frame ? 13 : 7) * unit) * (medallion ? 0.93 : 1)
+        let h = zone.height
+        let width = (min(rect.width, visible) - (traits.frame ? 13 : 7) * unit) * (medallion ? 0.93 : 1)
         let face: LabelPen.Face = switch traits.typeface {
         case .garalde: .baskervilleBold
         case .didone: .didotBold
@@ -93,16 +98,17 @@ extension BottleArtwork.ScannedBottle {
         case .script: .snellRoundhand
         }
         let name = traits.capitals ? text.name.uppercased() : text.name
-        let detail = [text.kind, text.appellation, text.classification].compactMap { $0 }
-            .first { !$0.isEmpty && !name.localizedCaseInsensitiveContains($0) }
-        let motif = traits.metallic ? Color(hex: metal[1]) : ornament
+        func mentions(beside title: String) -> [String] {
+            [text.kind, text.appellation, text.classification].compactMap { $0 }
+                .filter { !$0.isEmpty && !title.localizedCaseInsensitiveContains($0) }
+        }
         if isVertical, h > rect.width * 1.6 {
             drawVertical(name, face: face, in: rect, ink: ink, seal: ornament, context: print)
             return
         }
         if medallion, silhouette == .taperedRose, traits.emblem != .none, !traits.band,
            traits.capitals, (2...12).contains(name.count), (0.8...1.25).contains(rect.width / h) {
-            drawRoundel(name, detail: detail, vintage: text.vintage, face: face,
+            drawRoundel(name, detail: mentions(beside: name).first, vintage: text.vintage, face: face,
                         in: rect, ink: ink, accent: motif, context: print)
             return
         }
@@ -111,7 +117,7 @@ extension BottleArtwork.ScannedBottle {
            ["VS", "VSOP", "XO", "XXO"].contains(grade.uppercased().replacingOccurrences(of: ".", with: "")) {
             let prefix = text.name[..<grade.startIndex].trimmingCharacters(in: .whitespaces)
             let house = prefix.isEmpty ? text.producer : prefix
-            drawCartouche(house: house, grade: String(grade), detail: detail, face: face,
+            drawCartouche(house: house, grade: String(grade), detail: mentions(beside: name).first, face: face,
                            in: rect, ink: ink, accent: motif, context: print)
             return
         }
@@ -119,61 +125,150 @@ extension BottleArtwork.ScannedBottle {
         let titleSize = min(width * (legible ? 0.34 : 0.28), h * (prominent ? 0.30 : 0.21))
         // Keep short names together and reserve a separate area for the motif
         // above longer names. On two lines the ascenders start at 0.34 h.
-        let (lines, measured) = pen.wrap(name, face, from: titleSize, to: titleSize * 0.66,
-                                         width: width, lines: name.count <= 10 ? 1 : 2)
-        let size = lines.count == 1 ? measured : min(measured, h * 0.145)
-        let center = rect.midY + (traits.emblem == .none ? -0.035 : 0.04) * h
+        // A name that climbs needs its height too, and leaves what the estate is beside it, level.
+        let slant = CGFloat(traits.titleSlant ?? 0) * .pi / 180
+        let climb = abs(tan(slant)), run = climb > 0 ? min(width, 0.3 * h / climb) : width
+        let estate = climb > 0 ? text.titles.last.flatMap(BottleArtwork.LabelText.estate(of:)) : nil
+        let titles = (estate.map { [$0.name] } ?? text.titles).map { traits.capitals ? $0.uppercased() : $0 }
+        var (lines, measured, title) = pen.wrap(titles, face, from: titleSize, to: titleSize * 0.66,
+                                                width: run, lines: name.count <= 10 ? 1 : 2)
+        if climb > 0, lines.count > 1 {
+            let single = pen.wrap(titles, face, from: titleSize, to: titleSize * 0.66, width: run, lines: 1)
+            if single.size >= titleSize * 0.34 { (lines, measured, title) = single }
+        }
+        let others = mentions(beside: title)
+        let detail = strip == nil ? others.first : others.dropFirst().first
+        // A castle wall is the castle: no second one on it.
+        let emblem = traits.cut == .crenellated && traits.emblem == .castle ? .none : traits.emblem
+        let size = lines.count == 1 ? measured : min(measured, h * (climb > 0 ? 0.12 : 0.145))
+        // A band at the foot takes the vintage's place: the year goes to the empty top.
+        let crowned = strip != nil && traits.bandPlace == .bottom && emblem == .none && (text.producer ?? "").isEmpty
+        let center = zone.midY + (crowned ? 0.06 : emblem == .none ? -0.035 : 0.04) * h
         // Keep descenders clear of the lower band, even for a two-line title.
-        let lastBaseline = rect.minY + 0.67 * h - size * 0.22
+        let lastBaseline = zone.minY + (crowned ? 0.78 : 0.67) * h - size * 0.22
         let titleY = min(center + size * (lines.count == 1 ? 0.33 : -0.17),
                          lastBaseline - CGFloat(lines.count - 1) * size)
-        if traits.emblem != .none {
+        if emblem != .none {
             var c = print
-            c.translateBy(x: x, y: rect.minY + h * (lines.count == 1 ? 0.245 : 0.208))
+            c.translateBy(x: x, y: zone.minY + h * (lines.count == 1 ? 0.245 : 0.208))
             let scale = min(h / (lines.count == 1 ? 82 : 115), width / (medallion ? 56 : 40))
             c.scaleBy(x: scale, y: scale)
             drawEmblem(c, colour: motif, ink: ink)
         } else if let producer = text.producer, !producer.isEmpty, !name.localizedCaseInsensitiveContains(producer) {
             pen.write(producer.uppercased(), .copperplateBold, h * 0.068, ink, tracking: 0.6,
-                      x: x, y: rect.minY + h * 0.22, maxWidth: width * (medallion ? 0.65 : 0.84))
+                      x: x, y: zone.minY + h * 0.22, maxWidth: width * (medallion ? 0.65 : 0.84))
+        }
+        if let estate {
+            let word = traits.capitals ? estate.kind.uppercased() : estate.kind
+            let foot = titleY - size * 1.3
+            pen.write(word, face, h * 0.085, ink, x: slant > 0 ? x - width / 2 : x + width / 2,
+                      y: foot, align: slant > 0 ? .leading : .trailing, maxWidth: width * 0.45)
+        }
+        let titleInk = traits.titleMetallic == true ? Color(hex: Self.isSilver(traits.ink) ? Self.silverInk : Self.goldInk) : ink
+        // The letters stand, their baseline climbs.
+        var sloped = print
+        if climb > 0 {
+            sloped.concatenate(CGAffineTransform(a: 1, b: -tan(slant), c: 0, d: 1, tx: 0, ty: x * tan(slant)))
         }
         for (index, line) in lines.enumerated() {
-            pen.write(line, face, size, ink, tracking: direct && traits.capitals ? size * 0.08 : 0,
-                      x: x, y: titleY + CGFloat(index) * size, maxWidth: width)
+            LabelPen(context: sloped).write(
+                line, face, size, titleInk, tracking: direct && traits.capitals ? size * 0.08 : 0,
+                x: x, y: titleY + CGFloat(index) * size, maxWidth: run
+            )
         }
-        let bandY = rect.minY + h * 0.75
+        if let strip {
+            print.fill(Path(strip), with: .color(Color(hex: bandColour)))
+            if let mention = others.first {
+                let leaf = (traits.metallic || traits.titleMetallic == true) && Self.luma(bandColour) < 90
+                pen.write(mention.uppercased(), .copperplateBold, strip.height * 0.56, leaf ? metal : Self.contrastingInk(on: bandColour),
+                          tracking: 0.8 * unit, x: x, y: strip.midY + strip.height * 0.2, maxWidth: width * 0.86)
+            }
+        }
+        let bandY = zone.minY + h * 0.75
         let stripLabel = direct && traits.band && silhouette == .bourbon
         if stripLabel {
             // Only the small strip below the silk-screened name is paper.
-            let strip = CGRect(x: rect.minX, y: bandY - h * 0.05, width: rect.width * 0.74, height: h * 0.24)
-            print.fill(Path(strip), with: Self.horizontal(surface, strip))
-            print.fill(Path(CGRect(x: strip.minX, y: strip.minY, width: strip.width, height: strip.height * 0.21)), with: accent)
-            let stripInk = Self.contrastingInk(on: traits.paper)
+            let strip = CGRect(x: rect.minX, y: bandY - h * 0.05, width: rect.width * (text.vintage == nil ? 1 : 0.74), height: h * 0.24)
+            print.fill(Path(strip), with: .color(Color(hex: traits.paper)))
+            print.fill(Path(CGRect(x: strip.minX, y: strip.minY, width: strip.width, height: strip.height * 0.21)), with: .color(motif))
             if let detail {
-                pen.write(detail.uppercased(), .copperplateBold, h * 0.08, stripInk, tracking: unit * 0.7,
+                pen.write(detail.uppercased(), .copperplateBold, h * 0.08, Self.contrastingInk(on: traits.paper), tracking: unit * 0.7,
                           x: strip.midX, y: strip.midY + h * 0.04, maxWidth: strip.width * 0.9)
             }
-        } else if traits.band {
+        } else if traits.band, strip == nil {
             let band = CGRect(x: rect.minX, y: bandY - h * 0.063, width: rect.width, height: h * 0.126)
-            print.fill(Path(band), with: .color(ornament))
+            print.fill(Path(band), with: .color(Color(hex: bandColour)))
         }
         if let detail, !stripLabel {
-            let detailInk = traits.band ? Self.contrastingInk(on: traits.accent ?? traits.ink) : ink
-            pen.write(detail.uppercased(), .copperplateBold, h * 0.069, detailInk, tracking: 0.7 * unit,
-                      x: x, y: bandY + 0.022 * h, maxWidth: width * (medallion ? 0.66 : 0.79))
+            pen.write(detail.uppercased(), .copperplateBold, h * 0.069,
+                      traits.band && strip == nil ? Self.contrastingInk(on: bandColour) : ink, tracking: 0.7 * unit,
+                      x: x, y: crowned && text.vintage != nil ? zone.minY + 0.92 * h : bandY + 0.022 * h,
+                      maxWidth: width * (medallion ? 0.66 : crowned ? 0.92 : 0.79))
         }
-        if let vintage = text.vintage {
+        if let vintage = text.vintage, crowned {
+            pen.write(String(vintage), .baskervilleBold, h * 0.08, ink, tracking: 0.8 * unit, x: x, y: zone.minY + h * 0.13, maxWidth: width * 0.45)
+            // The one lit window of the tower the paper stands for.
+            if traits.cut == .crenellated, traits.emblem == .castle {
+                let pane = CGRect(x: x - h * 0.02, y: zone.minY + h * 0.175, width: h * 0.04, height: h * 0.06)
+                print.fill(UnevenRoundedRectangle(topLeadingRadius: h * 0.02, topTrailingRadius: h * 0.02).path(in: pane), with: .color(motif))
+            }
+        } else if let vintage = text.vintage {
             pen.write(String(vintage), .baskervilleBold, h * 0.086, ink, x: stripLabel ? x + rect.width * 0.36 : x,
-                      y: rect.minY + h * 0.889, maxWidth: width * (stripLabel ? 0.2 : 0.45))
+                      y: zone.minY + h * 0.889, maxWidth: width * (stripLabel ? 0.2 : 0.45))
         } else if silhouette == .clavelin, let producer = text.producer, traits.emblem != .none {
             pen.write(producer, .snellRoundhand, h * 0.1, motif, x: x + width * 0.25,
-                      y: rect.minY + h * 0.88, maxWidth: width * 0.34)
+                      y: zone.minY + h * 0.88, maxWidth: width * 0.34)
+        }
+    }
+
+    /// What the cut of the paper takes from its top, where nothing is written.
+    private func crown(of rect: CGRect) -> CGFloat {
+        guard traits.shape != .oval, traits.shape != .shield else { return 0 }
+        return switch traits.cut {
+        case .arched: rect.height * 0.05
+        case .crenellated: rect.height * 0.2
+        case .scalloped, .torn: rect.height * 0.04
+        case .straight, .notched, nil: 0
+        }
+    }
+
+    /// The parapet a crenellated paper stands for: its courses of stone, and the row of
+    /// pointed arches under the battlements.
+    private func drawWall(_ rect: CGRect, crown: CGFloat, context: GraphicsContext) {
+        let shade = Color(hex: LabelPen.shade(traits.paper, 0.5))
+        let pen = LabelPen(context: context)
+        let course = rect.height * 0.035, stone = course * 2.6
+        for (row, y) in stride(from: rect.minY + crown, to: rect.maxY, by: course).enumerated() {
+            var column = 0
+            for x in stride(from: rect.minX - (row.isMultiple(of: 2) ? 0 : stone / 2), to: rect.maxX, by: stone) {
+                column += 1
+                // A few stones only, the way an engraver suggests a wall.
+                guard (row * 7 + column * 5) % 6 < 2 else { continue }
+                context.stroke(Path(CGRect(x: x, y: y, width: stone, height: course)), with: .color(shade.opacity(0.16)), lineWidth: 0.35)
+            }
+        }
+        let foot = rect.minY + crown * 0.42, arch = rect.width / CGFloat(max(10, Int(rect.width / 5.2)))
+        pen.stroke(Path { $0.move(to: CGPoint(x: rect.minX, y: foot)); $0.addLine(to: CGPoint(x: rect.maxX, y: foot)) }, shade.opacity(0.55), 0.6)
+        for x in stride(from: rect.minX, to: rect.maxX - arch / 2, by: arch) {
+            let tip = CGPoint(x: x + arch / 2, y: foot + crown * 0.06), spring = foot + crown * 0.34, base = foot + crown * 0.5
+            let ogive = Path { p in
+                p.move(to: CGPoint(x: x + arch * 0.1, y: base))
+                p.addLine(to: CGPoint(x: x + arch * 0.1, y: spring))
+                p.addQuadCurve(to: tip, control: CGPoint(x: x + arch * 0.14, y: foot + crown * 0.16))
+                p.addQuadCurve(to: CGPoint(x: x + arch * 0.9, y: spring), control: CGPoint(x: x + arch * 0.86, y: foot + crown * 0.16))
+                p.addLine(to: CGPoint(x: x + arch * 0.9, y: base))
+            }
+            context.fill(ogive, with: .linearGradient(
+                Gradient(colors: [shade.opacity(0.5), shade.opacity(0)]),
+                startPoint: CGPoint(x: 0, y: tip.y), endPoint: CGPoint(x: 0, y: base)
+            ))
+            pen.stroke(ogive, shade.opacity(0.5), 0.35)
         }
     }
 
     /// Keep the lettering at its photographed proportions even when the
     /// estimated placement was constrained by the shoulder or the heel.
-    private func fittedLabel(_ size: CGSize) -> CGRect {
+    func fittedLabel(_ size: CGSize) -> CGRect {
         let bounds = label
         guard size.width > 0, size.height > 0 else { return bounds }
         let scale = min(bounds.width / size.width, bounds.height / size.height)
@@ -182,10 +277,12 @@ extension BottleArtwork.ScannedBottle {
         return CGRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2, width: width, height: height)
     }
 
-    private static func contrastingInk(on rgb: UInt32) -> Color {
-        let luma = (rgb >> 16) * 299 + ((rgb >> 8) & 255) * 587 + (rgb & 255) * 114
-        return luma > 148_000 ? .black : .white
+    /// How light a colour reads, from 0 to 255.
+    static func luma(_ rgb: UInt32) -> Int {
+        zip(channels(rgb), [299, 587, 114]).reduce(0) { $0 + $1.0 * $1.1 } / 1000
     }
+
+    private static func contrastingInk(on rgb: UInt32) -> Color { luma(rgb) > 148 ? .black : .white }
 
     /// Only elevate a cognac designation when it is actually part of the name.
     private func drawCartouche(
@@ -239,7 +336,7 @@ extension BottleArtwork.ScannedBottle {
 
     /// A moulded wordmark catches light along one edge and shades the other.
     /// Leave it out if the main label already covers the body.
-    private func drawMouldedName(_ text: BottleArtwork.LabelText, below rect: CGRect, context: GraphicsContext) {
+    func drawMouldedName(_ text: BottleArtwork.LabelText, below rect: CGRect, context: GraphicsContext) {
         let g = geometry
         let top = max(g.labelTop, rect.maxY) + 10
         let length = g.labelBottom - top - 8
@@ -260,7 +357,60 @@ extension BottleArtwork.ScannedBottle {
         }
     }
 
-    private func outline(_ r: CGRect) -> Path {
+    /// A paper cut along its top.
+    private func cutOutline(_ r: CGRect, _ cut: BottleArtwork.LabelTraits.Cut) -> Path? {
+        var top: [CGPoint] = []
+        switch cut {
+        case .straight: return nil
+        case .arched:
+            return Path { p in
+                let rise = r.height * 0.1
+                p.move(to: CGPoint(x: r.minX, y: r.minY + rise))
+                p.addQuadCurve(to: CGPoint(x: r.maxX, y: r.minY + rise), control: CGPoint(x: r.midX, y: r.minY - rise))
+                p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+                p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+                p.closeSubpath()
+            }
+        case .notched:
+            return Path { p in
+                let bite = min(r.width, r.height) * 0.09
+                for corner in [
+                    (CGPoint(x: r.minX, y: r.minY), 90.0), (CGPoint(x: r.maxX, y: r.minY), 180),
+                    (CGPoint(x: r.maxX, y: r.maxY), 270), (CGPoint(x: r.minX, y: r.maxY), 0),
+                ] {
+                    p.addArc(center: corner.0, radius: bite, startAngle: .degrees(corner.1), endAngle: .degrees(corner.1 - 90), clockwise: true)
+                }
+                p.closeSubpath()
+            }
+        case .crenellated:
+            // A merlon in the middle, and as much wall as sky.
+            let count = max(5, Int(r.width / 9)) | 1, step = r.width / CGFloat(2 * count - 1), depth = min(r.height * 0.06, step * 1.3)
+            for index in 0..<count {
+                let x = r.minX + CGFloat(2 * index) * step
+                top += [CGPoint(x: x, y: r.minY), CGPoint(x: x + step, y: r.minY)]
+                if index < count - 1 { top += [CGPoint(x: x + step, y: r.minY + depth), CGPoint(x: x + 2 * step, y: r.minY + depth)] }
+            }
+        case .scalloped:
+            let count = max(5, Int(r.width / 9)), step = r.width / CGFloat(count)
+            for index in 0...(count * 8) {
+                let x = r.minX + CGFloat(index) * step / 8
+                top.append(CGPoint(x: x, y: r.minY + step * 0.36 * (1 - abs(sin(CGFloat(index) * .pi / 8)))))
+            }
+        case .torn:
+            let count = max(12, Int(r.width / 1.6))
+            for index in 0...count {
+                let at = CGFloat(index)
+                let rag = 0.5 + 0.28 * sin(at * 0.71) + 0.16 * sin(at * 1.93 + 1) + 0.1 * sin(at * 4.7 + 2)
+                top.append(CGPoint(x: r.minX + at * r.width / CGFloat(count), y: r.minY + r.height * 0.035 * rag))
+            }
+        }
+        return Path { p in
+            p.addLines(top + [CGPoint(x: r.maxX, y: r.maxY), CGPoint(x: r.minX, y: r.maxY)])
+            p.closeSubpath()
+        }
+    }
+
+    func outline(_ r: CGRect) -> Path {
         if silhouette == .clavelin, traits.shape == .irregular {
             return Path { p in
                 let top = r.minY + r.height * 0.18
@@ -278,16 +428,9 @@ extension BottleArtwork.ScannedBottle {
             }
         }
         switch traits.shape {
-        case .square, .landscape, .portrait:
-            return Path { p in
-                p.move(to: CGPoint(x: r.minX, y: r.minY))
-                let bend = min(2, r.height * 0.04)
-                p.addQuadCurve(to: CGPoint(x: r.maxX, y: r.minY), control: CGPoint(x: r.midX, y: r.minY + bend * 1.5))
-                p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - bend))
-                p.addQuadCurve(to: CGPoint(x: r.minX, y: r.maxY - bend), control: CGPoint(x: r.midX, y: r.maxY + bend))
-                p.closeSubpath()
-            }
+        case .square, .landscape, .portrait: return traits.cut.flatMap { cutOutline(r, $0) } ?? Path(r)
         case .oval: return Path(ellipseIn: r)
+        case .irregular where traits.cut != nil && traits.cut != .straight: return cutOutline(r, traits.cut!) ?? Path(r)
         case .shield, .irregular:
             let shield = traits.shape == .shield
             return Path { p in

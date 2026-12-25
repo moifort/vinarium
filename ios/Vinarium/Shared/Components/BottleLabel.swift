@@ -34,9 +34,8 @@ extension BottleArtwork {
     }
 
     /// One look of a family: the paper, the ink, the accent, a fourth colour the
-    /// family uses its own way (the sun, the band, the stamp, the disc, the neck
-    /// band, the river, the tiles, the wire), its emblem, and the options that
-    /// change its layout: a frame, a band, the wire of a Rioja.
+    /// family uses its own way (the sun, the sash, the stamp, the disc, the river,
+    /// the tiles), its emblem, and the options that change its layout: a frame, a band.
     struct LabelLook: Hashable {
         enum Emblem: Hashable { case castle, crest, keys, grapes, mountains, sun, stars, none }
 
@@ -49,8 +48,6 @@ extension BottleArtwork {
         var emblem: Emblem = .none
         var framed = true
         var banded = false
-        /// The gilded wire a Rioja wears over its glass.
-        var meshed = false
         /// An old vintage: the paper yellowed and foxed.
         var aged = false
 
@@ -60,11 +57,11 @@ extension BottleArtwork {
         static func looks(of family: LabelFamily) -> [LabelLook] {
             func look(
                 _ paper: UInt32, _ ink: UInt32, _ accent: UInt32, _ mark: UInt32, _ capsule: Capsule,
-                emblem: Emblem = .none, framed: Bool = true, banded: Bool = false, meshed: Bool = false
+                emblem: Emblem = .none, framed: Bool = true, banded: Bool = false
             ) -> LabelLook {
                 LabelLook(
                     family: family, paper: paper, ink: ink, accent: accent, mark: mark, capsule: capsule,
-                    emblem: emblem, framed: framed, banded: banded, meshed: meshed
+                    emblem: emblem, framed: framed, banded: banded
                 )
             }
             return switch family {
@@ -214,15 +211,15 @@ extension BottleArtwork {
                 ]
             case .spain:
                 [
-                    look(0xF4EAD2, 0x2B1A10, 0x9A1B24, 0xC9A34E, .bordeaux, meshed: true),
+                    look(0xF4EAD2, 0x2B1A10, 0x9A1B24, 0xC9A34E, .bordeaux),
                     look(0xFBF8F0, 0x1C1A17, 0x9A1B24, 0xC9A34E, .gold),
-                    look(0x1A1A1C, 0xE8D3A0, 0xB08A3C, 0xC9A34E, .black, meshed: true),
+                    look(0x1A1A1C, 0xE8D3A0, 0xB08A3C, 0xC9A34E, .black),
                     look(0xEFE6D2, 0x3A1E14, 0x2F3A5A, 0xC9A34E, .navy),
-                    look(0xF7F1E2, 0x5A1620, 0x5A1620, 0xB08A3C, .bordeaux, emblem: .crest, meshed: true),
+                    look(0xF7F1E2, 0x5A1620, 0x5A1620, 0xB08A3C, .bordeaux, emblem: .crest),
                     look(0xFFFFFF, 0x111111, 0x111111, 0x8E8E93, .black),
-                    look(0xE9DCC0, 0x2B2016, 0x8C2A1E, 0xD7B45A, .bronze, meshed: true),
+                    look(0xE9DCC0, 0x2B2016, 0x8C2A1E, 0xD7B45A, .bronze),
                     look(0x5A1620, 0xF2E6C8, 0xD7B45A, 0xC9A34E, .gold, framed: false),
-                    look(0xF2ECDF, 0x1C2440, 0x9A1B24, 0xC9A34E, .navy, emblem: .crest, meshed: true),
+                    look(0xF2ECDF, 0x1C2440, 0x9A1B24, 0xC9A34E, .navy, emblem: .crest),
                 ]
             case .portugal:
                 [
@@ -291,8 +288,10 @@ extension BottleArtwork {
 // MARK: - Drawing
 
 extension BottleArtwork {
-    /// Draws the label of `look` in `rect`, then what the family adds on the neck.
+    /// Draws the label of `look` in `rect`, laid flat.
     static func drawLabel(_ look: LabelLook, text: LabelText, in rect: CGRect, context: GraphicsContext) {
+        // A Burgundy is titled by its appellation: it makes its own way through the name.
+        let text = look.family == .burgundy ? text : text.shortened
         let pen = LabelPen(context: context)
         switch look.family {
         case .chateau: chateau(look, text, rect, pen)
@@ -446,16 +445,6 @@ extension BottleArtwork {
         }
         if let classification = t.classification {
             pen.write(classification, .baskervilleItalic, 2.6, ink.opacity(0.85), x: cx, y: r.minY + 62, maxWidth: r.width - 26)
-        }
-        // The collar on the neck carries the vintage, or a diamond for a non-vintage.
-        let collar = CGRect(x: 0, y: 114, width: 100, height: 15)
-        pen.paper(Path(collar), bounds: collar, v)
-        pen.fill(Path(CGRect(x: 0, y: 115.5, width: 100, height: 0.4)), ink)
-        pen.fill(Path(CGRect(x: 0, y: 127.1, width: 100, height: 0.4)), ink)
-        if let vintage = t.vintage {
-            pen.write(String(vintage), .didotBold, 5, ink, tracking: 0.4, x: 50, y: 124)
-        } else {
-            pen.diamond(50, 121.5, 1.6, ink)
         }
     }
 
@@ -654,10 +643,6 @@ extension BottleArtwork {
         if let vintage = t.vintage {
             pen.write(String(vintage), .didotBold, 5.4, v.banded ? Color(hex: v.paper) : accent, x: cx, y: r.maxY - 11)
         }
-        // The band over the capsule, the way a DOCG seals the neck.
-        let band = CGRect(x: 44.5, y: 30, width: 11, height: 26)
-        pen.fill(Path(band), Color(hex: v.mark))
-        pen.stroke(Path(band), .black.opacity(0.15), 0.3)
     }
 
     private static func spirit(_ v: LabelLook, _ t: LabelText, _ r: CGRect, _ pen: LabelPen) {
@@ -782,17 +767,9 @@ extension BottleArtwork {
         }
     }
 
-    /// Spain: the gilded wire of a Rioja over the glass, a framed label, the ageing
-    /// on a band.
+    /// Spain: a framed label, the ageing on a band.
     private static func spain(_ v: LabelLook, _ t: LabelText, _ r: CGRect, _ pen: LabelPen) {
         let cx = r.midX, ink = Color(hex: v.ink), accent = Color(hex: v.accent), paper = Color(hex: v.paper)
-        if v.meshed {
-            let wire = Color(hex: v.mark).opacity(0.9)
-            for x in stride(from: CGFloat(-130), through: 110, by: 6) {
-                pen.stroke(Path { p in p.move(to: CGPoint(x: x, y: 104)); p.addLine(to: CGPoint(x: x + 122, y: 300)) }, wire, 0.3)
-                pen.stroke(Path { p in p.move(to: CGPoint(x: x + 122, y: 104)); p.addLine(to: CGPoint(x: x, y: 300)) }, wire, 0.3)
-            }
-        }
         pen.paper(r, v)
         if v.framed {
             pen.stroke(Path(r.insetBy(dx: 2, dy: 2)), accent, 0.8)
@@ -940,8 +917,7 @@ extension BottleArtwork {
         }
     }
 
-    /// Sparkling wines beyond Champagne: Futura capitals and a sash across the label,
-    /// a plain band of its colour round the neck.
+    /// Sparkling wines beyond Champagne: Futura capitals and a sash across the label.
     private static func sparkling(_ v: LabelLook, _ t: LabelText, _ r: CGRect, _ pen: LabelPen) {
         let cx = r.midX, ink = Color(hex: v.ink), sash = Color(hex: v.mark), paper = Color(hex: v.paper)
         let shape = Path(roundedRect: r, cornerRadius: 3)
@@ -975,8 +951,6 @@ extension BottleArtwork {
         if let vintage = t.vintage {
             pen.write(String(vintage), .futuraBold, 5, ink, x: r.maxX - 7, y: r.maxY - 7, align: .trailing)
         }
-        pen.fill(Path(CGRect(x: 0, y: 96, width: 100, height: 8)), sash)
-        pen.diamond(50, 100, 1.4, paper)
     }
 }
 
@@ -993,8 +967,12 @@ struct LabelPen {
         case blackletter, slab, hand
         case optima, optimaBold, avenirMedium, avenirHeavy, gillSans, cochinBold, cochinItalic
 
+        /// A font by its PostScript name, the way the drinks' manifest writes it.
+        case named(String)
+
         func font(_ size: CGFloat) -> Font {
             switch self {
+            case .named(let name): .custom(name, fixedSize: size)
             case .didotBold: .custom("Didot-Bold", fixedSize: size)
             case .didotItalic: .custom("Didot-Italic", fixedSize: size)
             case .didotBoldItalic: .custom("Didot-Bold", fixedSize: size).italic()
@@ -1032,24 +1010,14 @@ struct LabelPen {
         context.stroke(path, with: .color(color), lineWidth: width)
     }
 
-    /// Paper over `rect`, darker at both edges so it wraps around the glass; an
-    /// old vintage yellows and foxes it.
+    /// Paper over `rect`, flat: the photograph lights it round the glass. An old vintage
+    /// yellows and foxes it.
     func paper(_ rect: CGRect, _ look: BottleArtwork.LabelLook) {
         paper(Path(rect), bounds: rect, look)
     }
 
     func paper(_ path: Path, bounds: CGRect, _ look: BottleArtwork.LabelLook) {
-        let mid = look.paper
-        context.fill(path, with: .linearGradient(
-            Gradient(stops: [
-                .init(color: Color(hex: Self.shade(mid, 0.72)), location: 0),
-                .init(color: Color(hex: mid), location: 0.22),
-                .init(color: Color(hex: mid), location: 0.72),
-                .init(color: Color(hex: Self.shade(mid, 0.62)), location: 1),
-            ]),
-            startPoint: CGPoint(x: bounds.minX, y: 0),
-            endPoint: CGPoint(x: bounds.maxX, y: 0)
-        ))
+        context.fill(path, with: .color(Color(hex: look.paper)))
         guard look.aged else { return }
         var foxed = context
         foxed.clip(to: path)
@@ -1084,8 +1052,8 @@ struct LabelPen {
     }
 
     /// `text` broken into at most `lines` lines at the largest size between `from`
-    /// and `to` that holds it; past the smallest, the last line takes the rest and
-    /// `write` shrinks it to fit.
+    /// and `to` that holds it; past the smallest, its lines are evened out and shrink
+    /// together.
     func wrap(_ text: String, _ face: Face, from: CGFloat, to: CGFloat, width: CGFloat, lines maxLines: Int) -> ([String], CGFloat) {
         let words = text.split(separator: " ").map(String.init)
         func measure(_ string: String, _ size: CGFloat) -> CGFloat {
@@ -1112,11 +1080,62 @@ struct LabelPen {
             if lines.count <= maxLines, lines.allSatisfy({ measure($0, size) <= width }) { return (lines, size) }
             size -= max((from - to) / 6, 0.2)
         }
-        var lines = split(to)
-        if lines.count > maxLines {
-            lines = Array(lines.prefix(maxLines - 1)) + [lines.dropFirst(maxLines - 1).joined(separator: " ")]
+        return evened(words.map { ($0, false) }, face, at: to, width: width, lines: maxLines)
+    }
+
+    /// The first of `titles` that stays readable, set as `wrap` does, otherwise the last
+    /// and shortest. An article stays with the word after it.
+    func wrap(_ titles: [String], _ face: Face, from: CGFloat, to: CGFloat, width: CGFloat, lines maxLines: Int) -> (lines: [String], size: CGFloat, title: String) {
+        let articles: Set<String> = ["la", "le", "les", "l’", "de", "du", "des", "et", "en", "à", "of", "the", "del", "della", "di", "el"]
+        for title in titles {
+            // A no-break space holds the article to its word; it is drawn as a space.
+            let words = title.split(separator: " ").map(String.init)
+            let tied = words.indices.reduce("") { text, i in
+                text + words[i] + (i == words.count - 1 ? "" : articles.contains(words[i].lowercased()) ? "\u{00A0}" : " ")
+            }
+            for text in [tied, title] {
+                let (lines, size) = wrap(text, face, from: from, to: to, width: width, lines: maxLines)
+                if size >= to * 0.6 { return (lines, size, title) }
+            }
         }
-        return (lines, to)
+        let title = titles.last ?? ""
+        let (lines, size) = wrap(title, face, from: from, to: to, width: width, lines: maxLines)
+        return (lines, size, title)
+    }
+
+    /// `pieces` on at most `maxLines` lines, broken where the widest is the narrowest it
+    /// can be, at the size that fits it: one long name never leaves a big first word over
+    /// a line too small to read. A glued piece follows the one before without a space.
+    /// `tracking` is a share of the size.
+    func evened(
+        _ pieces: [(word: String, glued: Bool)], _ face: Face, at size: CGFloat, width: CGFloat, lines maxLines: Int, tracking: CGFloat = 0
+    ) -> ([String], CGFloat) {
+        // Setting a text to measure it is what costs: a line is measured once however many
+        // ways of breaking the others go with it.
+        var widths: [String: CGFloat] = [:], known: [[Int]: (lines: [String], widest: CGFloat)] = [:]
+        func measured(_ line: String) -> CGFloat {
+            if let known = widths[line] { return known }
+            let found = measure(line, face, size, tracking: tracking * size)
+            widths[line] = found
+            return found
+        }
+        func best(from start: Int, lines: Int) -> (lines: [String], widest: CGFloat) {
+            guard start < pieces.count else { return ([], 0) }
+            if let known = known[[start, lines]] { return known }
+            var found: (lines: [String], widest: CGFloat)?
+            var line = ""
+            for end in start..<pieces.count {
+                line += (line.isEmpty || pieces[end].glued ? "" : " ") + pieces[end].word
+                guard lines > 1 || end == pieces.count - 1 else { continue }
+                let rest = best(from: end + 1, lines: lines - 1)
+                let widest = max(measured(line), rest.widest)
+                if widest < found?.widest ?? .infinity { found = ([line] + rest.lines, widest) }
+            }
+            known[[start, lines]] = found
+            return found ?? ([], 0)
+        }
+        let (lines, widest) = best(from: 0, lines: maxLines)
+        return (lines, widest > width ? size * width / widest : size)
     }
 
     /// The width `text` takes, as `write` sets it.
@@ -1163,17 +1182,6 @@ struct LabelPen {
                 tiles.fill(Path(ellipseIn: corner), blue)
             }
         }
-        // The same falloff as the paper's edges, so the tiles turn with the glass.
-        tiles.context.fill(Path(band), with: .linearGradient(
-            Gradient(stops: [
-                .init(color: .black.opacity(0.28), location: 0),
-                .init(color: .black.opacity(0), location: 0.22),
-                .init(color: .black.opacity(0), location: 0.72),
-                .init(color: .black.opacity(0.38), location: 1),
-            ]),
-            startPoint: CGPoint(x: r.minX, y: 0),
-            endPoint: CGPoint(x: r.maxX, y: 0)
-        ))
     }
 
     /// A four-pointed star.
@@ -1286,47 +1294,6 @@ struct LabelPen {
         c.stroke(Path { p in
             p.move(to: CGPoint(x: 1.5, y: 6.5)); p.addLine(to: CGPoint(x: 5, y: 9.5)); p.addLine(to: CGPoint(x: 8.5, y: 6.5))
         }, with: .color(ink), lineWidth: 0.6)
-    }
-
-    /// `text` centred in `rect`, broken between words and set as large as it fits: a long
-    /// name takes several lines instead of shrinking on one.
-    func writeWrapped(_ text: String, _ face: Face, _ size: CGFloat, _ color: Color, in rect: CGRect) {
-        let words = text.split(separator: " ").map(String.init)
-        guard !words.isEmpty else { return }
-        // Widths grow with the size: measured once, then scaled.
-        func width(_ string: String) -> CGFloat {
-            resolve(string, face, size, color, tracking: 0)
-                .measure(in: CGSize(width: CGFloat.infinity, height: .infinity)).width / size
-        }
-        let widths = words.map(width), space = width("a a") - width("aa")
-        let leading: CGFloat = 1.04
-        func lines(at size: CGFloat) -> [(text: String, width: CGFloat)] {
-            var result: [(text: String, width: CGFloat)] = []
-            for (word, width) in zip(words, widths) {
-                if let last = result.last, (last.width + space + width) * size <= rect.width {
-                    result[result.count - 1] = (last.text + " " + word, last.width + space + width)
-                } else {
-                    result.append((word, width))
-                }
-            }
-            return result
-        }
-        var fitted = size
-        var set = lines(at: fitted)
-        func fits() -> Bool {
-            // Several lines at full size would touch the emblem and the rule.
-            set.allSatisfy { $0.width * fitted <= rect.width }
-                && CGFloat(set.count) * fitted * leading <= rect.height
-                && (set.count == 1 || fitted <= size * 0.8)
-        }
-        while fitted > 4, !fits() {
-            fitted -= 0.3
-            set = lines(at: fitted)
-        }
-        let first = rect.midY - CGFloat(set.count - 1) * fitted * leading / 2 + fitted * 0.33
-        for (index, line) in set.enumerated() {
-            write(line.text, face, fitted, color, x: rect.midX, y: first + CGFloat(index) * fitted * leading, maxWidth: rect.width)
-        }
     }
 
     private func resolve(_ text: String, _ face: Face, _ size: CGFloat, _ color: Color, tracking: CGFloat) -> GraphicsContext.ResolvedText {

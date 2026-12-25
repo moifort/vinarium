@@ -14,6 +14,7 @@ struct DebugScannedBottles: View {
         var color: WineColor?
         var family: BottleArtwork.LabelFamily?
         var vineyard: String?
+        var classification: String?
         var year: Int?
         let traits: BottleArtwork.LabelTraits?
     }
@@ -72,6 +73,12 @@ struct DebugScannedBottles: View {
     // Each pair exercises a different combination of visible evidence and
     // defaults. The wine subtype alone supplies the Clavelin silhouette.
     private static let detailedSamples: [Sample] = [
+        Sample(name: "Château La Tour Blanche", subtype: .sweet, color: .white, family: .sweet, vineyard: "Sauternes",
+               classification: "1er Cru Classé en 1855", year: 2022, traits: .init(
+            paper: 0xFBFBF8, ink: 0x1A1A1A, accent: 0xD4AF37, typeface: .garalde, capitals: true, band: true,
+            emblem: .castle, bottleShape: .bordeaux, glassColor: 0xFFFFFF, liquidColor: 0xEAB32A, closure: .capsule,
+            closureColor: 0xEFE6CF, labelTop: 33, labelHeight: 43, labelWidth: 96, cut: .crenellated,
+            bandColor: 0x1C2340, bandPlace: .bottom, titleSlant: 14, titleMetallic: true)),
         Sample(name: "Château-Chalon", subtype: .vinJaune, color: .white, vineyard: "Jura", traits: .init(
             paper: 0xF5E9CC, ink: 0x845221, typeface: .garalde, capitals: true, emblem: .castle, shape: .irregular,
             glassColor: 0x43260C, closureColor: 0xF4E8C9, capsuleHeight: 23, labelTop: 57, labelHeight: 35,
@@ -126,7 +133,7 @@ struct DebugScannedBottles: View {
                     )
                     VStack(spacing: 4) {
                         BottleArtwork(style: style, producer: nil, name: sample.name, vintage: sample.year,
-                                      appellation: sample.vineyard, height: height)
+                                      appellation: sample.vineyard, classification: sample.classification, height: height)
                         Text(verbatim: sample.name).font(.caption.weight(.medium)).lineLimit(1)
                             .accessibilityValue(Text(verbatim: style.scan.map { $0.silhouette.rawValue + "/" + $0.closure.rawValue } ?? "catalogue"))
                     }

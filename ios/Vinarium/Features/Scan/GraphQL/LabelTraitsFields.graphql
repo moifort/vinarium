@@ -9,6 +9,11 @@ fragment LabelTraitsFields on LabelTraits {
   band
   emblem
   shape
+  cut
+  bandColor
+  bandPlace
+  titleSlant
+  titleMetallic
   bottleShape
   glassColor
   liquidColor

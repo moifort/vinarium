@@ -63,6 +63,23 @@ extension BottleArtwork {
         var directPrint: Bool?
         var neckLabel: Bool?
         var unreadableLabel: Bool?
+
+        /// How the top of the paper is cut.
+        enum Cut: String, Codable, Sendable, CaseIterable {
+            case straight, arched, crenellated, notched, scalloped, torn
+        }
+
+        enum BandPlace: String, Codable, Sendable, CaseIterable {
+            case top, middle, bottom
+        }
+
+        var cut: Cut?
+        var bandColor: UInt32?
+        var bandPlace: BandPlace?
+        /// Degrees the name climbs to the right, negative when it goes down.
+        var titleSlant: Int?
+        /// The name alone is in gold or silver.
+        var titleMetallic: Bool?
     }
 }
 
@@ -96,7 +113,12 @@ extension BottleArtwork.LabelTraits {
             embossed: f.embossed,
             directPrint: f.directPrint,
             neckLabel: f.neckLabel,
-            unreadableLabel: f.unreadableLabel
+            unreadableLabel: f.unreadableLabel,
+            cut: f.cut.flatMap { Cut(rawValue: $0.rawValue.lowercased()) },
+            bandColor: f.bandColor.flatMap(Self.hex),
+            bandPlace: f.bandPlace.flatMap { BandPlace(rawValue: $0.rawValue.lowercased()) },
+            titleSlant: f.titleSlant,
+            titleMetallic: f.titleMetallic
         )
     }
 
@@ -105,12 +127,15 @@ extension BottleArtwork.LabelTraits {
         VinariumGraphQL.LabelTraitsInput(
             accent: accent.map { .some(Self.hexString($0)) } ?? .none,
             band: band,
+            bandColor: bandColor.map { .some(Self.hexString($0)) } ?? .none,
+            bandPlace: bandPlace.map { .some(GraphQLEnum(rawValue: $0.rawValue.uppercased())) } ?? .none,
             bodyWidth: bodyWidth.map { .some(Int32($0)) } ?? .none,
             bottleShape: bottleShape.map { .some(GraphQLEnum(rawValue: $0.rawValue.uppercased())) } ?? .none,
             capitals: capitals,
             capsuleHeight: capsuleHeight.map { .some(Int32($0)) } ?? .none,
             closure: closure.map { .some(GraphQLEnum(rawValue: $0.rawValue.uppercased())) } ?? .none,
             closureColor: closureColor.map { .some(Self.hexString($0)) } ?? .none,
+            cut: cut.map { .some(GraphQLEnum(rawValue: $0.rawValue.uppercased())) } ?? .none,
             directPrint: directPrint.map { .some($0) } ?? .none,
             emblem: .case(emblem.graphql),
             embossed: embossed.map { .some($0) } ?? .none,
@@ -131,6 +156,8 @@ extension BottleArtwork.LabelTraits {
             shoulderEnd: shoulderEnd.map { .some(Int32($0)) } ?? .none,
             shoulderStart: shoulderStart.map { .some(Int32($0)) } ?? .none,
             thickBase: thickBase.map { .some($0) } ?? .none,
+            titleMetallic: titleMetallic.map { .some($0) } ?? .none,
+            titleSlant: titleSlant.map { .some(Int32($0)) } ?? .none,
             typeface: .case(typeface.graphql),
             unreadableLabel: unreadableLabel.map { .some($0) } ?? .none
         )

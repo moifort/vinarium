@@ -77,31 +77,46 @@ silhouette with `unreadableLabel` and use the regional paper and ink. A close-up
 retain the type and colours while leaving the container unknown. An existing photo
 request reads these attributes. This increases token usage without adding calls,
 background jobs or a backfill.
+The paper itself is observed too: its cut, a colour band and where it runs, the slant of the
+title and whether it is gilded.
 
-Glass is drawn from `BottleContour`: outlines measured in millimetres on real bottles. Seven
-are wines (Bordeaux, Burgundy, Champagne, Provence, Alsace flute, clavelin, Port), all drawn
-at the same height, so only width tells them apart. Rhône follows Burgundy and Mosel the
-flute. The others are beers, spirits and sake, and `mouth` keeps the short ones short. A scan
-that saw no bottle takes the usual one of its subtype. A silhouette without a measured model
-(decanter, bourbon flask, swing top, malt) keeps its own profile. A scan keeps its measured proportions, but its neck stays within 0.9 to
-1.12 of the real ratio and its shoulders within 18 units of the model. Change a shape in `BottleContour`,
-never in a view: the free slot silhouette and the turning bottle use it too.
+A bottle is a photograph taken on the phone. `Resources/Glassware` holds, for each silhouette, one
+grey sheet of what light does in that glass: the way it travels in the glass and in the drink, what
+the outside mirrors, how a paper laid there is lit. [`design/glassware`](../design/glassware/README.md)
+traces them with Blender. The sheets hold no colour and no text.
 
-Keep the resolved geometry and appearance in the artwork cache key and use the same
-label centre when cropping the bottle for a card. In Debug, `-debugScreen drawnBottles`
-shows six distinctive profiles and `-debugScreen scannedBottles` draws nine
-fixtures through the same renderer and cache. Use `-debugScreen labelMatch` to check
-the fallback when only the printed label was visible.
+| File | Role |
+|---|---|
+| `BottleContour` | The outlines, in millimetres of real bottles, and the box each one fills in the drawing |
+| `BottleStudio`, `ScannedBottleShot` | Set the shot: the glass, the drink, the closure, and the papers drawn flat by SwiftUI |
+| `BottlePhotograph` | Takes it: tints the glass, closes the neck, wraps and lights the papers. No SwiftUI, any thread |
+| `BottlePlate`, `BottleGlassware` | One channel of light and its arithmetic, on Accelerate; the sheets and their measures |
+| `BottleDarkroom` | Develops one bottle at a time off the main thread, and keeps the pictures |
 
-For drinks that are not wine and have no scan traits, use the transparent 480 × 900 WebP templates.
-Keep names, subtypes, ages and grades out of the images. The app supplies the name and
-localized kind at runtime.
-The templates share the outlines of `BottleContour`: change both together.
-Measure in a 160 × 300 coordinate space the room left for the name (`nameY` its middle,
-`nameHeight`), the kind's centre (`kindY`), the text width, the font sizes and the middle of
-the paper (`labelY`). A long name wraps inside that room. `-debugScreen beerBottles`,
-`spiritBottles`, `otherDrinks` and `longNamedBottles` show them all. Measure `glassWidth` and `baseY` on the visible silhouette so
-cropped tiles keep the same alignment across shapes.
+- Never call `BottleShot.develop()` on the main thread: a view shows the picture `BottleDarkroom`
+  already has, or asks for it in a task.
+- Wine silhouettes are drawn at the same height, so only width tells them apart. Rhône follows
+  Burgundy and Mosel the flute. `mouth` keeps short beers and spirits short. A scan that saw no
+  bottle takes the usual one of its subtype.
+- A scan bends the silhouette it matches to its own proportions: the neck stays within 0.9 to 1.12 of
+  the real ratio and the shoulders within 18 units of the model.
+- Change a shape in `BottleContour`, never in a view, then trace its sheet again: the free slot
+  silhouette and the turning bottle use it too. `BottlePhotographTests` fails when a silhouette, a
+  closure or a drink has no picture.
+- Keep the resolved geometry and appearance in `Style.bitmapKey`, the key of every kept picture, and
+  use the same label centre when cropping the bottle for a card.
+
+In Debug, `-debugScreen drawnBottles` shows six distinctive profiles and `-debugScreen
+scannedBottles` draws the scan fixtures through the same renderer and cache. Use `-debugScreen
+labelMatch` to check the fallback when only the printed label was visible.
+
+Drinks that are not wine and have no scan traits use the 480 × 900 WebP pictures of
+`Resources/BeverageArtwork`, photographed whole with a paper free of words. `beverage-artwork.json`
+gives for each the silhouette it was photographed from (`model`), the place of its `paper` in a
+160 × 300 drawing and the room, face and ink of its `name` and `kind`, as shares of the paper.
+The app writes both at runtime, on up to four lines for a long name. Keep names, subtypes, ages and
+grades out of the images. `-debugScreen beerBottles`, `spiritBottles`, `otherDrinks` and
+`longNamedBottles` show them all.
 
 ## Feature Pattern
 

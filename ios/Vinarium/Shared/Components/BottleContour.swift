@@ -5,7 +5,7 @@ import SwiftUI
 /// curve that never overshoots a measured point. A bottle drawn whole, a scanned one, the
 /// turning one and the outline of a free slot all take their shape from here.
 /// The Champagne one is dressed: cork, wire and ring sit under its foil.
-enum BottleContour: Hashable, Sendable {
+enum BottleContour: String, Hashable, Sendable, CaseIterable {
     case bordeaux, burgundy, flute, champagne, provence, clavelin, port
     /// Beers: the 33 cl long neck, the English bottle with a swollen neck, the short one
     /// with a double shoulder, the corked 75 cl.
@@ -118,10 +118,6 @@ enum BottleContour: Hashable, Sendable {
         }
         return share * height / 286
     }
-
-    /// The heights where the glass, the cork or the wire shows through the foil, as a
-    /// thin line of shade and light.
-    var ridges: [CGFloat] { self == .champagne ? [12, 28] : [10] }
 
     /// The closed outline centred on `x`, from `top` to `bottom`. A measured body, neck or
     /// shoulder bends the real contour instead of replacing it.

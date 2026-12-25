@@ -16,9 +16,9 @@ extension BottleArtwork {
         let silhouette: Silhouette
         let closure: Closure
         let glass: UInt32
-        let liquid: UInt32?
+        /// What fills it, whatever the photo shows of its colour.
+        let usualDrink: BottlePhotograph.Tint
         let cap: UInt32
-        let thickBase: Bool
         /// A sake's name runs down its narrow label.
         let isVertical: Bool
 
@@ -54,7 +54,6 @@ extension BottleArtwork {
             let shape: Silhouette
             let tint: UInt32
             let seal: Closure
-            let contents: UInt32?
             switch type {
             case .beer:
                 shape = switch subtype {
@@ -64,7 +63,6 @@ extension BottleArtwork {
                 }
                 tint = subtype == .pils ? 0x254319 : 0x502008
                 seal = .crown
-                contents = nil
             case .spirit:
                 shape = switch subtype {
                 case .vodka: .vodka
@@ -76,22 +74,18 @@ extension BottleArtwork {
                 }
                 tint = subtype == .gin ? 0x207377 : 0xFFFFFF
                 seal = [.vodka, .gin, .liqueur].contains(subtype) ? .screw : .wood
-                contents = [.vodka, .gin, .eauDeVie, .tequila].contains(subtype) ? nil : 0xB75A10
             case .cider:
                 shape = .champagne
                 tint = 0x34491F
                 seal = .cage
-                contents = nil
             case .sake:
                 shape = .flute
                 tint = 0x1B5277
                 seal = .screw
-                contents = nil
             case .other:
                 shape = .bordeaux
                 tint = 0xA9BFC5
                 seal = .screw
-                contents = nil
             case .wine:
                 if subtype == .vinJaune {
                     shape = .clavelin
@@ -123,12 +117,6 @@ extension BottleArtwork {
                     }
                 }
                 seal = shape == .clavelin ? .wax : (shape == .champagne ? .foil : .capsule)
-                contents = switch color {
-                case .rosé: 0xF5A78B
-                case .white: 0xEDC973
-                case .red: 0x60101B
-                case nil: nil
-                }
             }
             silhouette = traits.bottleShape ?? shape
             proportions = Proportions(traits)
@@ -148,8 +136,7 @@ extension BottleArtwork {
             }
             closure = traits.closure ?? defaultClosure
             glass = traits.glassColor ?? (traits.liquidColor == nil ? tint : 0xFFFFFF)
-            liquid = traits.liquidColor ?? (glass == 0xFFFFFF ? contents : nil)
-            thickBase = traits.thickBase ?? (type == .spirit)
+            usualDrink = BottleArtwork.tint(of: type, subtype: subtype, color: color, family: family)
             let defaultCap: UInt32 = switch closure {
             case .wood, .cork, .cage: 0x9E6939
             case .swing: 0xEFEFE9
@@ -157,7 +144,7 @@ extension BottleArtwork {
             case .wax: silhouette == .clavelin ? 0xF1E2C1 : 0x92202A
             case .crown, .foil: 0xD5A952
             case .screw: 0x373432
-            case .capsule: fallback.capsule.tint
+            case .capsule: fallback.capsule.foil.colour
             }
             cap = traits.closureColor ?? defaultCap
         }
@@ -191,24 +178,6 @@ extension BottleArtwork {
             let preferred = traits.labelTop.map { g.top + CGFloat($0) * unit } ?? (top + (room - height) / 2)
             let y = min(bottom - height, max(top, preferred))
             return CGRect(x: (g.width - width) / 2, y: y, width: width, height: height)
-        }
-    }
-}
-
-private extension BottleArtwork.Capsule {
-    var tint: UInt32 {
-        switch self {
-        case .black: 0x21201D
-        case .bordeaux: 0x811A24
-        case .cream: 0xEFE9D9
-        case .gold, .champagne: 0xD7B45A
-        case .white: 0xF8F6F0
-        case .bronze: 0xB08A3C
-        case .pink: 0xD8A7A0
-        case .wood: 0x80502E
-        case .navy: 0x1C2440
-        case .green: 0x24502E
-        case .terracotta: 0xA8442A
         }
     }
 }

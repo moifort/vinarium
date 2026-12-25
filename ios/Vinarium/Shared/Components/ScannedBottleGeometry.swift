@@ -1,9 +1,8 @@
-import os
 import SwiftUI
 
 extension BottleArtwork.ScannedBottle {
-    /// Only dimensions take part in the style key. The expensive row-by-row glass
-    /// profile is built on a bitmap cache miss, never when measuring a rail card.
+    /// Only dimensions take part in the style key: the outline itself is the photographed
+    /// model's, bent to them.
     struct Geometry: Hashable, Sendable {
         private let silhouette: Silhouette
         /// The real bottle this one is drawn from; nil for a silhouette without a measured
@@ -124,108 +123,6 @@ extension BottleArtwork.ScannedBottle {
             default: 0.99
             }
             return radius * ratio
-        }
-
-        private static let profileCache = OSAllocatedUnfairLock<[Geometry: BottleGlass.Profile]>(initialState: [:])
-
-        var profile: BottleGlass.Profile {
-            if let hit = Self.profileCache.withLock({ $0[self] }) { return hit }
-            let computed = BottleGlass.Profile(path: outline, capsuleHeight: 55, curveSteps: contour == nil ? 24 : 6)
-            Self.profileCache.withLock { cache in
-                if cache.count >= 256 { cache.removeAll(keepingCapacity: true) }
-                cache[self] = computed
-            }
-            return computed
-        }
-
-        /// Build one half in local coordinates then mirror its control points in
-        /// reverse order. A single closed path keeps the glass free of a centre seam.
-        private struct Segment {
-            let end: CGPoint
-            let controls: (CGPoint, CGPoint)?
-        }
-
-        private var outline: Path {
-            if let contour {
-                return contour.path(
-                    x: width / 2, top: top, bottom: 296,
-                    radius: radius, neck: neck, shoulder: (shoulderStart, shoulderEnd)
-                )
-            }
-            let x = width / 2, r = radius, n = neck
-            let a = shoulderStart, b = shoulderEnd, h = b - a
-            var side = [Segment(end: CGPoint(x: n, y: top), controls: nil)]
-            func line(_ u: CGFloat, _ v: CGFloat) {
-                side.append(Segment(end: CGPoint(x: u, y: v), controls: nil))
-            }
-            func curve(_ u1: CGFloat, _ v1: CGFloat, _ u2: CGFloat, _ v2: CGFloat, _ u: CGFloat, _ v: CGFloat) {
-                side.append(Segment(end: CGPoint(x: u, y: v), controls: (CGPoint(x: u1, y: v1), CGPoint(x: u2, y: v2))))
-            }
-            let mouth = silhouette == .swingTop ? n * 1.46 : n
-            if silhouette == .swingTop {
-                curve(n, top + 18, mouth, a - 25, mouth, a)
-            } else {
-                line(n, a)
-            }
-            switch silhouette {
-            case .belgian, .trappist:
-                let mid = n + (r - n) * (silhouette == .belgian ? 0.57 : 0.33)
-                curve(n, a + h * 0.24, mid, a + h * 0.23, mid, a + h * 0.51)
-                curve(mid, a + h * 0.66, r, a + h * 0.66, r, b)
-            case .decanter, .bourbon, .rum:
-                curve(n, a + h * 0.12, r, a + h * 0.15, r, b)
-            case .square, .faceted, .vodka:
-                line(n + (r - n) * 0.88, b - h * 0.28)
-                curve(r - 1, b - h * 0.19, r, b - 2, r, b)
-            case .flute, .alsace, .mosel, .prestige, .tequila, .champagne, .burgundy:
-                let slope: CGFloat = silhouette == .mosel || silhouette == .tequila ? 0.68 : 0.46
-                curve(n, a + h * slope, r, a + h * 0.73, r, b)
-            case .port, .apothecary, .steinie:
-                curve(n, a + h * 0.58, r, a + h * 0.14, r, b)
-            default:
-                curve(mouth, a + h * 0.35, r, a + h * 0.45, r, b)
-            }
-            var foot = r
-            switch silhouette {
-            case .decanter:
-                curve(r, b + (294 - b) * 0.43, r * 0.77, 273, r * 0.59, 290)
-                curve(r * 0.54, 295, r * 0.3, 296, 0, 296)
-            case .provence:
-                curve(r, 174, r * 0.42, 178, r, 232)
-            case .swingTop:
-                curve(r, b + 23, r * 0.92, 255, r, 273)
-            case .antique, .tequila, .rum, .prestige, .steinie, .apothecary, .taperedRose:
-                let taper: CGFloat = switch silhouette {
-                case .antique, .tequila, .rum: 0.81
-                default: 0.9
-                }
-                foot *= taper
-                curve(r, b + 24, foot, 256, foot, 277)
-            default:
-                break
-            }
-            if silhouette != .decanter {
-                let corner = min(foot * 0.26, silhouette == .bourbon ? 20 : 10)
-                line(foot, 294 - corner)
-                curve(foot, 294 - corner * 0.3, foot - corner * 0.3, 294, foot - corner, 294)
-                curve(foot * 0.5, 295, foot * 0.3, 296, 0, 296)
-            }
-            func point(_ p: CGPoint, _ sign: CGFloat) -> CGPoint { CGPoint(x: x + sign * p.x, y: p.y) }
-            return Path { path in
-                path.move(to: CGPoint(x: x + n, y: top))
-                for sign: CGFloat in [1, -1] {
-                    for index in 1..<side.count {
-                        let j = sign == 1 ? index : side.count - index
-                        let end = point(side[sign == 1 ? j : j - 1].end, sign)
-                        if let (u, v) = side[j].controls {
-                            path.addCurve(to: end, control1: point(sign == 1 ? u : v, sign), control2: point(sign == 1 ? v : u, sign))
-                        } else {
-                            path.addLine(to: end)
-                        }
-                    }
-                }
-                path.closeSubpath()
-            }
         }
     }
 }

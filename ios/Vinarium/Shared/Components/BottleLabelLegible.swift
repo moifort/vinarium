@@ -11,8 +11,9 @@ import SwiftUI
 private typealias B = LabelBlock
 
 extension BottleArtwork {
-    /// Draws the legible label of `look` in `rect`, then what the family adds on the neck.
+    /// Draws the legible label of `look` in `rect`, laid flat.
     static func drawLegibleLabel(_ look: LabelLook, text: LabelText, in rect: CGRect, context: GraphicsContext) {
+        let text = look.family == .burgundy ? text : text.shortened
         let pen = LabelPen(context: context)
         switch look.family {
         case .chateau: legibleChateau(look, text, rect, pen)
@@ -145,16 +146,6 @@ extension BottleArtwork {
             CGAffineTransform(translationX: cx, y: r.midY).scaledBy(x: 0.9, y: 0.9).translatedBy(x: -cx, y: -r.midY)
         )
         pen.stroke(inner, ink, 0.3)
-        // The collar on the neck carries the vintage, or a diamond for a non-vintage.
-        let collar = CGRect(x: 0, y: 114, width: 100, height: 15)
-        pen.paper(Path(collar), bounds: collar, v)
-        pen.fill(Path(CGRect(x: 0, y: 115.5, width: 100, height: 0.4)), ink)
-        pen.fill(Path(CGRect(x: 0, y: 127.1, width: 100, height: 0.4)), ink)
-        if let vintage = t.vintage {
-            pen.write(String(vintage), .didotBold, 6.4, ink, tracking: 0.4, x: 50, y: 124.6)
-        } else {
-            pen.diamond(50, 121.5, 1.6, ink)
-        }
     }
 
     private static func legibleProvence(_ v: LabelLook, _ t: LabelText, _ r: CGRect, _ pen: LabelPen) {
@@ -326,9 +317,6 @@ extension BottleArtwork {
         if let vintage = t.vintage {
             pen.write(String(vintage), .didotBold, 7, v.banded ? Color(hex: v.paper) : accent, x: cx, y: r.maxY - 10)
         }
-        let band = CGRect(x: 44.5, y: 30, width: 11, height: 26)
-        pen.fill(Path(band), Color(hex: v.mark))
-        pen.stroke(Path(band), .black.opacity(0.15), 0.3)
     }
 
     private static func legibleSpirit(_ v: LabelLook, _ t: LabelText, _ r: CGRect, _ pen: LabelPen) {
@@ -440,13 +428,6 @@ extension BottleArtwork {
 
     private static func legibleSpain(_ v: LabelLook, _ t: LabelText, _ r: CGRect, _ pen: LabelPen) {
         let cx = r.midX, ink = Color(hex: v.ink), accent = Color(hex: v.accent), paper = Color(hex: v.paper)
-        if v.meshed {
-            let wire = Color(hex: v.mark).opacity(0.9)
-            for x in stride(from: CGFloat(-130), through: 110, by: 6) {
-                pen.stroke(Path { p in p.move(to: CGPoint(x: x, y: 104)); p.addLine(to: CGPoint(x: x + 122, y: 300)) }, wire, 0.3)
-                pen.stroke(Path { p in p.move(to: CGPoint(x: x + 122, y: 104)); p.addLine(to: CGPoint(x: x, y: 300)) }, wire, 0.3)
-            }
-        }
         pen.paper(r, v)
         if v.framed {
             pen.stroke(Path(r.insetBy(dx: 2, dy: 2)), accent, 0.8)
@@ -590,8 +571,6 @@ extension BottleArtwork {
         if let vintage = t.vintage {
             pen.write(String(vintage), .futuraBold, 6.4, ink, x: r.maxX - 7, y: r.maxY - 6.5, align: .trailing)
         }
-        pen.fill(Path(CGRect(x: 0, y: 96, width: 100, height: 8)), sash)
-        pen.diamond(50, 100, 1.4, paper)
     }
 }
 
@@ -753,10 +732,6 @@ extension LabelPen {
             if lines.count <= maxLines, lines.allSatisfy({ measure($0, face, size) <= width + 0.001 }) { return (lines, size) }
             size -= step
         }
-        var lines = split(to)
-        if lines.count > maxLines {
-            lines = Array(lines.prefix(maxLines - 1)) + [lines.dropFirst(maxLines - 1).joined(separator: " ")]
-        }
-        return (lines, to)
+        return evened(tokens, face, at: to, width: width, lines: maxLines)
     }
 }

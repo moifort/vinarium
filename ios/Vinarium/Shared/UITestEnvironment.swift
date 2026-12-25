@@ -30,7 +30,7 @@ enum UITestEnvironment {
 
     /// Called from `VinariumApp.init()` right after `FirebaseApp.configure()`,
     /// before anything touches `Auth.auth()`.
-    static func bootstrapIfNeeded() {
+    @MainActor static func bootstrapIfNeeded() {
         guard
             let emulator = value(for: "-uiTestAuthEmulator"),
             let email = value(for: "-uiTestAccount"),

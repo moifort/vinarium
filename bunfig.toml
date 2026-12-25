@@ -54,6 +54,8 @@ ignorePatterns = [
   "server/system/changelog-content.ts",
   "ios/Vinarium/Assets.xcassets/",
   "ios/Vinarium/Resources/Localizable.xcstrings",
+  # Measures of the photographed bottles, written by their renderer.
+  "ios/Vinarium/Resources/Glassware/",
 ]
 
 # boot-marks is imported first so that it evaluates first in the bundle.

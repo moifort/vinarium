@@ -66,11 +66,13 @@ enum SnapshotCaches {
         URL.cachesDirectory.appending(path: "snapshots", directoryHint: .isDirectory)
     }
 
-    static func clear() {
+    @MainActor static func clear() {
         try? FileManager.default.removeItem(at: folder)
         WineDetailCache.shared.clear()
         CellarTagPalette.shared.clear()
         ChangelogCache.clear()
         AttachmentImageCache.shared.clear()
+        BottleDarkroom.clear()
+        CaveCardArt.clearCache()
     }
 }

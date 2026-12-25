@@ -1,309 +1,747 @@
 {
   "bottles": {
     "beer-blonde": {
-      "file": "bottle-beer-blonde.webp",
-      "ink": "#712606",
-      "nameY": 225.35,
-      "nameHeight": 39.63,
-      "kindY": 256.57,
-      "width": 65.89,
-      "nameSize": 14,
-      "kindSize": 6.6,
-      "glassWidth": 76.71,
-      "baseY": 296,
-      "labelY": 219.32,
-      "swatch": "#e6ad3e"
+      "swatch": "#e6ad3e",
+      "file": "bottle-beer-blonde",
+      "model": "longneck",
+      "top": 12,
+      "glassWidth": 76.7113,
+      "paper": {
+        "top": 171.04,
+        "height": 96.56,
+        "width": 75.6872,
+        "radius": 37.8667,
+        "reach": 1.5359
+      },
+      "name": {
+        "font": "Rockwell-Bold",
+        "ink": "#712606",
+        "size": 0.15,
+        "tracking": 0.01,
+        "gilt": false,
+        "from": 0.6,
+        "to": 0.83,
+        "width": 0.4816,
+        "capitals": true,
+        "leading": 1.06
+      },
+      "kind": {
+        "font": "Futura-Medium",
+        "ink": "#712606",
+        "size": 0.062,
+        "tracking": 0.4,
+        "gilt": false,
+        "y": 0.915
+      }
     },
     "beer-blanche": {
-      "file": "bottle-beer-blanche.webp",
-      "ink": "#264773",
-      "nameY": 240.44,
-      "nameHeight": 30.48,
-      "kindY": 264.73,
-      "width": 79.55,
-      "nameSize": 13.45,
-      "kindSize": 6.33,
-      "glassWidth": 91.44,
-      "baseY": 296,
-      "labelY": 233.85,
-      "swatch": "#efd9a5"
+      "swatch": "#efd9a5",
+      "file": "bottle-beer-blanche",
+      "model": "steinie",
+      "top": 70,
+      "glassWidth": 91.4391,
+      "paper": {
+        "top": 194.3,
+        "height": 79.1,
+        "width": 91.3309,
+        "radius": 45.6933,
+        "reach": 1.5359
+      },
+      "name": {
+        "font": "Didot-Bold",
+        "ink": "#264773",
+        "size": 0.27,
+        "tracking": 0,
+        "gilt": false,
+        "from": 0.1,
+        "to": 0.42,
+        "width": 0.4816,
+        "capitals": false,
+        "leading": 1.06
+      },
+      "kind": {
+        "font": "Futura-Medium",
+        "ink": "#264773",
+        "size": 0.058,
+        "tracking": 0.44,
+        "gilt": false,
+        "y": 0.555
+      }
     },
     "beer-amber": {
-      "file": "bottle-beer-amber.webp",
-      "ink": "#ffe4aa",
-      "nameY": 220.88,
-      "nameHeight": 41.28,
-      "kindY": 253.35,
-      "width": 71.53,
-      "nameSize": 14,
-      "kindSize": 6.6,
-      "glassWidth": 82.66,
-      "baseY": 296,
-      "labelY": 214.78,
-      "swatch": "#c76429"
+      "swatch": "#c76429",
+      "file": "bottle-beer-amber",
+      "model": "ale",
+      "top": 34,
+      "glassWidth": 82.6561,
+      "paper": {
+        "top": 165.0,
+        "height": 99.56,
+        "width": 82.1675,
+        "radius": 41.1088,
+        "reach": 1.5359
+      },
+      "name": {
+        "font": "BodoniSvtyTwoITCTT-Bold",
+        "ink": "#ffe4aa",
+        "size": 0.17,
+        "tracking": 0.04,
+        "gilt": false,
+        "from": 0.57,
+        "to": 0.8,
+        "width": 0.4816,
+        "capitals": true,
+        "leading": 1.06
+      },
+      "kind": {
+        "font": "Futura-Medium",
+        "ink": "#ffcf7d",
+        "size": 0.055,
+        "tracking": 0.42,
+        "gilt": false,
+        "y": 0.905
+      }
     },
     "beer-brune": {
-      "file": "bottle-beer-brune.webp",
-      "ink": "#ecc281",
-      "nameY": 240.44,
-      "nameHeight": 30.48,
-      "kindY": 264.73,
-      "width": 79.55,
-      "nameSize": 13.45,
-      "kindSize": 6.33,
-      "glassWidth": 91.44,
-      "baseY": 296,
-      "labelY": 233.85,
-      "swatch": "#88492e"
+      "swatch": "#88492e",
+      "file": "bottle-beer-brune",
+      "model": "steinie",
+      "top": 70,
+      "glassWidth": 91.4391,
+      "paper": {
+        "top": 194.3,
+        "height": 79.1,
+        "width": 91.3309,
+        "radius": 45.6933,
+        "reach": 1.5359
+      },
+      "name": {
+        "font": "AcademyEngravedLetPlain",
+        "ink": "#ecc281",
+        "size": 0.19,
+        "tracking": 0.02,
+        "gilt": false,
+        "from": 0.53,
+        "to": 0.8,
+        "width": 0.4704,
+        "capitals": true,
+        "leading": 1.06
+      },
+      "kind": {
+        "font": "Baskerville-SemiBold",
+        "ink": "#d8ab5c",
+        "size": 0.055,
+        "tracking": 0.42,
+        "gilt": true,
+        "y": 0.895
+      }
     },
     "beer-ipa": {
-      "file": "bottle-beer-ipa.webp",
-      "ink": "#f6ef9e",
-      "nameY": 225.35,
-      "nameHeight": 39.63,
-      "kindY": 256.57,
-      "width": 65.89,
-      "nameSize": 14,
-      "kindSize": 6.6,
-      "glassWidth": 76.71,
-      "baseY": 296,
-      "labelY": 219.32,
-      "swatch": "#d29b2a"
+      "swatch": "#d29b2a",
+      "file": "bottle-beer-ipa",
+      "model": "longneck",
+      "top": 12,
+      "glassWidth": 76.7113,
+      "paper": {
+        "top": 171.04,
+        "height": 96.56,
+        "width": 75.6872,
+        "radius": 37.8667,
+        "reach": 1.5359
+      },
+      "name": {
+        "font": "AvenirNextCondensed-Heavy",
+        "ink": "#1c4434",
+        "size": 0.26,
+        "tracking": 0.02,
+        "gilt": false,
+        "from": 0.365,
+        "to": 0.655,
+        "width": 0.504,
+        "capitals": true,
+        "leading": 0.94
+      },
+      "kind": {
+        "font": "AvenirNextCondensed-Heavy",
+        "ink": "#fff6dc",
+        "size": 0.075,
+        "tracking": 0.24,
+        "gilt": false,
+        "y": 0.827
+      }
     },
     "beer-stout": {
-      "file": "bottle-beer-stout.webp",
-      "ink": "#fae6b5",
-      "nameY": 220.88,
-      "nameHeight": 41.28,
-      "kindY": 253.35,
-      "width": 71.53,
-      "nameSize": 14,
-      "kindSize": 6.6,
-      "glassWidth": 82.66,
-      "baseY": 296,
-      "labelY": 214.78,
-      "swatch": "#826454"
+      "swatch": "#826454",
+      "file": "bottle-beer-stout",
+      "model": "ale",
+      "top": 34,
+      "glassWidth": 82.6561,
+      "paper": {
+        "top": 165.0,
+        "height": 99.56,
+        "width": 82.1675,
+        "radius": 41.1088,
+        "reach": 1.5359
+      },
+      "name": {
+        "font": "AvenirNextCondensed-Heavy",
+        "ink": "#f3dfae",
+        "size": 0.17,
+        "tracking": 0.14,
+        "gilt": false,
+        "from": 0.42,
+        "to": 0.6,
+        "width": 0.4816,
+        "capitals": true,
+        "leading": 1.06
+      },
+      "kind": {
+        "font": "Futura-Medium",
+        "ink": "#d8ab5c",
+        "size": 0.05,
+        "tracking": 0.6,
+        "gilt": true,
+        "y": 0.665
+      }
     },
     "beer-pils": {
-      "file": "bottle-beer-pils.webp",
-      "ink": "#1d573f",
-      "nameY": 225.35,
-      "nameHeight": 39.63,
-      "kindY": 256.57,
-      "width": 65.89,
-      "nameSize": 14,
-      "kindSize": 6.6,
-      "glassWidth": 76.71,
-      "baseY": 296,
-      "labelY": 219.32,
-      "swatch": "#f2c558"
+      "swatch": "#f2c558",
+      "file": "bottle-beer-pils",
+      "model": "longneck",
+      "top": 12,
+      "glassWidth": 76.7113,
+      "paper": {
+        "top": 171.04,
+        "height": 96.56,
+        "width": 75.6872,
+        "radius": 37.8667,
+        "reach": 1.5359
+      },
+      "name": {
+        "font": "HoeflerText-Black",
+        "ink": "#f7ecd0",
+        "size": 0.19,
+        "tracking": 0,
+        "gilt": false,
+        "from": 0.37,
+        "to": 0.64,
+        "width": 0.3808,
+        "capitals": false,
+        "leading": 1.06
+      },
+      "kind": {
+        "font": "Baskerville-SemiBold",
+        "ink": "#e2c06a",
+        "size": 0.06,
+        "tracking": 0.36,
+        "gilt": false,
+        "y": 0.755,
+        "width": 0.27
+      }
     },
     "beer-triple": {
-      "file": "bottle-beer-triple.webp",
-      "ink": "#ffdd8e",
-      "nameY": 216.87,
-      "nameHeight": 41.47,
-      "kindY": 249.47,
-      "width": 64.72,
-      "nameSize": 14,
-      "kindSize": 6.6,
-      "glassWidth": 74.39,
-      "baseY": 296,
-      "labelY": 210.95,
-      "swatch": "#e29930"
+      "swatch": "#e29930",
+      "file": "bottle-beer-triple",
+      "model": "largeBeer",
+      "top": 26,
+      "glassWidth": 74.3897,
+      "paper": {
+        "top": 161.0,
+        "height": 99.9,
+        "width": 74.3443,
+        "radius": 37.1948,
+        "reach": 1.5359
+      },
+      "name": {
+        "font": "HoeflerText-Black",
+        "ink": "#f5d58a",
+        "size": 0.17,
+        "tracking": 0.02,
+        "gilt": false,
+        "from": 0.42,
+        "to": 0.75,
+        "width": 0.4704,
+        "capitals": true,
+        "leading": 1.06
+      },
+      "kind": {
+        "font": "Baskerville-SemiBold",
+        "ink": "#d8ab5c",
+        "size": 0.05,
+        "tracking": 0.44,
+        "gilt": true,
+        "y": 0.875
+      }
     },
     "beer-other": {
-      "file": "bottle-beer-other.webp",
-      "ink": "#284c33",
-      "nameY": 225.35,
-      "nameHeight": 39.63,
-      "kindY": 256.57,
-      "width": 65.89,
-      "nameSize": 14,
-      "kindSize": 6.6,
-      "glassWidth": 76.71,
-      "baseY": 296,
-      "labelY": 219.32,
-      "swatch": "#b0782e"
+      "swatch": "#b0782e",
+      "file": "bottle-beer-other",
+      "model": "longneck",
+      "top": 12,
+      "glassWidth": 76.7113,
+      "paper": {
+        "top": 171.04,
+        "height": 96.56,
+        "width": 75.6872,
+        "radius": 37.8667,
+        "reach": 1.5359
+      },
+      "name": {
+        "font": "HoeflerText-Black",
+        "ink": "#f7ecd0",
+        "size": 0.19,
+        "tracking": 0,
+        "gilt": false,
+        "from": 0.37,
+        "to": 0.64,
+        "width": 0.3808,
+        "capitals": false,
+        "leading": 1.06
+      },
+      "kind": {
+        "font": "Baskerville-SemiBold",
+        "ink": "#e2c06a",
+        "size": 0.06,
+        "tracking": 0.36,
+        "gilt": false,
+        "y": 0.755,
+        "width": 0.27
+      }
     },
     "spirit-whisky": {
-      "file": "bottle-spirit-whisky.webp",
-      "ink": "#342524",
-      "nameY": 206.85,
-      "nameHeight": 42.69,
-      "kindY": 240.38,
-      "width": 53.98,
-      "nameSize": 14,
-      "kindSize": 6.6,
-      "glassWidth": 87.37,
-      "baseY": 296,
-      "labelY": 200.78,
-      "swatch": "#bb731b"
+      "swatch": "#bb731b",
+      "file": "bottle-spirit-whisky",
+      "model": "whisky",
+      "top": 20,
+      "glassWidth": 87.3744,
+      "paper": {
+        "top": 149.72,
+        "height": 102.12,
+        "width": 71.4911,
+        "radius": 41.5646,
+        "reach": 1.0353
+      },
+      "name": {
+        "font": "HoeflerText-Black",
+        "ink": "#342524",
+        "size": 0.15,
+        "tracking": 0.02,
+        "gilt": false,
+        "from": 0.42,
+        "to": 0.7,
+        "width": 0.84,
+        "capitals": true,
+        "leading": 1.06
+      },
+      "kind": {
+        "font": "Baskerville-SemiBold",
+        "ink": "#d8ab5c",
+        "size": 0.062,
+        "tracking": 0.34,
+        "gilt": true,
+        "y": 0.925
+      }
     },
     "spirit-rum": {
-      "file": "bottle-spirit-rum.webp",
-      "ink": "#ffe6ab",
-      "nameY": 218.46,
-      "nameHeight": 46.05,
-      "kindY": 254.53,
-      "width": 60.72,
-      "nameSize": 14,
-      "kindSize": 6.6,
-      "glassWidth": 92.05,
-      "baseY": 296,
-      "labelY": 212.36,
-      "swatch": "#c88634"
+      "swatch": "#c88634",
+      "file": "bottle-spirit-rum",
+      "model": "rum",
+      "top": 50,
+      "glassWidth": 92.0516,
+      "paper": {
+        "top": 158.24,
+        "height": 108.24,
+        "width": 80.8804,
+        "radius": 45.9548,
+        "reach": 1.0759
+      },
+      "name": {
+        "font": "Rockwell-Bold",
+        "ink": "#173f33",
+        "size": 0.17,
+        "tracking": 0.02,
+        "gilt": false,
+        "from": 0.45,
+        "to": 0.77,
+        "width": 0.82,
+        "capitals": true,
+        "leading": 1.06
+      },
+      "kind": {
+        "font": "Rockwell-Bold",
+        "ink": "#a5421f",
+        "size": 0.065,
+        "tracking": 0.42,
+        "gilt": false,
+        "y": 0.915
+      }
     },
     "spirit-gin": {
-      "file": "bottle-spirit-gin.webp",
-      "ink": "#11483f",
-      "nameY": 233.59,
-      "nameHeight": 33.34,
-      "kindY": 260.06,
-      "width": 59.61,
-      "nameSize": 14,
-      "kindSize": 6.6,
-      "glassWidth": 107.4,
-      "baseY": 296,
-      "labelY": 226.56,
-      "swatch": "#549d92"
+      "swatch": "#549d92",
+      "file": "bottle-spirit-gin",
+      "model": "gin",
+      "top": 72,
+      "glassWidth": 107.4018,
+      "paper": {
+        "top": 184.0,
+        "height": 85.12,
+        "width": 79.4557,
+        "radius": 53.6863,
+        "reach": 0.8331
+      },
+      "name": {
+        "font": "Didot-Bold",
+        "ink": "#11483f",
+        "size": 0.15,
+        "tracking": 0.04,
+        "gilt": false,
+        "from": 0.3,
+        "to": 0.55,
+        "width": 0.52,
+        "capitals": true,
+        "leading": 1.06
+      },
+      "kind": {
+        "font": "Futura-Medium",
+        "ink": "#11483f",
+        "size": 0.052,
+        "tracking": 0.45,
+        "gilt": false,
+        "y": 0.655
+      }
     },
     "spirit-vodka": {
-      "file": "bottle-spirit-vodka.webp",
-      "ink": "#203e70",
-      "nameY": 200,
-      "nameHeight": 59.38,
-      "kindY": 246.13,
-      "width": 38.53,
-      "nameSize": 14,
-      "kindSize": 6.6,
-      "glassWidth": 61.48,
-      "baseY": 296,
-      "labelY": 195.2,
-      "swatch": "#a6bfe0"
+      "swatch": "#a6bfe0",
+      "file": "bottle-spirit-vodka",
+      "model": "vodka",
+      "top": 8,
+      "glassWidth": 61.4805,
+      "paper": {
+        "top": 128.96,
+        "height": 132.48,
+        "width": 51.3624,
+        "radius": 30.5728,
+        "reach": 0.9973
+      },
+      "name": {
+        "font": "Futura-Medium",
+        "ink": "#17336b",
+        "size": 0.17,
+        "tracking": 0.22,
+        "gilt": false,
+        "from": 0.34,
+        "to": 0.66,
+        "width": 0.76,
+        "capitals": true,
+        "leading": 1.06
+      },
+      "kind": {
+        "font": "Futura-Medium",
+        "ink": "#17336b",
+        "size": 0.045,
+        "tracking": 0.62,
+        "gilt": false,
+        "y": 0.785
+      }
     },
     "spirit-cognac": {
-      "file": "bottle-spirit-cognac.webp",
-      "ink": "#f3d09a",
-      "nameY": 210.53,
-      "nameHeight": 36.86,
-      "kindY": 239.66,
-      "width": 48.01,
-      "nameSize": 14,
-      "kindSize": 6.6,
-      "glassWidth": 71.19,
-      "baseY": 296,
-      "labelY": 204.48,
-      "swatch": "#914723"
+      "swatch": "#914723",
+      "file": "bottle-spirit-cognac",
+      "model": "cognac",
+      "top": 10,
+      "glassWidth": 71.1937,
+      "paper": {
+        "top": 158.72,
+        "height": 91.52,
+        "width": 63.9659,
+        "radius": 35.5366,
+        "reach": 1.1198
+      },
+      "name": {
+        "font": "SnellRoundhand-Bold",
+        "ink": "#d8ab5c",
+        "size": 0.21,
+        "tracking": 0,
+        "gilt": true,
+        "from": 0.4,
+        "to": 0.71,
+        "width": 0.8,
+        "capitals": false,
+        "leading": 0.95
+      },
+      "kind": {
+        "font": "Didot",
+        "ink": "#d8ab5c",
+        "size": 0.06,
+        "tracking": 0.36,
+        "gilt": true,
+        "y": 0.86
+      }
     },
     "spirit-armagnac": {
-      "file": "bottle-spirit-armagnac.webp",
-      "ink": "#522b19",
-      "nameY": 217.11,
-      "nameHeight": 29.41,
-      "kindY": 242.76,
-      "width": 65.11,
-      "nameSize": 14,
-      "kindSize": 6.6,
-      "glassWidth": 143.39,
-      "baseY": 296,
-      "labelY": 214.1,
-      "swatch": "#b85b18"
+      "swatch": "#b85b18",
+      "file": "bottle-spirit-armagnac",
+      "model": "basquaise",
+      "top": 44,
+      "glassWidth": 143.3946,
+      "paper": {
+        "top": 162.44,
+        "height": 103.32,
+        "width": 87.125
+      },
+      "name": {
+        "font": "Baskerville-SemiBold",
+        "ink": "#522b19",
+        "size": 0.15,
+        "tracking": 0.03,
+        "gilt": false,
+        "from": 0.37,
+        "to": 0.64,
+        "width": 0.72,
+        "capitals": true,
+        "leading": 1.06
+      },
+      "kind": {
+        "font": "Baskerville-SemiBold",
+        "ink": "#522b19",
+        "size": 0.052,
+        "tracking": 0.2,
+        "gilt": false,
+        "y": 0.765
+      }
     },
     "spirit-tequila": {
-      "file": "bottle-spirit-tequila.webp",
-      "ink": "#133c46",
-      "nameY": 214.46,
-      "nameHeight": 40.11,
-      "kindY": 246.05,
-      "width": 53.94,
-      "nameSize": 14,
-      "kindSize": 6.6,
-      "glassWidth": 92.59,
-      "baseY": 296,
-      "labelY": 210.16,
-      "swatch": "#8cb7ad"
+      "swatch": "#8cb7ad",
+      "file": "bottle-spirit-tequila",
+      "model": "square",
+      "top": 64,
+      "glassWidth": 92.5896,
+      "paper": {
+        "top": 161.44,
+        "height": 97.44,
+        "width": 71.9213
+      },
+      "name": {
+        "font": "BodoniSvtyTwoITCTT-Bold",
+        "ink": "#8a2f1b",
+        "size": 0.21,
+        "tracking": 0.03,
+        "gilt": false,
+        "from": 0.52,
+        "to": 0.79,
+        "width": 0.84,
+        "capitals": true,
+        "leading": 1.06
+      },
+      "kind": {
+        "font": "Copperplate-Bold",
+        "ink": "#133c46",
+        "size": 0.062,
+        "tracking": 0.4,
+        "gilt": false,
+        "y": 0.9
+      }
     },
     "spirit-liqueur": {
-      "file": "bottle-spirit-liqueur.webp",
-      "ink": "#234a33",
-      "nameY": 192.94,
-      "nameHeight": 61.5,
-      "kindY": 240.66,
-      "width": 46.97,
-      "nameSize": 14,
-      "kindSize": 6.6,
-      "glassWidth": 68.68,
-      "baseY": 296,
-      "labelY": 188.08,
-      "swatch": "#869d36"
+      "swatch": "#869d36",
+      "file": "bottle-spirit-liqueur",
+      "model": "liqueur",
+      "top": 12,
+      "glassWidth": 68.6769,
+      "paper": {
+        "top": 119.92,
+        "height": 136.32,
+        "width": 62.7087,
+        "radius": 34.0808,
+        "reach": 1.1681
+      },
+      "name": {
+        "font": "HoeflerText-Black",
+        "ink": "#f3ead0",
+        "size": 0.12,
+        "tracking": 0.05,
+        "gilt": false,
+        "from": 0.475,
+        "to": 0.695,
+        "width": 0.76,
+        "capitals": true,
+        "leading": 1.06
+      },
+      "kind": {
+        "font": "Copperplate-Bold",
+        "ink": "#234a33",
+        "size": 0.042,
+        "tracking": 0.4,
+        "gilt": false,
+        "y": 0.82
+      }
     },
     "spirit-eau-de-vie": {
-      "file": "bottle-spirit-eau-de-vie.webp",
-      "ink": "#3a4b1b",
-      "nameY": 241.38,
-      "nameHeight": 28.75,
-      "kindY": 264.32,
-      "width": 43.42,
-      "nameSize": 12.73,
-      "kindSize": 5.99,
-      "glassWidth": 67.32,
-      "baseY": 296,
-      "labelY": 235.52,
-      "swatch": "#a7b989"
+      "swatch": "#a7b989",
+      "file": "bottle-spirit-eau-de-vie",
+      "model": "flute",
+      "top": 8,
+      "glassWidth": 67.3167,
+      "paper": {
+        "top": 198.08,
+        "height": 74.88,
+        "width": 57.8924,
+        "radius": 33.6584,
+        "reach": 1.0353
+      },
+      "name": {
+        "font": "SnellRoundhand-Bold",
+        "ink": "#3a4b1b",
+        "size": 0.2,
+        "tracking": 0,
+        "gilt": false,
+        "from": 0.45,
+        "to": 0.75,
+        "width": 0.84,
+        "capitals": false,
+        "leading": 0.95
+      },
+      "kind": {
+        "font": "Didot",
+        "ink": "#3a4b1b",
+        "size": 0.052,
+        "tracking": 0.22,
+        "gilt": false,
+        "y": 0.885
+      }
     },
     "spirit-other": {
-      "file": "bottle-spirit-other.webp",
-      "ink": "#f4d49b",
-      "nameY": 207.41,
-      "nameHeight": 40,
-      "kindY": 238.92,
-      "width": 42.57,
-      "nameSize": 14,
-      "kindSize": 6.6,
-      "glassWidth": 68.55,
-      "baseY": 296,
-      "labelY": 201.62,
-      "swatch": "#b0782e"
+      "swatch": "#b0782e",
+      "file": "bottle-spirit-other",
+      "model": "digestif",
+      "top": 10,
+      "glassWidth": 68.5476,
+      "paper": {
+        "top": 153.0,
+        "height": 97.24,
+        "width": 56.7806,
+        "radius": 33.012,
+        "reach": 1.0353
+      },
+      "name": {
+        "font": "Didot",
+        "ink": "#d8ab5c",
+        "size": 0.16,
+        "tracking": 0.08,
+        "gilt": true,
+        "from": 0.38,
+        "to": 0.7,
+        "width": 0.82,
+        "capitals": true,
+        "leading": 1.06
+      },
+      "kind": {
+        "font": "Futura-Medium",
+        "ink": "#d8ab5c",
+        "size": 0.048,
+        "tracking": 0.36,
+        "gilt": true,
+        "y": 0.86
+      }
     },
     "cider": {
-      "file": "bottle-cider.webp",
-      "ink": "#3a2a17",
-      "nameY": 229.1,
-      "nameHeight": 26.26,
-      "kindY": 252.22,
-      "width": 50.86,
-      "nameSize": 14,
-      "kindSize": 6.6,
-      "glassWidth": 81.08,
-      "baseY": 296,
-      "labelY": 224
+      "file": "bottle-cider",
+      "model": "champagne",
+      "top": 8,
+      "glassWidth": 81.0775,
+      "paper": {
+        "top": 180.8,
+        "height": 86.4,
+        "width": 67.841,
+        "radius": 40.3815,
+        "reach": 0.9973
+      },
+      "name": {
+        "font": "HoeflerText-Black",
+        "ink": "#3a2a17",
+        "size": 0.16,
+        "tracking": 0.01,
+        "gilt": false,
+        "from": 0.42,
+        "to": 0.68,
+        "width": 0.74,
+        "capitals": false,
+        "leading": 1.06
+      },
+      "kind": {
+        "font": "Baskerville-SemiBold",
+        "ink": "#8f2a1a",
+        "size": 0.055,
+        "tracking": 0.34,
+        "gilt": false,
+        "y": 0.81
+      }
     },
     "sake": {
-      "file": "bottle-sake.webp",
-      "ink": "#24252a",
-      "nameY": 227.04,
-      "nameHeight": 36.35,
-      "kindY": 259.81,
-      "width": 46.95,
-      "nameSize": 14,
-      "kindSize": 6.6,
-      "glassWidth": 78.26,
-      "baseY": 296,
-      "labelY": 213.64
+      "file": "bottle-sake",
+      "model": "sake",
+      "top": 12,
+      "glassWidth": 78.2578,
+      "paper": {
+        "top": 154.0,
+        "height": 119.28,
+        "width": 62.6062,
+        "radius": 39.1289,
+        "reach": 0.9273
+      },
+      "name": {
+        "font": "Didot-Bold",
+        "ink": "#17171a",
+        "size": 0.1,
+        "tracking": 0.05,
+        "gilt": false,
+        "from": 0.555,
+        "to": 0.82,
+        "width": 0.8,
+        "capitals": true,
+        "leading": 1.06
+      },
+      "kind": {
+        "font": "Futura-Medium",
+        "ink": "#b3261a",
+        "size": 0.04,
+        "tracking": 0.6,
+        "gilt": false,
+        "y": 0.915
+      }
     },
     "other": {
-      "file": "bottle-other.webp",
-      "ink": "#24252a",
-      "nameY": 200.44,
-      "nameHeight": 62.81,
-      "kindY": 244.14,
-      "width": 48.63,
-      "nameSize": 14,
-      "kindSize": 6.6,
-      "glassWidth": 72.07,
-      "baseY": 296,
-      "labelY": 204.48
+      "file": "bottle-other",
+      "model": "bordeaux",
+      "top": 10,
+      "glassWidth": 72.072,
+      "paper": {
+        "top": 153.0,
+        "height": 102.96,
+        "width": 64.7488,
+        "radius": 35.9716,
+        "reach": 1.1198
+      },
+      "name": {
+        "font": "HoeflerText-Black",
+        "ink": "#24252a",
+        "size": 0.15,
+        "tracking": 0.03,
+        "gilt": false,
+        "from": 0.42,
+        "to": 0.74,
+        "width": 0.84,
+        "capitals": true,
+        "leading": 1.06
+      },
+      "kind": {
+        "font": "Futura-Medium",
+        "ink": "#24252a",
+        "size": 0.05,
+        "tracking": 0.4,
+        "gilt": false,
+        "y": 0.885
+      }
     }
   },
   "landscapes": {
