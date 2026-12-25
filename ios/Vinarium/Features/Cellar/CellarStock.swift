@@ -112,12 +112,10 @@ struct CellarStock: Identifiable, Equatable, Sendable {
             : "\(first.rowLabel)\(pad(first.colLabel))–\(pad(last.colLabel))"
     }
 
-    /// Column-only runs on one row: C8, C9, C10 is "08–10", and C1 alone is "01".
-    static func columnRuns(_ slots: [Slot]) -> [String] {
-        runGroups(slots).compactMap { run in
-            guard let first = run.first, let last = run.last else { return nil }
-            let pad: (Int) -> String = { $0 < 10 ? "0\($0)" : "\($0)" }
-            return run.count == 1 ? pad(first.colLabel) : "\(pad(first.colLabel))–\(pad(last.colLabel))"
-        }
+    /// A run by its columns alone, under its row's tab: "08–10", or "01" alone.
+    static func columnLabel(_ run: [Slot]) -> String {
+        guard let first = run.first, let last = run.last else { return "" }
+        let pad: (Int) -> String = { $0 < 10 ? "0\($0)" : "\($0)" }
+        return run.count == 1 ? pad(first.colLabel) : "\(pad(first.colLabel))–\(pad(last.colLabel))"
     }
 }

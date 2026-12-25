@@ -60,7 +60,7 @@ struct CaveReserveMap: View {
                 .clipped()
                 .overlay(alignment: .topTrailing) {
                     if let price = item.price {
-                        PriceTag(content: .price(price), compact: true).padding(.top, 11)
+                        PriceTag(content: .price(price), compact: true).padding([.top, .trailing], 11)
                     }
                 }
                 .contentShape(.rect)

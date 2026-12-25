@@ -42,13 +42,14 @@ final class CaveGalleryTest: XCTestCase {
         capture("Cached cellar", app)
         pavillon.tap()
         XCTAssertTrue(blanc.waitForExistence(timeout: 3))
-        XCTAssertTrue(pavillon.label.contains("A05–06"))
+        XCTAssertTrue(pavillon.label.contains("A05"))
+        XCTAssertTrue(app.buttons["cave-rail-card-bas-pavillon-2"].label.contains("A06"))
         XCTAssertEqual(pavillon.frame, original)
         capture("Refreshed cellar", app)
         pavillon.tap()
         XCTAssertTrue(app.otherElements["cave-refresh-offline"].waitForExistence(timeout: 3))
         XCTAssertTrue(blanc.exists)
-        XCTAssertTrue(pavillon.label.contains("A05–06"))
+        XCTAssertTrue(pavillon.label.contains("A05"))
     }
 
     func testReturningToAllKeepsTheSecondPageDuringRefresh() throws {
@@ -98,8 +99,8 @@ final class CaveGalleryTest: XCTestCase {
         XCTAssertEqual(pavillonA.frame.minY, charmesA.frame.minY, accuracy: 1)
         XCTAssertLessThan(pavillonA.frame.maxX, charmesA.frame.minX)
         XCTAssertTrue(pavillonA.label.contains("01"))
-        XCTAssertTrue(pavillonA.label.contains("05"))
-        // Small cellar (6 columns) stays on a single line even when row B holds 5 cuvées.
+        XCTAssertFalse(pavillonA.label.contains("05"))
+        // Small cellar (6 columns) stays on a single line even when row B holds 5 bottles.
         let bandolB = try app.buttons["cave-rail-card-B-bandol-1"].waitOrFail()
         let pavillonB = try app.buttons["cave-rail-card-B-pavillon-3"].waitOrFail()
         XCTAssertEqual(bandolB.frame.minY, pavillonB.frame.minY, accuracy: 1)

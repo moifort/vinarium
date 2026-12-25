@@ -1,19 +1,19 @@
 import SwiftUI
 
 /// One wine as a compact rectangular card on a cave row rail: the bottle framed close
-/// on the left, bordered column or slot tags in the top trailing corner, and under them the
-/// red price tag against the edge. In a cellar without slots the price takes the corner.
-/// No quantity is drawn, only spoken.
+/// on the left, the bordered tag of its one slot in the top trailing corner, and the small red
+/// price tag to its left. In a cellar without slots the price takes the corner. No quantity is
+/// drawn, only spoken.
 struct CaveRailCard: View {
     let item: CaveCuveeCard.Item
-    /// The bottle tapped on this row (the row's first bottle for this wine).
+    /// The bottle tapped: the one in the slot, or the first of the run.
     let bottleId: String
-    /// Column runs ("01", "05", "01–03") on a single-row rail, or full runs ("C08–10")
-    /// on a multi-row block or cellar rail.
-    let positions: [String]
+    /// The column ("05") on a single-row rail, the slot ("C08") on a multi-row block or cellar
+    /// rail; in a large cellar, a run of neighbours ("08–10", "C08–10"). Nil without slots.
+    let position: String?
     /// How many bottles stand there, spoken for a cellar without slots; nil on a grid.
     var count: Int? = nil
-    /// They stand in a wine case, beside the slots: the count takes the tags' corner.
+    /// They stand in a wine case, beside the slots: the count takes the slot's corner.
     var isCase = false
     /// Unique identifier suffix for this row, since one wine can appear on several rows.
     let rowId: String
@@ -37,21 +37,20 @@ struct CaveRailCard: View {
                 caption
             }
             .overlay(alignment: .topTrailing) {
-                VStack(alignment: .trailing, spacing: 5) {
-                    if isCase, let count {
-                        CaseLabel(text: "\(count) bouteilles").padding(.trailing, 9)
-                    } else if !positions.isEmpty {
-                        tags
-                            .id(positions)
-                            .transition(.cellarUpdate(reduceMotion: reduceMotion))
-                            .frame(maxWidth: Self.width * 0.60, alignment: .trailing)
-                            .padding(.trailing, 9)
-                    }
+                HStack(spacing: 3) {
                     if let price = item.price {
                         PriceTag(content: .price(price), compact: true)
                     }
+                    if isCase, let count {
+                        CaseLabel(text: "\(count) bouteilles")
+                    } else if let position {
+                        tag(position)
+                            .id(position)
+                            .transition(.cellarUpdate(reduceMotion: reduceMotion))
+                    }
                 }
-                .padding(.top, 9)
+                .padding([.top, .trailing], 9)
+                .padding(.leading, 9)
                 .accessibilityHidden(true)
             }
             .frame(width: Self.width, height: typeSize.isAccessibilitySize ? nil : Self.height)
@@ -97,51 +96,23 @@ struct CaveRailCard: View {
         .padding(.trailing, 10)
         .padding(.bottom, 9)
         // Large text wraps upwards: it stops under the tags.
-        .padding(.top, typeSize.isAccessibilitySize ? 68 : 0)
+        .padding(.top, typeSize.isAccessibilitySize ? 40 : 0)
     }
 
-    @ViewBuilder
-    private var tags: some View {
-        let tint = Color(light: 0x68182F, dark: 0xFFFFFF)
-        let fill = colorScheme == .dark ? Color.black.opacity(0.32) : Color.white.opacity(0.34)
-        if positions.count == 1, let only = positions.first {
-            // Skip `ViewThatFits` multi-pass layout in the common single-tag case.
-            HomeWinePosition(position: .slot(only), compact: true, dense: true)
-                .background(fill, in: .rect(cornerRadius: 4))
-                .foregroundStyle(tint)
-        } else {
-            let shown = min(2, positions.count)
-            ViewThatFits(in: .horizontal) {
-                ForEach((1...max(1, shown)).reversed(), id: \.self) { count in
-                    HStack(spacing: 3) {
-                        ForEach(positions.prefix(count), id: \.self) { position in
-                            HomeWinePosition(position: .slot(position), compact: true, dense: true)
-                                .background(fill, in: .rect(cornerRadius: 4))
-                        }
-                        if positions.count > count {
-                            Text(verbatim: "+\(positions.count - count)")
-                                .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                                .padding(.horizontal, 4)
-                                .frame(minHeight: 20)
-                                .background(fill, in: .rect(cornerRadius: 4))
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: 4)
-                                        .strokeBorder(tint.opacity(0.56), lineWidth: 1)
-                                }
-                        }
-                    }
-                    .fixedSize()
-                }
-            }
-            .foregroundStyle(tint)
-        }
+    private func tag(_ position: String) -> some View {
+        HomeWinePosition(position: .slot(position), compact: true, dense: true)
+            .fixedSize()
+            .background(
+                colorScheme == .dark ? Color.black.opacity(0.32) : Color.white.opacity(0.34),
+                in: .rect(cornerRadius: 4)
+            )
+            .foregroundStyle(Color(light: 0x68182F, dark: 0xFFFFFF))
     }
 
     private var accessibilityText: String {
-        let slotText = positions.joined(separator: ", ")
-        return [
+        [
             item.title, item.isFavorite ? String(localized: "Favori") : nil, item.subtitle,
-            slotText.isEmpty ? nil : slotText, item.price,
+            position, item.price,
             count.flatMap { $0 > 1 ? String(localized: "\($0) bouteilles en cave") : nil },
         ]
             .compactMap(\.self)
@@ -236,8 +207,8 @@ struct CaveRowTab: View {
     VStack(alignment: .leading, spacing: 20) {
         ZStack(alignment: .topLeading) {
             HStack(spacing: 10) {
-                CaveRailCard(item: item, bottleId: item.wineId, positions: ["01", "05"], rowId: "A")
-                CaveRailCard(item: white, bottleId: white.wineId, positions: ["02"], rowId: "A")
+                CaveRailCard(item: item, bottleId: item.wineId, position: "01", rowId: "A")
+                CaveRailCard(item: white, bottleId: white.wineId, position: "02", rowId: "A")
             }
             .padding(.leading, 14)
             CaveRowTab(label: "A")
@@ -245,15 +216,15 @@ struct CaveRowTab: View {
         }
         ZStack(alignment: .topLeading) {
             HStack(spacing: 10) {
-                CaveRailCard(item: item, bottleId: item.wineId, positions: ["C08–10"], rowId: "A-E")
+                CaveRailCard(item: item, bottleId: item.wineId, position: "C08–10", rowId: "A-E")
             }
             .padding(.leading, 14)
             CaveRowTab(label: "A–E")
                 .offset(y: -10)
         }
-        CaveRailCard(item: white, bottleId: white.wineId, positions: [], count: 3, rowId: "open")
+        CaveRailCard(item: white, bottleId: white.wineId, position: nil, count: 3, rowId: "open")
             .padding(.leading, 14)
-        CaveRailCard(item: item, bottleId: item.wineId, positions: [], count: 6, isCase: true, rowId: "case")
+        CaveRailCard(item: item, bottleId: item.wineId, position: nil, count: 6, isCase: true, rowId: "case")
             .padding(.leading, 14)
     }
     .padding(.vertical, 24)

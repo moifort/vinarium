@@ -2,9 +2,10 @@ import SwiftUI
 
 /// The red tag that runs off a wine card's right edge, as if wrapped around it: a price, or
 /// on the home a word or a count. The card pins it to its trailing edge, without a margin.
+/// Compact, it is a small label of its own, set off the edge beside a slot's tag.
 struct PriceTag: View {
     let content: Content
-    /// Smaller, for the cave's low cards.
+    /// On the cave's cards: as tall as a slot's tag, to stand on its left.
     var compact = false
 
     enum Content {
@@ -17,36 +18,40 @@ struct PriceTag: View {
     }
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: compact ? 4 : 5) {
             switch content {
             case let .count(count):
                 Text(verbatim: "× \(count)").monospacedDigit()
                     .accessibilityLabel(Text("\(count) bouteilles en cave"))
             case let .price(price):
-                Circle().frame(width: 4, height: 4).accessibilityHidden(true)
+                Circle().frame(width: compact ? 3.5 : 4, height: compact ? 3.5 : 4).accessibilityHidden(true)
                 // The currency sign sits against the figure: the space before it is dropped.
                 Text(verbatim: price.replacing(/\s+(?=\D+$)/, with: "")).monospacedDigit()
             case let .label(label):
                 Text(label)
             }
         }
-        .font((compact ? Font.caption : .footnote).weight(.semibold))
+        // A slot's tag keeps its size whatever the text size: the label beside it does too.
+        .font(compact ? .system(size: 11.5, weight: .semibold) : .footnote.weight(.semibold))
         .textCase(.uppercase)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .lineLimit(1)
         .minimumScaleFactor(0.65)
         .foregroundStyle(.white)
-        .padding(.vertical, compact ? 2.5 : 3.5)
-        .padding(.leading, pointed ? 10 : 7)
-        .padding(.trailing, 10)
+        .padding(.vertical, compact ? 0 : 3.5)
+        .padding(.leading, compact ? 9 : pointed ? 10 : 7)
+        .padding(.trailing, compact ? 6 : 10)
+        .frame(minHeight: compact ? 20 : nil)
         .background(Color(hex: 0xBD1837))
         // The band runs off the card's edge and turns around it: its end darkens as it bends away.
         .overlay(alignment: .trailing) {
-            LinearGradient(colors: [.clear, .black.opacity(0.3)], startPoint: .leading, endPoint: .trailing)
-                .frame(width: 6)
-                .accessibilityHidden(true)
+            if !compact {
+                LinearGradient(colors: [.clear, .black.opacity(0.3)], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: 6)
+                    .accessibilityHidden(true)
+            }
         }
-        .clipShape(Outline(pointed: pointed))
+        .clipShape(Outline(pointed: pointed, point: compact ? 8 : 10, trailingRadius: compact ? 4 : 0))
     }
 
     private var pointed: Bool {
@@ -55,9 +60,11 @@ struct PriceTag: View {
     }
 
     /// Pointed on the left when it carries a price, rounded there otherwise, and cut square
-    /// on the right, where it meets the card's edge and turns around it.
+    /// on the right, where it meets the card's edge and turns around it, or rounded off the edge.
     private struct Outline: Shape {
         let pointed: Bool
+        let point: CGFloat
+        let trailingRadius: CGFloat
 
         func path(in rect: CGRect) -> Path {
             guard pointed else {
@@ -68,10 +75,16 @@ struct PriceTag: View {
             }
             var path = Path()
             path.move(to: .init(x: 0, y: rect.midY))
-            path.addLine(to: .init(x: 10, y: 0))
-            path.addLine(to: .init(x: rect.maxX, y: 0))
-            path.addLine(to: .init(x: rect.maxX, y: rect.maxY))
-            path.addLine(to: .init(x: 10, y: rect.maxY))
+            path.addLine(to: .init(x: point, y: 0))
+            path.addArc(
+                tangent1End: .init(x: rect.maxX, y: 0), tangent2End: .init(x: rect.maxX, y: rect.maxY),
+                radius: trailingRadius
+            )
+            path.addArc(
+                tangent1End: .init(x: rect.maxX, y: rect.maxY), tangent2End: .init(x: point, y: rect.maxY),
+                radius: trailingRadius
+            )
+            path.addLine(to: .init(x: point, y: rect.maxY))
             path.closeSubpath()
             return path
         }

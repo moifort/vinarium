@@ -69,14 +69,14 @@ final class CellarGridTests: XCTestCase {
         let free = rails([Self.racks, Self.full], selected: "racks", freeOnly: true)
         XCTAssertEqual(free.freeSlots, .count(4))
         XCTAssertEqual(free.rows.map(\.label), ["A", "B"])
-        XCTAssertEqual(free.rows.map { $0.entries.flatMap(\.positions) }, [["02", "03"], ["01", "03"]])
+        XCTAssertEqual(free.rows.map { $0.entries.compactMap(\.position) }, [["02", "03"], ["01", "03"]])
     }
 
     func testAcrossCellarsFreeSlotsAddUpAndEachCellarSaysWhyItHasNone() {
         let free = rails([Self.racks, Self.full, .cupboard, Self.empty], freeOnly: true)
         XCTAssertEqual(free.freeSlots, .count(6))
         XCTAssertEqual(free.cellars.map(\.note), [nil, .full, .slotless, nil])
-        XCTAssertEqual(free.cellars[0].entries.flatMap(\.positions), ["A02–03", "B01", "B03"])
+        XCTAssertEqual(free.cellars[0].entries.compactMap(\.position), ["A02–03", "B01", "B03"])
     }
 
     func testAFullCellarKeepsItsBottlesWhenOnlyFreeSlotsAreAsked() {
@@ -100,7 +100,32 @@ final class CellarGridTests: XCTestCase {
         let wide = CellarSummary(id: "wide", name: "Large", isPrimary: true, rows: 1, cols: 16)
         let free = rails([wide], freeOnly: true, filled: [("wide", 0, 3)])
         XCTAssertEqual(free.freeSlots, .count(15))
-        XCTAssertEqual(free.rows.first?.entries.map(\.positions), [["01–03"], ["05–16"]])
+        XCTAssertEqual(free.rows.first?.entries.map(\.position), ["01–03", "05–16"])
+    }
+
+    func testEachBottleHasItsCardAtItsSlotWithoutASearch() {
+        func shown(_ cellarId: String?, _ search: CaveSearch = CaveSearch()) -> CellarPage.Rails {
+            .build(
+                cards: CaveCuveeCard.Item.previews.filter { $0.id == "pavillon" }, cellars: CellarSummary.previews,
+                selectedCellarId: cellarId, freeOnly: false, knowsFreeSlots: false, search: search
+            )
+        }
+        func bottles(_ entries: [CellarPage.RailEntry]) -> [String] {
+            entries.map { entry in
+                guard case let .wine(_, bottleId) = entry.content else { return "" }
+                return "\(entry.position ?? "") \(bottleId)"
+            }
+        }
+        XCTAssertEqual(
+            shown("bas").rows.map { bottles($0.entries) }, [["01 pavillon-1", "05 pavillon-2"], ["02 pavillon-3"]]
+        )
+        // Past twelve rows or columns, neighbours of the same wine share a card.
+        XCTAssertEqual(shown("large").rows.map { bottles($0.entries) }, [["01–03 pavillon-5"]])
+        let all = Dictionary(uniqueKeysWithValues: shown(nil).cellars.map { ($0.id, bottles($0.entries)) })
+        XCTAssertEqual(all["bas"], ["A01 pavillon-1", "A05 pavillon-2", "B02 pavillon-3"])
+        XCTAssertEqual(all["reserve"], ["C08–10 pavillon-8", "M63–64 pavillon-11", "X92 pavillon-13"])
+        // A search gathers them all.
+        XCTAssertEqual(shown("bas", CaveSearch(text: "pavillon")).results?.map { $0.lines.map(\.slots.count) }, [[3]])
     }
 
     func testWineCasesStandOnTheirOwnRailAndLeaveTheSlotsFree() {
