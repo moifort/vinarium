@@ -58,6 +58,25 @@ describe('GiftCommand.correct', () => {
     expect(fake.snapshot('gift').get(`${userId}~w1`)?.received).toEqual({ from: 'Marie' })
   })
 
+  test('takes the giver away and keeps the gift the bottle became', async () => {
+    const given = { recipientName: 'Paul', date: new Date('2026-02-20') }
+    fake.seed('gift', `${userId}~w1`, { userId, beverageId, given, received: { from: 'Marie' } })
+
+    await GiftCommand.correct(userId, beverageId, { eraseReceived: true })
+
+    const saved = fake.snapshot('gift').get(`${userId}~w1`)
+    expect(saved?.given).toEqual(given)
+    expect(saved?.received).toBeUndefined()
+  })
+
+  test('leaves no record once the only giver is taken away', async () => {
+    fake.seed('gift', `${userId}~w1`, { userId, beverageId, received: { from: 'Marie' } })
+
+    await GiftCommand.correct(userId, beverageId, { eraseReceived: true })
+
+    expect(fake.snapshot('gift').size).toBe(0)
+  })
+
   // Correcting is not recording: a bottle still in the cellar has no gift to fix.
   test('refuses a bottle that was never given away', async () => {
     fake.seed('gift', `${userId}~w1`, { userId, beverageId, received: { from: 'Marie' } })

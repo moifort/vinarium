@@ -14,7 +14,8 @@ export namespace GiftCommand {
 
   // Correct the record of a bottle whose gifting already happened: it left the
   // cellar long ago, only what was written about it is wrong. An unnamed recipient
-  // is erased rather than kept, since the caller edits the whole facet at once.
+  // is erased rather than kept, since the caller edits the whole facet at once. The
+  // giver is edited on its own: a name replaces it, `eraseReceived` takes it away.
   //
   // Both facets are corrected in a single read-and-write: they share one document,
   // and two successive writes enlisted in the same batch would each be built on a
@@ -22,7 +23,11 @@ export namespace GiftCommand {
   export const correct = async (
     userId: UserId,
     beverageId: BeverageId,
-    facets: { given?: { recipientName?: PersonName; date?: Date }; receivedFrom?: PersonName },
+    facets: {
+      given?: { recipientName?: PersonName; date?: Date }
+      receivedFrom?: PersonName
+      eraseReceived?: boolean
+    },
     batch?: WriteBatch,
   ) => {
     const existing = await repository.findBy(userId, beverageId)
@@ -37,7 +42,13 @@ export namespace GiftCommand {
             ...(facets.given.recipientName ? { recipientName: facets.given.recipientName } : {}),
           }
         : alreadyGiven
-    const received = facets.receivedFrom ? { from: facets.receivedFrom } : existing?.received
+    const keptReceived = facets.eraseReceived ? undefined : existing?.received
+    const received = facets.receivedFrom ? { from: facets.receivedFrom } : keptReceived
+    // A bottle neither received nor given away has no gift left to tell.
+    if (!given && !received) {
+      if (existing) await repository.remove(userId, beverageId, batch)
+      return undefined
+    }
 
     await repository.save(
       { userId, beverageId, ...(given && { given }), ...(received && { received }) },

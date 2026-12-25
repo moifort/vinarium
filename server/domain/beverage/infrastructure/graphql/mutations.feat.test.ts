@@ -218,6 +218,21 @@ describe('saveBeverageSheet', () => {
     expect(tastingDoc()?.rating).toBe(4)
   })
 
+  test('takes the giver away on a null name, and only then', async () => {
+    const giver = () => fake.snapshot('gift').get(`${userId}~${wineId}`)?.received
+    const received = { from: 'Marie' }
+    fake.seed('gift', `${userId}~${wineId}`, { userId, beverageId: wineId, received })
+    const save = (beverage: string) =>
+      execute(
+        `mutation { saveBeverageSheet(id: "${wineId}", input: { beverage: ${beverage} }) { id } }`,
+      )
+
+    expect((await save('{ region: "Médoc" }')).errors).toBeUndefined()
+    expect(giver()).toEqual(received)
+    expect((await save('{ giftedBy: null }')).errors).toBeUndefined()
+    expect(giver()).toBeUndefined()
+  })
+
   test('leaves untouched parts alone rather than creating them', async () => {
     await execute(`
       mutation {

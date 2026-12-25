@@ -136,6 +136,7 @@ export namespace BeverageUseCase {
       erase?: Parameters<typeof BeverageCommand.update>[3]
       notes?: LegacyBottleNote
       receivedFrom?: PersonName
+      eraseReceived?: boolean
       tasting?: Tasting
       eraseTasting?: ErasableTastingField[]
       gift?: { recipientName?: PersonName; date?: Date }
@@ -159,11 +160,15 @@ export namespace BeverageUseCase {
       if (typeof saved === 'string') return saved
 
       if (sheet.beverage) await writeBottleNote(userId, id, sheet.notes, batch)
-      if (sheet.gift || sheet.receivedFrom)
+      if (sheet.gift || sheet.receivedFrom || sheet.eraseReceived)
         await GiftCommand.correct(
           userId,
           id,
-          { given: sheet.gift, receivedFrom: sheet.receivedFrom },
+          {
+            given: sheet.gift,
+            receivedFrom: sheet.receivedFrom,
+            eraseReceived: sheet.eraseReceived,
+          },
           batch,
         )
       if (sheet.tasting)

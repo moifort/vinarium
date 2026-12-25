@@ -263,6 +263,7 @@ builder.mutationField('saveBeverageSheet', (t) =>
         erase: beverageInput && erasedBy(beverageInput),
         notes: beverageInput?.notes,
         receivedFrom: clean?.giftedBy,
+        eraseReceived: beverageInput?.giftedBy === null,
         tasting,
         eraseTasting: input.tasting?.rating === null ? ['rating'] : [],
         gift: gift && { recipientName: gift.recipientName, date: gift.giftedDate },
