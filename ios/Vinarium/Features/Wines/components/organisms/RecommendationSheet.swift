@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RecommendationSheet: View {
     private let initial: TastingCompanion?
+    private let initialName: String
     let onConfirm: (TastingCompanion?, String?) async -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -16,6 +17,7 @@ struct RecommendationSheet: View {
         _recommenderName = State(initialValue: initial?.recommenderName ?? "")
         _selected = State(initialValue: contact)
         self.initial = contact
+        initialName = initial?.recommenderName ?? ""
         _comment = State(initialValue: initial?.comment ?? "")
         self.onConfirm = onConfirm
     }
@@ -27,7 +29,7 @@ struct RecommendationSheet: View {
             Form {
                 Section {
                     PersonField(
-                        role: .recommender, name: $recommenderName, identifier: "recommendation-name-field",
+                        role: .recommender, name: $recommenderName, initial: initialName, identifier: "recommendation-name-field",
                         focus: $nameFocused, onPick: { selected = $0 }
                     ) {
                         Label("Conseillé par", systemImage: "person.badge.plus")

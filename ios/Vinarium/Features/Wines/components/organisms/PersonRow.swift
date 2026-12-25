@@ -5,8 +5,10 @@ import SwiftUI
 /// known yet, the row is its field alone.
 struct PersonRow<Content: View>: View {
     let role: PersonRole
-    /// What the field holds. A complete known name narrows nothing: the others stay one tap away.
+    /// What the field holds. It narrows nothing when it is a whole known name, or the name
+    /// it settled on, at opening or from the contacts: the others stay one tap away.
     var typed = ""
+    var settled = ""
     let chosen: [String]
     let onTap: (TastingCompanion) -> Void
     @ViewBuilder let field: Content
@@ -14,14 +16,12 @@ struct PersonRow<Content: View>: View {
     @Environment(KnownPeople.self) private var known: KnownPeople?
     /// Settled when the row opens, so nobody moves under the finger.
     @State private var order: [String] = []
-    /// The name the field opened with narrows nothing either.
-    @State private var opened: String?
 
     private var shown: [TastingCompanion] {
-        let people = Dictionary((known?.people ?? []).map { ($0.name, $0) }) { first, _ in first }
-        let ordered = order.compactMap { people[$0]?.companion }
-        guard !typed.isEmpty, typed != opened, people[typed] == nil else { return ordered }
-        return ordered.filter { $0.name.matchesName(typed: typed) }
+        let known = known?.people ?? []
+        let people = Dictionary(known.map { ($0.name, $0) }) { first, _ in first }
+        let names = order.isEmpty ? known.suggested(for: role, chosen: chosen) : order
+        return names.narrowed(by: typed == settled ? "" : typed).compactMap { people[$0]?.companion }
     }
 
     var body: some View {
@@ -34,7 +34,6 @@ struct PersonRow<Content: View>: View {
             }
         }
         .onAppear {
-            if opened == nil { opened = typed }
             settle()
             known?.refresh()
         }
@@ -43,7 +42,8 @@ struct PersonRow<Content: View>: View {
 
     private func settle() {
         guard let known else { return }
-        order += known.people.suggested(for: role, chosen: chosen).filter { !order.contains($0) }
+        let new = known.people.suggested(for: role, chosen: chosen).filter { !order.contains($0) }
+        order = new.filter(chosen.contains) + order + new.filter { !chosen.contains($0) }
     }
 }
 

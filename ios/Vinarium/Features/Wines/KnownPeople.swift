@@ -1,4 +1,3 @@
-import FirebaseAuth
 import Foundation
 import Observation
 
@@ -7,7 +6,7 @@ struct KnownPeopleClient: Sendable {
     /// The names on the account's own bottles, as the server counts them.
     var fetch: @Sendable () async throws -> [KnownPerson]
     /// What this iPhone kept for an account, or `nil` when it kept nothing.
-    var read: @Sendable (_ userID: String) async -> [KnownPerson]?
+    var read: @Sendable (_ userID: String) -> [KnownPerson]?
     var write: @Sendable (_ people: [KnownPerson], _ userID: String) async -> Void
     /// The portraits already kept with each bottle, by name.
     var portraits: @Sendable () async -> [String: Data]
@@ -16,7 +15,7 @@ struct KnownPeopleClient: Sendable {
 extension KnownPeopleClient {
     static let live = KnownPeopleClient(
         fetch: { try await WineAPI.people() },
-        read: { userID in await CompanionPhotoCache(userID: userID).readKnownPeople() },
+        read: { userID in CompanionPhotoCache(userID: userID).readKnownPeople() },
         write: { people, userID in await CompanionPhotoCache(userID: userID).saveKnownPeople(people) },
         portraits: { await CompanionPhotoCache.portraitsByName() }
     )
@@ -47,19 +46,15 @@ final class KnownPeople {
 
     /// Follows the session: an account opens on what this iPhone kept for it, and none
     /// leaves nothing behind.
-    func open(for userID: String?) async {
+    func open(for userID: String?) {
         guard self.userID != userID else { return }
         refreshing?.cancel()
         refreshing = nil
         self.userID = userID
-        people = []
         isStale = true
-        needsPortraits = true
-        guard let userID, let kept = await client.read(userID), self.userID == userID else { return }
-        needsPortraits = false
-        // Someone chosen while the file was read is already in the list.
-        let chosen = Set(people.map(\.name))
-        people += kept.filter { !chosen.contains($0.name) }
+        let kept = userID.flatMap(client.read)
+        needsPortraits = kept == nil
+        people = kept ?? []
     }
 
     /// A bottle changed: the next field asks the server again.
@@ -102,6 +97,11 @@ final class KnownPeople {
             people[index].thumbnail = person.thumbnail ?? people[index].thumbnail
         }
         keep()
+    }
+
+    /// Someone picked without a portrait takes the one already known under their name.
+    func completed(_ person: TastingCompanion) -> TastingCompanion {
+        .init(name: person.name, thumbnail: person.thumbnail ?? portrait(of: person.name))
     }
 
     /// The portrait of exactly this name.

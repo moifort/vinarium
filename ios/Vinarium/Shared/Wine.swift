@@ -158,7 +158,7 @@ struct UpdateWineRequest: Encodable, Sendable {
 /// Named after the API's own fields, since that is what travels.
 enum ClearedWineField: String, Encodable, Sendable {
     case producer, region, country, notes, subtype, alcoholContent
-    case purchasePrice, purchaseDate
+    case purchasePrice, purchaseDate, giftedBy
     case latitude, longitude, placeName
     case vintage, appellation, cuvee, classification, grapeVarieties
     case drinkFrom, drinkUntil

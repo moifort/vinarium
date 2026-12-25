@@ -377,7 +377,7 @@ struct ScanReviewPage: View {
                 self.sheet = nil
             }
         case .giver:
-            WinePeopleSheet(target: .giver, contacts: draft.giver.map { [$0] } ?? [], canClearGiver: true) { people in
+            WinePeopleSheet(target: .giver, contacts: draft.giver.map { [$0] } ?? []) { people in
                 draft.giver = people.first
                 self.sheet = nil
             }

@@ -29,6 +29,12 @@ struct CompanionPhotoCache: Sendable {
         key(wineID).map { SnapshotCache("wine-people-\($0)", version: 1) }
     }
 
+    /// Signing out empties the folder. A write it overtook takes itself back.
+    private func keep<Value>(_ value: Value, in snapshot: SnapshotCache<Value>) {
+        snapshot.write(value)
+        if userID != Auth.auth().currentUser?.uid { snapshot.remove() }
+    }
+
     @concurrent func readPeople(for wineID: String) async -> WineContactPhotos {
         people(wineID)?.read() ?? WineContactPhotos()
     }
@@ -38,7 +44,7 @@ struct CompanionPhotoCache: Sendable {
         if photos == WineContactPhotos() {
             snapshot.remove()
         } else {
-            snapshot.write(photos)
+            keep(photos, in: snapshot)
         }
     }
 
@@ -51,7 +57,7 @@ struct CompanionPhotoCache: Sendable {
         if photos.isEmpty {
             snapshot.remove()
         } else {
-            snapshot.write(photos)
+            keep(photos, in: snapshot)
         }
     }
 
@@ -59,12 +65,14 @@ struct CompanionPhotoCache: Sendable {
         key().map { SnapshotCache("known-people-\($0)", version: 1) }
     }
 
-    @concurrent func readKnownPeople() async -> [KnownPerson]? {
+    /// Read at once, as every screen's snapshot: the first sheet opens on it.
+    func readKnownPeople() -> [KnownPerson]? {
         knownPeople?.read()
     }
 
     @concurrent func saveKnownPeople(_ people: [KnownPerson]) async {
-        knownPeople?.write(people)
+        guard let knownPeople else { return }
+        keep(people, in: knownPeople)
     }
 
     /// Every portrait kept with a bottle, by name, the latest file winning. Read once, the

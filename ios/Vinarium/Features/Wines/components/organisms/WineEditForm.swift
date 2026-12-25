@@ -355,7 +355,7 @@ struct WineEditForm: View {
             }
 
             Section {
-                PersonField(role: .giver, name: $giftedBy, onPick: { peoplePhotos.giver = $0 }) {
+                PersonField(role: .giver, name: $giftedBy, initial: initial.giftedBy, onPick: { peoplePhotos.giver = $0 }) {
                     Label("Offert par", systemImage: "gift")
                 }
             } header: {
@@ -364,7 +364,10 @@ struct WineEditForm: View {
 
             if let giftBinding = Binding($gift) {
                 Section {
-                    PersonField(role: .recipient, name: giftBinding.recipientName, onPick: { recipient = $0 }) {
+                    PersonField(
+                        role: .recipient, name: giftBinding.recipientName, initial: initial.gift?.recipientName ?? "",
+                        onPick: { recipient = $0 }
+                    ) {
                         Label("Offert à", systemImage: "gift")
                     }
 
@@ -381,7 +384,8 @@ struct WineEditForm: View {
 
             Section {
                 PersonField(
-                    role: .recommender, name: $recommendation.recommenderName, onPick: { peoplePhotos.recommender = $0 }
+                    role: .recommender, name: $recommendation.recommenderName,
+                    initial: initial.recommendation.recommenderName, onPick: { peoplePhotos.recommender = $0 }
                 ) {
                     Label("Conseillé par", systemImage: "person.badge.plus")
                 }
@@ -438,7 +442,7 @@ struct WineEditForm: View {
         }
         .sheet(isPresented: $showContactPicker) {
             ContactPicker { contact in
-                tasting.contacts.select(contact)
+                tasting.contacts.select(known?.completed(contact) ?? contact)
             }
         }
         // A subtype inherited from another beverage type no longer makes sense.
@@ -474,6 +478,10 @@ struct WineEditForm: View {
         isSaving = true
         peoplePhotos.giver = person(giftedBy, picked: peoplePhotos.giver)
         peoplePhotos.recommender = person(recommendation.recommenderName, picked: peoplePhotos.recommender)
+        // The names travel as they are matched afterwards, without the keyboard's spaces.
+        giftedBy = peoplePhotos.giver?.name ?? ""
+        recommendation.recommenderName = peoplePhotos.recommender?.name ?? ""
+        gift?.recipientName = person(gift?.recipientName, picked: nil)?.name ?? ""
         let varieties = grapeVarieties
             .split(separator: ",")
             .map { $0.trimmingCharacters(in: .whitespaces) }
@@ -532,6 +540,7 @@ struct WineEditForm: View {
         if region.isEmpty { emptied.insert(.region) }
         if country.isEmpty { emptied.insert(.country) }
         if notes.isEmpty { emptied.insert(.notes) }
+        if giftedBy.isEmpty, !initial.giftedBy.isEmpty { emptied.insert(.giftedBy) }
         if alcoholContent.isEmpty { emptied.insert(.alcoholContent) }
         if purchasePrice.isEmpty { emptied.insert(.purchasePrice) }
         if purchaseDate == nil { emptied.insert(.purchaseDate) }

@@ -5,6 +5,8 @@ import SwiftUI
 struct PersonField<Title: View>: View {
     let role: PersonRole
     @Binding var name: String
+    /// The name the field opened with.
+    var initial = ""
     var identifier = "person-name"
     var focus: FocusState<Bool>.Binding?
     /// The person picked, portrait included; `nil` once they are taken away.
@@ -13,11 +15,13 @@ struct PersonField<Title: View>: View {
 
     @FocusState private var ownFocus: Bool
     @State private var showContacts = false
+    /// The last name that was picked rather than typed.
+    @State private var picked: String?
 
     private var typed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        PersonRow(role: role, typed: typed, chosen: [typed], onTap: { person in
+        PersonRow(role: role, typed: typed, settled: picked ?? initial, chosen: [typed], onTap: { person in
             pick(person.name == typed ? nil : person)
         }) {
             HStack {
@@ -38,6 +42,7 @@ struct PersonField<Title: View>: View {
 
     private func pick(_ person: TastingCompanion?) {
         name = person?.name ?? ""
+        picked = name
         onPick(person)
     }
 }

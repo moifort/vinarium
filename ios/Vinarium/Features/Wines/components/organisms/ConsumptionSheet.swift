@@ -97,7 +97,7 @@ struct ConsumptionSheet: View {
             .animation(.default, value: rating)
             .sheet(isPresented: $showContactPicker) {
                 ContactPicker { contact in
-                    contacts.select(contact)
+                    contacts.select(known?.completed(contact) ?? contact)
                 }
             }
         }

@@ -1,15 +1,17 @@
+import os
 import XCTest
 @testable import Vinarium
 
 @MainActor
 final class KnownPeopleTests: XCTestCase {
     /// What a fake client was given, and what it kept.
-    private actor Disk {
-        private(set) var kept: [KnownPerson]?
-        private(set) var asked = 0
-        init(_ kept: [KnownPerson]? = nil) { self.kept = kept }
-        func write(_ people: [KnownPerson]) { kept = people }
-        func ask() { asked += 1 }
+    private final class Disk: Sendable {
+        private let state: OSAllocatedUnfairLock<(kept: [KnownPerson]?, asked: Int)>
+        init(_ kept: [KnownPerson]? = nil) { state = .init(uncheckedState: (kept, 0)) }
+        var kept: [KnownPerson]? { state.withLock { $0.kept } }
+        var asked: Int { state.withLock { $0.asked } }
+        func write(_ people: [KnownPerson]) { state.withLock { $0.kept = people } }
+        func ask() { state.withLock { $0.asked += 1 } }
     }
 
     private func client(
@@ -17,8 +19,8 @@ final class KnownPeopleTests: XCTestCase {
         fetch: @escaping @Sendable () async throws -> [KnownPerson]
     ) -> KnownPeopleClient {
         KnownPeopleClient(
-            fetch: { await disk.ask(); return try await fetch() },
-            read: { _ in await disk.kept }, write: { people, _ in await disk.write(people) },
+            fetch: { disk.ask(); return try await fetch() },
+            read: { _ in disk.kept }, write: { people, _ in disk.write(people) },
             portraits: { portraits }
         )
     }
@@ -49,6 +51,14 @@ final class KnownPeopleTests: XCTestCase {
         XCTAssertFalse("Jean-Claude Mottet".matchesName(typed: "jean x"))
     }
 
+    func testAWholeKnownNameNarrowsNothing() {
+        let names = ["Léa Martin", "Paul Durand"]
+        XCTAssertEqual(names.narrowed(by: ""), names)
+        XCTAssertEqual(names.narrowed(by: "Paul Durand"), names)
+        XCTAssertEqual(names.narrowed(by: "du"), ["Paul Durand"])
+        XCTAssertEqual(names.narrowed(by: "Nadia"), [])
+    }
+
     func testTappingAShortcutTwiceTakesThePersonAway() {
         var people = [TastingCompanion(name: "Léa")]
         people.toggle(.init(name: "Paul"))
@@ -65,7 +75,7 @@ final class KnownPeopleTests: XCTestCase {
             KnownPerson(name: "Forgotten", gave: 1, lastChosen: date(10)),
         ])
         let store = KnownPeople(client: client(disk) { [.init(name: "Paul", gave: 2), .init(name: "Léa", tasted: 1)] })
-        await store.open(for: "me")
+        store.open(for: "me")
         XCTAssertEqual(store.people.map(\.name), ["Paul", "Forgotten"], "the iPhone's list shows at once")
         await store.refresh()?.value
         XCTAssertEqual(store.people, [
@@ -77,7 +87,7 @@ final class KnownPeopleTests: XCTestCase {
     func testTheFirstListPicksUpThePortraitsOfPastBottles() async {
         let disk = Disk()
         let store = KnownPeople(client: client(disk, portraits: ["Léa": Data([7])]) { [.init(name: "Léa", tasted: 1)] })
-        await store.open(for: "me")
+        store.open(for: "me")
         await store.refresh()?.value
         XCTAssertEqual(store.portrait(of: "Léa"), Data([7]))
         XCTAssertNil(store.portrait(of: "léa"), "a portrait follows the exact name only")
@@ -87,24 +97,23 @@ final class KnownPeopleTests: XCTestCase {
         let disk = Disk()
         let store = KnownPeople(client: client(disk) { [] })
         XCTAssertNil(store.refresh(), "nothing is asked without an account")
-        await store.open(for: "me")
+        store.open(for: "me")
         await store.refresh()?.value
         await store.refresh()?.value
-        var asked = await disk.asked
-        XCTAssertEqual(asked, 1)
+        XCTAssertEqual(disk.asked, 1)
         store.markStale()
         await store.refresh()?.value
-        asked = await disk.asked
-        XCTAssertEqual(asked, 2)
+        XCTAssertEqual(disk.asked, 2)
     }
 
     func testAFailureKeepsThePeopleAndAsksAgain() async {
         let disk = Disk([KnownPerson(name: "Paul", gave: 1)])
         let store = KnownPeople(client: client(disk) { throw URLError(.notConnectedToInternet) })
-        await store.open(for: "me")
+        store.open(for: "me")
         await store.refresh()?.value
         XCTAssertEqual(store.people.map(\.name), ["Paul"])
-        XCTAssertNotNil(store.refresh())
+        await store.refresh()?.value
+        XCTAssertEqual(disk.asked, 2)
     }
 
     func testSomeoneChosenWhileTheServerAnswersStays() async {
@@ -114,10 +123,9 @@ final class KnownPeopleTests: XCTestCase {
             for await _ in gate { break }
             return [KnownPerson(name: "Paul", gave: 1)]
         })
-        await store.open(for: "me")
+        store.open(for: "me")
         let answer = store.refresh()
-        await Task.yield()
-        try? await Task.sleep(for: .milliseconds(20))
+        while disk.asked == 0 { await Task.yield() }
         store.remember([.init(name: "Nadia", thumbnail: Data([3]))], as: .recipient)
         open.yield()
         await answer?.value
@@ -125,9 +133,17 @@ final class KnownPeopleTests: XCTestCase {
         XCTAssertEqual(store.people.suggested(for: .recipient, chosen: []).first, "Nadia")
     }
 
-    func testChoosingSomeoneAgainWithoutAPortraitKeepsTheirs() async {
+    func testAContactWithoutAPhotoTakesTheKnownPortrait() {
+        let store = KnownPeople(client: client(Disk([.init(name: "Léa", thumbnail: Data([7]))])) { [] })
+        store.open(for: "me")
+        XCTAssertEqual(store.completed(.init(name: "Léa")).thumbnail, Data([7]))
+        XCTAssertEqual(store.completed(.init(name: "Léa", thumbnail: Data([8]))).thumbnail, Data([8]))
+        XCTAssertNil(store.completed(.init(name: "Paul")).thumbnail)
+    }
+
+    func testChoosingSomeoneAgainWithoutAPortraitKeepsTheirs() {
         let store = KnownPeople(client: client(Disk()) { [] })
-        await store.open(for: "me")
+        store.open(for: "me")
         store.remember([.init(name: "Nadia", thumbnail: Data([3]))], as: .giver)
         store.remember([.init(name: "Nadia")], as: .companion)
         XCTAssertEqual(store.people.count, 1)
@@ -143,13 +159,13 @@ final class KnownPeopleTests: XCTestCase {
             for await _ in gate { break }
             return [KnownPerson(name: "Paul", gave: 1)]
         })
-        await store.open(for: "me")
+        store.open(for: "me")
         let answer = store.refresh()
-        await store.open(for: nil)
+        while disk.asked == 0 { await Task.yield() }
+        store.open(for: nil)
         open.yield()
         await answer?.value
         XCTAssertTrue(store.people.isEmpty)
-        let kept = await disk.kept
-        XCTAssertNil(kept)
+        XCTAssertNil(disk.kept)
     }
 }

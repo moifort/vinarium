@@ -10,8 +10,7 @@ struct WinePeopleSheet: View {
     }
 
     let target: Target
-    /// Whether confirming an empty name takes the giver away.
-    private let canClearGiver: Bool
+    /// Confirming hands over whoever is left: an emptied field takes the giver away.
     private let initialPeople: [TastingCompanion]
     let onConfirm: ([TastingCompanion]) async -> Void
     @Environment(\.dismiss) private var dismiss
@@ -22,9 +21,8 @@ struct WinePeopleSheet: View {
     @State private var showPicker = false
     @FocusState private var focused: Bool
 
-    init(target: Target, contacts: [TastingCompanion] = [], canClearGiver: Bool = false, onConfirm: @escaping ([TastingCompanion]) async -> Void) {
+    init(target: Target, contacts: [TastingCompanion] = [], onConfirm: @escaping ([TastingCompanion]) async -> Void) {
         self.target = target
-        self.canClearGiver = canClearGiver
         self.onConfirm = onConfirm
         let initial = target == .company ? contacts : []
         initialPeople = contacts
@@ -47,6 +45,7 @@ struct WinePeopleSheet: View {
             Form {
                 PersonRow(
                     role: target.role, typed: candidate,
+                    settled: giver?.name ?? "",
                     chosen: target == .giver ? [candidate] : people.names, onTap: tap
                 ) {
                     HStack {
@@ -69,7 +68,7 @@ struct WinePeopleSheet: View {
                     }
                 }
                 ForEach(people, id: \.name) { person in
-                    CompanionRow(person: person) { people.removeAll { $0 == person } }
+                    CompanionRow(person: person, removeStyle: .primary) { people.removeAll { $0 == person } }
                 }
             }
             .navigationTitle(target.title)
@@ -84,13 +83,14 @@ struct WinePeopleSheet: View {
                         await onConfirm(people)
                         known?.remember(people.filter { !initialPeople.contains($0) }, as: target.role)
                     }
-                    .disabled(names == initialPeople || (target == .giver && names.isEmpty && !canClearGiver))
+                    .disabled(names == initialPeople)
                     .accessibilityIdentifier("wine-people-confirm")
                 }
             }
             .onAppear { focused = true }
             .sheet(isPresented: $showPicker) {
-                ContactPicker { contact in
+                ContactPicker { picked in
+                    let contact = known?.completed(picked) ?? picked
                     if target == .company {
                         // A name begun to look for this very contact is not somebody else.
                         if contact.name.matchesName(typed: candidate) { name = "" } else { addPerson() }

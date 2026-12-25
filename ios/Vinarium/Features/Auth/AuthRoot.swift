@@ -79,7 +79,7 @@ struct AuthRoot: View {
                 subscriptions.reset()
             }
         }
-        .task(id: session.user?.uid) { await knownPeople.open(for: session.user?.uid) }
+        .onChange(of: session.user?.uid, initial: true) { _, uid in knownPeople.open(for: uid) }
         .onReceive(NotificationCenter.default.publisher(for: .vinariumDataDidChange)) { _ in
             knownPeople.markStale()
         }

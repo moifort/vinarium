@@ -13,27 +13,22 @@ private struct KeyboardRaisedDetent<ID: Hashable>: ViewModifier {
     let editing: ID?
     let text: String
 
-    @State private var detent: PresentationDetent
+    @State private var isRaised = false
 
-    init(resting: PresentationDetent, editing: ID?, text: String) {
-        self.resting = resting
-        self.editing = editing
-        self.text = text
-        _detent = State(initialValue: resting)
+    /// Read from `resting` on every pass: the content may ask for more room once it has
+    /// loaded, and the sheet must never stand at a height it no longer offers.
+    private var detent: Binding<PresentationDetent> {
+        Binding { isRaised ? .large : resting } set: { isRaised = $0 == .large }
     }
 
     func body(content: Content) -> some View {
         ScrollViewReader { proxy in
             content
-                .presentationDetents([resting, .large], selection: $detent)
+                .presentationDetents([resting, .large], selection: detent)
                 .scrollDismissesKeyboard(.interactively)
-                // The content may ask for more room once it has loaded.
-                .onChange(of: resting) { old, new in
-                    if detent == old { detent = new }
-                }
                 .onChange(of: editing) { _, field in
                     guard field != nil else { return }
-                    withAnimation(.snappy) { detent = .large }
+                    withAnimation(.snappy) { isRaised = true }
                 }
                 .onChange(of: text) {
                     guard let editing else { return }

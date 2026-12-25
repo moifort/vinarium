@@ -290,11 +290,14 @@ struct WineDetailView: View {
                         let saved: UserWineDetail
                         switch target {
                         case .giver:
-                            guard let giver = contacts.first else { return }
-                            if giver.name == detail.acquisition?.giver {
+                            let giver = contacts.first
+                            if giver?.name == detail.acquisition?.giver {
                                 saved = detail
                             } else {
-                                saved = try await WineAPI.saveSheet(id: detail.id, wine: UpdateWineRequest(giftedBy: giver.name))
+                                saved = try await WineAPI.saveSheet(
+                                    id: detail.id,
+                                    wine: UpdateWineRequest(giftedBy: giver?.name, cleared: giver == nil ? [.giftedBy] : [])
+                                )
                             }
                             var photos = peoplePhotos
                             photos.giver = giver

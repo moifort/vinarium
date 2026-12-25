@@ -60,6 +60,13 @@ extension Array where Element == KnownPerson {
     }
 }
 
+extension Array where Element == String {
+    /// The names a text looks for: all of them for nothing or for one of them in full.
+    func narrowed(by typed: String) -> [String] {
+        typed.isEmpty || contains(typed) ? self : filter { $0.matchesName(typed: typed) }
+    }
+}
+
 extension String {
     /// Every word typed starts a word of this name, whatever the accents and the case:
     /// "cle" finds "Jean-Clément Roy".

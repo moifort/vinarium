@@ -497,7 +497,7 @@ private func updateWineInput(from r: UpdateWineRequest) -> VinariumGraphQL.Updat
         cuvee: field(.cuvee, GraphQLHelpers.graphQLNullable(r.cuvee)),
         drinkFrom: field(.drinkFrom, GraphQLHelpers.graphQLNullable(r.drinkFrom)),
         drinkUntil: field(.drinkUntil, GraphQLHelpers.graphQLNullable(r.drinkUntil)),
-        giftedBy: GraphQLHelpers.graphQLNullable(r.giftedBy),
+        giftedBy: field(.giftedBy, GraphQLHelpers.graphQLNullable(r.giftedBy)),
         grapeVarieties: field(.grapeVarieties, GraphQLHelpers.graphQLNullable(r.grapeVarieties)),
         latitude: field(.latitude, GraphQLHelpers.graphQLNullable(r.latitude)),
         longitude: field(.longitude, GraphQLHelpers.graphQLNullable(r.longitude)),

@@ -15,9 +15,8 @@ struct PersonShortcuts: View {
                         PersonShortcut(person: person, isChosen: chosen.contains(person.name))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(verbatim: person.name))
-                    .accessibilityAddTraits(chosen.contains(person.name) ? [.isButton, .isSelected] : .isButton)
+                    .accessibilityAddTraits(chosen.contains(person.name) ? .isSelected : [])
                     .accessibilityIdentifier("person-shortcut")
                 }
             }
@@ -55,6 +54,8 @@ private struct PersonShortcut: View {
                         .background(.blue, in: .circle)
                         .offset(x: 4, y: 3)
                         .scaleEffect(isChosen ? 1 : 0, anchor: .bottomTrailing)
+                        // The button says it is selected; the symbol would say so for everyone.
+                        .accessibilityHidden(true)
                 }
                 .padding(.bottom, 6)
             Text(verbatim: nameParts.first)
