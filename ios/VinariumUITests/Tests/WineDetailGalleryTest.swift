@@ -184,13 +184,7 @@ final class WineDetailGalleryTest: XCTestCase {
     private func unfoldHistory(_ app: XCUIApplication, attachmentCount: Int) throws {
         let fold = app.buttons["wine-history-fold"]
         XCTAssertTrue(app.scrollTo(fold))
-        // On shorter screens XCTest can hit-test the disclosure through the
-        // bottom action bar's fade. Bring it clear before tapping.
-        if fold.frame.midY > app.frame.height * 0.75 {
-            let start = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.75))
-            let end = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.45))
-            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
-        }
+        liftClearOfTheActionBar(fold, in: app)
         let title = try app.staticTexts["Historique"].waitOrFail()
         let badge = try app.descendants(matching: .any)["Pièces jointes"].firstMatch.waitOrFail()
         XCTAssertEqual(badge.value as? String, String(attachmentCount))
@@ -204,6 +198,15 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertTrue(badge.waitForNonExistence(timeout: 5))
     }
 
+    /// On shorter screens XCTest reports an element behind the bottom action bar as
+    /// hittable, and the touch lands on the bar. Scroll it clear before touching it.
+    private func liftClearOfTheActionBar(_ element: XCUIElement, in app: XCUIApplication) {
+        guard element.frame.midY > app.frame.height * 0.75 else { return }
+        let start = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.75))
+        let end = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.45))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
+    }
+
     func testAttachmentsAreGroupedInHistoryAboveTheFacts() throws {
         let app = open("wineDetail", appearance: "dark")
         XCTAssertFalse(app.buttons["attachment-label"].exists)
@@ -211,6 +214,7 @@ final class WineDetailGalleryTest: XCTestCase {
         let photo = try app.buttons["attachment-label"].waitOrFail()
         let invoice = try app.buttons["attachment-invoice"].waitOrFail()
         XCTAssertTrue(app.scrollTo(photo))
+        liftClearOfTheActionBar(invoice, in: app)
         XCTAssertEqual(app.staticTexts.matching(identifier: "Pièces jointes ajoutées").count, 1)
         XCTAssertLessThan(photo.frame.maxY, app.buttons["wine-detail-edit"].frame.minY)
         XCTAssertEqual(invoice.frame.minX - photo.frame.maxX, 7, accuracy: 1)
