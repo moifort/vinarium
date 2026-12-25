@@ -59,11 +59,12 @@ struct WineEditForm: View {
     @State private var gift: GiftDraft?
     @State private var isSaving = false
     @State private var saveError: String?
-    @State private var showGiftedByPicker = false
     @State private var showContactPicker = false
-    @State private var showRecommenderPicker = false
     @State private var showPlacePicker = false
     @State private var place: TastingLocationDraft?
+    /// Whoever received the bottle, when picked: only the list of known people keeps the portrait.
+    @State private var recipient: TastingCompanion?
+    @Environment(KnownPeople.self) private var known: KnownPeople?
 
     init(
         initial: Fields,
@@ -324,30 +325,22 @@ struct WineEditForm: View {
                     Label("Dégustée le", systemImage: "calendar")
                 }
 
-                HStack {
-                    Label("Avec", systemImage: "person.2")
-                    Spacer()
-                    Button {
-                        showContactPicker = true
-                    } label: {
-                        Label("Ajouter", systemImage: "plus.circle")
-                            .font(.subheadline)
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.tint)
-                }
-                ForEach(tasting.contacts, id: \.name) { contact in
+                PersonRow(role: .companion, chosen: tasting.contacts.names, onTap: { tasting.contacts.toggle($0) }) {
                     HStack {
-                        Text(verbatim: contact.name)
+                        Label("Avec", systemImage: "person.2")
                         Spacer()
                         Button {
-                            tasting.contacts.removeAll { $0 == contact }
+                            showContactPicker = true
                         } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.secondary)
+                            Label("Ajouter", systemImage: "plus.circle")
+                                .font(.subheadline)
                         }
                         .buttonStyle(.plain)
+                        .foregroundStyle(.tint)
                     }
+                }
+                ForEach(tasting.contacts, id: \.name) { contact in
+                    CompanionRow(person: contact) { tasting.contacts.removeAll { $0 == contact } }
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
@@ -362,19 +355,8 @@ struct WineEditForm: View {
             }
 
             Section {
-                HStack {
+                PersonField(role: .giver, name: $giftedBy, onPick: { peoplePhotos.giver = $0 }) {
                     Label("Offert par", systemImage: "gift")
-                    TextField("Nom", text: $giftedBy)
-                        .textInputAutocapitalization(.words)
-                        .multilineTextAlignment(.trailing)
-                    Button {
-                        showGiftedByPicker = true
-                    } label: {
-                        Image(systemName: "person.crop.circle")
-                            .font(.title2)
-                            .foregroundStyle(.blue)
-                    }
-                    .buttonStyle(.plain)
                 }
             } header: {
                 Text("Cadeau")
@@ -382,11 +364,8 @@ struct WineEditForm: View {
 
             if let giftBinding = Binding($gift) {
                 Section {
-                    HStack {
+                    PersonField(role: .recipient, name: giftBinding.recipientName, onPick: { recipient = $0 }) {
                         Label("Offert à", systemImage: "gift")
-                        TextField("Nom", text: giftBinding.recipientName)
-                            .textInputAutocapitalization(.words)
-                            .multilineTextAlignment(.trailing)
                     }
 
                     LabeledContent {
@@ -401,19 +380,10 @@ struct WineEditForm: View {
             }
 
             Section {
-                HStack {
+                PersonField(
+                    role: .recommender, name: $recommendation.recommenderName, onPick: { peoplePhotos.recommender = $0 }
+                ) {
                     Label("Conseillé par", systemImage: "person.badge.plus")
-                    TextField("Nom", text: $recommendation.recommenderName)
-                        .textInputAutocapitalization(.words)
-                        .multilineTextAlignment(.trailing)
-                    Button {
-                        showRecommenderPicker = true
-                    } label: {
-                        Image(systemName: "person.crop.circle")
-                            .font(.title2)
-                            .foregroundStyle(.blue)
-                    }
-                    .buttonStyle(.plain)
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
@@ -461,25 +431,13 @@ struct WineEditForm: View {
         } message: {
             Text(saveError ?? "")
         }
-        .sheet(isPresented: $showGiftedByPicker) {
-            ContactPicker(includeThumbnail: true) { contact in
-                giftedBy = contact.name
-                peoplePhotos.giver = contact
-            }
-        }
         .sheet(isPresented: $showPlacePicker) {
             LocationEditorSheet(initial: place) { draft in
                 place = draft
             }
         }
-        .sheet(isPresented: $showRecommenderPicker) {
-            ContactPicker(includeThumbnail: true) { contact in
-                recommendation.recommenderName = contact.name
-                peoplePhotos.recommender = contact
-            }
-        }
         .sheet(isPresented: $showContactPicker) {
-            ContactPicker(includeThumbnail: true) { contact in
+            ContactPicker { contact in
                 tasting.contacts.select(contact)
             }
         }
@@ -491,8 +449,31 @@ struct WineEditForm: View {
         }
     }
 
+    /// The person a field names: the one picked, or the portrait already known under that
+    /// very name.
+    private func person(_ name: String?, picked: TastingCompanion?) -> TastingCompanion? {
+        guard let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return nil }
+        return TastingCompanion(
+            name: name, thumbnail: (picked?.name == name ? picked?.thumbnail : nil) ?? known?.portrait(of: name)
+        )
+    }
+
+    /// Only the people this form changed, or gave a new portrait, come first next time.
+    private func rememberPeople() {
+        func remember(_ person: TastingCompanion?, was name: String?, as role: PersonRole) {
+            guard let person, person.name != name || person.thumbnail != known?.portrait(of: person.name) else { return }
+            known?.remember([person], as: role)
+        }
+        remember(peoplePhotos.giver, was: initial.giftedBy, as: .giver)
+        remember(peoplePhotos.recommender, was: initial.recommendation.recommenderName, as: .recommender)
+        remember(person(gift?.recipientName, picked: recipient), was: initial.gift?.recipientName, as: .recipient)
+        known?.remember(tasting.contacts.filter { !initial.tasting.contacts.contains($0) }, as: .companion)
+    }
+
     private func save() async {
         isSaving = true
+        peoplePhotos.giver = person(giftedBy, picked: peoplePhotos.giver)
+        peoplePhotos.recommender = person(recommendation.recommenderName, picked: peoplePhotos.recommender)
         let varieties = grapeVarieties
             .split(separator: ",")
             .map { $0.trimmingCharacters(in: .whitespaces) }
@@ -536,6 +517,7 @@ struct WineEditForm: View {
                     gift: gift
                 )
             )
+            rememberPeople()
         } catch {
             saveError = reportError(error)
         }
@@ -601,37 +583,44 @@ extension WineEditForm {
     }
 }
 
+extension WineEditForm.Fields {
+    /// A bottle received, tasted, recommended, then given away: every section shows.
+    static let preview = Self.init(
+        name: "Château Margaux",
+        color: .red,
+        domain: "Château Margaux",
+        cuvee: "Pavillon Rouge",
+        vintage: "2018",
+        appellation: "Margaux",
+        region: "Bordeaux",
+        country: "France",
+        classification: "Premier Grand Cru Classé",
+        grapeVarieties: "Cabernet Sauvignon, Merlot",
+        purchasePrice: "350",
+        purchaseDate: Date(),
+        drinkFrom: "2025",
+        drinkUntil: "2045",
+        giftedBy: "Jean-Claude Mottet",
+        notes: "Superbe millésime",
+        alcoholContent: "13.5",
+        gift: .init(),
+        tasting: .init(
+            rating: 4,
+            consumedDate: Date(),
+            contacts: [.init(name: "Jean Dupont")],
+            tastingNotes: "Tanins souples"
+        ),
+        recommendation: .init(recommenderName: "Marie Martin", comment: "Un classique")
+    )
+}
+
 #Preview {
     NavigationStack {
         WineEditForm(
-            initial: .init(
-                name: "Château Margaux",
-                color: .red,
-                domain: "Château Margaux",
-                cuvee: "Pavillon Rouge",
-                vintage: "2018",
-                appellation: "Margaux",
-                region: "Bordeaux",
-                country: "France",
-                classification: "Premier Grand Cru Classé",
-                grapeVarieties: "Cabernet Sauvignon, Merlot",
-                purchasePrice: "350",
-                purchaseDate: Date(),
-                drinkFrom: "2025",
-                drinkUntil: "2045",
-                giftedBy: "",
-                notes: "Superbe millésime",
-                alcoholContent: "13.5",
-                tasting: .init(
-                    rating: 4,
-                    consumedDate: Date(),
-                    contacts: [.init(name: "Jean Dupont")],
-                    tastingNotes: "Tanins souples"
-                ),
-                recommendation: .init(recommenderName: "Marie Martin", comment: "Un classique")
-            ),
+            initial: .preview,
             onSave: { _ in },
             onCancel: {}
         )
     }
+    .environment(KnownPeople.preview)
 }

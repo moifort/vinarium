@@ -3,18 +3,7 @@ import ImageIO
 @preconcurrency import ContactsUI
 
 struct ContactPicker: UIViewControllerRepresentable {
-    private let includeThumbnail: Bool
-    private let selection: (TastingCompanion) -> Void
-
-    init(onSelect: @escaping (String) -> Void) {
-        includeThumbnail = false
-        selection = { onSelect($0.name) }
-    }
-
-    init(includeThumbnail: Bool, onSelect: @escaping (TastingCompanion) -> Void) {
-        self.includeThumbnail = includeThumbnail
-        selection = onSelect
-    }
+    let onSelect: (TastingCompanion) -> Void
 
     func makeUIViewController(context: Context) -> CNContactPickerViewController {
         let picker = CNContactPickerViewController()
@@ -40,10 +29,10 @@ struct ContactPicker: UIViewControllerRepresentable {
                 .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             guard !name.isEmpty else { return }
             var thumbnail: Data?
-            if parent.includeThumbnail, contact.isKeyAvailable(CNContactThumbnailImageDataKey) {
+            if contact.isKeyAvailable(CNContactThumbnailImageDataKey) {
                 thumbnail = contact.thumbnailImageData
             }
-            if parent.includeThumbnail, thumbnail == nil, contact.isKeyAvailable(CNContactImageDataKey),
+            if thumbnail == nil, contact.isKeyAvailable(CNContactImageDataKey),
                let data = contact.imageData,
                let source = CGImageSourceCreateWithData(data as CFData, nil) {
                 let options: [CFString: Any] = [
@@ -55,7 +44,7 @@ struct ContactPicker: UIViewControllerRepresentable {
                     thumbnail = UIImage(cgImage: image).jpegData(compressionQuality: 0.85)
                 }
             }
-            parent.selection(TastingCompanion(name: name, thumbnail: thumbnail))
+            parent.onSelect(TastingCompanion(name: name, thumbnail: thumbnail))
         }
     }
 }

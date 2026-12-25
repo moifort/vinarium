@@ -211,6 +211,10 @@ struct DebugGallery: View {
             NoteSheetHost(sheet: .consumption)
         case "recommendationSheet":
             NoteSheetHost(sheet: .recommendation)
+        case "giftSheet":
+            Color(.systemBackground).sheet(isPresented: .constant(true)) { GiftSheet { _, _ in } }
+        case "wineEdit":
+            NavigationStack { WineEditForm(initial: .preview, onSave: { _ in }, onCancel: {}) }
         case "profile":
             NavigationStack { ProfileSettingsView() }
                 .environment(AuthSession())

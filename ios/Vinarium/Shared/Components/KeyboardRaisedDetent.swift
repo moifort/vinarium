@@ -27,6 +27,10 @@ private struct KeyboardRaisedDetent<ID: Hashable>: ViewModifier {
             content
                 .presentationDetents([resting, .large], selection: $detent)
                 .scrollDismissesKeyboard(.interactively)
+                // The content may ask for more room once it has loaded.
+                .onChange(of: resting) { old, new in
+                    if detent == old { detent = new }
+                }
                 .onChange(of: editing) { _, field in
                     guard field != nil else { return }
                     withAnimation(.snappy) { detent = .large }

@@ -15,6 +15,8 @@ struct AuthRoot: View {
     /// App-scoped: it listens to `Transaction.updates` for the whole lifetime of
     /// the app, so a renewal landing mid-session is picked up wherever the user is.
     @State private var subscriptions = SubscriptionStore()
+    /// The people already named on a bottle, for every sheet that asks for one.
+    @State private var knownPeople = KnownPeople()
     @Environment(\.scenePhase) private var scenePhase
 
     /// A pending invitation code, kept until the app is ready to present the join
@@ -63,6 +65,7 @@ struct AuthRoot: View {
         .environment(session)
         .environment(subscriptions)
         .environment(gate)
+        .environment(knownPeople)
         .environment(\.isAdmin, gate.isAdmin)
         .task { await supportGate.check() }
         .onChange(of: scenePhase) { _, phase in
@@ -75,6 +78,10 @@ struct AuthRoot: View {
                 gate.reset()
                 subscriptions.reset()
             }
+        }
+        .task(id: session.user?.uid) { await knownPeople.open(for: session.user?.uid) }
+        .onReceive(NotificationCenter.default.publisher(for: .vinariumDataDidChange)) { _ in
+            knownPeople.markStale()
         }
         .task(id: isSettled) { await settleCurtain() }
         .onOpenURL { url in

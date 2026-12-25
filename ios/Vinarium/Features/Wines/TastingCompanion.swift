@@ -25,6 +25,15 @@ extension Array where Element == TastingCompanion {
         }
     }
 
+    /// Tapping a shortcut adds the person, tapping it again takes them away.
+    mutating func toggle(_ person: TastingCompanion) {
+        if names.contains(person.name) {
+            removeAll { $0.name == person.name }
+        } else {
+            append(person)
+        }
+    }
+
     var names: [String] { map(\.name) }
 
     var thumbnails: [String: Data] {
@@ -37,8 +46,8 @@ extension Array where Element == TastingCompanion {
     }
 }
 
-/// A selected giver and recommender can have the same name as each other
-/// or a tasting companion. A portrait never crosses the field it came from.
+/// The portraits kept with one bottle, beside those of the tasting. A giver and a
+/// recommender are kept apart even under one name: replacing one leaves the other.
 struct WineContactPhotos: Codable, Equatable, Sendable {
     var giver: TastingCompanion?
     var recommender: TastingCompanion?

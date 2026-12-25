@@ -1,18 +1,21 @@
 import SwiftUI
 
 struct RecommendationSheet: View {
+    private let initial: TastingCompanion?
     let onConfirm: (TastingCompanion?, String?) async -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var recommenderName = ""
     @State private var selected: TastingCompanion?
     @State private var comment = ""
-    @State private var showContactPicker = false
-    @FocusState private var focusedField: Field?
+    @FocusState private var nameFocused: Bool
+    @FocusState private var commentFocused: Bool
+    @Environment(KnownPeople.self) private var known: KnownPeople?
 
     init(initial: RecommendationInfo? = nil, contact: TastingCompanion? = nil, onConfirm: @escaping (TastingCompanion?, String?) async -> Void) {
         _recommenderName = State(initialValue: initial?.recommenderName ?? "")
         _selected = State(initialValue: contact)
+        self.initial = contact
         _comment = State(initialValue: initial?.comment ?? "")
         self.onConfirm = onConfirm
     }
@@ -23,22 +26,12 @@ struct RecommendationSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    HStack {
-                        Label("Conseillé par", systemImage: "person.badge.star")
+                    PersonField(
+                        role: .recommender, name: $recommenderName, identifier: "recommendation-name-field",
+                        focus: $nameFocused, onPick: { selected = $0 }
+                    ) {
+                        Label("Conseillé par", systemImage: "person.badge.plus")
                             .foregroundStyle(.secondary)
-                        TextField("Nom", text: $recommenderName)
-                            .textInputAutocapitalization(.words)
-                            .focused($focusedField, equals: .name)
-                            .accessibilityIdentifier("recommendation-name-field")
-                            .multilineTextAlignment(.trailing)
-                        Button {
-                            showContactPicker = true
-                        } label: {
-                            Image(systemName: "person.crop.circle")
-                                .font(.title2)
-                                .foregroundStyle(.blue)
-                        }
-                        .buttonStyle(.plain)
                     }
                     HStack {
                         VStack(alignment: .leading, spacing: 8) {
@@ -47,7 +40,7 @@ struct RecommendationSheet: View {
                                 .foregroundStyle(.secondary)
 
                             TextField("Vos impressions, arômes, accords...", text: $comment, axis: .vertical)
-                                .focused($focusedField, equals: .comment)
+                                .focused($commentFocused)
                                 .lineLimit(3...6)
                         }
                         .padding(.vertical, 4)
@@ -67,25 +60,22 @@ struct RecommendationSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     AsyncToolbarButton(title: "Confirmer", systemImage: "checkmark") {
                         let name = recommenderName.trimmingCharacters(in: .whitespacesAndNewlines)
-                        await onConfirm(
-                            name.isEmpty ? nil : .init(name: name, thumbnail: selected?.name == name ? selected?.thumbnail : nil),
-                            comment.isEmpty ? nil : comment
+                        let person: TastingCompanion? = name.isEmpty ? nil : .init(
+                            name: name,
+                            thumbnail: (selected?.name == name ? selected?.thumbnail : nil) ?? known?.portrait(of: name)
                         )
+                        await onConfirm(person, comment.isEmpty ? nil : comment)
+                        if let person, person != initial { known?.remember([person], as: .recommender) }
                     }
                     .accessibilityIdentifier("confirm-recommendation-button")
                 }
             }
-            .sheet(isPresented: $showContactPicker) {
-                ContactPicker(includeThumbnail: true) { contact in
-                    selected = contact
-                    recommenderName = contact.name
-                }
-            }
         }
-        .keyboardRaisedDetent(resting: .medium, editing: focusedField, text: comment)
+        .keyboardRaisedDetent(resting: .medium, editing: nameFocused ? Field.name : commentFocused ? .comment : nil, text: comment)
     }
 }
 
 #Preview {
     RecommendationSheet { _, _ in }
+        .environment(KnownPeople.preview)
 }

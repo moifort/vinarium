@@ -242,7 +242,6 @@ struct WineDetailView: View {
                         onRemoved?()
                     }
                 }
-                .presentationDetents([.height(250)])
                 .errorAlert(sheetError)
             }
         }

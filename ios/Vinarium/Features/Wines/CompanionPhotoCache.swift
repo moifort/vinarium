@@ -2,9 +2,10 @@ import CryptoKit
 import FirebaseAuth
 import Foundation
 
-/// Each viewer has one tasting per bottle. Never look up a portrait by name
-/// across bottles or accounts. The snapshot directory is excluded from backup
-/// and cleared on logout. The app can fall back to initials if iOS reclaims it.
+/// Each viewer has one tasting per bottle, and one list of the people they already named,
+/// whose portraits follow the exact name from bottle to bottle (`KnownPeople`). Never
+/// across accounts: the snapshot directory is excluded from backup and cleared on logout.
+/// The app can fall back to initials if iOS reclaims it.
 struct CompanionPhotoCache: Sendable {
     private let userID: String?
 
@@ -12,7 +13,9 @@ struct CompanionPhotoCache: Sendable {
         self.userID = userID
     }
 
-    private func key(_ wineID: String) -> String? {
+    /// Hashed with the account, `nil` once that account has left. The empty id is no
+    /// bottle's: it keys what belongs to the account itself.
+    private func key(_ wineID: String = "") -> String? {
         guard let userID, userID == Auth.auth().currentUser?.uid else { return nil }
         return SHA256.hash(data: Data("\(userID)\u{0}\(wineID)".utf8))
             .map { String(format: "%02x", $0) }.joined()
@@ -49,6 +52,42 @@ struct CompanionPhotoCache: Sendable {
             snapshot.remove()
         } else {
             snapshot.write(photos)
+        }
+    }
+
+    private var knownPeople: SnapshotCache<[KnownPerson]>? {
+        key().map { SnapshotCache("known-people-\($0)", version: 1) }
+    }
+
+    @concurrent func readKnownPeople() async -> [KnownPerson]? {
+        knownPeople?.read()
+    }
+
+    @concurrent func saveKnownPeople(_ people: [KnownPerson]) async {
+        knownPeople?.write(people)
+    }
+
+    /// Every portrait kept with a bottle, by name, the latest file winning. Read once, the
+    /// first time the list of known people is built: the folder only ever holds the
+    /// account that is signed in.
+    @concurrent static func portraitsByName() async -> [String: Data] {
+        let files = (try? FileManager.default.contentsOfDirectory(
+            at: SnapshotCaches.folder, includingPropertiesForKeys: [.contentModificationDateKey]
+        )) ?? []
+        func date(_ file: URL) -> Date {
+            (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
+        }
+        return files.map { ($0, date($0)) }.sorted { $0.1 < $1.1 }.reduce(into: [:]) { portraits, file in
+            let name = file.0.deletingPathExtension().lastPathComponent
+            if name.hasPrefix("tasting-") {
+                let company = SnapshotCache<[String: Data]>(name, version: 1).read() ?? [:]
+                portraits.merge(company) { $1 }
+            } else if name.hasPrefix("wine-people-") {
+                let photos = SnapshotCache<WineContactPhotos>(name, version: 1).read()
+                for person in [photos?.giver, photos?.recommender] {
+                    if let person, let thumbnail = person.thumbnail { portraits[person.name] = thumbnail }
+                }
+            }
         }
     }
 }

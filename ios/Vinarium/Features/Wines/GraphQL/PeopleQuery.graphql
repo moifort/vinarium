@@ -1,0 +1,9 @@
+query People {
+  people {
+    name
+    gave
+    received
+    recommended
+    tasted
+  }
+}

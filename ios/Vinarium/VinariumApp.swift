@@ -22,6 +22,7 @@ struct VinariumApp: App {
             // screen on a simulator that has no session, e.g. from simctl.
             if ProcessInfo.processInfo.arguments.contains("-debugGallery") {
                 DebugGallery()
+                    .environment(KnownPeople.preview)
                     // `-debugAppearance dark|light`: a capture in either mode on a
                     // phone whose system setting cannot be driven from the Mac.
                     .preferredColorScheme(DebugGallery.appearance)

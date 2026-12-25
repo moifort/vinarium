@@ -6,7 +6,8 @@ struct GiftSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var giftedDate = Date()
     @State private var recipientName = ""
-    @State private var showContactPicker = false
+    @State private var recipient: TastingCompanion?
+    @Environment(KnownPeople.self) private var known: KnownPeople?
 
     var body: some View {
         NavigationStack {
@@ -24,20 +25,9 @@ struct GiftSheet: View {
                         )
                         .labelsHidden()
                     }
-                    HStack {
+                    PersonField(role: .recipient, name: $recipientName, onPick: { recipient = $0 }) {
                         Label("Destinataire", systemImage: "person")
                             .foregroundStyle(.secondary)
-                        TextField("Nom", text: $recipientName)
-                            .textInputAutocapitalization(.words)
-                            .multilineTextAlignment(.trailing)
-                        Button {
-                            showContactPicker = true
-                        } label: {
-                            Image(systemName: "person.crop.circle")
-                                .font(.title2)
-                                .foregroundStyle(.blue)
-                        }
-                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -51,23 +41,23 @@ struct GiftSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     AsyncToolbarButton(title: "Confirmer", systemImage: "checkmark") {
-                        await onConfirm(
-                            giftedDate,
-                            recipientName.isEmpty ? nil : recipientName
-                        )
+                        let name = recipientName.trimmingCharacters(in: .whitespacesAndNewlines)
+                        await onConfirm(giftedDate, name.isEmpty ? nil : name)
+                        if !name.isEmpty {
+                            let portrait = recipient?.name == name ? recipient?.thumbnail : nil
+                            known?.remember([.init(name: name, thumbnail: portrait)], as: .recipient)
+                        }
                     }
                     .accessibilityIdentifier("confirm-gift-button")
                 }
             }
-            .sheet(isPresented: $showContactPicker) {
-                ContactPicker { name in
-                    recipientName = name
-                }
-            }
         }
+        // Room for the people already named, once there are any.
+        .presentationDetents([.height(known?.people.isEmpty == false ? 355 : 250)])
     }
 }
 
 #Preview {
     GiftSheet { _, _ in }
+        .environment(KnownPeople.preview)
 }

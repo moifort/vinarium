@@ -353,7 +353,20 @@ unknown. Five form a row of three then one of two, four form two rows of two, tw
 three share one row, and a single action takes one third of the width. The owner
 can change the giver and recommender. Each viewer edits their own tasting group.
 Only names travel to the API. Contact thumbnails stay in the local snapshot cache,
-scoped to the viewer, bottle and role. A missing thumbnail falls back to initials.
+kept with the viewer, bottle and role. A missing thumbnail falls back to initials.
+
+Wherever a person is asked, `PersonRow` offers the people already named on a bottle under
+the field: `PersonField` for one name typed, picked or tapped, `PersonRow` alone where
+several people are chosen. They come from `KnownPeople`, injected by `AuthRoot`. It opens
+on what the iPhone kept, asks the `people` query when a field shows it and a bottle
+changed since, and holds the only portraits shared between bottles, by exact name. A
+sheet that saves people calls `remember` so they come first next time. A new field that
+names someone uses these components and gives its `PersonRole`.
+
+Before rolling out the backend, build the `tasting` composite index on `userId ASC,
+contacts ASC` and wait for it to be ready. Deploy the schema before releasing iOS.
+`consumptionSheet`, `recommendationSheet`, `giftSheet` and `wineEdit` show the shortcuts in
+the debug gallery.
 
 A recorded removal and a dated tasting have separate history rows, even at the
 same instant. The slot belongs on the removal row. The tasting shows the rating

@@ -51,6 +51,14 @@ enum WineAPI {
         return (mapDetail(wine.fragments.wineDetailFields), cellars)
     }
 
+    /// The people already named on the account's own bottles.
+    static func people() async throws -> [KnownPerson] {
+        let data = try await GraphQLHelpers.fetch(GraphQLClient.shared.apollo, query: VinariumGraphQL.PeopleQuery())
+        return data.people.map {
+            KnownPerson(name: $0.name, gave: Int($0.gave), received: Int($0.received), recommended: Int($0.recommended), tasted: Int($0.tasted))
+        }
+    }
+
     /// Add a bottle together with what the form already says about it: the
     /// viewer's tasting note and the recommendation behind it land with the bottle,
     /// in one mutation, or none of them does.
