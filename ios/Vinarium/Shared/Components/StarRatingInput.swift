@@ -27,15 +27,15 @@ struct StarRatingInput: ViewModifier {
                     onCommit(star == rating && allowsUnset ? 0 : star)
                 }
             )
-            // A slide needs some travel first, so a vertical scroll that starts on the
-            // stars is not taken for a rating.
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 12)
-                    .onChanged { drag in onPreview(slid(to: drag.location.x)) }
-                    .onEnded { drag in
-                        onPreview(nil)
-                        onCommit(slid(to: drag.location.x))
-                    }
+            // Sideways only: a scroll that starts on the stars moves the page, and the
+            // rating stays.
+            .gesture(
+                HorizontalPan { location in
+                    onPreview(slid(to: location.x))
+                } onEnded: { location in
+                    onPreview(nil)
+                    if let location { onCommit(slid(to: location.x)) }
+                }
             )
     }
 
