@@ -48,9 +48,24 @@ certificats, travaux en attente) sont dans [project-context.md](project-context.
 | Scénarios de bout en bout      | `./scripts/e2e.sh`, la nuit seulement : jamais dans une session, même avant un push ([docs/e2e.md](docs/e2e.md))                                                                                                                                      |
 | Captures                       | `./scripts/screenshots.sh [all\|<lang>…]` puis `bun scripts/generate-appstore-previews.ts`                                                                                                |
 | Schéma GraphQL                 | `bun run generate:graphql`, puis `cd ios && apollo-ios-cli generate`                                                                                                                      |
-| Installation sur l'iPhone      | `scripts/install-device.sh` (proposer, ne jamais lancer sans accord)                                                                                                                      |
+| Pousser tout ce qui attend sur `main` | `scripts/push.sh`, sur le « push » de l'utilisateur seulement (vérifie une fois, puis pousse le commit vérifié) |
+| Installation sur l'iPhone      | `scripts/install-device.sh` (comprise dans un « push », sinon seulement sur demande)                                                                                                                      |
 
 Runtime : toujours `bun` / `bunx`, jamais `npm` / `npx`.
+
+## Push
+
+**Un seul push pour tout ce qui attend.** Une session se termine une fois son travail fusionné
+dans `main`, avec une ligne : combien de commits attendent un push
+(`git rev-list --count origin/main..main`), et depuis quand si le plus ancien date d'un autre
+jour. Elle ne demande ni de pousser ni d'installer, et aucun choix qu'elle propose ne contient l'un
+ou l'autre. L'utilisateur dit « push » une fois, dans n'importe quelle session : `scripts/push.sh`,
+lancé en arrière-plan, emporte tout `main`, commits des autres sessions compris. Cette session suit
+la CI jusqu'au bout, puis installe le commit poussé sur l'iPhone (`scripts/install-device.sh`) dès
+que Deploy est vert, sans demander, quand `ios/` a changé. Le script refuse un checkout où
+vivent les fichiers d'une autre session : il part alors d'un worktree propre où ont été copiés les
+fichiers ignorés (`ios/Vinarium/GoogleService-Info.plist`, `ios/Vinarium/Shared/Secrets.swift`), et le
+place lui-même sur `main`. Cette règle l'emporte sur `stack/rules/` là où elles diffèrent.
 
 ## Board
 
@@ -177,7 +192,7 @@ un commentaire du board ou un message reçu directement par une enfant.
    déplace seulement ses fichiers (`git diff -- <ses fichiers>` appliqué dans le worktree, puis
    `git checkout -- <ses fichiers>` sur `main`). Sa validation iOS s'intitule « Valider et
    fusionner dans main » ; sur ce oui, elle rebase, avance `main` en fast-forward, supprime son
-   worktree et ne pousse jamais. Une fois une enfant terminée, la parente vérifie que son
+   worktree et ne propose pas de pousser. Une fois une enfant terminée, la parente vérifie que son
    worktree et sa branche ont disparu et que `main` est propre (`git worktree list`,
    `git branch`, `git status`). À chaque message de l'utilisateur, elle passe les worktrees en
    revue et supprime, sans demander, ceux qui n'ont plus de session vivante, après avoir
