@@ -928,24 +928,28 @@ struct CellarPage: View {
         }
 
         /// One card per bottle, each at its own slot, or in a large cellar per run of
-        /// neighbours of the same wine. Only a search gathers a wine's slots on one card.
+        /// neighbours of the same wine bought at the same price. Only a search gathers a
+        /// wine's slots on one card.
         private static func wineEntries(
             _ item: CaveCuveeCard.Item, _ slots: [CuveeSlot], prefix: String, gathers: Bool, namesRow: Bool
         ) -> [RailEntry] {
-            let ordered = slots.sorted { ($0.row, $0.col) < ($1.row, $1.col) }
-            let stockSlots = ordered.map {
-                CellarStock.Slot(row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel)
-            }
-            let runs = gathers ? CellarStock.runGroups(stockSlots) : stockSlots.map { [$0] }
-            var next = 0
-            return runs.map { run in
-                // The runs follow the slots' order: each opens the bottle standing first in it.
-                let bottleId = ordered[next].beverageId
-                next += run.count
-                return RailEntry(
-                    id: "\(prefix)-\(item.id)-\(bottleId)", content: .wine(item, bottleId: bottleId), slots: run,
-                    position: namesRow ? CellarStock.runLabel(run) : CellarStock.columnLabel(run)
-                )
+            Dictionary(grouping: slots, by: \.price).flatMap { price, bottles in
+                let priced = item.priced(price)
+                let ordered = bottles.sorted { ($0.row, $0.col) < ($1.row, $1.col) }
+                let stockSlots = ordered.map {
+                    CellarStock.Slot(row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel)
+                }
+                let runs = gathers ? CellarStock.runGroups(stockSlots) : stockSlots.map { [$0] }
+                var next = 0
+                return runs.map { run in
+                    // The runs follow the slots' order: each opens the bottle standing first in it.
+                    let bottleId = ordered[next].beverageId
+                    next += run.count
+                    return RailEntry(
+                        id: "\(prefix)-\(item.id)-\(bottleId)", content: .wine(priced, bottleId: bottleId), slots: run,
+                        position: namesRow ? CellarStock.runLabel(run) : CellarStock.columnLabel(run)
+                    )
+                }
             }
         }
 
@@ -1033,14 +1037,15 @@ struct CellarPage: View {
         }
     }
 
-    /// A wine's bottles standing without a slot, as one card with their count.
+    /// A wine's bottles standing without a slot, as one card with their count, at the price
+    /// of the bottle it opens.
     private static func slotlessEntry(
         _ item: CaveCuveeCard.Item, _ slots: [CuveeSlot], prefix: String, isCase: Bool = false
     ) -> RailEntry? {
         let ordered = slots.filter { !$0.hasSlot }.sorted { ($0.row, $0.col) < ($1.row, $1.col) }
         guard let first = ordered.first else { return nil }
         return RailEntry(
-            id: "\(prefix)-loose-\(item.id)", content: .wine(item, bottleId: first.beverageId),
+            id: "\(prefix)-loose-\(item.id)", content: .wine(item.priced(first.price), bottleId: first.beverageId),
             slots: ordered.map { .init(row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel) },
             position: nil, count: ordered.count, isCase: isCase
         )

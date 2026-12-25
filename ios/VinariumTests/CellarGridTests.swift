@@ -103,6 +103,30 @@ final class CellarGridTests: XCTestCase {
         XCTAssertEqual(free.rows.first?.entries.map(\.position), ["01–03", "05–16"])
     }
 
+    func testEachCardShowsThePriceOfItsOwnBottle() {
+        let wide = CellarSummary(id: "wide", name: "Large", isPrimary: true, rows: 1, cols: 16)
+        func prices(in cellar: CellarSummary, _ euros: [Double?]) -> [String] {
+            let slots = euros.enumerated().map { index, price in
+                CuveeSlot(
+                    beverageId: "b\(index)", cellarId: cellar.id, row: 0, col: index,
+                    rowLabel: "A", colLabel: index + 1, price: price
+                )
+            }
+            let rails = CellarPage.Rails.build(
+                cards: [.init(cuvee: Self.cuvee(0, slots: slots))], cellars: [cellar],
+                selectedCellarId: cellar.id, freeOnly: false, knowsFreeSlots: false
+            )
+            return rails.rows.flatMap(\.entries).map { entry in
+                guard case let .wine(item, bottleId) = entry.content else { return "" }
+                return "\(entry.position ?? "") \(bottleId) \(item.price ?? "none")"
+            }
+        }
+        let low = Money.formattedFromEur(32, fractionLength: 0), high = Money.formattedFromEur(45, fractionLength: 0)
+        XCTAssertEqual(prices(in: Self.racks, [32, 45, nil]), ["01 b0 \(low)", "02 b1 \(high)", "03 b2 none"])
+        // Neighbours share a card only at the same price.
+        XCTAssertEqual(prices(in: wide, [32, 32, 45, 32]), ["01–02 b0 \(low)", "03 b2 \(high)", "04 b3 \(low)"])
+    }
+
     func testEachBottleHasItsCardAtItsSlotWithoutASearch() {
         func shown(_ cellarId: String?, _ search: CaveSearch = CaveSearch()) -> CellarPage.Rails {
             .build(

@@ -375,6 +375,29 @@ describe('cuvées', () => {
     })
   })
 
+  test('each slot carries the price of its own bottle, null without one', async () => {
+    fake.seed('beverages', W1, { ...wine(W1), purchase: { price: 32 } })
+    fake.seed('beverages', W3, { ...wine(W3), name: `Wine ${W1}`, purchase: { price: 45 } })
+    await place(W1, 0, 1)
+    await place(W3, 1, 1)
+    await place(W2, 1, 0)
+
+    const result = await execute('{ cellarCuvees { items { slots { beverageId price } } } }')
+
+    expect(result.errors).toBeUndefined()
+    expect(result.data?.cellarCuvees).toEqual({
+      items: [
+        {
+          slots: [
+            { beverageId: W1, price: 32 },
+            { beverageId: W3, price: 45 },
+          ],
+        },
+        { slots: [{ beverageId: W2, price: null }] },
+      ],
+    })
+  })
+
   test('keeps one cellar, a search and a page', async () => {
     const garage = await createGarage()
     await place(W1, 0, 1)

@@ -142,7 +142,9 @@ extension HomeWineList {
         }
 
         /// The price on the tag, nil when the wine has none.
-        var priceTag: String? {
+        var priceTag: String? { Self.priceTag(price) }
+
+        static func priceTag(_ price: Double?) -> String? {
             guard let price, price.isFinite, price > 0 else { return nil }
             return Money.formattedFromEur(price, fractionLength: 0)
         }

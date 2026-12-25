@@ -345,14 +345,15 @@ private func bottle(_ b: VinariumGraphQL.CellarBottleFields) -> CellarBottle {
 }
 
 private func cuvee(_ c: VinariumGraphQL.CellarCuveeFields) -> CellarCuvee {
-    CellarCuvee(
+    let showsPrice = BeverageType(graphql: c.wine.fragments.cellarWineFields.beverageType).showsPrice
+    return CellarCuvee(
         key: c.key,
         wine: wine(c.wine.fragments.cellarWineFields),
         slots: c.slots.map {
             CuveeSlot(
                 beverageId: $0.beverageId, cellarId: $0.cellarId,
                 row: $0.row, col: $0.col, rowLabel: $0.rowLabel, colLabel: $0.colLabel,
-                hasSlot: $0.hasSlot
+                hasSlot: $0.hasSlot, price: showsPrice ? $0.price : nil
             )
         }
     )

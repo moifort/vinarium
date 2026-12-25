@@ -73,7 +73,7 @@ export const cuveesOf = (
         ({ col }) => col,
       )
       const slots = ordered.map(
-        ({ beverageId, cellarId, row, col, rowLabel, colLabel, hasSlot }) => ({
+        ({ beverageId, cellarId, row, col, rowLabel, colLabel, hasSlot, wine }) => ({
           beverageId,
           cellarId,
           row,
@@ -81,6 +81,7 @@ export const cuveesOf = (
           rowLabel,
           colLabel,
           hasSlot,
+          price: wine.purchase?.price,
         }),
       )
       return { key, wine: ordered[0].wine, slots }

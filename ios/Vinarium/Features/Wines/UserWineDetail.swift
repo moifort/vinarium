@@ -189,6 +189,8 @@ struct CuveeSlot: Codable, Equatable, Sendable {
     let colLabel: Int
     /// False in a cellar without slots: the row and column only order the bottles.
     var hasSlot = true
+    /// What this very bottle cost, in euros. Read by the cave, not by the wine's page.
+    var price: Double? = nil
 }
 
 struct CellarInfo: Codable, Sendable {

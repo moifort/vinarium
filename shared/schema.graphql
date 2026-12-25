@@ -1378,6 +1378,11 @@ type CuveeSlot {
   """
   hasSlot: Boolean!
 
+  """
+  What this very bottle cost, in euros; null when no price was entered. Two bottles of one cuvée may have been bought at different prices.
+  """
+  price: Eur
+
   """Grid row index, 0-based."""
   row: Int!
 

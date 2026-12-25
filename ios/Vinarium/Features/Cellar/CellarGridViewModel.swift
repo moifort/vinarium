@@ -138,7 +138,7 @@ final class CellarGridViewModel {
     var error: String?
 
     private var cache: SnapshotCache<CellarSnapshot> {
-        SnapshotCache("cellar-\(selectedCellarId ?? "all")", version: 7)
+        SnapshotCache("cellar-\(selectedCellarId ?? "all")", version: 8)
     }
 
     private let prefetchThreshold = 6

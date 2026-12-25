@@ -1,6 +1,6 @@
 import type { Brand } from 'ts-brand'
 import type { Beverage, BeverageId } from '~/domain/beverage/types'
-import type { PersonName, UserId } from '~/domain/shared/types'
+import type { Eur, PersonName, UserId } from '~/domain/shared/types'
 
 export type CellarRows = Brand<number, 'CellarRows'>
 export type CellarCols = Brand<number, 'CellarCols'>
@@ -60,7 +60,8 @@ export type CellarBottleWithWine = CellarBottleView & {
 // point `cellarId` is neither absent nor stale (see effectiveCellarId).
 export type PlacedBottleWithWine = CellarBottleWithWine & { cellarId: CellarId }
 
-// One bottle of a cuvée, located: the slot it stands in and the bottle to open.
+// One bottle of a cuvée, located: the slot it stands in, the bottle to open and what
+// that very bottle cost, two bottles of one wine being bought at different prices.
 export type CuveeSlot = {
   beverageId: BeverageId
   cellarId: CellarId
@@ -69,6 +70,7 @@ export type CuveeSlot = {
   rowLabel: CellarRowLabel
   colLabel: CellarColLabel
   hasSlot: boolean
+  price?: Eur
 }
 
 // The placed bottles of one wine (see sameWineKey), across the household's

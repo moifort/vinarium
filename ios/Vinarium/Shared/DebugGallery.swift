@@ -628,7 +628,8 @@ private struct DebugCellarRefresh: View {
             let slots = (col...(updated && index == 0 ? 5 : col)).map { column in
                 CuveeSlot(
                     beverageId: "\(cuvee.key)-\(column - col + 1)", cellarId: "bas",
-                    row: row, col: column, rowLabel: row == 0 ? "A" : "B", colLabel: column + 1
+                    row: row, col: column, rowLabel: row == 0 ? "A" : "B", colLabel: column + 1,
+                    price: cuvee.wine.purchasePrice
                 )
             }
             return CellarCuvee(key: cuvee.key, wine: cuvee.wine, slots: slots)

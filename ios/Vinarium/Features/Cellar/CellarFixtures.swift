@@ -63,11 +63,11 @@ extension CellarCuvee {
         )
     }
 
-    private static func cupboardSlots(_ key: String, from rank: Int, bottles: Int) -> [CuveeSlot] {
+    private static func cupboardSlots(_ key: String, from rank: Int, bottles: Int, price: Double? = nil) -> [CuveeSlot] {
         (0..<bottles).map { index in
             CuveeSlot(
                 beverageId: "\(key)-\(index + 1)", cellarId: "placard", row: 0, col: rank + index,
-                rowLabel: "A", colLabel: rank + index + 1, hasSlot: false
+                rowLabel: "A", colLabel: rank + index + 1, hasSlot: false, price: price
             )
         }
     }
@@ -81,13 +81,13 @@ extension CellarCuvee {
                 id: "\(key)-1", name: name, beverageType: .spirit, color: nil, subtype: subtype, domain: producer,
                 purchasePrice: price, isInCellar: true, createdAt: .now, updatedAt: .now
             ),
-            slots: cupboardSlots(key, from: rank, bottles: bottles)
+            slots: cupboardSlots(key, from: rank, bottles: bottles, price: price)
         )
     }
 
     /// Wines spread over the preview cellars.
     static let previews: [CellarCuvee] = [
-        make("pavillon", "Pavillon Rouge", producer: "Château Margaux", vintage: 2015, color: .red, family: .chateau, favorite: true, price: 250, slots: [
+        make("pavillon", "Pavillon Rouge", producer: "Château Margaux", vintage: 2015, color: .red, family: .chateau, favorite: true, price: 250, prices: [2: 310], slots: [
             ("bas", 0, 0), ("bas", 0, 4), ("bas", 1, 1), ("garage", 0, 5),
             ("large", 0, 0), ("large", 0, 1), ("large", 0, 2),
             ("reserve", 2, 7), ("reserve", 2, 8), ("reserve", 2, 9),
@@ -131,7 +131,7 @@ extension CellarCuvee {
         slots += (0 ..< (["pavillon": 6, "bandol": 11][cuvee.key] ?? 0)).map {
             CuveeSlot(
                 beverageId: "\(cuvee.key)-case-\($0)", cellarId: "bas", row: 0, col: 0,
-                rowLabel: "A", colLabel: 1, hasSlot: false
+                rowLabel: "A", colLabel: 1, hasSlot: false, price: cuvee.wine.purchasePrice
             )
         }
         return slots.isEmpty ? nil : CellarCuvee(key: cuvee.key, wine: cuvee.wine, slots: slots)
@@ -140,7 +140,7 @@ extension CellarCuvee {
     private static func make(
         _ key: String, _ name: String, producer: String, vintage: Int, color: WineColor,
         family: BottleArtwork.LabelFamily?, favorite: Bool = false,
-        price: Double? = nil, slots: [(String, Int, Int)]
+        price: Double? = nil, prices: [Int: Double] = [:], slots: [(String, Int, Int)]
     ) -> CellarCuvee {
         CellarCuvee(
             key: key,
@@ -153,7 +153,8 @@ extension CellarCuvee {
             slots: slots.enumerated().map { index, slot in
                 CuveeSlot(
                     beverageId: "\(key)-\(index + 1)", cellarId: slot.0, row: slot.1, col: slot.2,
-                    rowLabel: String(UnicodeScalar(UInt8(65 + slot.1))), colLabel: slot.2 + 1
+                    rowLabel: String(UnicodeScalar(UInt8(65 + slot.1))), colLabel: slot.2 + 1,
+                    price: prices[index] ?? price
                 )
             }
         )

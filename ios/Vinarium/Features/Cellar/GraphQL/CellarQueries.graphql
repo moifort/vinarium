@@ -61,6 +61,7 @@ fragment CellarCuveeFields on CellarCuvee {
     rowLabel
     colLabel
     hasSlot
+    price
   }
   wine {
     ...CellarWineFields

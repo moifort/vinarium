@@ -18,8 +18,9 @@ enum CaveCuveeCard {
         /// What a search reads of the wine.
         let facts: CaveSearchFacts
         var isFavorite = false
-        /// What the wine's first bottle cost, without cents, formatted once so scrolling
-        /// cards never do it; nil when no price was entered.
+        /// What the wine's first bottle cost, or on a rail the bottle its card stands for,
+        /// without cents, formatted once so scrolling cards never do it; nil when no price
+        /// was entered.
         var price: String?
     }
 }
@@ -59,6 +60,13 @@ private extension String {
 }
 
 extension CaveCuveeCard.Item {
+    /// The same wine on the card of a bottle of its own price.
+    func priced(_ euros: Double?) -> Self {
+        var item = self
+        item.price = HomeWineList.Item.priceTag(euros)
+        return item
+    }
+
     /// The rail the wine goes on in a cellar without slots: a wine's colour, or
     /// "Pétillant" whatever its colour; a spirit's own kind ("Whisky"); else the
     /// drink ("Bière"), as for a wine or a spirit nothing more is known of.

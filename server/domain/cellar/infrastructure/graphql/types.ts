@@ -311,6 +311,13 @@ export const CuveeSlotType = builder.objectRef<CuveeSlot>('CuveeSlot').implement
         'Whether the bottle stands in a slot. False in an open cellar, where `row`, `col` and ' +
         'their labels only rank the bottle and are never shown.',
     }),
+    price: t.expose('price', {
+      type: 'Eur',
+      nullable: true,
+      description:
+        'What this very bottle cost, in euros; null when no price was entered. Two bottles of ' +
+        'one cuvée may have been bought at different prices.',
+    }),
   }),
 })
 
