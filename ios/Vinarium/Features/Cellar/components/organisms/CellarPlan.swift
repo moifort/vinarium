@@ -29,8 +29,8 @@ struct CellarPlan: View {
     }
 
     private func dots(rows: Int, cols: Int, lit: Set<Int>) -> some View {
-        let box = size == .tile ? CGSize(width: 84, height: 70) : CGSize(width: 60, height: 38)
-        let step = min(size == .tile ? 14 : 7.5, box.width / CGFloat(cols), box.height / CGFloat(rows))
+        let box = size == .tile ? CGSize(width: 146, height: 52) : CGSize(width: 60, height: 38)
+        let step = min(size == .tile ? 13 : 7.5, box.width / CGFloat(cols), box.height / CGFloat(rows))
         let dot = step * (size == .tile ? 10 / 14 : 0.68)
         let gap = step - dot
         let bleed: CGFloat = size == .tile ? 2 : 1

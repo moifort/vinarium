@@ -100,14 +100,6 @@ struct WineDetailPage: View {
                     Color(.systemBackground),
                     in: UnevenRoundedRectangle(topLeadingRadius: 33, topTrailingRadius: 33, style: .continuous)
                 )
-                .overlay(alignment: .topTrailing) {
-                    // The stock hangs from the page's edge once there is more than one.
-                    if let total = content.slot?.total, total > 1 {
-                        CellarCountTag(count: total, style: .hanging)
-                            .padding(.trailing, 30)
-                            .accessibilityIdentifier("wine-detail-stock")
-                    }
-                }
                 .padding(.top, -38)
             }
         }
@@ -483,8 +475,6 @@ extension WineDetailPage {
             /// "En cave depuis 3 mois".
             var status: String?
             var stocks: [CellarStock]
-            /// How many bottles of the wine the cellars hold, this one included.
-            var total: Int { stocks.reduce(0) { $0 + $1.count } }
         }
 
         struct Consumption {
