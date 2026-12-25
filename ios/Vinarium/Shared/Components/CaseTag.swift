@@ -29,6 +29,8 @@ struct CaseLabel: View {
             .font(.caption.weight(.semibold))
             .foregroundStyle(Color(light: 0x75491B, dark: 0xF0C792))
             .lineLimit(1)
+            // Beside a four-figure price on a card, the count shrinks rather than losing its end.
+            .minimumScaleFactor(0.8)
             .padding(.horizontal, 7)
             .frame(minHeight: 20)
             .background(Color(light: 0xF1E2CD, dark: 0x3F2E1C), in: .rect(cornerRadius: 6))

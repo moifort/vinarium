@@ -127,6 +127,24 @@ final class CellarGridTests: XCTestCase {
         XCTAssertEqual(prices(in: wide, [32, 32, 45, 32]), ["01–02 b0 \(low)", "03 b2 \(high)", "04 b3 \(low)"])
     }
 
+    func testABottleBesideTheFirstLeavesTheCellarAndOpensAsItself() {
+        let prices: [Double?] = [250, 310, nil]
+        let bottles = prices.enumerated().map { col, price in
+            CuveeSlot(
+                beverageId: "b\(col)", cellarId: "racks", row: 0, col: col,
+                rowLabel: "A", colLabel: col + 1, price: price
+            )
+        }
+        let cuvee = Self.cuvee(0, slots: bottles)
+        let model = CellarGridViewModel(preview: CellarSnapshot(cuvees: [cuvee], cellars: [Self.racks]))
+
+        XCTAssertEqual(bottles.map { model.rowItem(for: $0.beverageId)?.id }, ["b0", "b1", "b2"])
+        XCTAssertEqual(model.rowItem(for: "b1")?.position, "A2")
+        XCTAssertNil(model.rowItem(for: "gone"))
+        XCTAssertEqual(model.preview(for: "b1")?.purchasePrice, 310)
+        XCTAssertNil(model.preview(for: "b2")?.purchasePrice)
+    }
+
     func testEachBottleHasItsCardAtItsSlotWithoutASearch() {
         func shown(_ cellarId: String?, _ search: CaveSearch = CaveSearch()) -> CellarPage.Rails {
             .build(

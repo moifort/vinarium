@@ -149,7 +149,8 @@ extension WineSheetPreview {
             isInCellar: true,
             rating: wine.rating,
             isFavorite: wine.isFavorite,
-            purchasePrice: wine.purchasePrice,
+            // The bottle's own price, none when it has none: another's would mislead.
+            purchasePrice: slot == nil ? wine.purchasePrice : slot?.price,
             drinkFrom: wine.drinkFrom,
             drinkUntil: wine.drinkUntil,
             slotPosition: slot.map { "\($0.rowLabel)\($0.colLabel)" },

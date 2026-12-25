@@ -171,16 +171,19 @@ final class CellarGridViewModel {
         )
     }
 
-    /// The wine behind a card, for the sheets that take a bottle out of the cellar.
-    func rowItem(for wineId: String) -> CellarRowItem? {
-        guard let cuvee = cuvees.first(where: { $0.wine.id == wineId }) else { return nil }
-        let wine = cuvee.wine
-        let slot = cuvee.slots.first { $0.beverageId == wine.id }
-        return CellarRowItem(
-            id: wine.id, name: wine.name, producer: wine.listDomain,
-            beverageType: wine.beverageType, color: wine.color, vintage: wine.vintage,
-            position: slot.map { "\($0.rowLabel)\($0.colLabel)" } ?? "", ownerName: nil
-        )
+    /// The bottle behind a card, for the sheets that take it out of the cellar: any bottle
+    /// of its wine, each having its card.
+    func rowItem(for bottleId: String) -> CellarRowItem? {
+        for cuvee in cuvees {
+            guard let slot = cuvee.slots.first(where: { $0.beverageId == bottleId }) else { continue }
+            let wine = cuvee.wine
+            return CellarRowItem(
+                id: bottleId, name: wine.name, producer: wine.listDomain,
+                beverageType: wine.beverageType, color: wine.color, vintage: wine.vintage,
+                position: "\(slot.rowLabel)\(slot.colLabel)", ownerName: nil
+            )
+        }
+        return nil
     }
 
     /// The bottle a card opens, as the wine's sheet shows it before it answers.
