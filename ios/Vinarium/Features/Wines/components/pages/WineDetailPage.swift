@@ -18,8 +18,6 @@ struct WineDetailPage: View {
     @State private var isComposing = false
     /// Bumped when a comment was sent, to bring it into view.
     @State private var revealCount = 0
-    /// The star under the finger while it slides across the hero rating.
-    @State private var draggedStars: Int?
 
     /// The landscape's height, status bar included.
     nonisolated static let heroHeight: CGFloat = 419
@@ -188,54 +186,13 @@ struct WineDetailPage: View {
             .padding(.top, 6)
         }
         if content.hero.isFavorite || content.hero.isInCellar || (content.hero.rating ?? 0) > 0 {
-            HStack(spacing: 12) {
-                if content.hero.isFavorite {
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Color(light: 0xC92245, dark: 0xFF5169))
-                        .accessibilityLabel("Favori")
-                        .accessibilityIdentifier("hero-favorite")
-                    Rectangle()
-                        .fill(Color(.systemGray3))
-                        .frame(width: 1, height: 16)
-                        .accessibilityHidden(true)
-                }
-                rating
+            // Wherever they show, the stars set or change the rating. A rating alone records
+            // no tasting: the wine stays out of the drunk bottles.
+            WineHeroRating(rating: content.hero.rating ?? 0, isFavorite: content.hero.isFavorite) {
+                onAction(.rate($0))
             }
-            .frame(minHeight: 30)
+            .allowsHitTesting(content.phase == .loaded)
             .padding(.top, 12)
-        }
-    }
-
-    /// Wherever they show, the stars set or change the rating with a tap or a slide;
-    /// a tap on the current star clears it. A rating alone records no tasting: the
-    /// wine stays out of the drunk bottles.
-    private var rating: some View {
-        let saved = content.hero.rating ?? 0
-        let stars = draggedStars ?? saved
-        return HStack(spacing: 4) {
-            ForEach(1...5, id: \.self) { star in
-                Image(systemName: star <= stars ? "star.fill" : "star")
-                    .font(.system(size: 15))
-                    .foregroundStyle(star <= stars ? AnyShapeStyle(.yellow) : AnyShapeStyle(.secondary))
-                    .frame(width: 26, height: 30)
-            }
-        }
-        .starRatingInput(
-            rating: saved,
-            onPreview: { draggedStars = $0 },
-            onCommit: { onAction(.rate($0)) }
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Note : \(stars) sur \(5)"))
-        .accessibilityIdentifier("hero-rating")
-        .allowsHitTesting(content.phase == .loaded)
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: if stars < 5 { onAction(.rate(stars + 1)) }
-            case .decrement: if stars > 0 { onAction(.rate(stars - 1)) }
-            @unknown default: break
-            }
         }
     }
 

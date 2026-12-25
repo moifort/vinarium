@@ -195,6 +195,8 @@ struct DebugGallery: View {
             WinePageHost(content: Self.foreignWine)
         case "scanReview":
             scanReview(.preview)
+        case "scanReviewLocated":
+            scanReview(.preview, location: ScanReviewDraft.previewTasted.location)
         case "scanReviewTasted":
             scanReview(.preview, draft: .previewTasted)
         case "scanReviewCase":
@@ -320,14 +322,19 @@ struct DebugGallery: View {
 
 extension DebugGallery {
     /// The review page on its sheet, as the scanner presents it, over the bundled label.
-    private func scanReview(_ result: ScanResult, draft: ScanReviewDraft? = nil) -> some View {
+    private func scanReview(
+        _ result: ScanResult, location: TastingLocationDraft? = nil, draft: ScanReviewDraft? = nil
+    ) -> some View {
         let photo = result.beverageType == .wine
             ? Bundle.main.url(forResource: "etiquette", withExtension: "jpg").flatMap { try? Data(contentsOf: $0) }
             : nil
         return Color.black.ignoresSafeArea()
             .sheet(isPresented: .constant(true)) {
                 NavigationStack {
-                    ScanReviewPage(scanResult: result, imageData: photo, draft: draft, onSubmit: { _ in })
+                    ScanReviewPage(
+                        scanResult: result, imageData: photo, initialLocation: location, draft: draft,
+                        onSubmit: { _ in }
+                    )
                 }
             }
     }

@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// The bottle as the scan read it, to check before it is saved: drawn in its landscape as
-/// on its own page, its facts in a grid where each tile corrects itself, then the first
-/// tasting to write on the spot. Nothing is saved until "Ajouter la bouteille".
+/// on its own page, its rating, its company and its place under its name, its facts in a
+/// grid where each tile corrects itself, then the impressions to write on the spot.
+/// Nothing is saved until "Ajouter la bouteille".
 struct ScanReviewPage: View {
     let scanResult: ScanResult
     /// Web-enriched metadata arriving asynchronously after the page opened.
@@ -82,12 +83,18 @@ struct ScanReviewPage: View {
                         .overlay(alignment: .bottomTrailing) { labelButton }
                     VStack(alignment: .leading, spacing: 0) {
                         identity(hero)
+                        WineHeroRating(rating: draft.rating, isFavorite: draft.favorite) { rating in
+                            withAnimation(.smooth(duration: 0.2)) { draft.rating = rating }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 12)
                         if draft.isCase {
                             ScanCaseCard(bottles: draft.bottles, maxBottles: BottleScanViewModel.maxBottles) { count in
                                 withAnimation(.smooth(duration: 0.25)) { draft.bottles = count }
                             }
                             .padding(.top, 20)
                         }
+                        companyAndPlace
                         facts
                         tasting(hero)
                     }
@@ -228,6 +235,29 @@ struct ScanReviewPage: View {
         .accessibilityIdentifier("review-identity")
     }
 
+    // MARK: - Company and place
+
+    /// Two boxes to a row, as on the wine's page. The place keeps its box while it is
+    /// unknown, so nothing moves when its map arrives.
+    private var companyAndPlace: some View {
+        HStack(spacing: 8) {
+            WineActionTile(kind: .company, people: draft.company) { sheet = .company }
+            Group {
+                if let place = draft.location {
+                    WineLocationMap(placeName: place.placeName, latitude: place.latitude, longitude: place.longitude) {
+                        sheet = .location
+                    }
+                } else {
+                    WineActionTile(kind: .place) { sheet = .location }
+                }
+            }
+        }
+        .frame(minHeight: 112)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, -2)
+        .padding(.top, 19)
+    }
+
     // MARK: - Facts
 
     private var facts: some View {
@@ -266,16 +296,17 @@ struct ScanReviewPage: View {
 
     private func tasting(_ hero: WineDetailPage.Content.Hero) -> some View {
         VStack(alignment: .leading, spacing: 11) {
-            sectionTitle("Ma dégustation")
-            ScanTastingCard(
-                draft: $draft,
-                landscape: hero.photo,
-                isWriting: $isWriting,
-                onCompany: { sheet = .company },
-                onLocation: { sheet = .location }
-            )
-            .id(Self.tastingCard)
-            .onGeometryChange(for: CGFloat.self, of: \.size.height) { tastingHeight = $0 }
+            HStack(alignment: .firstTextBaseline) {
+                sectionTitle("Ma dégustation")
+                Spacer()
+                // Today until it is changed, so it only shows once something was said.
+                if draft.hasTasting {
+                    ScanTastingDate(date: $draft.tastingDate).transition(.opacity)
+                }
+            }
+            ScanTastingCard(notes: $draft.tastingNotes, landscape: hero.photo, isWriting: $isWriting)
+                .id(Self.tastingCard)
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { tastingHeight = $0 }
             // Known before the bottle is ever opened, so apart from the tasting.
             HStack(spacing: 8) {
                 WineActionTile(kind: .giver, people: draft.giver.map { [$0] } ?? []) { sheet = .giver }
@@ -469,6 +500,15 @@ extension ScanReviewDraft {
 #Preview("Wine") {
     NavigationStack {
         ScanReviewPage(scanResult: .preview, imageData: UIImage(named: "etiquette.jpg")?.pngData(), onSubmit: { _ in })
+    }
+}
+
+#Preview("Place found") {
+    NavigationStack {
+        ScanReviewPage(
+            scanResult: .preview, imageData: nil,
+            initialLocation: ScanReviewDraft.previewTasted.location, onSubmit: { _ in }
+        )
     }
 }
 
