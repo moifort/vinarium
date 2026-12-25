@@ -47,18 +47,20 @@ export const refreshPrices = async (now: Date = new Date()) => {
   const startedAt = Date.now()
   const today = due.slice(0, lookupsLeft([...histories.values()], now))
   let lookedUp = 0
+  let priced = 0
   for (const wave of chunk(today, LOOKUPS_AT_ONCE)) {
     if (Date.now() - startedAt > BUDGET_MS) break
     const answers = await Promise.all(
       wave.map(([key, wine]) => lookUp(key, wine, histories.get(key), now)),
     )
-    const answered = answers.filter(Boolean).length
+    const answered = answers.filter((found) => found !== undefined).length
     lookedUp += answered
+    priced += answers.filter(Boolean).length
     // Nobody answered: the service is down or the credit is spent, so the rest
     // waits for the next night.
     if (answered === 0) break
   }
-  logger.info('price pass done', { wines: wines.size, due: due.length, lookedUp })
+  logger.info('price pass done', { wines: wines.size, due: due.length, lookedUp, priced })
   return { lookedUp, left: due.length - lookedUp }
 }
 
@@ -78,8 +80,8 @@ const followedWines = async (now: Date): Promise<Map<WineKey, Beverage>> => {
   )
 }
 
-// One wine looked up and written down; false when the lookup failed, which leaves
-// the wine due.
+// One wine looked up and written down: whether a price was found, or undefined when
+// the lookup failed, which leaves the wine due.
 const lookUp = async (
   key: WineKey,
   wine: Beverage,
@@ -90,9 +92,9 @@ const lookUp = async (
     const { price, usage } = await Scan.marketPriceOf(wine, history?.readings.at(-1)?.price)
     await PricingCommand.record(key, history, price, now)
     if (usage) await AdminCommand.recordEnrichmentUsage(usage)
-    return true
+    return price !== undefined
   } catch (error) {
     logger.info('market price lookup failed', { error })
-    return false
+    return undefined
   }
 }

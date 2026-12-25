@@ -110,6 +110,35 @@ describe('refreshPrices', () => {
     expect(prompts).toHaveLength(5)
   })
 
+  test('answers nobody can read are counted and never hold back the wines behind them', async () => {
+    for (let i = 0; i < 12; i++) bottle(`w${i}`)
+    let calls = 0
+    // JSON.stringify gives a quoted sentence: an answer without the closing JSON.
+    answer = () => (++calls <= 5 ? 'Aucun marchand ne le propose.' : { prices: [30] })
+
+    expect(await PricingUseCase.refreshPrices(now)).toEqual({ lookedUp: 12, left: 0 })
+    const month = new Date().toISOString().slice(0, 7)
+    expect(fake.snapshot('ai-usage').get(month)?.webLookups).toBe(12)
+    const read = [...fake.snapshot('price-histories').values()]
+    expect(read.filter(({ readings }) => (readings as unknown[]).length === 1)).toHaveLength(7)
+  })
+
+  test('a first price that was another bottle gives way to two that agree', async () => {
+    const key = bottle('a')
+    for (const [month, price] of [
+      ['06', 300],
+      ['07', 30],
+      ['08', 32],
+    ] as const) {
+      answer = () => ({ prices: [price] })
+      await PricingUseCase.refreshPrices(new Date(`2026-${month}-05T02:00:00Z`))
+    }
+    expect(fake.snapshot('price-histories').get(key)?.readings).toEqual([
+      { price: 30, at: new Date('2026-07-05T02:00:00Z') },
+      { price: 32, at: new Date('2026-08-05T02:00:00Z') },
+    ])
+  })
+
   test('waits for the next month once the free searches are spent', async () => {
     bottle('a')
     const month = new Date().toISOString().slice(0, 7)

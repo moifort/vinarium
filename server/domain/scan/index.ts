@@ -889,12 +889,15 @@ Relève le prix d'UNE bouteille au format standard (75 cl pour un vin, 70 cl pou
       },
       SEARCH_TIMEOUT_MS,
     )
-    return {
-      price: parseMarketPrice(
-        // The shops and the closing JSON may come in separate parts.
-        response.candidates?.[0]?.content?.parts?.map(({ text }) => text ?? '').join(''),
-      ),
-      usage: capturedUsage('enrichment', response.usageMetadata),
+    const usage = capturedUsage('enrichment', response.usageMetadata)
+    // The shops and the closing JSON may come in separate parts.
+    const text = response.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('')
+    try {
+      return { price: parseMarketPrice(text), usage }
+    } catch (error) {
+      // The service answered, and billed the search: only the price is missing.
+      logger.info('market price answer unreadable', { error })
+      return { usage }
     }
   }
 
