@@ -16,11 +16,16 @@ final class AuthSession {
         user = Auth.auth().currentUser
         report(user)
         handle = Auth.auth().addStateDidChangeListener { [weak self] _, user in
-            Task { @MainActor in
-                self?.user = user
-                self?.report(user)
-            }
+            Task { @MainActor in self?.adopt(user) }
         }
+    }
+
+    /// A session may also end without `signOut`, when Firebase revokes it: what is on disk
+    /// still belongs to the account that left.
+    private func adopt(_ user: FirebaseAuth.User?) {
+        if let previous = self.user?.uid, previous != user?.uid { forget() }
+        self.user = user
+        report(user)
     }
 
     /// Names the account behind a crash report. Only the uid travels: no email,
@@ -41,6 +46,10 @@ final class AuthSession {
     /// here too.
     func signOut() throws {
         try Auth.auth().signOut()
+        forget()
+    }
+
+    private func forget() {
         HybridLabelStore.clear()
         SnapshotCaches.clear()
         WineListFilters.clear()
