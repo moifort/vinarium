@@ -117,10 +117,9 @@ struct ScanView: View {
         ZStack {
             CameraView(
                 state: camera,
-                shouldCapture: $shouldCapture,
-                keepsOriginal: HybridLabelStore.enabled
-            ) { shot in
-                viewModel.capturePhoto(shot.jpeg, original: shot.original)
+                shouldCapture: $shouldCapture
+            ) { jpeg in
+                viewModel.capturePhoto(jpeg)
                 captureCurrentLocation()
             }
             .ignoresSafeArea()

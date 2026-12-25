@@ -33,16 +33,6 @@ struct BottleArtwork: View {
     @State private var picture: UIImage?
 
     var body: some View {
-        if style.scan?.wineID != nil {
-            HybridBottleStyle(style: style) { resolved in
-                artwork(resolved)
-            }
-        } else {
-            artwork(style)
-        }
-    }
-
-    private func artwork(_ style: Style) -> some View {
         let scale = height / 300
         let order = BottleOrder(
             style: style,
@@ -90,15 +80,6 @@ extension BottleArtwork {
         var template: BeverageArtwork.Bottle? = nil
 
         var scan: ScannedBottle?
-
-        /// Both raster caches retain only the crop fingerprint. The wine ID
-        /// tells the loader where to look, but is not itself a drawing input.
-        var bitmapKey: Style {
-            var key = self
-            key.scan?.wineID = nil
-            key.scan?.labelPhoto = nil
-            return key
-        }
 
         var canvasWidth: CGFloat { scan?.geometry.width ?? (template == nil ? 100 : 160) }
 
@@ -166,7 +147,7 @@ extension BottleArtwork {
             )
             if let traits = traits {
                 style.scan = ScannedBottle(
-                    id: id, traits: traits, type: beverageType, subtype: subtype, color: color, family: family, fallback: style
+                    traits: traits, type: beverageType, subtype: subtype, color: color, family: family, fallback: style
                 )
             } else if beverageType != .wine {
                 let key = BeverageArtwork.key(for: beverageType, subtype: subtype)

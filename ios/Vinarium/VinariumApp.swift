@@ -13,6 +13,16 @@ struct VinariumApp: App {
         #endif
         startAnalytics()
         startSentry()
+        forgetLabelPhotos()
+    }
+
+    /// The label photos a former setting kept on the phone: nothing shows them any more, and
+    /// signing out no longer takes them away.
+    private func forgetLabelPhotos() {
+        UserDefaults.standard.removeObject(forKey: "vinarium.hybridLabels")
+        Task.detached(priority: .background) {
+            try? FileManager.default.removeItem(at: .applicationSupportDirectory.appending(path: "HybridLabels"))
+        }
     }
 
     var body: some Scene {

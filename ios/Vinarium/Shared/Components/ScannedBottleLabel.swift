@@ -266,17 +266,6 @@ extension BottleArtwork.ScannedBottle {
         }
     }
 
-    /// Keep the lettering at its photographed proportions even when the
-    /// estimated placement was constrained by the shoulder or the heel.
-    func fittedLabel(_ size: CGSize) -> CGRect {
-        let bounds = label
-        guard size.width > 0, size.height > 0 else { return bounds }
-        let scale = min(bounds.width / size.width, bounds.height / size.height)
-        let width = size.width * scale
-        let height = size.height * scale
-        return CGRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2, width: width, height: height)
-    }
-
     /// How light a colour reads, from 0 to 255.
     static func luma(_ rgb: UInt32) -> Int {
         zip(channels(rgb), [299, 587, 114]).reduce(0) { $0 + $1.0 * $1.1 } / 1000

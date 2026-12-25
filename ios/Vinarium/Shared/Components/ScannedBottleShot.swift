@@ -8,30 +8,16 @@ extension BottleArtwork.ScannedBottle {
         let g = geometry
         var papers: [BottlePhotograph.Paper] = []
         if let band = traits.neckBandColor { papers += neckBand(band, density: density) }
-        let photo = labelPhoto.flatMap { UIImage(data: $0)?.cgImage }
-        let rect = photo.map { fittedLabel(CGSize(width: $0.width, height: $0.height)) } ?? label
-        if let photo {
-            // Already round, and lit by the room it was taken in.
-            let print = BottleShot.flat(rect.size, density: density) { context in
-                let sheet = CGRect(origin: .zero, size: rect.size)
-                context.drawLayer { layer in
-                    layer.clip(to: outline(sheet))
-                    layer.draw(Image(decorative: photo, scale: 1), in: sheet)
-                }
-            }
-            papers += print.map { [.init(image: $0, rect: rect, wrap: nil, matter: .photograph)] } ?? []
-        } else {
-            let radius = labelTurn
-            let wrap = isFlat ? nil : BottlePhotograph.Paper.Wrap(radius: radius, facing: rect.width, limit: 0.985)
-            let sheet = CGRect(x: 0, y: 0, width: wrap?.length ?? rect.width, height: rect.height)
-            let print = BottleShot.flat(sheet.size, density: density) { context in
-                drawPaper(text, legible: legible, in: sheet, visible: isFlat ? rect.width : min(rect.width * 1.06, radius * 2.1), context: context)
-            }
-            let matter = traits.directPrint == true ? BottlePhotograph.Paper.Matter.print : .paper
-            papers += print.map {
-                [.init(image: $0, rect: rect, wrap: wrap, gilt: isGilded ? Self.goldInk : nil, matter: matter)]
-            } ?? []
+        let rect = label, radius = labelTurn
+        let wrap = isFlat ? nil : BottlePhotograph.Paper.Wrap(radius: radius, facing: rect.width, limit: 0.985)
+        let sheet = CGRect(x: 0, y: 0, width: wrap?.length ?? rect.width, height: rect.height)
+        let print = BottleShot.flat(sheet.size, density: density) { context in
+            drawPaper(text, legible: legible, in: sheet, visible: isFlat ? rect.width : min(rect.width * 1.06, radius * 2.1), context: context)
         }
+        let matter = traits.directPrint == true ? BottlePhotograph.Paper.Matter.print : .paper
+        papers += print.map {
+            [.init(image: $0, rect: rect, wrap: wrap, gilt: isGilded ? Self.goldInk : nil, matter: matter)]
+        } ?? []
         return BottleShot(
             subject: .bottle(.init(
                 model: model, glass: glassTint, drink: drinkTint, closure: photographedClosure,

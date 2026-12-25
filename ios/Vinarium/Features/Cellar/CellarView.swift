@@ -100,8 +100,7 @@ struct CellarView: View {
                 await CaveCardArt.prewarm(
                     viewModel.cards,
                     colorScheme: colorScheme,
-                    displayScale: displayScale,
-                    skipScanned: HybridLabelStore.enabled
+                    displayScale: displayScale
                 )
             }
             .sheet(isPresented: $journalShown) {

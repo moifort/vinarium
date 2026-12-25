@@ -32,7 +32,6 @@ final class BottleScanViewModel {
     private let cellar: CellarSummary?
     /// The last photo taken, to read it again after a failure.
     private var photo: Data?
-    private var labelTask: Task<[Int: Data], Never>?
 
     /// `cellar` is the one the scanner was opened from: the placement opens on it, and
     /// needs no question when it keeps no slots.
@@ -44,8 +43,6 @@ final class BottleScanViewModel {
     // MARK: Reading the photo
 
     func detect(jpeg: Data) async {
-        labelTask?.cancel()
-        labelTask = nil
         photo = jpeg
         step = .detecting
         error = nil
@@ -58,25 +55,6 @@ final class BottleScanViewModel {
                 return
             }
             wines = found
-            if HybridLabelStore.enabled {
-                labelTask = Task {
-                    var labels: [Int: Data] = [:]
-                    // Work one bottle at a time while the checklist is open.
-                    for wine in found where wine.isNamed {
-                        guard let traits = wine.label.hybridLabelTraits else { continue }
-                        for box in wine.boxes {
-                            guard !Task.isCancelled else { return [:] }
-                            if let label = await HybridLabelExtractor.extract(
-                                from: jpeg, traits: traits, bottleBox: box
-                            ) {
-                                labels[wine.id] = label
-                                break
-                            }
-                        }
-                    }
-                    return labels
-                }
-            }
             kept = Set(found.filter(\.isNamed).map(\.id))
             step = .checklist
         } catch {
@@ -98,8 +76,6 @@ final class BottleScanViewModel {
 
     /// Back to the camera for another photo.
     func retake() {
-        labelTask?.cancel()
-        labelTask = nil
         wines = []
         kept = []
         photo = nil
@@ -159,17 +135,9 @@ final class BottleScanViewModel {
         step = .adding
         error = nil
         do {
-            let store = HybridLabelStore()
             let added = try await client.add(keptWines)
-            let bottles = Self.toPlace(added, from: keptWines)
-            if let labels = await labelTask?.value {
-                var byBottle: [String: Data] = [:]
-                for bottle in bottles { byBottle[bottle.id] = labels[bottle.line] }
-                await store.save(byBottle)
-            }
-            labelTask = nil
             for _ in added { track(.bottleAdded(source: .scan)) }
-            await startPlacing(bottles)
+            await startPlacing(Self.toPlace(added, from: keptWines))
         } catch {
             step = .checklist
             guard !(error is CancellationError), !refuses(error) else { return }

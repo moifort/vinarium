@@ -86,8 +86,6 @@ enum BottlePhotograph {
     struct Paper: Sendable {
         enum Matter: Sendable {
             case paper
-            /// A photograph is already lit.
-            case photograph
             /// Ink without a paper: no edge, no shade around it.
             case print
         }
@@ -514,13 +512,12 @@ enum BottlePhotograph {
         let gilt = paper.gilt.map { wrapped(leaf(pixels, colour: $0) * flat) }
         let mirrored = part(blank.onGilt)
 
-        guard var lit = studio(part(blank.onPaper), where: cover) else { return }
-        if paper.matter == .photograph { lit = lit * 0.55 + 0.45 }
+        guard let lit = studio(part(blank.onPaper), where: cover) else { return }
 
         // The cut of the paper catches the light on the left; its grain shows from close by.
         let cut = (cover - cover.shifted(x: 1, y: 1)).clipped(-1...1)
         let grain = grain(width: w, height: h, scale: scale)
-        var relief = BottlePlate.blend([(grain, paper.matter == .photograph ? 0 : 1), (cut, paper.matter == .print ? 0 : 0.22)]) + 1
+        var relief = BottlePlate.blend([(grain, 1), (cut, paper.matter == .print ? 0 : 0.22)]) + 1
         var shine: BottlePlate?
         if let gilt {
             let soft = gilt.blurred(0.16 * scale)

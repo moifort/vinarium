@@ -21,19 +21,6 @@ struct CaveCardArt: View {
     /// gradients composited on every frame, and a cave of rails scrolled at 20 fps.
     @ViewBuilder
     var body: some View {
-        // Resolve the label in the live view first, so a new crop also updates the
-        // flattened card.
-        if style.scan?.wineID != nil {
-            HybridBottleStyle(style: style) { style in
-                artContent(style: style)
-            }
-        } else {
-            artContent(style: style)
-        }
-    }
-
-    @ViewBuilder
-    private func artContent(style: BottleArtwork.Style) -> some View {
         if typeSize.isAccessibilitySize {
             Self.art(artwork, style: style)
         } else {
@@ -107,14 +94,11 @@ struct CaveCardArt: View {
 
         init(_ artwork: HomeWineList.Item, style: BottleArtwork.Style, size: CGSize, colorScheme: ColorScheme, displayScale: CGFloat) {
             self.artwork = artwork
-            // The label's crop is already looked up: nothing in the flattened card does it again.
-            var resolved = style
-            resolved.scan?.wineID = nil
-            self.style = resolved
+            self.style = style
             self.size = size
             self.colorScheme = colorScheme
             key = ArtKey(
-                style: style.bitmapKey, producer: artwork.producer, name: artwork.name,
+                style: style, producer: artwork.producer, name: artwork.name,
                 vintage: artwork.vintage, appellation: artwork.appellation,
                 tint: String(describing: artwork.tint), width: Int(size.width), height: Int(size.height),
                 dark: colorScheme == .dark, scale: max(1, Int(displayScale.rounded()))
@@ -163,13 +147,11 @@ struct CaveCardArt: View {
         _ cards: [CaveCuveeCard.Item],
         colorScheme: ColorScheme,
         displayScale: CGFloat,
-        skipScanned: Bool = false,
         size: CGSize = CGSize(width: CaveRailCard.width, height: CaveRailCard.height),
         limit: Int = 36
     ) async {
         for item in cards.prefix(limit) {
             if Task.isCancelled { return }
-            if skipScanned, item.style.scan?.wineID != nil { continue }
             let card = Card(item.artwork, style: item.style, size: size, colorScheme: colorScheme, displayScale: displayScale)
             if artCache.object(forKey: ArtKeyBox(card.key)) != nil { continue }
             _ = await flatten(card)

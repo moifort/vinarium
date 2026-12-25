@@ -29,16 +29,6 @@ struct ScanResult: Sendable {
 }
 
 extension ScanResult {
-    /// Keep the paper outline in sync with the silhouette inferred by the renderer.
-    var hybridLabelTraits: BottleArtwork.LabelTraits? {
-        // A case shows its wood or its cardboard, not the label of its bottles.
-        guard recognized, !isCase, [.wine, .beer, .spirit].contains(beverageType),
-              var traits = labelTraits, traits.directPrint != true,
-              traits.unreadableLabel != true else { return nil }
-        if subtype == .vinJaune, traits.bottleShape == nil { traits.bottleShape = .clavelin }
-        return traits
-    }
-
     /// The server's answer, the same shape for a photo and a description.
     init(_ s: VinariumGraphQL.ScanResultFields) {
         self.init(

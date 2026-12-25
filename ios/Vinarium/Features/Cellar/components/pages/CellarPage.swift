@@ -199,7 +199,7 @@ struct CellarPage: View {
         .task(id: isSearchFocused) {
             guard isSearchFocused, foundWidth > 0 else { return }
             await CaveCardArt.prewarm(
-                cards, colorScheme: colorScheme, displayScale: displayScale, skipScanned: true,
+                cards, colorScheme: colorScheme, displayScale: displayScale,
                 size: CGSize(width: foundWidth, height: CaveFoundCard.artHeight(width: foundWidth))
             )
         }

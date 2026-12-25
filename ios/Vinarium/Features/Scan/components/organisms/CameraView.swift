@@ -9,14 +9,11 @@ struct CameraView: UIViewControllerRepresentable {
     /// The bottle stands in the viewfinder: the photo is cut around it. Otherwise
     /// the whole view matters and leaves as it is.
     var hasViewfinder = true
-    /// Hand back the shot at full size too, for what is kept on the phone.
-    var keepsOriginal = false
-    let onCapture: @MainActor (CameraShot) -> Void
+    /// Receives the photo, sized for the reading.
+    let onCapture: @MainActor (Data) -> Void
 
     func makeUIViewController(context: Context) -> CameraViewController {
-        CameraViewController(
-            state: state, hasViewfinder: hasViewfinder, keepsOriginal: keepsOriginal, onCapture: onCapture
-        )
+        CameraViewController(state: state, hasViewfinder: hasViewfinder, onCapture: onCapture)
     }
 
     func updateUIViewController(_ uiViewController: CameraViewController, context: Context) {
@@ -34,18 +31,11 @@ struct CameraView: UIViewControllerRepresentable {
     }
 }
 
-nonisolated struct CameraShot: Sendable {
-    /// Sized for the reading.
-    let jpeg: Data
-    /// The same framing with every pixel of the sensor.
-    let original: Data?
-}
-
 @MainActor
 final class CameraViewController: UIViewController {
     private let state: CameraState
     private let hasViewfinder: Bool
-    private let onCapture: @MainActor (CameraShot) -> Void
+    private let onCapture: @MainActor (Data) -> Void
 
     private let captureSession = AVCaptureSession()
     private let photoOutput = AVCapturePhotoOutput()
@@ -58,18 +48,13 @@ final class CameraViewController: UIViewController {
     /// ordered: they run one after the other on this queue, never on the main one.
     private let sessionQueue = DispatchQueue(label: "vinarium.camera.session", qos: .userInitiated)
 
-    init(
-        state: CameraState, hasViewfinder: Bool, keepsOriginal: Bool,
-        onCapture: @escaping @MainActor (CameraShot) -> Void
-    ) {
+    init(state: CameraState, hasViewfinder: Bool, onCapture: @escaping @MainActor (Data) -> Void) {
         self.state = state
         self.hasViewfinder = hasViewfinder
         self.onCapture = onCapture
         // One label reads fine at 2400 px once the scene around it is gone; a
         // dozen bottles take every pixel, still well under the server's 10 MB.
-        delegateHandler = PhotoCaptureDelegate(
-            maxDimension: hasViewfinder ? 2400 : 4032, keepsOriginal: keepsOriginal
-        )
+        delegateHandler = PhotoCaptureDelegate(maxDimension: hasViewfinder ? 2400 : 4032)
         super.init(nibName: nil, bundle: nil)
         state.guidance = .framing
         state.torchOn = false
@@ -201,13 +186,13 @@ final class CameraViewController: UIViewController {
         }
     }
 
-    func handleCapturedPhoto(_ shot: CameraShot?) {
+    func handleCapturedPhoto(_ jpeg: Data?) {
         state.isShooting = false
-        guard let shot else { return }
+        guard let jpeg else { return }
         // The shot is in: the analysis that follows has no use for a live camera,
         // so the stream is closed right away rather than at the end of the flow.
         closeSession()
-        onCapture(shot)
+        onCapture(jpeg)
     }
 
     @objc private func torchWentOut() {
@@ -277,28 +262,21 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
     /// one at a time, and only read by the shot it was set for.
     nonisolated(unsafe) var cut: CGRect?
     private let maxDimension: CGFloat
-    private let keepsOriginal: Bool
 
-    init(maxDimension: CGFloat, keepsOriginal: Bool) {
+    init(maxDimension: CGFloat) {
         self.maxDimension = maxDimension
-        self.keepsOriginal = keepsOriginal
     }
 
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
-        let shot = photo.fileDataRepresentation().flatMap(shot)
+        let jpeg = photo.fileDataRepresentation().flatMap(framed)
         Task { @MainActor in
-            self.viewController?.handleCapturedPhoto(shot)
+            self.viewController?.handleCapturedPhoto(jpeg)
         }
     }
 
-    private func shot(from data: Data) -> CameraShot? {
-        guard let image = UIImage(data: data)?.cut(toSensorRect: cut),
-              let jpeg = image.upright(maxDimension: maxDimension).jpegData(compressionQuality: 0.8)
-        else { return nil }
-        return CameraShot(
-            jpeg: jpeg,
-            original: keepsOriginal ? image.upright(maxDimension: .infinity).jpegData(compressionQuality: 0.9) : nil
-        )
+    private func framed(_ data: Data) -> Data? {
+        UIImage(data: data)?.cut(toSensorRect: cut)
+            .upright(maxDimension: maxDimension).jpegData(compressionQuality: 0.8)
     }
 }
 

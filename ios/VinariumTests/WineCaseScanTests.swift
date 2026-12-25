@@ -106,11 +106,4 @@ final class WineCaseScanTests: XCTestCase {
         XCTAssertEqual(grapes?.value, "Syrah, Mourvèdre, Cabernet Sauvignon, Counoise")
         XCTAssertTrue(ScanReviewDraft(.preview).facts.contains { $0.id == "cuvee" && $0.value == nil })
     }
-
-    func testACaseDrawsNoLabelFromItsPhoto() {
-        var label = ScanResult.preview
-        label.labelTraits = BottleArtwork.LabelTraits(paper: 0xF4EFE4, ink: 0x222222, typeface: .garalde)
-        XCTAssertNotNil(label.hybridLabelTraits)
-        XCTAssertNil(label.cased(6).hybridLabelTraits)
-    }
 }

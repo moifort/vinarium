@@ -23,20 +23,6 @@ struct BottleOrder: Hashable {
     var density: CGFloat { height / 300 * displayScale }
 
     @MainActor var shot: BottleShot { BottleArtwork.shot(style: style, text: text, legible: legible, density: density) }
-
-    /// The crop of a label counts by its fingerprint, not by its bytes.
-    static func == (a: Self, b: Self) -> Bool {
-        a.height == b.height && a.legible == b.legible && a.displayScale == b.displayScale
-            && a.text == b.text && a.style.bitmapKey == b.style.bitmapKey
-    }
-
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(style.bitmapKey)
-        hasher.combine(text)
-        hasher.combine(legible)
-        hasher.combine(height)
-        hasher.combine(displayScale)
-    }
 }
 
 /// Where bottles are developed, one at a time and away from the main thread: a cave asks for

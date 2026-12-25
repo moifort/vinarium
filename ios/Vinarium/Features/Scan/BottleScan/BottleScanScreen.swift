@@ -129,8 +129,8 @@ struct BottleScanScreen: View {
                 state: cameraState,
                 shouldCapture: $shouldCapture,
                 hasViewfinder: false
-            ) { shot in
-                Task { await viewModel.detect(jpeg: shot.jpeg) }
+            ) { jpeg in
+                Task { await viewModel.detect(jpeg: jpeg) }
             }
             .ignoresSafeArea()
 

@@ -8,11 +8,6 @@ extension BottleArtwork {
         typealias Closure = LabelTraits.Closure
 
         let traits: LabelTraits
-        var wineID: String?
-        /// Filled only in the display copy of the style, before either bitmap cache
-        /// is queried. A new crop of the same bottle gets its own raster.
-        var labelPhoto: Data?
-        var labelFingerprint: Data?
         let silhouette: Silhouette
         let closure: Closure
         let glass: UInt32
@@ -37,10 +32,8 @@ extension BottleArtwork {
         let proportions: Proportions
         let geometry: Geometry
 
-        init(id: String, traits: LabelTraits, type: BeverageType, subtype: BeverageSubtype?, color: WineColor?,
+        init(traits: LabelTraits, type: BeverageType, subtype: BeverageSubtype?, color: WineColor?,
              family: LabelFamily, fallback: Style) {
-            let hasPhoto = [.wine, .beer, .spirit].contains(type)
-            wineID = !hasPhoto || traits.directPrint == true || traits.unreadableLabel == true ? nil : id
             isVertical = type == .sake && traits.shape == .portrait && traits.neckLabel != true
             var resolved = traits
             if traits.unreadableLabel == true {

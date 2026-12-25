@@ -50,7 +50,6 @@ final class AuthSession {
     }
 
     private func forget() {
-        HybridLabelStore.clear()
         SnapshotCaches.clear()
         WineListFilters.clear()
         CellarSelection.clear()
