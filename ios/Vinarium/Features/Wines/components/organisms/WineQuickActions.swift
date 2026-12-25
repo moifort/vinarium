@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Filled cards travel with the location above history. The same fields, when
-/// empty, are independent shortcuts alongside the file picker below comments.
+/// What is known of the bottle, above its history: its cellar, its price, its tasting
+/// place, the people around it. What is still empty is a shortcut below the comments,
+/// alongside the file picker.
 struct WineQuickActions: View {
     enum Placement { case summary, shortcuts }
     var placement: Placement = .shortcuts
@@ -19,7 +20,7 @@ struct WineQuickActions: View {
         case .company: content.people(for: .company)
         case .giver: content.people(for: .giver)
         case .recommendation: content.recommendation?.person.map { [$0] } ?? []
-        case .attachment: []
+        case .place, .attachment: []
         }
     }
 
@@ -28,6 +29,7 @@ struct WineQuickActions: View {
         for tile in [Tile.company, .giver, .recommendation] where contacts(for: tile).isEmpty {
             if tile == .company || content.canEdit { result.append(tile) }
         }
+        if content.canEdit && !content.hasLocation { result.append(.place) }
         if content.canAttach && (content.attachments.count < 5 || content.isUploadingAttachment) {
             result.append(.attachment)
         }
@@ -35,56 +37,44 @@ struct WineQuickActions: View {
     }
 
     private var stacked: Bool { dynamicTypeSize.isAccessibilitySize }
-    private var showMap: Bool { content.canEdit || content.hasLocation }
+
+    private enum Card: Hashable { case cellar, price, place, person(Tile) }
+
+    /// The cellar, the price, the place and a lone person go two to a row, the last one
+    /// alone across its own. Several people share the row after them.
+    private var cards: [[Card]] {
+        var known: [Card] = []
+        if content.slot != nil { known.append(.cellar) }
+        if content.priceTrend != nil { known.append(.price) }
+        if content.hasLocation { known.append(.place) }
+        let people = people.map(Card.person)
+        if people.count == 1 { known += people }
+        let rows = stride(from: 0, to: known.count, by: 2).map { Array(known[$0..<min($0 + 2, known.count)]) }
+        return people.count > 1 ? rows + [people] : rows
+    }
 
     @ViewBuilder var body: some View {
         switch placement {
         case .summary:
-            let people = people
-            if content.slot != nil || showMap || !people.isEmpty {
-                // A lone person shares the map's row once the bottle has left
-                // the cellar. While in stock the slot keeps its place beside it.
-                let paired = !stacked && content.slot == nil && showMap && people.count == 1
+            let cards = cards
+            if !cards.isEmpty {
                 VStack(spacing: 8) {
-                    if content.slot != nil || showMap {
+                    // Named after its first card, so the cellar keeps the one it shows when
+                    // another card joins it.
+                    ForEach(cards, id: \.[0]) { row in
                         let layout = stacked
-                            ? AnyLayout(VStackLayout(spacing: 10))
-                            : AnyLayout(HStackLayout(spacing: paired ? 8 : 10))
+                            ? AnyLayout(VStackLayout(spacing: 8))
+                            : AnyLayout(HStackLayout(spacing: 8))
                         layout {
-                            if let slot = content.slot {
-                                CellarStockTile(
-                                    stocks: slot.stocks, status: slot.status,
-                                    onMove: { onAction(.move) }
-                                )
-                                // Its list of cellars rises over the tiles around it.
-                                .zIndex(1)
-                            }
-                            if showMap {
-                                WineLocationMap(
-                                    placeName: content.placeName,
-                                    latitude: content.latitude, longitude: content.longitude,
-                                    fullWidth: stacked || (content.slot == nil && !paired),
-                                    canEdit: content.canEdit,
-                                    onTap: { onAction(content.latitude != nil && content.longitude != nil ? .showLocation : .editLocation) }
-                                )
-                            }
-                            if paired, let person = people.first {
-                                button(person, compact: false)
+                            ForEach(row, id: \.self) { card in
+                                self.card(card, among: row.count)
+                                    .frame(minHeight: 112)
+                                    .zIndex(card == .cellar ? 1 : 0)
                             }
                         }
                         .fixedSize(horizontal: false, vertical: true)
-                    }
-                    // The price comes under the cellar and the place: short beside a
-                    // lone person, otherwise alone on its row.
-                    if let trend = content.priceTrend, !stacked, let person = people.first, people.count == 1 {
-                        HStack(spacing: 8) {
-                            price(trend, .short)
-                            button(person, compact: false)
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
-                    } else {
-                        if let trend = content.priceTrend { price(trend, .long) }
-                        if !paired && !people.isEmpty { row(people) }
+                        // Its list of cellars rises over the cards around it.
+                        .zIndex(row.contains(.cellar) ? 1 : 0)
                     }
                 }
                 .padding(.horizontal, -4)
@@ -93,23 +83,38 @@ struct WineQuickActions: View {
         case .shortcuts:
             let shortcuts = shortcuts
             if !shortcuts.isEmpty {
-                Group {
-                    if shortcuts.count == 4 {
-                        VStack(spacing: 8) {
-                            row(Array(shortcuts.prefix(2)))
-                            row(Array(shortcuts.suffix(2)))
-                        }
-                    } else {
-                        row(shortcuts)
-                    }
+                // Four go two by two, five as three then two.
+                let first = shortcuts.count > 3 ? (shortcuts.count + 1) / 2 : shortcuts.count
+                VStack(spacing: 8) {
+                    row(Array(shortcuts.prefix(first)))
+                    if first < shortcuts.count { row(Array(shortcuts.dropFirst(first))) }
                 }
                 .padding(.top, 28)
             }
         }
     }
 
-    private func price(_ trend: PriceTrend, _ width: PriceTrendCard.Width) -> some View {
-        PriceTrendCard(trend: trend, width: width) { onAction(.showPrice) }
+    @ViewBuilder private func card(_ card: Card, among count: Int) -> some View {
+        switch card {
+        case .cellar:
+            if let slot = content.slot {
+                CellarStockTile(stocks: slot.stocks, status: slot.status, onMove: { onAction(.move) })
+            }
+        case .price:
+            if let trend = content.priceTrend {
+                PriceTrendCard(trend: trend) { onAction(.showPrice) }
+            }
+        case .place:
+            WineLocationMap(
+                placeName: content.placeName,
+                latitude: content.latitude, longitude: content.longitude,
+                fullWidth: stacked || count == 1,
+                canEdit: content.canEdit,
+                onTap: { onAction(content.latitude != nil && content.longitude != nil ? .showLocation : .editLocation) }
+            )
+        case let .person(tile):
+            button(tile, compact: !stacked && count == 3)
+        }
     }
 
     private func row(_ tiles: [Tile]) -> some View {
@@ -120,7 +125,7 @@ struct WineQuickActions: View {
             ForEach(tiles) { tile in
                 button(tile, compact: !stacked && tiles.count == 3)
             }
-            if !stacked && tiles.count == 1 && placement == .shortcuts {
+            if !stacked && tiles.count == 1 {
                 Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
                 Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
             }
@@ -143,6 +148,7 @@ struct WineQuickActions: View {
         case .giver: .addPeople(.giver)
         case .recommendation: .editRecommendation
         case .company: .addPeople(.company)
+        case .place: .editLocation
         case .attachment: .addAttachment
         }
     }

@@ -106,7 +106,7 @@ struct CaveFoundCard: View {
         if case .zones = line.stock.plan {
             let content = VStack(alignment: .leading, spacing: 8) {
                 text(line)
-                CellarPlan(plan: line.stock.plan)
+                CellarPlan(plan: line.stock.plan, size: .wide)
             }
             .padding(12)
             .contentShape(.rect)

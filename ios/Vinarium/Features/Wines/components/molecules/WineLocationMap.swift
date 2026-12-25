@@ -1,7 +1,7 @@
 import MapKit
 import SwiftUI
 
-/// The tasting place shares a row with the cellar or fills it once the bottle is out.
+/// The tasting place, on its map once it is located: half a row or a whole one.
 struct WineLocationMap: View {
     let placeName: String?
     let latitude: Double?
@@ -16,14 +16,16 @@ struct WineLocationMap: View {
     }
 
     var body: some View {
-        // A placed pin opens the map for everyone; an empty tile only for its owner.
-        if canEdit || coordinate != nil {
-            Button(action: onTap) { tile }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier(coordinate == nil ? "wine-detail-add-location" : "wine-detail-location")
-        } else {
-            tile.accessibilityIdentifier("wine-detail-location")
+        // A placed pin opens the map for everyone; a name without one only for its owner.
+        Group {
+            if canEdit || coordinate != nil {
+                Button(action: onTap) { tile }
+                    .buttonStyle(.plain)
+            } else {
+                tile
+            }
         }
+        .accessibilityIdentifier("wine-detail-location")
     }
 
     private var tile: some View {
@@ -46,7 +48,7 @@ struct WineLocationMap: View {
         }
         .padding(.horizontal, fullWidth ? 17 : 14)
         .padding(.vertical, 13)
-        .frame(maxWidth: .infinity, minHeight: fullWidth && coordinate != nil ? 132 : 112, maxHeight: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 112, maxHeight: .infinity, alignment: .leading)
         .background {
             if let coordinate {
                 map(coordinate)
@@ -98,7 +100,7 @@ struct WineLocationMap: View {
 
     private var name: String {
         if let placeName, !placeName.isEmpty { return placeName }
-        guard let coordinate else { return String(localized: "Ajouter un lieu") }
+        guard let coordinate else { return "" }
         return String(format: "%.4f, %.4f", coordinate.latitude, coordinate.longitude)
     }
 }
@@ -182,8 +184,8 @@ private final class MapSnapshotCache: @unchecked Sendable {
     static func key(latitude: Double, longitude: Double, fullWidth: Bool, dark: Bool) -> String {
         let lat = String(format: "%.4f", latitude)
         let lon = String(format: "%.4f", longitude)
-        // v3: the red place.fill marker; tiles drawn with an older marker are ignored.
-        return "v5_\(lat)_\(lon)_\(fullWidth ? "w" : "h")_\(dark ? "d" : "l")"
+        // Raise the version when the marker or the tile's height changes: older images are ignored.
+        return "v6_\(lat)_\(lon)_\(fullWidth ? "w" : "h")_\(dark ? "d" : "l")"
     }
 
     func cachedInMemory(forKey key: String) -> UIImage? {
@@ -296,8 +298,8 @@ private final class MapSnapshotCache: @unchecked Sendable {
         .padding(20)
 }
 
-#Preview("No place") {
-    WineLocationMap(placeName: nil, latitude: nil, longitude: nil, onTap: {})
+#Preview("Name alone") {
+    WineLocationMap(placeName: "Chez Paul", latitude: nil, longitude: nil, onTap: {})
         .fixedSize(horizontal: false, vertical: true)
         .padding(20)
 }

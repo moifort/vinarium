@@ -103,8 +103,7 @@ final class WineDetailGalleryTest: XCTestCase {
         let place = try app.buttons["wine-detail-location"].waitOrFail()
         XCTAssertLessThan(slot.frame.maxX, place.frame.minX)
         XCTAssertEqual(slot.frame.midY, place.frame.midY, accuracy: 1)
-        // The coordinates have their own line above the cellar's name: the map follows the tile.
-        XCTAssertGreaterThanOrEqual(slot.frame.height, 112)
+        XCTAssertEqual(slot.frame.height, 112, accuracy: 1)
         XCTAssertEqual(place.frame.height, slot.frame.height, accuracy: 1)
         XCTAssertTrue(slot.label.contains("A1"))
         XCTAssertTrue((slot.value as? String)?.contains("En cave depuis") == true)
@@ -126,7 +125,7 @@ final class WineDetailGalleryTest: XCTestCase {
     }
 
     func testCrowdedSlotTagsScrollAndStillAnswerATap() throws {
-        for (screen, x, y) in [("wineDetailCrowded", 0.2, 0.2), ("wineDetailCrowdedReserve", 0.2, 0.2)] {
+        for (screen, x, y) in [("wineDetailCrowded", 0.88, 0.3), ("wineDetailCrowdedReserve", 0.82, 0.3)] {
             for appearance in ["light", "dark"] {
                 let app = open(screen, appearance: appearance)
                 let slot = try app.buttons["wine-detail-slot"].waitOrFail()
@@ -154,7 +153,7 @@ final class WineDetailGalleryTest: XCTestCase {
         let app = open("wineDetailOut", appearance: "dark")
         let place = try app.buttons["wine-detail-location"].waitOrFail()
         XCTAssertGreaterThan(place.frame.width, app.frame.width * 0.8)
-        XCTAssertEqual(place.frame.height, 132, accuracy: 1)
+        XCTAssertEqual(place.frame.height, 112, accuracy: 1)
         let company = try app.buttons["wine-add-company"].waitOrFail()
         let advice = try app.buttons["wine-add-recommendation"].waitOrFail()
         XCTAssertGreaterThan(company.frame.minY, place.frame.maxY)
@@ -334,6 +333,52 @@ final class WineDetailGalleryTest: XCTestCase {
         try company.tapOrFail()
         try app.textFields["wine-person-name"].waitOrFail(timeout: 5)
         XCTAssertFalse(remove.exists)
+    }
+
+    func testThePriceStandsBesideTheCellarAndThePlaceBesideTheGiver() throws {
+        let app = open("wineDetailPriceGift", appearance: "light")
+        let slot = try app.buttons["wine-detail-slot"].waitOrFail()
+        let price = try app.buttons["wine-detail-price"].waitOrFail()
+        let place = try app.buttons["wine-detail-location"].waitOrFail()
+        let giver = try app.buttons["wine-add-giver"].waitOrFail()
+        for (left, right) in [(slot, price), (place, giver)] {
+            XCTAssertEqual(right.frame.minX - left.frame.maxX, 8, accuracy: 1)
+            XCTAssertEqual(left.frame.minY, right.frame.minY, accuracy: 1)
+            XCTAssertEqual(left.frame.width, right.frame.width, accuracy: 1)
+            for card in [left, right] { XCTAssertEqual(card.frame.height, 112, accuracy: 1) }
+        }
+        XCTAssertEqual(place.frame.minY - slot.frame.maxY, 8, accuracy: 1)
+        attach(app, "wineDetailPriceGift")
+    }
+
+    func testWithoutAPlaceALonePersonTakesItsOwnRow() throws {
+        let app = open("wineDetailUnplaced", appearance: "light")
+        let slot = try app.buttons["wine-detail-slot"].waitOrFail()
+        let price = try app.buttons["wine-detail-price"].waitOrFail()
+        let giver = try app.buttons["wine-add-giver"].waitOrFail()
+        XCTAssertFalse(app.buttons["wine-detail-location"].exists)
+        XCTAssertEqual(giver.frame.minX, slot.frame.minX, accuracy: 1)
+        XCTAssertEqual(giver.frame.maxX, price.frame.maxX, accuracy: 1)
+        XCTAssertEqual(giver.frame.height, 112, accuracy: 1)
+        attach(app, "wineDetailUnplaced")
+    }
+
+    func testAnUnknownPlaceIsAddedFromBelowTheComments() throws {
+        let app = open("wineDetailBare", appearance: "dark")
+        let slot = try app.buttons["wine-detail-slot"].waitOrFail()
+        XCTAssertGreaterThan(slot.frame.width, app.frame.width * 0.8)
+        XCTAssertFalse(app.buttons["wine-detail-location"].exists)
+        let add = app.buttons["add-attachment-button"]
+        XCTAssertTrue(app.scrollTo(add))
+        let place = try app.buttons["wine-add-place"].waitOrFail()
+        let advice = try app.buttons["wine-add-recommendation"].waitOrFail()
+        XCTAssertEqual(place.label, "Lieu")
+        // Three to a row, then two.
+        XCTAssertEqual(app.buttons["wine-add-company"].frame.minY, advice.frame.minY, accuracy: 1)
+        XCTAssertGreaterThan(place.frame.minY, advice.frame.maxY)
+        XCTAssertEqual(place.frame.width, add.frame.width, accuracy: 1)
+        XCTAssertEqual(add.frame.minX - place.frame.maxX, 8, accuracy: 1)
+        attach(app, "wineDetailBare")
     }
 
     func testMapAndSingleRecommenderShareOneRow() throws {

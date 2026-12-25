@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Where the wine stands in the cellar: its coordinates above the cellar's name, and the
-/// whole cellar with its bottles lit. No quantity is drawn, only spoken.
+/// Where the wine stands in the cellar: the whole cellar with its bottles lit, their
+/// coordinates beside it, the cellar's name under them. No quantity is drawn, only spoken.
 /// With bottles in several cellars, a tap opens the list of them and a swipe goes from
 /// one to the next; the move sheet is then in the tile's menu. Otherwise a tap opens the move sheet.
 struct CellarStockTile: View {
@@ -9,6 +9,9 @@ struct CellarStockTile: View {
     /// VoiceOver also announces the time in the cellar shown in the timeline.
     var status: String?
     var onMove: () -> Void = {}
+
+    /// What the card leaves above the cellar's name.
+    private static let planHeight: CGFloat = 60
 
     @State private var selected = 0
     @State private var isPicking = false
@@ -65,32 +68,28 @@ struct CellarStockTile: View {
         }
     }
 
-    /// The coordinates above the cellar's name, the whole cellar drawn under them.
+    /// The plan fills the height above the name; its coordinates hold the right edge.
     private func label(_ stock: CellarStock) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if !stock.positions.isEmpty {
-                HStack(alignment: .top, spacing: 6) {
-                    // Another cellar shows its tags from the top.
-                    allPositions(stock.positions)
-                        .id(stock.id)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityIdentifier("wine-detail-position")
-                    if stocks.count > 1 { switcher }
-                }
-                .padding(.bottom, 5)
+            // Another cellar shows its own waves, and its tags from the top.
+            HStack(alignment: .top, spacing: 0) {
+                CellarPlan(plan: stock.plan, pulses: true)
+                Spacer(minLength: 4)
+                slotPositions(stock.positions)
+                    .foregroundStyle(Color.winePlanLit)
+                    .accessibilityIdentifier("wine-detail-position")
             }
+            .frame(height: Self.planHeight, alignment: .top)
+            .id(stock.id)
+            Spacer(minLength: 5)
             HStack(spacing: 6) {
                 name(stock)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if stocks.count > 1, stock.positions.isEmpty { switcher }
+                if stocks.count > 1 { switcher }
             }
-            Spacer(minLength: 9)
-            // Another cellar shows its own waves.
-            CellarPlan(plan: stock.plan, pulses: true)
-                .id(stock.id)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 13)
+        .padding(.horizontal, 13)
+        .padding(.vertical, 12)
         .frame(maxWidth: .infinity, minHeight: 112, maxHeight: .infinity, alignment: .leading)
         .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 19))
         .overlay {
@@ -124,15 +123,15 @@ struct CellarStockTile: View {
         .fixedSize()
     }
 
-    /// Every coordinate: on one line when they fit, otherwise on several that scroll.
-    private func allPositions(_ positions: [String]) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 4) { tags(positions) }.fixedSize()
-            SlotTagScroll(height: 35) {
-                WrappingRow(spacing: 4) { tags(positions) }
-            }
+    /// The coordinates one under the other: two stand whole, more scroll.
+    @ViewBuilder private func slotPositions(_ positions: [String]) -> some View {
+        let column = VStack(alignment: .trailing, spacing: 6) { tags(positions) }
+        if positions.count > 2 {
+            SlotTagScroll(height: Self.planHeight) { column }
+                .fixedSize(horizontal: true, vertical: false)
+        } else {
+            column
         }
-        .foregroundStyle(Color.winePlanLit)
     }
 
     private func tags(_ positions: [String]) -> some View {
@@ -160,11 +159,11 @@ struct CellarStockTile: View {
         .foregroundStyle(Color.winePlanLit)
     }
 
-    /// One row per cellar: its coordinates above its name, its plan beside them.
+    /// One row per cellar: its plan, then its coordinates above its name.
     private var picker: some View {
         VStack(spacing: 0) {
             ForEach(Array(stocks.enumerated()), id: \.element.id) { index, stock in
-                if index > 0 { Divider().padding(.leading, 14) }
+                if index > 0 { Divider().padding(.leading, 88) }
                 Button {
                     withAnimation(.snappy) {
                         selected = index
@@ -172,12 +171,13 @@ struct CellarStockTile: View {
                     }
                 } label: {
                     HStack(spacing: 12) {
+                        CellarPlan(plan: stock.plan, size: .picker)
+                            .frame(width: 62, alignment: .leading)
                         VStack(alignment: .leading, spacing: 5) {
                             if !stock.positions.isEmpty { positionRow(stock.positions) }
                             name(stock)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        CellarPlan(plan: stock.plan, size: .list)
                         Image(systemName: "checkmark")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Color.wine)
@@ -187,6 +187,7 @@ struct CellarStockTile: View {
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 11)
+                    .frame(minHeight: 69)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)

@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// One tile of what surrounds a bottle: who gave it, who recommended it, who shared it, or
-/// a file to join. Empty, it shows its symbol and a plus; filled, the people's portraits
-/// and names.
+/// One tile of what surrounds a bottle: who gave it, who recommended it, who shared it,
+/// where it was tasted, or a file to join. Empty, it shows its symbol and a plus; filled,
+/// the people's portraits and names.
 struct WineActionTile: View {
     let kind: Kind
     var people: [TastingCompanion] = []
@@ -20,7 +20,7 @@ struct WineActionTile: View {
     private var stacked: Bool { dynamicTypeSize.isAccessibilitySize }
 
     enum Kind: String, Identifiable {
-        case giver, recommendation, company, attachment
+        case giver, recommendation, company, place, attachment
         var id: String { rawValue }
 
         var label: LocalizedStringKey {
@@ -28,16 +28,18 @@ struct WineActionTile: View {
             case .giver: "Offert par"
             case .recommendation: "Conseillé par"
             case .company: WinePeopleSheet.Target.company.title
+            case .place: "Lieu"
             case .attachment: "Pièce jointe"
             }
         }
 
-        var symbol: String {
+        var symbol: Image {
             switch self {
-            case .giver: "gift"
-            case .recommendation: "person.badge.plus"
-            case .company: "person.2"
-            case .attachment: "paperclip"
+            case .giver: Image(systemName: "gift")
+            case .recommendation: Image(systemName: "person.badge.plus")
+            case .company: Image(systemName: "person.2")
+            case .place: Image("place.fill")
+            case .attachment: Image(systemName: "paperclip")
             }
         }
 
@@ -55,6 +57,10 @@ struct WineActionTile: View {
                 (Color(light: 0x155346, dark: 0xBCF1E3), Color(light: 0x086A56, dark: 0x76DFC5),
                  Color(light: 0xBFEADE, dark: 0x184D42), Color(light: 0xEDF9F5, dark: 0x142320),
                  Color(hex: 0x265347))
+            case .place:
+                (Color(light: 0x123F6B, dark: 0xCFE6FF), Color(light: 0x1762A8, dark: 0x7FBCF5),
+                 Color(light: 0xC6E0FB, dark: 0x1D4166), Color(light: 0xEFF6FE, dark: 0x151F29),
+                 Color(hex: 0x2A4A68))
             case .attachment:
                 (Color(light: 0x432773, dark: 0xE3D3FF), Color(light: 0x6B3EB0, dark: 0xC7A6FD),
                  Color(light: 0xE3D6FF, dark: 0x413063), Color(light: 0xF6F1FF, dark: 0x201A2A),
@@ -118,7 +124,7 @@ struct WineActionTile: View {
     private var shortcutLabel: some View {
         VStack(alignment: .leading, spacing: 15) {
             HStack(alignment: .top) {
-                Image(systemName: kind.symbol)
+                kind.symbol
                     .font(.system(size: 21, weight: .medium))
                     .frame(width: 25, height: 25)
                     .foregroundStyle(kind.colors.icon)
@@ -153,6 +159,7 @@ struct WineActionTile: View {
     HStack(spacing: 8) {
         WineActionTile(kind: .giver) {}
         WineActionTile(kind: .recommendation, people: [.init(name: "Camille Roy")]) {}
+        WineActionTile(kind: .place) {}
     }
     .fixedSize(horizontal: false, vertical: true)
     .padding()

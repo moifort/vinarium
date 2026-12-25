@@ -339,13 +339,17 @@ price and only web search.
 
 ### Wine details
 
-`WineQuickActions` puts people with names above the history. When there is one
-contact card and no cellar slot, the contact and the location each take half the
-row. An occupied slot stays beside the location. Accessibility text sizes stack
-the cards. A recommendation with only a comment keeps its bubble and still offers
-the action to add a name.
+`WineQuickActions` puts what is known above the history, on cards 112 pt high: the
+cellar, the price, the tasting place, then a lone contact, two to a row. The last one
+alone takes its whole row, and several contacts share the row after them. Accessibility
+text sizes stack the cards. A recommendation with only a comment keeps its bubble and
+still offers the action to add a name.
 
-The remaining actions follow the comments. Four form two rows of two, two or
+`CellarStockTile` draws the plan as tall as the card leaves it, the slots stacked on its
+right, the cellar's name under them. `CellarPlan.Size` names each place a plan is drawn.
+
+The remaining actions follow the comments, the tasting place among them while it is
+unknown. Five form a row of three then one of two, four form two rows of two, two or
 three share one row, and a single action takes one third of the width. The owner
 can change the giver and recommender. Each viewer edits their own tasting group.
 Only names travel to the API. Contact thumbnails stay in the local snapshot cache,
@@ -354,7 +358,9 @@ scoped to the viewer, bottle and role. A missing thumbnail falls back to initial
 A recorded removal and a dated tasting have separate history rows, even at the
 same instant. The slot belongs on the removal row. The tasting shows the rating
 and first names. Use `wineDetailSolo`, `wineDetailOut` and `wineDetailActions`
-in the debug gallery for the paired map, the tasting history and the empty actions.
+in the debug gallery for the paired map, the tasting history and the empty actions,
+`wineDetailPriceGift` for the full grid, `wineDetailUnplaced` and `wineDetailBare` for
+a bottle without a tasting place.
 
 ### Coordinator (`{Feature}View`)
 

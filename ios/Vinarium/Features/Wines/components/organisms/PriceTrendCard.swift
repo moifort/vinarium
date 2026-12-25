@@ -1,15 +1,11 @@
 import SwiftUI
 
 /// What the bottle is worth today over the curve that led there from its entry
-/// price. Alone on its row it is wide; beside a person's tile it keeps to half.
+/// price, on half a row beside its cellar.
 struct PriceTrendCard: View {
-    enum Width { case long, short }
-
     let trend: PriceTrend
-    var width: Width = .long
     let onTap: () -> Void
 
-    private static let height: CGFloat = 112
     private static let ground = Color(.secondarySystemBackground)
 
     var body: some View {
@@ -18,12 +14,12 @@ struct PriceTrendCard: View {
                 let curve = points(in: proxy.size.width)
                 ZStack(alignment: .topLeading) {
                     Canvas { context, size in draw(curve, in: context, size: size) }
-                    words(curve, width: proxy.size.width)
+                    words(curve)
                 }
             }
             // Read as one: the button says it all below.
             .accessibilityHidden(true)
-            .frame(height: Self.height)
+            .frame(minHeight: 112)
             .background(Self.ground)
             .clipShape(.rect(cornerRadius: 19))
             .contentShape(.rect(cornerRadius: 19))
@@ -39,37 +35,19 @@ struct PriceTrendCard: View {
 
     // MARK: - Words
 
-    @ViewBuilder private func words(_ curve: [CGPoint], width total: CGFloat) -> some View {
+    @ViewBuilder private func words(_ curve: [CGPoint]) -> some View {
         let secondary = PriceTrend.Direction.flat.tint
-        let entry = Money.short(trend.entry.price)
-        let current = Money.short(trend.current.price)
         text(String(localized: "Prix actuel"), size: 13.5, weight: .medium, color: secondary, baseline: 25)
             .padding(.leading, 14)
-        switch width {
-        case .long:
-            text(current, size: 30, weight: .bold, color: .primary, baseline: 57)
-                .padding(.leading, 14)
-            text(PriceTrend.label(for: trend.change), size: 16, weight: .semibold, color: trend.direction.tint, baseline: 97)
-                .padding(.leading, 14)
-            HStack {
-                Text(verbatim: "\(entry) · \(Self.month(trend.entry.date))")
-                Spacer(minLength: 8)
-                Text(verbatim: Self.month(trend.current.date))
-            }
-            .modifier(Words(size: 12.5, weight: .regular, color: secondary, baseline: 97))
-            .padding(.leading, 132)
-            .padding(.trailing, 14)
-        case .short:
-            text(current, size: 26, weight: .bold, color: .primary, baseline: 52)
-                .padding(.leading, 14)
-            // Centred over the point, clear of the curve just before it.
-            let foot = curve.last ?? .zero
-            let peak = curve.filter { $0.x > foot.x - 29 }.map(\.y).min() ?? foot.y
-            text(PriceTrend.label(for: trend.change), size: 15, weight: .semibold, color: trend.direction.tint, baseline: peak - 12)
-                .alignmentGuide(.leading) { $0[HorizontalAlignment.center] - foot.x }
-            text(String(localized: "\(entry) à l'entrée"), size: 12.5, weight: .regular, color: secondary, baseline: 102)
-                .padding(.leading, 14)
-        }
+        text(Money.short(trend.current.price), size: 26, weight: .bold, color: .primary, baseline: 52)
+            .padding(.leading, 14)
+        // Centred over the point, clear of the curve just before it.
+        let foot = curve.last ?? .zero
+        let peak = curve.filter { $0.x > foot.x - 29 }.map(\.y).min() ?? foot.y
+        text(PriceTrend.label(for: trend.change), size: 15, weight: .semibold, color: trend.direction.tint, baseline: peak - 12)
+            .alignmentGuide(.leading) { $0[HorizontalAlignment.center] - foot.x }
+        text(String(localized: "\(Money.short(trend.entry.price)) à l'entrée"), size: 12.5, weight: .regular, color: secondary, baseline: 102)
+            .padding(.leading, 14)
     }
 
     private func text(
@@ -96,23 +74,14 @@ struct PriceTrendCard: View {
         }
     }
 
-    /// "sept. 2025".
-    private static func month(_ date: Date) -> String {
-        date.formatted(.dateTime.month(.abbreviated).year())
-    }
-
     // MARK: - Curve
 
     private func points(in total: CGFloat) -> [CGPoint] {
         let isFlat = trend.direction == .flat
-        return switch width {
-        case .long: PriceCurve.points(trend, x: 133...max(134, total - 18), y: isFlat ? 37...51 : 24...64)
-        case .short: PriceCurve.points(trend, x: 0...max(1, total - 35), y: isFlat ? 68...76 : 63...83)
-        }
+        return PriceCurve.points(trend, x: 0...max(1, total - 35), y: isFlat ? 68...76 : 63...83)
     }
 
-    /// A crisp line over a tint that fades to the bottom, and to the left beside the
-    /// words of the long card.
+    /// A crisp line over a tint that fades to the bottom.
     private func draw(_ curve: [CGPoint], in context: GraphicsContext, size: CGSize) {
         guard let first = curve.first, let last = curve.last else { return }
         let tint = trend.direction.tint
@@ -123,26 +92,13 @@ struct PriceTrendCard: View {
         area.addLine(to: CGPoint(x: size.width, y: size.height))
         area.addLine(to: CGPoint(x: first.x, y: size.height))
         area.closeSubpath()
-        context.drawLayer { layer in
-            if width == .long {
-                layer.clipToLayer { mask in
-                    mask.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
-                        Gradient(stops: [
-                            .init(color: .black.opacity(0), location: 0), .init(color: .black.opacity(0.3), location: 0.25),
-                            .init(color: .black.opacity(0.72), location: 0.6), .init(color: .black, location: 1),
-                        ]),
-                        startPoint: CGPoint(x: first.x, y: 0), endPoint: CGPoint(x: size.width - 63, y: 0)
-                    ))
-                }
-            }
-            layer.fill(area, with: .linearGradient(
-                Gradient(stops: [
-                    .init(color: tint.opacity(0.5), location: 0), .init(color: tint.opacity(0.2), location: 0.5),
-                    .init(color: tint.opacity(0), location: 1),
-                ]),
-                startPoint: CGPoint(x: 0, y: curve.map(\.y).min() ?? 0), endPoint: CGPoint(x: 0, y: size.height)
-            ))
-        }
+        context.fill(area, with: .linearGradient(
+            Gradient(stops: [
+                .init(color: tint.opacity(0.5), location: 0), .init(color: tint.opacity(0.2), location: 0.5),
+                .init(color: tint.opacity(0), location: 1),
+            ]),
+            startPoint: CGPoint(x: 0, y: curve.map(\.y).min() ?? 0), endPoint: CGPoint(x: 0, y: size.height)
+        ))
         context.stroke(line, with: .color(tint), style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
         context.stroke(line.offsetBy(dx: 0, dy: -0.7), with: .color(.white.opacity(0.45)), lineWidth: 0.7)
         let dot = Path(ellipseIn: CGRect(x: last.x - 4.6, y: last.y - 4.6, width: 9.2, height: 9.2))
@@ -168,22 +124,13 @@ extension PriceTrend {
 }
 
 #Preview {
-    ScrollView {
-        VStack(spacing: 8) {
-            PriceTrendCard(trend: .sample(from: 24, to: 34)) {}
-            PriceTrendCard(trend: .sample(from: 58, to: 49)) {}
-            PriceTrendCard(trend: .sample(from: 48, to: 50)) {}
-            PriceTrendCard(trend: .sample(from: 95, to: 118, months: 1)) {}
-            PriceTrendCard(trend: .sample(from: 12450, to: 24600)) {}
-            HStack(spacing: 8) {
-                PriceTrendCard(trend: .sample(from: 24, to: 34), width: .short) {}
-                PriceTrendCard(trend: .sample(from: 58, to: 49), width: .short) {}
-            }
-            HStack(spacing: 8) {
-                PriceTrendCard(trend: .sample(from: 48, to: 50), width: .short) {}
-                PriceTrendCard(trend: .sample(from: 2800, to: 3500), width: .short) {}
-            }
-        }
-        .padding(20)
+    LazyVGrid(columns: [GridItem(spacing: 8), GridItem()], spacing: 8) {
+        PriceTrendCard(trend: .sample(from: 24, to: 34)) {}
+        PriceTrendCard(trend: .sample(from: 58, to: 49)) {}
+        PriceTrendCard(trend: .sample(from: 48, to: 50)) {}
+        PriceTrendCard(trend: .sample(from: 95, to: 118, months: 1)) {}
+        PriceTrendCard(trend: .sample(from: 2800, to: 3500)) {}
+        PriceTrendCard(trend: .sample(from: 12450, to: 24600)) {}
     }
+    .padding(20)
 }

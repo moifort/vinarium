@@ -157,6 +157,10 @@ struct DebugGallery: View {
             WinePageHost(content: Self.pricedWine())
         case "wineDetailPriceGift":
             WinePageHost(content: Self.pricedWine(giver: true))
+        case "wineDetailUnplaced":
+            WinePageHost(content: Self.pricedWine(giver: true, placed: false))
+        case "wineDetailBare":
+            WinePageHost(content: Self.bareWine)
         case "wineDetailPriceDown":
             WinePageHost(content: Self.pricedWine(.sample(from: 58, to: 49)))
         case "wineDetailPriceLaunch":
@@ -569,11 +573,23 @@ extension DebugGallery {
         return WineDetailView.mapContent(wine, cellars: cellars, isUploadingAttachment: false)
     }
 
-    /// A bottle whose price is followed, alone on its row or beside who gave it.
-    fileprivate static func pricedWine(_ trend: PriceTrend = .sample(from: 24, to: 34), giver: Bool = false) -> WineDetailPage.Content {
-        var content = makeWine(missingDetails: true)
+    /// A bottle whose price is followed, given by someone or not, its tasting place known
+    /// or still to add.
+    fileprivate static func pricedWine(
+        _ trend: PriceTrend = .sample(from: 24, to: 34), giver: Bool = false, placed: Bool = true
+    ) -> WineDetailPage.Content {
+        var content = placed ? makeWine(missingDetails: true) : bareWine
         content.priceTrend = trend
         if giver { content.giver = .init(name: "Julie") }
+        return content
+    }
+
+    /// A bottle in the cellar with nothing around it: no price, no place, nobody.
+    fileprivate static var bareWine: WineDetailPage.Content {
+        var content = makeWine(missingDetails: true)
+        content.latitude = nil
+        content.longitude = nil
+        content.placeName = nil
         return content
     }
 
