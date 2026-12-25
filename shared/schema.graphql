@@ -2059,6 +2059,26 @@ input KeptWineInput {
   vintage: Int
 }
 
+"""
+Someone the signed-in user already named on a bottle, with how many bottles name them in each part. The app offers them as shortcuts wherever a person is asked for.
+"""
+type KnownPerson {
+  """How many bottles they gave to the user, e.g. `3`"""
+  gave: Int!
+
+  """The name as it was written, e.g. `"Marie Dupont"`. Unique in the list."""
+  name: PersonName!
+
+  """How many bottles the user gave to them, e.g. `1`"""
+  received: Int!
+
+  """How many bottles they recommended, e.g. `2`"""
+  recommended: Int!
+
+  """How many bottles were tasted with them, e.g. `5`"""
+  tasted: Int!
+}
+
 """The main picture a label carries, if any."""
 enum LabelEmblem {
   """A château or a building"""
@@ -3266,6 +3286,23 @@ type Query {
   Null when the user belongs to no household, in which case they act as a solo cellar of one.
   """
   myHousehold: Household
+
+  """
+  Everyone the signed-in user named on a bottle: who gave one, who received one, who recommended one, who shared one. The most named first, empty when nobody was named yet. Names written by other household members are never listed.
+  
+  ```graphql
+  query {
+    people {
+      name
+      gave
+      received
+      recommended
+      tasted
+    }
+  }
+  ```
+  """
+  people: [KnownPerson!]!
 
   """
   This month’s scan allowance for the signed-in account. The scan screen reads it to show what is left, and the paywall to explain what a subscription lifts.

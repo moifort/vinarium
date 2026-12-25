@@ -42,6 +42,10 @@ import '~/domain/recommendation/infrastructure/graphql/types'
 import '~/domain/recommendation/infrastructure/graphql/inputs'
 import '~/domain/recommendation/infrastructure/graphql/mutations'
 
+// Person domain (read-only: the people named by gifts, recommendations and tastings)
+import '~/domain/person/infrastructure/graphql/types'
+import '~/domain/person/infrastructure/graphql/queries'
+
 // Dashboard domain (read-only aggregation)
 import '~/domain/dashboard/infrastructure/graphql/types'
 import '~/domain/dashboard/infrastructure/graphql/queries'

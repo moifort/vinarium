@@ -68,6 +68,15 @@ export const findConsumedByUser = async (
   return notes
 }
 
+// Only the notes that name who the bottle was shared with (Firestore's orderBy
+// drops notes without contacts), backed by the (userId, contacts) composite index.
+export const findSharedByUser = async (userId: UserId): Promise<TastingNote[]> => {
+  const snap = await tastings().where('userId', '==', userId).orderBy('contacts').get()
+  const notes = snap.docs.map((doc) => doc.data())
+  base.remember(notes)
+  return notes
+}
+
 // Firestore caps an `in` filter at 30 values; a page of wines exceeds that.
 const IN_CHUNK = 30
 

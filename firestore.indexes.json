@@ -175,6 +175,14 @@
         { "fieldPath": "userId", "order": "ASCENDING" },
         { "fieldPath": "consumedDate", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "tasting",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "contacts", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []
