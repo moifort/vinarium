@@ -68,10 +68,15 @@ export const findConsumedByUser = async (
   return notes
 }
 
-// Only the notes that name who the bottle was shared with (Firestore's orderBy
-// drops notes without contacts), backed by the (userId, contacts) composite index.
+// Only the notes that name who the bottle was shared with, backed by the
+// (userId, contacts) composite index. The app writes an empty list for a bottle
+// tasted alone: it sorts before any other, and is neither read nor billed.
 export const findSharedByUser = async (userId: UserId): Promise<TastingNote[]> => {
-  const snap = await tastings().where('userId', '==', userId).orderBy('contacts').get()
+  const snap = await tastings()
+    .where('userId', '==', userId)
+    .where('contacts', '>', [])
+    .orderBy('contacts')
+    .get()
   const notes = snap.docs.map((doc) => doc.data())
   base.remember(notes)
   return notes

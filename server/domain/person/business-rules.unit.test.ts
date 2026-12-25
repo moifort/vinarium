@@ -44,7 +44,7 @@ describe('peopleNamedIn', () => {
   })
 
   test('reads one bottle once and joins a name written with stray spaces', () => {
-    const people = peopleNamedIn([], [], [shared('Léa', 'Léa'), shared(' Léa ')])
+    const people = peopleNamedIn([], [], [shared('Léa', 'Léa', ' Léa'), shared(' Léa ')])
     expect(people as unknown[]).toEqual([
       { name: 'Léa', gave: 0, received: 0, recommended: 0, tasted: 2 },
     ])

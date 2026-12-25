@@ -21,7 +21,10 @@ const mentionsOf = (
   })),
   ...tastings.flatMap(({ contacts = [] }) =>
     // The same name twice on one bottle is still one bottle.
-    [...new Set(contacts)].map((name): Mention => ({ name, part: 'tasted' })),
+    [...new Set(contacts.map((name) => name.trim()))].map((name): Mention => ({
+      name,
+      part: 'tasted',
+    })),
   ),
 ]
 

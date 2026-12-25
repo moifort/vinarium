@@ -63,7 +63,7 @@ describe('people query', () => {
     seed('gift', 'u1', 'b1', { received: { from: 'Marie Dupont' } })
     seed('tasting', 'u1', 'b1', { contacts: ['Marie Dupont'] })
     for (let index = 0; index < 20; index++)
-      seed('tasting', 'u1', `rated-${index}`, { rating: 4, favorite: true })
+      seed('tasting', 'u1', `rated-${index}`, { rating: 4, ...(index % 2 && { contacts: [] }) })
 
     await people()
 
