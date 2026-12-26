@@ -25,6 +25,9 @@ files with an explicit pathspec; never stash, reset, switch branches, amend or f
   print-access-token`. If it fails, never fall back to the person's login and never run `gcloud
   auth login`: do the steps that need no GCP and put the failure at the top of the report.
 - The observer account only reads. Never write to GCP with it.
+- The project, the observer and the billing table above come from `stack.config.json`. When the
+  project's own `docs/daily-health.md` names others, stop on that step and say which file is wrong:
+  never read another project, never switch account to get past a refusal.
 - `git pull --ff-only` if the tree allows it; otherwise work on what is there and say so.
 
 ## 1. Costs
@@ -32,6 +35,9 @@ files with an explicit pathspec; never stash, reset, switch branches, amend or f
   `vinarium-prod.billing_export.gcp_billing_export_v1_01B9B2_D51D23_1EF14D`, filtered on `project.id = "vinarium-polyforms"`, cost plus credits per day
   (`Europe/Paris`) and per service and SKU for the last 8 days. The export lags hours: yesterday
   may be partial, say so.
+- Billing export refused to the observer: say so. A daily projection the project keeps may stand in
+  for it, given with its own date, its time zone and the breakdowns it lacks (service, SKU,
+  credits): partial costs are never a total, and an old value is never today's.
 - Flag any service above twice its 7-day daily average, any AI API above `3 euros` a
   day, any new SKU. For Gemini, the grounded-search SKU is the expensive one; trace a spike through
   the structured usage logs grouped by step and hour; `httpRequest.userAgent` and `remoteIp` on the
@@ -45,6 +51,16 @@ files with an explicit pathspec; never stash, reset, switch branches, amend or f
   the previous day. Flag p95 above 2 s not explained by cold starts, a regression above 50 %,
   memory near the limit. Cold starts are a figure, never an action item: scaling to zero is the
   rule.
+- Operations that call a model are counted apart: the p95 of all, the p95 without them, the number
+  of requests behind each, and one line for the model's own (count, p50, maximum). On a few hundred
+  requests a day, ten scans move the p95 by half. The thresholds apply to the p95 without them,
+  a slower model is its own finding, and the list of those operations is read again whenever one is
+  added.
+- Over several days of logs, page through the REST API rather than run `gcloud logging read` in
+  parallel, which exhausts the quota of 60 reads a minute: one `entries:list` call after another
+  (`https://logging.googleapis.com/v2/entries:list`, `pageSize` 1000, `pageToken`), both ends of
+  `timestamp` set, each page reduced at once to the technical fields (an IP address hashed), and
+  an exponential wait on 429 and 503. Say whether the first entry reached the start of the window.
 - Per operation, from the `operation served` log lines (rule 09-backend, Observability): count,
   p50, p95 and median reads of each GraphQL operation over 48 h. Name the slowest operations and
   say whether reads explain them; an operation above a hundred reads or a second at p50 is a

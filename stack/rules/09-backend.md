@@ -33,6 +33,22 @@ domains, no business logic of its own), and `infrastructure/{repository.ts, grap
   error handling and logging written once. Each caller keeps its own request, its parsing, its
   timeout and its retries. A free API is asked under the server's name, `USER_AGENT` of
   `server/utils/fetch.ts`, through `fetchJson`.
+- **Every outgoing call has a deadline**, set per call and under the service's own timeout: an
+  `AbortSignal.timeout` on `fetch`, `timeout` on `$fetch`, and for HTTP/2 (APNs) a `setTimeout`
+  that closes the session. Token exchanges, acknowledgements and analytics are calls too. What a
+  passed deadline leaves is stated: a retry, or a log line. `bun run rules:check` refuses an
+  outgoing call without one, and a bare `fetch` in a domain. Each client has a test against a local
+  server that accepts the connection and never answers.
+- **A retry on a passed deadline is recognised by its cause** (`isTimeout`): `$fetch` wraps it in a
+  `FetchError` that names nothing. It is decided call by call, since the provider may have done, and
+  billed, the first request; the deadlines, retries included, add up to less than the service's.
+- **Lookups chained behind an answer share one total deadline** (the covers of a bibliography, slice
+  after slice). A failure a lookup swallows still counts toward giving up on its source: one that
+  turns its own timeouts into an empty list is asked again by every slice. What was not found in
+  time is looked up later, never kept as absent.
+- **An address this code did not write** (answered by a model, linked by a page, typed by a person) is
+  downloaded by `fetchPublic` of `server/utils/fetch.ts`: private hosts refused, at every redirect
+  too, and the body cut at the size the caller gives.
 - **Secrets kept for a user** (device credentials, refresh tokens) are sealed by a vault built
   with `credentialsVault` of `server/system/secret-box.ts`, one key per integration, so each can
   rotate or lose its key without the others.
@@ -74,6 +90,22 @@ key, is built from the two factories of `server/utils/user-documents.ts`, the re
 its collection (opened in its own file) and its exported names. A helper is written once there,
 never copied into a second repository.
 
+- **A document read, then written, is written by a transaction** that reads it again: `revise` of
+  `oneDocumentPerUser`, or `transactionally`. A `save` of a copy read earlier in the request, or
+  before a slow call, puts back what someone changed or removed meanwhile. The function given may
+  be replayed: it computes, and calls nothing. A test changes, then deletes, the document between
+  the read and the write.
+- **The result of a slow call lands on the current document, field by field**: a correction made
+  while a model was searching wins over what it found, and the merge says for each field which side
+  wins, or an old correction blocks fresh data for ever. The model is called before the
+  transaction, never inside.
+- **An outside event is ordered before it is written, never "the last received wins"**: App Store
+  transactions and notifications are replayed and arrive late. Within one subscription, compare
+  the purchase and signature dates, not the expiry alone (a monthly plan may follow a refunded
+  yearly one); between two subscriptions (another store account, Sandbox), a date never takes a paid
+  one away. Tests: an old period after the new one, the refund of a past period, a purchase
+  signed before its refund, a refund reversed, a shorter plan after a refund, Sandbox against a paid
+  subscription, a stored document without a purchase date.
 - **Absence is `undefined`.** A repository answers `undefined` for a document that does not exist,
   which is what Firestore's `.data()` gives, and the commands, queries and use cases pass it on
   as such. `null` appears only at the GraphQL boundary.
@@ -106,6 +138,12 @@ sectioning a library reads no catalogue document). When a nested field needs the
 loader before shipping it. The only server-side cache is per incoming request: a domain query
 called several times during one call reads once.
 
+A periodic pass never finds its work with `checkedAt < limit` on a shared collection whose old
+documents are never deleted: what nobody follows any more stays under the limit and is read again on
+every pass. It reads the followed keys, and keeps the last `checkedAt` of each in its own state
+document, with a full read when that state is missing or incomplete. Its test seeds stale documents
+nobody follows and asserts that the read budget does not move.
+
 ## Read models
 
 A screen drawn from a whole library and the shared documents around it (a catalogue and a watch
@@ -129,11 +167,21 @@ model**, one document per reader (and per variant: a format, a language), and re
   it answered, except a short list of root fields known to leave the screen alone (devices,
   friends, lookups that only answer, and the account deletion, which must leave no document
   behind): a field forgotten in that list costs one rebuild, a writer forgotten costs a stale
-  screen. Scheduled passes that write a reader's data outside a request (nightly syncs) stamp
+  screen. A unit test reads every field of `Mutation` in `shared/schema.graphql` and fails on one
+  classed neither as leaving the screen alone nor as stamping: a twin forgotten in the list (one
+  store's sync beside the other's) costs a write and a task on every app opening. Scheduled passes
+  that write a reader's data outside a request (nightly syncs) stamp
   them themselves. A pass that refreshes shared documents (watches, catalogues) returns the
   readers following what changed; the hourly route stamps them and rewrites every stale
   projection of a reader active lately (the new day's included), within its budget, so an
   opening rarely pays the work.
+- **A change of group stamps both sides.** A member removed from a shared space gets their own scope
+  stamped, once the removal succeeded: their cache dates from before they joined. An account
+  deleted stamps the shared scope while a member remains, and leaves no stamp behind when none does.
+  One test for each, and one for the last member.
+- **An end-to-end run warms nothing.** For a request of the e2e build, the stamp is written as ever,
+  and neither the task that only rebuilds ahead of time nor the usage analytics are sent. A task
+  whose result a test checks still runs.
 - The read model holds the reader's data: the account deletion deletes it and its stamp.
 - Tests: the projection read back equals the one worked out, Dates included; a stamped change, a
   new day and another language work it out again; the pass rewrites the changed ones; the read
@@ -146,6 +194,9 @@ replayed pass must neither pay a call twice nor notify twice. The route records 
 document per pass or per item, keyed deterministically) and skips what is already done; a
 notification carries an id that makes a second send a no-op. The route answers quickly, doing the
 work in bounded batches.
+
+A pass logs **what it obtained, not only what it asked**: `lookedUp` 40 and `priced` 21, at `info`,
+without a name or an id. A pass that pays for empty answers looks healthy otherwise.
 
 Every `/admin/*` route admits only a **Google-signed ID token**, minted for one of the accounts in
 `NITRO_ADMIN_CALLERS` (the scheduler's invoker account and the deploy account, named by
@@ -214,6 +265,10 @@ Three suffixes, three CI workflows, co-located with the code:
   passes. The fix is a mock of the module that asks, never a host allowed in the guard; a suite
   that exercises a real third party on purpose is a script outside `bun test`.
 - Read budgets are asserted with the split counters `docReads` and `queryReads`, never the total.
+- **The read budget of a key screen is asserted on the query the app sends**: the test reads the
+  app's own `.graphql` operation with its fragments, or fails when a field of them is missing from
+  its own, and seeds at least thirty documents. A test query written by hand stays constant while a
+  field added to the app's fragment scans the collection.
 - The per-request memoisation is active inside a test and reset between tests: reseeding between
   two calls of the same query in one test returns the stale result. Use two tests.
 - Under Bun, `toMatchObject({ at: someDate })` matches any Date: assert a date with `toEqual` on

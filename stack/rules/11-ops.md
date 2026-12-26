@@ -95,6 +95,10 @@ One Sentry project per side (`<app>-node`, `<app>-ios`), org `polyforms`. Triage
 6. Mark the issue `resolvedInNextRelease` (never plain `resolved`, so a regression is flagged)
    only after the push **and** a green pipeline.
 
+An app fix is judged on a build that has it. A green release workflow proves a submission, not a
+version on sale: before calling an iOS error a relapse, or a fix confirmed, check the store of the
+reader's country ([sentry-autofix](../routines/sentry-autofix.md) says how).
+
 **No issue stays open without a reason.** One whose cause is understood and needs no code change
 (a third party down, a timeout, a quota), one a deployed fix already covers, or one silent for
 seven days with no usable lead is ignored until its next occurrence:

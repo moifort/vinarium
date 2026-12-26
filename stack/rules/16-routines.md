@@ -48,6 +48,17 @@ and project at the next version.
   that says "pushed" always carries the CI result per workflow.
 - A routine never asks the person in its session; a decision becomes a `decision` issue.
 - A routine reads production through the observer account, never through the person's login.
+- **A routine proves where it stands before it works.** The Bun it runs is the project's:
+  `bun --version` equals `.bun-version`, or it uses that version from the machine's cache, or stops
+  and says so. Its worktree exists: an empty path makes `cd ""` succeed in the shared checkout, so
+  the path is tested (`[ -n "$wt" ]`), `git rev-parse --show-toplevel` answers it and `HEAD` is the
+  commit expected, before any lock or script.
+- **Room before installs.** `df -h` and `df -i` on the volume of the worktrees and of `TMPDIR`: `/tmp` is
+  often a small memory disk shared by every session. Heavy installs go one after the other, with
+  the worktree and `TMPDIR` on the disk, and a routine frees only what its own finished run left. A
+  publication cut short by a full disk is resumed by looking at the remote branch and the pull
+  request first.
+- A routine that enriches records runs after the ones that create them.
 - No workflow stays red on `main`: the session that pushed follows its CI and fixes forward, the
   CI and pull requests routine (`ci-autofix`) takes, once a day, every red run left, whatever
   started it, and the daily health routine reports one still red after that round.

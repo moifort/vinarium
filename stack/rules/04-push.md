@@ -1,7 +1,32 @@
 # Push
 
-A push never starts on its own: only when the person asks for it explicitly. Then this checklist
-applies in order, then the push, then the watch, then the cleanup.
+A push never starts on its own: only when the person asks for it explicitly, and no session asks
+whether to push ([02-commits.md](02-commits.md#push)). Then this checklist applies in order, then
+the push, the watch, the install and the cleanup.
+
+## One push for everything that waits
+
+**A "push" takes all of `main`, whichever session it is said to**: one run of the checks, one push,
+one deploy, one install, one report. A session never pushes its own commits alone and leaves the
+others behind.
+
+`scripts/push.sh` does it, started in the background. It runs the checks of the list below, then
+pushes the very commit they passed on, and prints what left. Never a `git push` to `main` typed by
+hand beside it.
+
+- **One session at a time.** The script holds a lock for the whole repository, worktrees included. A
+  second session told "push" waits, then finds its commits gone: « nothing waits ». It stops there,
+  and leaves the watch and the install to the first.
+- **From a checkout where nothing else lives.** The checks read the files on disk: another session's
+  unfinished files would be tested and not pushed, and a merge into the main checkout changes them
+  under the checks. The script refuses both. While other sessions work, it runs from a worktree with
+  the gitignored files copied ([02-commits.md](02-commits.md#several-sessions-on-one-project)), which
+  it moves onto `main` and whose packages it installs itself.
+  Never stash or commit another session's files to get there.
+- **A red check pushes nothing.** The script names the commits that waited. The session that pushes
+  finds the one at fault and fixes it on `main` with a new commit, whoever wrote it, unless the
+  session that wrote it is already on it.
+- **What lands on `main` during the checks waits** for the next push: it was not checked.
 
 ## Who pushes to main
 
@@ -33,6 +58,16 @@ change triggers has reported (`gh pr checks <n> --watch`), then merge.
    merge. A red is fixed forward by the same owner, in a new pull request that follows this same
    list.
 
+**The head that is tested contains `main`.** After bringing `main` into a branch, and before any check:
+`git merge-base --is-ancestor origin/main HEAD`. A merge or a rebase that failed behind a pipe
+(`git merge … | tail`) leaves the old base, whose checks pass and prove nothing. Without a git
+identity on the host the merge fails too: the agent gives its own through `GIT_AUTHOR_*` and
+`GIT_COMMITTER_*` for that command, never the person's, and changes no git configuration.
+
+**A pull request edited is read back** (`gh pr view <n> --json title,body`). Where `gh pr edit` stops
+on `projectCards`, it changed nothing: `gh api -X PATCH repos/<owner>/<repo>/pulls/<n>` with
+`-f title=… -F body=@<file>` does it with the same token.
+
 A session that must stop first (a limit of rounds or time, a tool that is down) says what is left
 and is woken for it: a watch on the pull request, or the next run of the routine, which takes its
 own open pull request up before any new work. It hands back to the person only what needs the
@@ -53,8 +88,9 @@ never forced. Merge commits already in the history stay: the history is never re
    typed clients match what is deployed.
 2. **Linter in write mode.** `bun run lint:fix`, commit what it fixed. CI is not a linter: a
    lint error is never discovered from a red pipeline.
-3. **Every check, in one verdict.** `scripts/pre-push.sh`, started in the background so the
-   build output never enters the conversation: the typecheck, the three test families run
+3. **Every check, in one verdict.** `scripts/push.sh` runs `scripts/pre-push.sh` (the preflight in a
+   project without an app), in the background so the build output never enters the conversation: the
+   typecheck, the three test families run
    separately ([01-workflow.md](01-workflow.md#verification-before-a-commit)), the linter, the
    schema check when the schema moved, and, when the commits waiting touch the app, its full test
    suite and its Release compile. Everything goes to `build/pre-push.log`; the last line is
@@ -70,9 +106,9 @@ file added to the repository is excluded from the linter in the same commit.
 
 ## Workflow files
 
-Pushing a change under `.github/workflows` needs a token with the `workflow` scope. If the push is
-refused, push over SSH (`git push git@github.com:<owner>/<repo>.git main`); the lasting
-fix is `gh auth refresh -s workflow`, interactive, the person's to run.
+Pushing a change under `.github/workflows` needs a token with the `workflow` scope. When the push is
+refused for it, `scripts/push.sh` pushes over SSH. The lasting fix is `gh auth refresh -s workflow`,
+interactive, the person's to run.
 
 ## After
 
@@ -112,9 +148,9 @@ What is kept is what the repository holds; everything else was scaffolding.
 
 ## Install on the phone
 
-When the push carried app changes next to backend changes, the install on the person's phone
-follows the push, once Deploy is green ([10-ios.md](10-ios.md#physical-device)). An app-only
-change was installed before the push.
+The "push" covers the install: when it carried app changes, the session that pushed installs the
+pushed commit on the person's phone, once, as soon as Deploy is green, without asking
+([10-ios.md](10-ios.md#physical-device)). A push that starts no Deploy is installed at once.
 
 ## No CI for prose
 

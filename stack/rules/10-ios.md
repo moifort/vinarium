@@ -67,6 +67,12 @@ Features/{Domain}/
   domain function; formatting a line is a pure function on the model.
 - No singleton read in a component: app services are read by the screen and passed down, or
   injected through the environment.
+- **A loop that waits asks whether its task was cancelled.** Once the view is gone,
+  `try? await Task.sleep` returns at once and the loop holds the main thread: test
+  `Task.isCancelled` in its condition, or let `try await` throw. `bun run ios:components` refuses the
+  loop that does neither; `// never cancelled: <why>` above it accepts one nothing can cancel.
+- **What the person did during a wait stays.** A page that reloads after a slow call merges the answer
+  into the current state: a heart given meanwhile is still there. A test toggles it during the wait.
 
 ## Loading and failures
 
@@ -112,6 +118,13 @@ a pattern to copy, not a requirement.
 Every mutation goes through one helper that posts a single data-changed notice once the write
 landed, carrying what changed when it is one row. Only screens listen; a page never subscribes.
 Coming back to a tab asks nothing once the server has answered.
+
+## Signing out leaves nothing of the account
+
+Signing out, or deleting the account, cancels the local reminders that carry the reader's data,
+ends the Live Activities and empties the widgets, beside the snapshots. Nothing is scheduled again,
+at launch or from a local journal, while nobody is signed in. A generic notification that names
+nothing of the account may stay. Unit test: sign out, then relaunch, nothing pending.
 
 ## Previews and tests
 
@@ -225,13 +238,18 @@ bun run ios:build
 
 ## Physical device
 
-The install on the person's phone closes a task that touched the app, once the screenshot of the
-change is approved, never before:
+The install on the person's phone closes a push, not a task: one install for everything the push
+carried, by the session that pushed, without asking.
 
-- **App only**: install right away, before any push. The phone talks to production, which has
-  not changed.
-- **Backend and app**: install after the push, once the Deploy workflow is green. Installing
-  earlier ships an app against a server that does not have its changes yet.
+- **The push started a Deploy**: install once it is green. Installing earlier ships an app against
+  a server that does not have its changes yet.
+- **It started none** (the app alone changed): install right after the push.
+- **A phone that does not answer** is said in the report, with what is left to install. The push
+  itself is done.
+
+A session that has not pushed installs only when the person asks for it, or to capture a screen
+they validate. It says so when `main` holds server changes that wait: the app would run against
+a server that lacks them.
 
 A build behind `origin/main` never goes on the phone: the install scripts run
 `scripts/require-current-main.sh` first, which refuses while the checkout lacks a commit of

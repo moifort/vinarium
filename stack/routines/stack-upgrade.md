@@ -7,7 +7,8 @@ title: Stack upgrades
 ---
 
 Work on this project only. Check both the read-only Renovate inventory and existing
-stack PRs. Verify the current version on main and the proposed version on the registry.
+stack PRs. Verify the current version on main and the latest version on the registry: the inventory has a date,
+stated in the report, and may offer what main already has or lack what was published since.
 If an applicable update has no PR, use a dedicated worktree and branch to prepare it.
 Use the stack label and an isolated dependency diff. Never duplicate an open upgrade.
 Other dependencies belong to the [dependency routine](dependency-upgrade.md).
