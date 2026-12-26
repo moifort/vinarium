@@ -113,7 +113,7 @@ ont un `.example` à côté. `SENTRY_AUTH_TOKEN` vit dans `.env`, jamais affich�
 - Restes de l'écran Admin, retiré le 2026-12-26, à nettoyer une fois le retrait déployé :
   - variables GitHub `GA4_PROPERTY_ID` et `ASC_VENDOR_NUMBER`, plus lues ;
   - accès Lecteur de `vinarium-runtime@vinarium-prod.iam.gserviceaccount.com` à la propriété GA4 ;
-  - document Firestore `admin-metrics/current` et champ `admin` de `user-profiles/<uid>` ;
+  - champ `admin` de `user-profiles/<uid>` ;
   - champ GraphQL `Me.isAdmin`, toujours faux : demandé à l'ouverture par toutes les versions
     jusqu'à la 1.10, à retirer quand plus aucune n'est servie.
 
