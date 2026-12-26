@@ -19,20 +19,6 @@ export const findProfile = (userId: UserId): Promise<UserProfile | undefined> =>
     return doc.data()
   })
 
-// How many accounts have a profile — a Firestore count() aggregate, one billed
-// query round-trip however large the collection grows, never a scan.
-export const countProfiles = async (): Promise<number> => {
-  const snap = await profiles().count().get()
-  return snap.data().count
-}
-
-// How many accounts completed onboarding on or after a moment — a count()
-// aggregate on a single-field range, which Firestore indexes on its own.
-export const countProfilesSince = async (since: Date): Promise<number> => {
-  const snap = await profiles().where('onboardingCompletedAt', '>=', since).count().get()
-  return snap.data().count
-}
-
 export const saveProfile = async (
   profile: UserProfile,
   batch?: WriteBatch,

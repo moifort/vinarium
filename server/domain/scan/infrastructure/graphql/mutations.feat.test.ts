@@ -37,7 +37,6 @@ const aShelf: { label: object; box: object }[] = [
   },
 ]
 
-const aStep = { promptTokens: 1, outputTokens: 1, thinkingTokens: 0 }
 const aScanResult = { recognized: true, name: 'Château Margaux', beverageType: 'wine' }
 const anEnrichment = {
   estimatedPrice: 650,
@@ -64,24 +63,40 @@ mock.module('~/domain/scan', () => ({
       return {
         result: aScanResult as unknown as ScanResult,
         cacheHit,
-        usage: options?.webSearch && !cacheHit ? { enrichment: aStep } : {},
+        searched: options?.webSearch === true && !cacheHit,
       }
     },
-    identifyWithCache: async (description: string) => {
+    identifyWithCache: async (
+      description: string,
+      _language: string,
+      options?: { webSearch?: boolean },
+    ) => {
       scanned.calls += 1
       scanned.description = description
       if (scanFails) throw scanFails
-      return { result: aScanResult as unknown as ScanResult, cacheHit, usage: {} }
+      return {
+        result: aScanResult as unknown as ScanResult,
+        cacheHit,
+        searched: options?.webSearch === true && !cacheHit,
+      }
     },
-    enrichBeverage: async () => {
+    enrichBeverage: async (
+      _input: object,
+      _language: string,
+      options?: { webSearch?: boolean },
+    ) => {
       scanned.enrichCalls += 1
       if (scanFails) throw scanFails
-      return { result: anEnrichment, cacheHit }
+      return {
+        result: anEnrichment,
+        cacheHit,
+        searched: options?.webSearch === true && !cacheHit,
+      }
     },
     detectBottles: async () => {
       scanned.detections += 1
       if (scanFails) throw scanFails
-      return { bottles: aShelf }
+      return aShelf
     },
     mergeEnrichment: (label: ScanResult, enriched: Record<string, unknown>) => ({
       ...label,
@@ -129,6 +144,13 @@ const scan = () => execute(`mutation { scanBeverage(imageBase64: "aGVsbG8=") { n
 
 const identify = (description = 'Château Margaux 2015') =>
   execute(`mutation { identifyBeverage(description: "${description}") { name recognized } }`)
+
+const enrich = () =>
+  execute(
+    `query { enrichBeverage(input: { name: "Château Margaux", beverageType: WINE }) { region } }`,
+  )
+
+const lookupsOfMonth = () => fake.snapshot('ai-usage').get(monthOf(new Date()))?.webLookups
 
 const errorCodeOf = (result: Awaited<ReturnType<typeof execute>>) =>
   result.errors?.[0]?.extensions?.code
@@ -226,10 +248,41 @@ describe('scanning without a subscription', () => {
   })
 })
 
+describe('while Google s searches are free', () => {
+  test('a lookup is counted for the project and taken from nobody', async () => {
+    await scan()
+
+    const month = monthOf(new Date())
+    expect(fake.snapshot('ai-usage').get(month)).toMatchObject({ webLookups: 1 })
+    expect(fake.snapshot('ai-quotas').get(`${userId}~${month}`)).not.toContainKey('paidSearches')
+  })
+
+  test('a cached label looks nothing up, so nothing is counted', async () => {
+    cacheHit = true
+
+    await scan()
+
+    expect(fake.snapshot('ai-usage').size).toBe(0)
+  })
+
+  test('a typed bottle and one completed after its scan each count their lookup', async () => {
+    await identify()
+    await enrich()
+
+    expect(lookupsOfMonth()).toBe(2)
+  })
+
+  test('the wines kept from a photo count one lookup each, however many bottles', async () => {
+    await addKept(`[${madiranTimes(3)}, ${tempier}]`)
+
+    expect(lookupsOfMonth()).toBe(2)
+  })
+})
+
 describe('once Google bills its searches', () => {
   beforeEach(() => {
     const month = monthOf(new Date())
-    fake.seed('ai-usage', month, { month, scans: 900, cacheHits: 0, webLookups: 900 })
+    fake.seed('ai-usage', month, { month, webLookups: 900 })
   })
 
   test('a lookup is taken from the paid ones of the month', async () => {
@@ -246,6 +299,23 @@ describe('once Google bills its searches', () => {
 
     expect((await scan()).errors).toBeUndefined()
     expect(scanned.webSearch).toBe(false)
+  })
+
+  test('every way to a lookup takes it from the paid ones', async () => {
+    await identify()
+    await enrich()
+    await addKept(`[${madiranTimes(3)}, ${tempier}]`)
+
+    const quota = fake.snapshot('ai-quotas').get(`${userId}~${monthOf(new Date())}`)
+    expect(quota).toMatchObject({ paidSearches: 4 })
+  })
+
+  test('a count out of reach neither fails the scan nor gives its lookup away', async () => {
+    fake.failCollectionWith('ai-usage', new Error('UNAVAILABLE'))
+
+    expect((await scan()).errors).toBeUndefined()
+    const quota = fake.snapshot('ai-quotas').get(`${userId}~${monthOf(new Date())}`)
+    expect(quota).toMatchObject({ scans: 1, paidSearches: 1 })
   })
 })
 

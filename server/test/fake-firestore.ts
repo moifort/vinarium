@@ -83,6 +83,7 @@ export const createFakeFirestore = () => {
   // read-modify-write went through one transaction rather than a bare set.
   const transactions: BatchOp[][] = []
   let commitError: Error | undefined
+  const outages = new Map<string, Error>()
   let generatedIds = 0
   let docReads = 0
   let queryReads = 0
@@ -335,6 +336,12 @@ export const createFakeFirestore = () => {
     }),
   })
 
+  const reachable = (name: string): FakeCollection => {
+    const outage = outages.get(name)
+    if (outage) throw outage
+    return makeCollection(name)
+  }
+
   const makeCollection = (name: string, converter?: Converter): FakeCollection => ({
     withConverter: (next) => makeCollection(name, next),
     doc: (id) => makeRef(name, id ?? `generated-${++generatedIds}`, converter),
@@ -445,7 +452,7 @@ export const createFakeFirestore = () => {
 
   return {
     db: {
-      collection: makeCollection,
+      collection: reachable,
       batch: makeBatch,
       getAll,
       runTransaction,
@@ -491,6 +498,10 @@ export const createFakeFirestore = () => {
     },
     failCommitsWith: (error: Error) => {
       commitError = error
+    },
+    // One collection out of reach while the others answer.
+    failCollectionWith: (collection: string, error: Error) => {
+      outages.set(collection, error)
     },
   }
 }

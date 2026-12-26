@@ -12,8 +12,7 @@ https://claude.ai/artifact/A2GU9AgwrjxJM1c8Nb6jGA. It is not the SwiftUI preview
 - One `project/<Name>.dc.html` artboard per screen, in rows by feature on the page "App":
   opening (`Ouverture`, `Connexion`), onboarding (`Onboarding-*`), home (`Main`, `Accueil-*`),
   cellar (`Cave-*`, `Journal*`, `Nouvelle-cave-*`), wines (`Vins-*`), wine sheet (`Fiche-*`,
-  `Deplacer*`), scan (`Scan-*`), search (`Recherche*`), settings, Premium (`Premium-*`), admin
-  (`Admin*`).
+  `Deplacer*`), scan (`Scan-*`), search (`Recherche*`), settings, Premium (`Premium-*`).
 - Layout lives in `project/canvas.json` (`boards`, `order`). A new artboard sits 80 px from its
   siblings in the same row, with its `boards` entry and `order` slot.
 - Every screen carries a `mode` tweak, `Clair` by default or `Sombre`: `renderVals()` turns it into

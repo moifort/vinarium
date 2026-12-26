@@ -7,7 +7,7 @@ resource "random_password" "admin_token" {
 locals {
   admin_token_value = var.admin_token != null ? var.admin_token : random_password.admin_token[0].result
 
-  # The App Store Connect API key, read from disk like the Apple Sign-In key.
+  # The App Store Connect API key, which the server no longer reads.
   asc_private_key_value = var.asc_private_key_path != "" ? file(var.asc_private_key_path) : ""
 
   secret_values = {
@@ -16,6 +16,13 @@ locals {
     sentry-dsn      = var.sentry_dsn
     asc-private-key = local.asc_private_key_value
   }
+
+  # Secrets on their way out: kept here, no longer given to the service. Terraform
+  # destroys a secret before it updates the service that named it, whatever
+  # `depends_on` says, and an instance of the serving revision started in between, or
+  # after a failed rollout, finds no secret and does not boot. So a secret leaves in
+  # two deploys: listed here in the first, removed everywhere in the next.
+  retired_secret_ids = ["asc-private-key"]
 
   # Secret Manager rejects empty payloads, so we drive iteration off a
   # non-sensitive set of secret IDs and skip optional ones (sentry-dsn,

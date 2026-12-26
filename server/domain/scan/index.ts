@@ -1,5 +1,4 @@
 import { createHash } from 'node:crypto'
-import type { AiStepUsage } from '~/domain/admin/types'
 import { retainedSubtype, SUBTYPES_BY_BEVERAGE } from '~/domain/beverage/business-rules'
 import {
   BEVERAGE_SUBTYPE_VALUES,
@@ -34,7 +33,6 @@ import type {
   ScanLanguage,
   ScanResult,
 } from '~/domain/scan/types'
-import { Count } from '~/domain/shared/primitives'
 import type { Eur as EurType } from '~/domain/shared/types'
 import { config } from '~/system/config/index'
 import { callGemini, type GeminiUsage, responseTextOf } from '~/system/gemini/index'
@@ -65,24 +63,14 @@ const UNPRICED_CACHE_TTL_MS = 24 * 60 * 60 * 1000
 
 const logger = createLogger('scan')
 
-// What the Gemini calls of one scan consumed, absent for a step that never ran
-// (a cache hit, an unrecognized label, or a fast scan whose enrichment runs
-// asynchronously from the review screen).
-export type ScanUsage = { vision?: AiStepUsage; enrichment?: AiStepUsage }
-
-const capturedUsage = (
-  step: 'vision' | 'enrichment',
-  usage: GeminiUsage | undefined,
-): AiStepUsage | undefined => {
-  if (!usage) return undefined
+// What Gemini says the call cost. Thinking tokens bill at the output rate, so
+// they are kept apart: the free allowance and the price are sized on these
+// numbers (docs/freemium-economics.md), which the logs carry for each call.
+const logUsage = (step: 'vision' | 'enrichment', usage: GeminiUsage | undefined) => {
+  if (!usage) return
   logger.info(
     `${step}: ${usage.promptTokenCount ?? 0} in, ${usage.candidatesTokenCount ?? 0} out, ${usage.thoughtsTokenCount ?? 0} thinking`,
   )
-  return {
-    promptTokens: Count(usage.promptTokenCount ?? 0),
-    outputTokens: Count(usage.candidatesTokenCount ?? 0),
-    thinkingTokens: Count(usage.thoughtsTokenCount ?? 0),
-  }
 }
 
 const normalizeSegment = (value?: string | number | null): string =>
@@ -103,8 +91,8 @@ const hasEnrichFields = (enriched: EnrichResult): boolean =>
 export namespace Scan {
   // `cacheHit` is what the quota is metered on: a cached label costs nothing, so
   // it must not spend anyone's allowance. Only a scan that really reached Gemini
-  // is billed to us, and only that one is billed to the caller. `usage` carries
-  // what the calls that did run consumed, for the admin cost metrics.
+  // is billed to us, and only that one is billed to the caller. `searched` says
+  // whether a web lookup reached Google, which counts its searches apart.
   //
   // When `enrich` is false, the scan returns right after reading the label so
   // the app can open the review screen immediately and call `enrichBeverage`
@@ -114,7 +102,7 @@ export namespace Scan {
     language: ScanLanguage,
     description?: BottleDescription,
     options: { enrich?: boolean; webSearch?: boolean } = {},
-  ): Promise<{ result: ScanResult; cacheHit: boolean; usage: ScanUsage }> => {
+  ): Promise<{ result: ScanResult; cacheHit: boolean; searched: boolean }> => {
     // End-to-end runs answer with a fixed label instead of calling Gemini: the
     // models cost money, take seconds and never answer twice the same, none of
     // which a release gate can rely on. Counted as a real scan (cacheHit false)
@@ -130,19 +118,15 @@ export namespace Scan {
     if (cached)
       return enrich && options.webSearch !== false
         ? pricedAgain(cached, description)
-        : { result: ScanResultSchema.parse(cached.result), cacheHit: true, usage: {} }
+        : { result: ScanResultSchema.parse(cached.result), cacheHit: true, searched: false }
 
-    const { result: scanResult, usage: vision } = await scanLabel(
-      imageBuffer,
-      language,
-      description,
-    )
+    const scanResult = await scanLabel(imageBuffer, language, description)
     // Nothing recognized: skip enrichment and caching so a fresh attempt starts over.
-    if (!scanResult.recognized) return { result: scanResult, cacheHit: false, usage: { vision } }
+    if (!scanResult.recognized) return { result: scanResult, cacheHit: false, searched: false }
 
-    if (!enrich) return { result: scanResult, cacheHit: false, usage: { vision } }
+    if (!enrich) return { result: scanResult, cacheHit: false, searched: false }
 
-    const { result: enriched, usage: enrichment } = await enrichBeverage(
+    const { result: enriched, searched } = await enrichBeverage(
       toEnrichInput(scanResult, description),
       language,
       options,
@@ -154,7 +138,7 @@ export namespace Scan {
       repository
         .save({ imageHash: key, language, result: merged, cachedAt: new Date() })
         .catch(() => {})
-    return { result: merged, cacheHit: false, usage: { vision, enrichment } }
+    return { result: merged, cacheHit: false, searched }
   }
 
   // A label kept without its price is looked up on the web again once a day: the
@@ -163,19 +147,19 @@ export namespace Scan {
   const pricedAgain = async (
     { imageHash, language, result, cachedAt }: CachedScanResult,
     description?: BottleDescription,
-  ): Promise<{ result: ScanResult; cacheHit: boolean; usage: ScanUsage }> => {
+  ): Promise<{ result: ScanResult; cacheHit: boolean; searched: boolean }> => {
     // Re-parse cached results: entries written before multi-beverage support
     // have no beverageType and get the wine default.
     const label = ScanResultSchema.parse(result)
     if (label.estimatedPrice || Date.now() - cachedAt.getTime() < UNPRICED_CACHE_TTL_MS)
-      return { result: label, cacheHit: true, usage: {} }
-    const { result: enriched, usage: enrichment } = await enrichBeverage(
+      return { result: label, cacheHit: true, searched: false }
+    const { result: enriched, searched } = await enrichBeverage(
       toEnrichInput(label, description),
       language,
     )
     const merged = mergeEnrichment(label, enriched)
     repository.save({ imageHash, language, result: merged, cachedAt: new Date() }).catch(() => {})
-    return { result: merged, cacheHit: true, usage: { enrichment } }
+    return { result: merged, cacheHit: true, searched }
   }
 
   // A text lookup, including old cached answers, has no photographic evidence.
@@ -188,7 +172,7 @@ export namespace Scan {
     description: BottleDescription,
     language: ScanLanguage,
     { webSearch = true }: { webSearch?: boolean } = {},
-  ): Promise<{ result: ScanResult; cacheHit: boolean; usage: ScanUsage }> => {
+  ): Promise<{ result: ScanResult; cacheHit: boolean; searched: boolean }> => {
     if (import.meta.dev && config().scanStub) {
       const stub = stubbed()
       return { ...stub, result: withoutPhoto(stub.result) }
@@ -199,18 +183,17 @@ export namespace Scan {
     if (cached) {
       const kept = webSearch
         ? await pricedAgain(cached)
-        : { result: ScanResultSchema.parse(cached.result), cacheHit: true, usage: {} }
+        : { result: ScanResultSchema.parse(cached.result), cacheHit: true, searched: false }
       return { ...kept, result: withoutPhoto(kept.result) }
     }
 
-    const { result, usage: read } = await identifyFromText(description, language, webSearch)
-    // Without the web it is a plain reading: never kept, and counted as one.
-    if (!webSearch) return { result, cacheHit: false, usage: { vision: read } }
-    const enrichment = read
-    if (!result.recognized) return { result, cacheHit: false, usage: { enrichment } }
+    const result = await identifyFromText(description, language, webSearch)
+    // Without the web it is a plain reading, never kept.
+    if (!webSearch) return { result, cacheHit: false, searched: false }
+    if (!result.recognized) return { result, cacheHit: false, searched: true }
 
     repository.save({ imageHash: key, language, result, cachedAt: new Date() }).catch(() => {})
-    return { result, cacheHit: false, usage: { enrichment } }
+    return { result, cacheHit: false, searched: true }
   }
 
   // Web enrichment for an already-identified beverage. Backed by a shared
@@ -221,8 +204,9 @@ export namespace Scan {
     input: EnrichBeverageInput,
     language: ScanLanguage,
     { webSearch = true }: { webSearch?: boolean } = {},
-  ): Promise<{ result: EnrichResult; cacheHit: boolean; usage?: AiStepUsage }> => {
-    if (import.meta.dev && config().scanStub) return { result: STUBBED_ENRICHMENT, cacheHit: false }
+  ): Promise<{ result: EnrichResult; cacheHit: boolean; searched: boolean }> => {
+    if (import.meta.dev && config().scanStub)
+      return { result: STUBBED_ENRICHMENT, cacheHit: false, searched: false }
 
     const key = enrichmentCacheKey(input)
     // A user note can narrow an ambiguous bottle (e.g. "cuvée vieilles vignes");
@@ -234,28 +218,29 @@ export namespace Scan {
         // With no lookup left, an unpriced answer is still better than none.
         const ttl =
           result.estimatedPrice || !webSearch ? ENRICHMENT_CACHE_TTL_MS : UNPRICED_CACHE_TTL_MS
-        if (Date.now() - cached.cachedAt.getTime() < ttl) return { result, cacheHit: true }
+        if (Date.now() - cached.cachedAt.getTime() < ttl)
+          return { result, cacheHit: true, searched: false }
       }
     }
 
-    if (!webSearch) return { result: {}, cacheHit: false }
-    const { result, usage } = await enrichWithSearch(input, language)
+    if (!webSearch) return { result: {}, cacheHit: false, searched: false }
+    const { result, searched } = await enrichWithSearch(input, language)
     if (!result.estimatedPrice)
       logger.info('enrichment found no price', { beverageType: input.beverageType })
     if (!input.description && hasEnrichFields(result)) {
       repository.saveEnrichment({ key, language, result, cachedAt: new Date() }).catch(() => {})
     }
-    return { result, cacheHit: false, usage }
+    return { result, cacheHit: false, searched }
   }
 
   // Keeps a typed description or enrichment key from ever colliding with image bytes.
   const TEXT_KEY_PREFIX = 'text:'
   const ENRICH_KEY_PREFIX = 'enrich:'
 
-  const stubbed = (): { result: ScanResult; cacheHit: boolean; usage: ScanUsage } => ({
+  const stubbed = (): { result: ScanResult; cacheHit: boolean; searched: boolean } => ({
     result: STUBBED_LABEL,
     cacheHit: false,
-    usage: {},
+    searched: false,
   })
 
   // What a stubbed scan returns. A complete wine — the review form shows every
@@ -592,7 +577,7 @@ Dans le même objet labelTraits, relève séparément les détails du contenant.
     imageBuffer: Buffer,
     language: ScanLanguage,
     description?: BottleDescription,
-  ): Promise<{ result: ScanResult; usage?: AiStepUsage }> => {
+  ): Promise<ScanResult> => {
     const prompt = `Analyse cette image d'étiquette de boisson alcoolisée et extrais fidèlement les informations visibles.\n\nÉTAPE 0 — Détermine recognized : mets recognized=false et name="" si l'image n'est PAS une étiquette ni une caisse de boisson identifiable (aucune étiquette lisible, objet quelconque, photo floue ou illisible). Sinon mets recognized=true et poursuis. Ne mets recognized=false que si tu ne peux vraiment rien identifier.\n\n${extractionSteps(language, false)}\n\n${CASE_RULE}\n\n${LABEL_STEP}`
     // What the photographer typed alongside goes last: the label comes first,
     // the text fills what it does not show and settles what it leaves unclear.
@@ -616,10 +601,10 @@ Dans le même objet labelTraits, relève séparément les détails du contenant.
       VISION_TIMEOUT_MS,
     )
 
-    const usage = capturedUsage('vision', response.usageMetadata)
+    logUsage('vision', response.usageMetadata)
     const text = responseTextOf(response)
     if (!text) throw new Error('Gemini did not return structured wine data')
-    return { result: parseScanResponse(text, jpegRatio(imageBuffer)), usage }
+    return parseScanResponse(text, jpegRatio(imageBuffer))
   }
 
   // One grounded call for a typed description: identifies the bottle and
@@ -628,7 +613,7 @@ Dans le même objet labelTraits, relève séparément les détails du contenant.
     description: BottleDescription,
     language: ScanLanguage,
     webSearch: boolean,
-  ): Promise<{ result: ScanResult; usage?: AiStepUsage }> => {
+  ): Promise<ScanResult> => {
     const prompt = `Identifie et enrichis la boisson alcoolisée désignée par ce texte, écrit par quelqu'un qui décrit une bouteille sans la photographier : « ${description} ».
 
 ${webSearch ? 'Utilise la recherche web' : 'Sers-toi de tes connaissances, sans rien inventer,'} pour vérifier le producteur, l'appellation, la région, le pays, les cépages, le degré d'alcool, la fenêtre de garde et le prix moyen actuel en euros. Si le texte donne déjà un prix ou un degré, conserve-le.
@@ -661,7 +646,6 @@ Réponds UNIQUEMENT avec un objet JSON strict (sans markdown, sans commentaire) 
   "labelTraits": null
 }`
 
-    let lastUsage: AiStepUsage | undefined
     for (let attempt = 0; attempt < 2; attempt++) {
       const response = await callGemini(
         SEARCH_API_URL,
@@ -672,11 +656,11 @@ Réponds UNIQUEMENT avec un objet JSON strict (sans markdown, sans commentaire) 
         },
         IDENTIFY_TIMEOUT_MS,
       )
-      lastUsage = capturedUsage('enrichment', response.usageMetadata)
+      logUsage('enrichment', response.usageMetadata)
       const text = responseTextOf(response)
       if (!text) continue
       try {
-        return { result: withoutPhoto(parseScanResponse(text)), usage: lastUsage }
+        return withoutPhoto(parseScanResponse(text))
       } catch (error) {
         if (attempt === 0) {
           logger.warn('identify response unparseable, retrying', { error })
@@ -691,7 +675,7 @@ Réponds UNIQUEMENT avec un objet JSON strict (sans markdown, sans commentaire) 
   const enrichWithSearch = async (
     input: EnrichBeverageInput,
     language: ScanLanguage,
-  ): Promise<{ result: EnrichResult; usage?: AiStepUsage }> => {
+  ): Promise<{ result: EnrichResult; searched: boolean }> => {
     const details = [
       input.name,
       input.domain,
@@ -748,7 +732,9 @@ ${input.beverageType === 'wine' ? wineFields : otherFields}
 Toutes les valeurs textuelles doivent être en ${LANGUAGE_NAMES[language]} (noms de pays, régions, cépages, etc.).
 Utilise les données les plus récentes disponibles sur le web. Si tu ne trouves pas une information, mets null.`
 
-    let lastUsage: AiStepUsage | undefined
+    // True once Google answered, whatever the answer was worth: that is when it
+    // counts the searches.
+    let searched = false
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const response = await callGemini(
@@ -760,20 +746,21 @@ Utilise les données les plus récentes disponibles sur le web. Si tu ne trouves
           },
           SEARCH_TIMEOUT_MS,
         )
-        lastUsage = capturedUsage('enrichment', response.usageMetadata)
+        searched = true
+        logUsage('enrichment', response.usageMetadata)
         const text = responseTextOf(response)
-        if (!text) return { result: {}, usage: lastUsage }
-        return { result: parseEnrichResponse(text), usage: lastUsage }
+        if (!text) return { result: {}, searched }
+        return { result: parseEnrichResponse(text), searched }
       } catch (error) {
         if (attempt === 0 && error instanceof SyntaxError) {
           logger.warn('enrichment JSON unparseable, retrying', { error, name: input.name })
           continue
         }
         logger.warn('enrichment failed', { error, name: input.name })
-        return { result: {}, usage: lastUsage }
+        return { result: {}, searched }
       }
     }
-    return { result: {}, usage: lastUsage }
+    return { result: {}, searched }
   }
 
   /** What one 75 cl bottle sells for today, looked up on the web. `reference` is the
@@ -785,7 +772,7 @@ Utilise les données les plus récentes disponibles sur le web. Si tu ne trouves
   export const marketPriceOf = async (
     beverage: Beverage,
     reference?: EurType,
-  ): Promise<{ price?: EurType; usage?: AiStepUsage }> => {
+  ): Promise<EurType | undefined> => {
     const wine = beverage.beverageType === 'wine' ? beverage.wine : undefined
     const details = [
       beverage.name,
@@ -827,15 +814,15 @@ Relève le prix d'UNE bouteille au format standard (75 cl pour un vin, 70 cl pou
       },
       SEARCH_TIMEOUT_MS,
     )
-    const usage = capturedUsage('enrichment', response.usageMetadata)
+    logUsage('enrichment', response.usageMetadata)
     // The shops and the closing JSON may come in separate parts.
     const text = response.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('')
     try {
-      return { price: parseMarketPrice(text), usage }
+      return parseMarketPrice(text)
     } catch (error) {
       // The service answered, and billed the search: only the price is missing.
       logger.info('market price answer unreadable', { error })
-      return { usage }
+      return undefined
     }
   }
 
@@ -846,8 +833,8 @@ Relève le prix d'UNE bouteille au format standard (75 cl pour un vin, 70 cl pou
   export const detectBottles = async (
     imageBuffer: Buffer,
     language: ScanLanguage,
-  ): Promise<{ bottles: DetectedBottle[]; usage?: AiStepUsage }> => {
-    if (import.meta.dev && config().scanStub) return { bottles: STUBBED_BOTTLES }
+  ): Promise<DetectedBottle[]> => {
+    if (import.meta.dev && config().scanStub) return STUBBED_BOTTLES
     const prompt = `Cette photo montre plusieurs bouteilles de boissons alcoolisées (une caisse, une étagère, un casier, une table). Repère chaque bouteille dont l'étiquette principale est tournée vers l'objectif, de gauche à droite puis de haut en bas, au plus ${MAX_BOTTLES_PER_PHOTO}. Ignore une bouteille vue de dos, couchée sans étiquette visible ou coupée par le bord au point de n'en rien voir.
 
 Commence par les caisses de vin, fermées ou ouvertes : si des bouteilles sont couchées entre les parois d'un emballage en bois ou en carton, c'est lui l'entrée, même s'il occupe toute la photo. Une caisse est UNE entrée, dont box_2d englobe la caisse entière : ses bouteilles visibles n'ont pas d'entrée à elles. Un emballage ouvert qui mélange plusieurs vins n'est pas une caisse : liste ses bouteilles une à une.
@@ -884,13 +871,10 @@ ${LABEL_STEP}`
       },
       DETECTION_TIMEOUT_MS,
     )
-    const usage = capturedUsage('vision', response.usageMetadata)
+    logUsage('vision', response.usageMetadata)
     const text = responseTextOf(response)
     if (!text) throw new Error('Gemini did not return the bottles of the photo')
-    return {
-      bottles: parseDetectionResponse(text, jpegRatio(imageBuffer)).slice(0, MAX_BOTTLES_PER_PHOTO),
-      usage,
-    }
+    return parseDetectionResponse(text, jpegRatio(imageBuffer)).slice(0, MAX_BOTTLES_PER_PHOTO)
   }
 
   // The single-label schema, one per bottle, each with its box first so the

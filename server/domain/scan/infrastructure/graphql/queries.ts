@@ -1,4 +1,3 @@
-import { AdminCommand } from '~/domain/admin/command'
 import { EntitlementQuery } from '~/domain/entitlement/query'
 import { Scan } from '~/domain/scan'
 import { EnrichBeverageInputType } from '~/domain/scan/infrastructure/graphql/inputs'
@@ -35,7 +34,7 @@ builder.queryField('enrichBeverage', (t) =>
       const language = scanLanguageFrom(event && getHeader(event, 'accept-language'))
       try {
         const searches = await ScanUseCase.webSearchesOf(userId)
-        const { result, usage } = await Scan.enrichBeverage(
+        const { result, searched } = await Scan.enrichBeverage(
           {
             name: input.name,
             beverageType: input.beverageType,
@@ -55,8 +54,7 @@ builder.queryField('enrichBeverage', (t) =>
           language,
           { webSearch: searches.left > 0 },
         )
-        await searches.made(usage)
-        if (usage) await AdminCommand.recordEnrichmentUsage(usage).catch(() => {})
+        await searches.made(searched ? 1 : 0)
         return result
       } catch (error) {
         logger.warn('enrichBeverage failed', { error, name: input.name })

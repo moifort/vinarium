@@ -2,7 +2,7 @@
 # (made in the console) holds every project of the billing account, so the observer is not
 # given it: it reads an authorized view that keeps this project's rows only.
 #
-# Off while no export is configured, as the admin metrics are.
+# Off while no export is configured.
 locals {
   billing_export = var.gcp_billing_table == "" ? {} : {
     this = zipmap(["project", "dataset", "table"], split(".", var.gcp_billing_table))

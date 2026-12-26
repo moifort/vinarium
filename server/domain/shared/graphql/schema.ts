@@ -101,8 +101,4 @@ import '~/domain/attachment/infrastructure/graphql/mutations'
 import '~/domain/comment/infrastructure/graphql/types'
 import '~/domain/comment/infrastructure/graphql/mutations'
 
-// Admin (the app's monthly economics, admin accounts only)
-import '~/domain/admin/infrastructure/graphql/types'
-import '~/domain/admin/infrastructure/graphql/queries'
-
 export const schema = builder.toSchema()

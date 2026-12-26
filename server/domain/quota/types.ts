@@ -31,6 +31,14 @@ export type ScanCredit = {
   yearlyWelcomedAt?: Date
 }
 
+/** The web lookups of every account together in one month. Google gives its free
+ *  searches to the project, not to an account, so they are counted once: a single
+ *  document per month, whose id IS the month. */
+export type MonthLookups = {
+  month: QuotaMonth
+  webLookups?: Count
+}
+
 /** Which counter the next scan comes out of. The month goes first because it
  *  refills on the 1st and the grant never does — spending the grant while the
  *  month still had room would quietly burn a one-off on a scan that was free. */

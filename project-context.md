@@ -110,24 +110,27 @@ ont un `.example` à côté. `SENTRY_AUTH_TOKEN` vit dans `.env`, jamais affich�
 
 ## Travaux en attente
 
-- Écran Admin : le flag `admin: true` se pose à la main sur `user-profiles/<uid>` en console
-  Firestore.
+- Restes de l'écran Admin, retiré le 2026-12-26, à nettoyer une fois le retrait déployé :
+  - secret `asc-private-key` : le vider de `retired_secret_ids` et le retirer de `infra/secrets.tf`,
+    `infra/variables.tf` et `deploy.yml`, dans un déploiement suivant ;
+  - variables GitHub `GA4_PROPERTY_ID` et `ASC_VENDOR_NUMBER`, plus lues ;
+  - accès Lecteur de `vinarium-runtime@vinarium-prod.iam.gserviceaccount.com` à la propriété GA4 ;
+  - document Firestore `admin-metrics/current` et champ `admin` de `user-profiles/<uid>` ;
+  - champ GraphQL `Me.isAdmin`, toujours faux : demandé à l'ouverture par toutes les versions
+    jusqu'à la 1.10, à retirer quand plus aucune n'est servie.
 
 ## Facturation
 
 - Export BigQuery du compte de facturation `01B9B2-D51D23-1EF14D` :
   `vinarium-prod.billing_export.gcp_billing_export_v1_01B9B2_D51D23_1EF14D`, variable GitHub
   `GCP_BILLING_TABLE`. Il contient les lignes de tous les projets du compte (Shiori compris) :
-  le serveur filtre sur son propre projet. Environ un jour de retard.
+  toujours filtrer sur `project.id`. Environ un jour de retard.
 - Gemini y apparaît sous `service.description = 'Gemini API'`, sans ligne de crédit en usage
   prépayé ; l'infrastructure porte les crédits du niveau gratuit.
 - Clé Gemini du serveur : clé « Vinarium server » du projet `vinarium-prod`
   (`74856748-4e74-41d4-9a7b-75c100003fb1`), limitée à `generativelanguage.googleapis.com`, posée
   dans le secret `GEMINI_API_KEY` le 2026-10-04. Avant, elle vivait dans le projet AI Studio
-  partagé « Perso », hors de l'export : `FIRST_BILLED_MONTH` vaut `2026-10`, aucune comparaison
-  avec un mois antérieur. L'ancienne clé « Perso » reste valide tant qu'elle n'est pas supprimée.
-- `ASC_VENDOR_NUMBER` (`94007373`) est posé : les revenus App Store remontent.
-- Sessions GA4 : `vinarium-runtime@vinarium-prod.iam.gserviceaccount.com` est Lecteur de la
-  propriété `548838755` (accordé le 2026-10-04), variable GitHub `GA4_PROPERTY_ID` posée. Dans le
-  navigateur intégré, la gestion des accès GA4 ne s'affiche qu'avec `?authuser=0` (l'adresse
-  `authuser=thibaut@polyforms.co` laisse le panneau vide, réponse 401).
+  partagé « Perso », hors de l'export : avant octobre 2026, l'export ne contient pas Gemini.
+  L'ancienne clé « Perso » reste valide tant qu'elle n'est pas supprimée.
+- Accès GA4 : dans le navigateur intégré, la gestion des accès ne s'affiche qu'avec `?authuser=0`
+  (l'adresse `authuser=thibaut@polyforms.co` laisse le panneau vide, réponse 401).

@@ -156,9 +156,10 @@ read (read-only) to explain it; never copy users' personal data into the report.
 
 Aggregate figures only.
 
-- **Users**: the admin metrics projection, Firestore document `admin-metrics/current`
-  (`totalUsers`, `newUsers` this month, `premium.total`, `newPremium`, `refreshedAt`). Its
-  `sessions.days` array carries GA4 sessions per day.
+- **Users**: count aggregations on Firestore. Accounts are the `user-profiles` documents, those
+  of the month have an `onboardingCompletedAt` since its 1st (UTC). Subscribers are the
+  `entitlements` whose `expiresAt` is ahead (a refunded one still counts until that date), those
+  of the month have a `startedAt` since its 1st, a free trial included.
 - **Per day over 8 days**: GraphQL requests, mutations (from per-operation logs if they exist),
   distinct devices (approximated by distinct `remoteIp`), app builds seen (first token of
   `userAgent`, `Vinarium/<build>`), 5xx count.
@@ -173,10 +174,17 @@ Aggregate figures only.
 export CLOUDSDK_CONFIG=$HOME/.config/vinarium-observer/gcloud
 TOK=$(gcloud auth print-access-token)
 FS='https://firestore.googleapis.com/v1/projects/vinarium-prod/databases/(default)/documents'
-curl -s -H "Authorization: Bearer $TOK" "$FS/admin-metrics/current" | jq -c '.fields |
-  {totalUsers, newUsers, newPremium, premium: .premium.mapValue.fields.total, refreshedAt,
-   sessions: (.sessions.mapValue.fields.days.arrayValue.values // [] |
-     map(.mapValue.fields | [.day.stringValue, .sessions.integerValue]) | .[-8:])}'
+count_since() { curl -s -H "Authorization: Bearer $TOK" -H 'Content-Type: application/json' \
+  -X POST "${FS}:runAggregationQuery" -d "{\"structuredAggregationQuery\":{\"structuredQuery\":{
+    \"from\":[{\"collectionId\":\"$1\"}],\"where\":{\"fieldFilter\":{\"field\":{\"fieldPath\":\"$2\"},
+    \"op\":\"GREATER_THAN_OR_EQUAL\",\"value\":{\"timestampValue\":\"$3\"}}}},
+    \"aggregations\":[{\"alias\":\"n\",\"count\":{}}]}}" |
+  jq -r '.[0].result.aggregateFields.n.integerValue'; }
+now=$(date -u +%Y-%m-%dT%H:%M:%SZ) month=$(date -u +%Y-%m-01T00:00:00Z)
+echo "accounts $(count_since user-profiles onboardingCompletedAt 2020-01-01T00:00:00Z)"
+echo "accounts this month $(count_since user-profiles onboardingCompletedAt "$month")"
+echo "subscribers $(count_since entitlements expiresAt "$now")"
+echo "subscribed this month $(count_since entitlements startedAt "$month")"
 for d in 1 7; do since=$(date -u -v-${d}d +%Y-%m-%dT%H:%M:%SZ)
   curl -s -H "Authorization: Bearer $TOK" -H 'Content-Type: application/json' -X POST \
     "${FS}:runAggregationQuery" -d "{\"structuredAggregationQuery\":{\"structuredQuery\":{
@@ -277,7 +285,7 @@ In French, short.
 2. Four sections, each in plain words:
    - **Coûts**: yesterday's total and per service, against the 7-day average.
    - **Performances**: p50 / p95 / p99, 5xx rate, instances, cold starts.
-   - **Activité**: users, sessions, requests, devices, content added, trend.
+   - **Activité**: users, subscribers, requests, devices, content added, trend.
    - **Monitoring**: CI, Deploy, and a table of every scheduler job.
 3. **Corrigé**: commit hashes and the CI result per workflow.
 4. **À décider**: the proposals that need the user.

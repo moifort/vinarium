@@ -4,7 +4,7 @@ import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
 
-const { PREMIUM_MONTHLY_SCANS } = await import('~/domain/quota/business-rules')
+const { monthOf, PREMIUM_MONTHLY_SCANS } = await import('~/domain/quota/business-rules')
 const { QuotaCommand } = await import('~/domain/quota/command')
 const { QuotaQuery } = await import('~/domain/quota/query')
 
@@ -148,6 +148,43 @@ describe('recording a web lookup Google billed', () => {
 
     expect((await QuotaQuery.ofCurrentMonth(user('u1'))).scans as number).toBe(0)
     expect((await QuotaQuery.creditOf(user('u1'))).scans as number).toBe(GRANTED)
+  })
+})
+
+describe('counting the web lookups of the project', () => {
+  const month = () => monthOf(new Date()) as string
+
+  test('adds them up on the month s single document, one write each and no read', async () => {
+    await QuotaCommand.recordLookups(1)
+    await QuotaCommand.recordLookups(3)
+
+    expect(fake.snapshot('ai-usage').get(month())).toEqual({ month: month(), webLookups: 4 })
+    expect(fake.reads).toBe(0)
+    expect(fake.directWrites).toHaveLength(2)
+  })
+
+  test('keeps the free searches going until the month has used them', async () => {
+    expect(await QuotaQuery.freeSearchesLeft()).toBe(true)
+
+    await QuotaCommand.recordLookups(900)
+
+    expect(await QuotaQuery.freeSearchesLeft()).toBe(false)
+  })
+
+  test('starts from the count already stored, whatever else its document holds', async () => {
+    fake.seed('ai-usage', month(), { month: month(), scans: 950, cacheHits: 12, webLookups: 899 })
+    expect(await QuotaQuery.freeSearchesLeft()).toBe(true)
+
+    await QuotaCommand.recordLookups(1)
+
+    expect(await QuotaQuery.freeSearchesLeft()).toBe(false)
+  })
+
+  test('out of reach, bills the searches rather than giving them away, and fails nobody', async () => {
+    fake.failCollectionWith('ai-usage', new Error('UNAVAILABLE'))
+
+    expect(await QuotaQuery.freeSearchesLeft()).toBe(false)
+    expect(await QuotaCommand.recordLookups(1)).toBeUndefined()
   })
 })
 

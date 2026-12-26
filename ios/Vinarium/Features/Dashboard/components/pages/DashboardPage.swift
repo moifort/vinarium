@@ -14,8 +14,6 @@ struct DashboardPage: View {
     var onConfigureCellar: (DashboardCellar.Setup) -> Void = { _ in }
     /// Opens the add flow, as the Scanner tab does: the empty cellar's one button.
     var onScanTapped: () -> Void = {}
-    /// Admin only: opens the metrics sheet. Nil hides the button for every other account.
-    var onAdminTapped: (() -> Void)?
 
     /// Shiori's bar: the page's name on the left and round buttons on the right, over the
     /// page with no ground of its own. Out of sight as the page opens, sent away while
@@ -90,15 +88,6 @@ struct DashboardPage: View {
                 ScrollBarItem(bar: bar) { ScrollBarTitle(title: "Accueil") }
             }
             .sharedBackgroundVisibility(.hidden)
-            if let onAdminTapped {
-                ToolbarItem(placement: .topBarTrailing) {
-                    ScrollBarItem(bar: bar) {
-                        ScrollBarButton(title: "Admin", systemImage: "shield", action: onAdminTapped)
-                            .accessibilityIdentifier("dashboard-admin-button")
-                    }
-                }
-                .sharedBackgroundVisibility(.hidden)
-            }
             // Round buttons, each on its own glass: the settings, then the search.
             ToolbarItem(placement: .topBarTrailing) {
                 ScrollBarItem(bar: bar) {
@@ -240,7 +229,7 @@ extension DashboardPage.Content {
 
 #Preview("With data") {
     NavigationStack {
-        DashboardPage(content: .sample, onAdminTapped: {})
+        DashboardPage(content: .sample)
     }
 }
 

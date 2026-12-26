@@ -37,14 +37,6 @@ struct DebugGallery: View {
             LoginView()
         case "welcome":
             WelcomePage(onNext: {})
-        case "adminHome":
-            NavigationStack { AdminDashboard() }
-        case "adminSheet":
-            NavigationStack { AdminDashboard(adminShown: true) }
-        case "adminSheetFirstMonth":
-            NavigationStack { AdminDashboard(adminShown: true, metrics: .previewFirstMonth) }
-        case "adminSheetBeforeRefresh":
-            NavigationStack { AdminDashboard(adminShown: true, metrics: .previewBeforeRefresh) }
         case "wines":
             NavigationStack { WinesPage(showcase: .preview, onAction: { _ in }) }
                 .environment(SearchPresenter())
@@ -287,17 +279,6 @@ struct DebugGallery: View {
                         cachedCellar
                     }
                 }
-                Section("Admin") {
-                    NavigationLink("Accueil, compte admin") {
-                        AdminDashboard()
-                    }
-                    NavigationLink("Admin, premier mois facturé") {
-                        AdminDashboard(adminShown: true, metrics: .previewFirstMonth)
-                    }
-                    NavigationLink("Admin, avant le premier rafraîchissement") {
-                        AdminDashboard(adminShown: true, metrics: .previewBeforeRefresh)
-                    }
-                }
                 Section("Fiche vin") {
                     NavigationLink("Fiche en cave") { WineDetailPage(content: .preview) }
                     NavigationLink("Feuille de consommation") { NoteSheetHost(sheet: .consumption) }
@@ -410,29 +391,6 @@ extension DebugGallery {
     /// The cellar tab reopened on last session's wines.
     private var cachedCellar: some View {
         DebugCellarHost()
-    }
-}
-
-/// The home tab as an admin sees it: the metrics button beside Settings, opening the
-/// Admin screen in a sheet on sample figures.
-private struct AdminDashboard: View {
-    @State var adminShown = false
-    var metrics: AdminMetrics = .preview
-
-    var body: some View {
-        DashboardPage(content: .sample, onAdminTapped: { adminShown = true })
-        .sheet(isPresented: $adminShown) {
-            NavigationStack {
-                AdminPage(metrics: metrics)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        ToolbarIconButton(title: "Fermer", systemImage: "xmark", role: .cancel) {
-                            adminShown = false
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 

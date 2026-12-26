@@ -139,6 +139,31 @@ describe('refreshPrices', () => {
     expect(read.filter(({ readings }) => (readings as unknown[]).length === 1)).toHaveLength(7)
   })
 
+  test('a month s count out of reach stops neither the prices nor the pass', async () => {
+    for (let i = 0; i < 12; i++) bottle(`w${i}`)
+    const count = fake.failCollectionWith
+    answer = () => {
+      // Read once at the start of the pass, then lost.
+      count('ai-usage', new Error('UNAVAILABLE'))
+      return { prices: [30] }
+    }
+
+    expect(await PricingUseCase.refreshPrices(now)).toEqual({ lookedUp: 12, left: 0 })
+    expect(fake.snapshot('price-histories').size).toBe(12)
+  })
+
+  test('a lookup Google answered is counted even when its price is not written down', async () => {
+    bottle('a')
+    answer = () => {
+      fake.failCollectionWith('price-histories', new Error('UNAVAILABLE'))
+      return { prices: [30] }
+    }
+
+    expect(await PricingUseCase.refreshPrices(now)).toEqual({ lookedUp: 0, left: 1 })
+    const month = new Date().toISOString().slice(0, 7)
+    expect(fake.snapshot('ai-usage').get(month)?.webLookups).toBe(1)
+  })
+
   test('a first price that was another bottle gives way to two that agree', async () => {
     const key = bottle('a')
     for (const [month, price] of [

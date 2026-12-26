@@ -1,6 +1,4 @@
 import { chunk, sortBy } from 'lodash-es'
-import { AdminCommand } from '~/domain/admin/command'
-import { AdminQuery } from '~/domain/admin/query'
 import { BeverageQuery } from '~/domain/beverage/query'
 import type { Beverage } from '~/domain/beverage/types'
 import { EntitlementQuery } from '~/domain/entitlement/query'
@@ -15,6 +13,8 @@ import {
 import * as PricingCommand from '~/domain/pricing/command'
 import * as PricingQuery from '~/domain/pricing/query'
 import type { PriceHistory, WineKey } from '~/domain/pricing/types'
+import { QuotaCommand } from '~/domain/quota/command'
+import { QuotaQuery } from '~/domain/quota/query'
 import { Scan } from '~/domain/scan'
 import { createLogger } from '~/system/logger'
 
@@ -29,7 +29,7 @@ const BUDGET_MS = 35_000
 // only while Google's free searches of the month last. Safe to replay: a wine looked
 // up is no longer due, and the day's ceiling counts what was already made.
 export const refreshPrices = async (now: Date = new Date()) => {
-  if (!(await AdminQuery.freeSearchesLeft())) {
+  if (!(await QuotaQuery.freeSearchesLeft())) {
     logger.info('price pass skipped, free searches of the month spent')
     return { lookedUp: 0, left: 0 }
   }
@@ -89,9 +89,11 @@ const lookUp = async (
   now: Date,
 ) => {
   try {
-    const { price, usage } = await Scan.marketPriceOf(wine, history?.readings.at(-1)?.price)
+    const price = await Scan.marketPriceOf(wine, history?.readings.at(-1)?.price)
+    // Google counts the lookup once it answered, whether or not the price is then
+    // written down.
+    await QuotaCommand.recordLookups(1)
     await PricingCommand.record(key, price, now)
-    if (usage) await AdminCommand.recordEnrichmentUsage(usage)
     return price !== undefined
   } catch (error) {
     logger.info('market price lookup failed', { error })

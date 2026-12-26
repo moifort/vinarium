@@ -194,10 +194,9 @@ describe('architecture', () => {
     // bytes in Cloud Storage. Everything else must go through a domain's
     // command/query namespace. The exceptions never touch db(): they await
     // ensureFirebase() so firebase-admin is initialized before they use it — the
-    // auth middleware before verifyIdToken, identity.ts before Firebase Auth, the
-    // billing reader before borrowing the app's credential.
+    // auth middleware before verifyIdToken, identity.ts before Firebase Auth.
     const allowedFirebaseImporters =
-      /^server\/(domain\/\w+\/infrastructure\/(repository|object-store)\.ts|utils\/firestore\.ts|system\/migration\/runner\.ts|system\/identity\.ts|system\/gcp-billing\/index\.ts|middleware\/auth\.ts)$/
+      /^server\/(domain\/\w+\/infrastructure\/(repository|object-store)\.ts|utils\/firestore\.ts|system\/migration\/runner\.ts|system\/identity\.ts|middleware\/auth\.ts)$/
     const serverFiles = glob('server/**/*.ts').filter((f) => !f.endsWith('.test.ts'))
     // Catches both `import { db } from …` and side-effect `import '…'`.
     const importsFirebase = /import\s+(?:[^'"]*\s+from\s+)?['"]~\/system\/firebase['"]/
