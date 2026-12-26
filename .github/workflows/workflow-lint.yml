@@ -1,0 +1,30 @@
+name: Workflow lint
+
+# A workflow file GitHub cannot read fails before any job, with no log, and a workflow
+# that is only called (`workflow_call`) shows it on its next real use, a release. The
+# syntax and the contexts of every workflow are read on the pull request instead.
+on:
+  pull_request:
+    paths: ['.github/**']
+  workflow_dispatch:
+
+concurrency:
+  group: workflow-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  actionlint:
+    name: 🧾 Workflow syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Syntax only: no shellcheck nor pyflakes on the scripts inside.
+      - uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+        with:
+          args: -color -shellcheck= -pyflakes=
