@@ -4,6 +4,10 @@ import * as firebase from '~/system/firebase'
 import { createLogger } from '~/system/logger'
 import { type BilledDay, parseDailyCosts } from './daily-costs'
 
+// Two months are asked one after the other, inside the 60 s the service gives a
+// request. BigQuery is told to answer a little before, so a slow query says so itself.
+const QUERY_TIMEOUT_MS = 25_000
+
 const logger = createLogger('gcp-billing')
 
 // How the export names the Gemini API. Every other service of the project is
@@ -40,6 +44,7 @@ export namespace GcpBilling {
       `https://bigquery.googleapis.com/bigquery/v2/projects/${gcpProjectId}/queries`,
       {
         method: 'POST',
+        signal: AbortSignal.timeout(QUERY_TIMEOUT_MS),
         headers: {
           authorization: `Bearer ${await accessToken()}`,
           'content-type': 'application/json',
@@ -54,7 +59,7 @@ export namespace GcpBilling {
             parameter('first', 'DATE', `${month}-01`),
             parameter('last', 'DATE', `${month}-${String(lastDay).padStart(2, '0')}`),
           ],
-          timeoutMs: 30_000,
+          timeoutMs: QUERY_TIMEOUT_MS - 2_000,
         }),
       },
     )

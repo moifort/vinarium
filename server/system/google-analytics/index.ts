@@ -11,6 +11,10 @@ const TOKEN_URL =
   'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token' +
   '?scopes=https://www.googleapis.com/auth/analytics.readonly'
 
+// Past either, the caller keeps its last figure.
+const TOKEN_TIMEOUT_MS = 5_000
+const REPORT_TIMEOUT_MS = 20_000
+
 export namespace GoogleAnalytics {
   // How many sessions GA4 counted each day between two calendar days, both
   // included — the `session_start` events Firebase Analytics already sends. GA4
@@ -30,6 +34,7 @@ export namespace GoogleAnalytics {
       `https://analyticsdata.googleapis.com/v1beta/properties/${ga4PropertyId}:runReport`,
       {
         method: 'POST',
+        signal: AbortSignal.timeout(REPORT_TIMEOUT_MS),
         headers: {
           authorization: `Bearer ${await accessToken()}`,
           'content-type': 'application/json',
@@ -49,7 +54,10 @@ export namespace GoogleAnalytics {
   }
 
   const accessToken = async (): Promise<string> => {
-    const response = await fetch(TOKEN_URL, { headers: { 'Metadata-Flavor': 'Google' } })
+    const response = await fetch(TOKEN_URL, {
+      headers: { 'Metadata-Flavor': 'Google' },
+      signal: AbortSignal.timeout(TOKEN_TIMEOUT_MS),
+    })
     if (!response.ok) throw new Error(`Metadata server answered ${response.status}`)
     const { access_token } = (await response.json()) as { access_token: string }
     return access_token

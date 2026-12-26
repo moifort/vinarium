@@ -8,6 +8,9 @@ import { parseSalesReport, premiumTotals } from './sales-report'
 
 const API_URL = 'https://api.appstoreconnect.apple.com/v1/salesReports'
 
+// A month is read in four rounds at most, inside the 60 s the service gives a request.
+const REPORT_TIMEOUT_MS = 12_000
+
 const logger = createLogger('appstore-connect')
 
 export namespace AppStoreConnect {
@@ -70,6 +73,7 @@ export namespace AppStoreConnect {
     })
     const response = await fetch(`${API_URL}?${params}`, {
       headers: { authorization: `Bearer ${jwt}` },
+      signal: AbortSignal.timeout(REPORT_TIMEOUT_MS),
     })
     if (response.status === 404) return undefined
     if (!response.ok) {

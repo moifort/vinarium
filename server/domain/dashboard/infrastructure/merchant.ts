@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import type { RebuyOffer, RebuyWine } from '~/domain/dashboard/types'
+import { fetchCatalog, origin } from '~/system/bonnes-bouteilles/index'
 import { withoutAccents } from '~/utils/slug'
 
-const origin = 'https://lacompagniedesbonnesbouteilles.fr'
 const merchant = 'La Compagnie des Bonnes Bouteilles'
 
 // Require a single, actually purchasable bottle and a price in EUR cents.
@@ -85,23 +85,6 @@ const listing = (raw: unknown) => {
 type Listing = NonNullable<ReturnType<typeof listing>>
 type Catalog = { products: Listing[]; checkedAt: Date }
 const colors = { red: 'rouge', white: 'blanc', rosé: 'rose' }
-
-const fetchCatalog = async (producer: string) => {
-  const url = new URL('/wp-json/wc/store/v1/products', origin)
-  url.searchParams.set('search', producer)
-  url.searchParams.set('stock_status[]', 'instock')
-  url.searchParams.set('per_page', '25')
-  url.searchParams.set(
-    '_fields',
-    'name,permalink,prices,attributes,is_purchasable,is_in_stock,is_on_backorder,type,add_to_cart',
-  )
-  const response = await fetch(url, { signal: AbortSignal.timeout(3000), redirect: 'error' })
-  if (!response.ok) throw new Error('Unavailable merchant catalog')
-  return z
-    .array(z.unknown())
-    .max(25)
-    .parse(await response.json())
-}
 
 // One request per estate, shared even while in flight. Only public listings
 // are retained, never account IDs, tasting notes, or a user's shortlist.

@@ -37,6 +37,7 @@ import type {
 import { Count } from '~/domain/shared/primitives'
 import type { Eur as EurType } from '~/domain/shared/types'
 import { config } from '~/system/config/index'
+import { callGemini, type GeminiUsage, responseTextOf } from '~/system/gemini/index'
 import { createLogger } from '~/system/logger'
 
 // Vision runs on Gemini 3.6 Flash (high media resolution, minimal thinking) for
@@ -53,7 +54,6 @@ const SEARCH_TIMEOUT_MS = 8_000
 const IDENTIFY_TIMEOUT_MS = 12_000
 // A dozen labels read in one answer takes far longer than one.
 const DETECTION_TIMEOUT_MS = 45_000
-const RETRY_DELAY_MS = 300
 
 // Bottle web enrichment stays fresh for 30 days so repeat scans of popular
 // bottles skip Google Search (0 ms, 0 EUR) while prices still refresh monthly.
@@ -63,25 +63,7 @@ const ENRICHMENT_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000
 // day bounds the bottle cache and the labels kept whole in the scan cache.
 const UNPRICED_CACHE_TTL_MS = 24 * 60 * 60 * 1000
 
-const TRANSIENT_STATUSES = new Set([429, 500, 502, 503, 504])
-
 const logger = createLogger('scan')
-
-// What Gemini says the call cost. Thinking tokens bill at the output rate, so
-// they are kept apart: the free allowance and the price are sized on these
-// numbers (docs/freemium-economics.md), and the admin metrics recalibrate them
-// against what is captured here.
-type GeminiUsage = {
-  promptTokenCount?: number
-  candidatesTokenCount?: number
-  thoughtsTokenCount?: number
-  totalTokenCount?: number
-}
-
-type GeminiResponse = {
-  candidates?: { content?: { parts?: { text?: string }[] } }[]
-  usageMetadata?: GeminiUsage
-}
 
 // What the Gemini calls of one scan consumed, absent for a step that never ran
 // (a cache hit, an unrecognized label, or a fast scan whose enrichment runs
@@ -102,50 +84,6 @@ const capturedUsage = (
     thinkingTokens: Count(usage.thoughtsTokenCount ?? 0),
   }
 }
-
-const isTransientError = (error: unknown): boolean => {
-  if (!error || typeof error !== 'object') return false
-  const status =
-    (error as { statusCode?: number; status?: number; response?: { status?: number } })
-      .statusCode ??
-    (error as { status?: number }).status ??
-    (error as { response?: { status?: number } }).response?.status
-  if (status !== undefined) return TRANSIENT_STATUSES.has(status)
-  const name = (error as { name?: string }).name
-  return name === 'AbortError' || name === 'TimeoutError'
-}
-
-const callGemini = async (
-  url: string,
-  body: Record<string, unknown>,
-  timeoutMs: number,
-): Promise<GeminiResponse> => {
-  const { googleApiKey } = config()
-  let lastError: unknown
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      return await $fetch<GeminiResponse>(url, {
-        method: 'POST',
-        // The key travels in a header, never in the URL: a failed call's error
-        // message quotes the URL, and that message gets logged and reported.
-        headers: { 'content-type': 'application/json', 'x-goog-api-key': googleApiKey },
-        timeout: timeoutMs,
-        body,
-      })
-    } catch (error) {
-      lastError = error
-      if (attempt === 0 && isTransientError(error)) {
-        await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS))
-        continue
-      }
-      throw error
-    }
-  }
-  throw lastError
-}
-
-const responseTextOf = (response: GeminiResponse): string | undefined =>
-  response.candidates?.[0]?.content?.parts?.find((p) => p.text)?.text
 
 const normalizeSegment = (value?: string | number | null): string =>
   value === undefined || value === null
