@@ -111,8 +111,6 @@ ont un `.example` à côté. `SENTRY_AUTH_TOKEN` vit dans `.env`, jamais affich�
 ## Travaux en attente
 
 - Restes de l'écran Admin, retiré le 2026-12-26, à nettoyer une fois le retrait déployé :
-  - secret `asc-private-key` : le vider de `retired_secret_ids` et le retirer de `infra/secrets.tf`,
-    `infra/variables.tf` et `deploy.yml`, dans un déploiement suivant ;
   - variables GitHub `GA4_PROPERTY_ID` et `ASC_VENDOR_NUMBER`, plus lues ;
   - accès Lecteur de `vinarium-runtime@vinarium-prod.iam.gserviceaccount.com` à la propriété GA4 ;
   - document Firestore `admin-metrics/current` et champ `admin` de `user-profiles/<uid>` ;
