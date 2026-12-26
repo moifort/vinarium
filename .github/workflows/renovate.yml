@@ -10,4 +10,4 @@ permissions:
 
 jobs:
   lookup:
-    uses: moifort/polyforms-stack/.github/workflows/renovate.yml@aab2f6be2483fb59df660f1e3835b24c5ca6cca8
+    uses: moifort/polyforms-stack/.github/workflows/renovate.yml@f7b67cb8df257dfcf48016b5dc33bf7ef031edb6
