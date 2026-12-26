@@ -1,11 +1,18 @@
 import type { FirestoreDataConverter, WriteBatch } from 'firebase-admin/firestore'
 import { uniq } from 'lodash-es'
 import { wineDetails } from '~/domain/beverage/business-rules'
-import type { Beverage, BeverageId, BeverageSort, SortOrder } from '~/domain/beverage/types'
+import type {
+  Beverage,
+  BeverageId,
+  BeverageSort,
+  LibraryProjection,
+  LibraryStamp,
+  SortOrder,
+} from '~/domain/beverage/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
 import { evictFromRequestCache, memoizedPerRequest } from '~/system/request-cache'
-import { deleteAllOwnedBy, genericDataConverter } from '~/utils/firestore'
+import { compositeId, deleteAllOwnedBy, genericDataConverter } from '~/utils/firestore'
 
 // Storage-only sort keys written alongside every beverage so Firestore's
 // `orderBy` keeps documents missing an optional field (`null` is indexed and
@@ -45,6 +52,43 @@ const beverageConverter: FirestoreDataConverter<Beverage> = {
 }
 
 const beverages = () => db().collection('beverages').withConverter(beverageConverter)
+
+const projections = () =>
+  db().collection('library-projections').withConverter(genericDataConverter<LibraryProjection>())
+
+const stamps = () =>
+  db().collection('library-stamps').withConverter(genericDataConverter<LibraryStamp>())
+
+export const projectionId = (scopeKey: string, userId: UserId) => compositeId(scopeKey, userId)
+
+export const findProjectionAndStamp = async (
+  scopeKey: string,
+  userId: UserId,
+): Promise<{ projection?: LibraryProjection; stamp?: LibraryStamp }> => {
+  const [projSnap, stampSnap] = await db().getAll(
+    projections().doc(projectionId(scopeKey, userId)),
+    stamps().doc(scopeKey),
+  )
+  return {
+    projection: projSnap.data() as LibraryProjection | undefined,
+    stamp: stampSnap.data() as LibraryStamp | undefined,
+  }
+}
+
+export const saveProjection = async (projection: LibraryProjection): Promise<void> => {
+  await projections().doc(projectionId(projection.scopeKey, projection.userId)).set(projection)
+}
+
+export const saveStamp = async (stamp: LibraryStamp): Promise<void> => {
+  await stamps().doc(stamp.scopeKey).set(stamp)
+}
+
+export const removeProjectionsForUser = async (
+  userId: UserId,
+  soloScopeKey: string,
+): Promise<void> => {
+  await deleteAllOwnedBy(projections(), userId, [stamps().doc(soloScopeKey)])
+}
 
 // The Firestore field each sort option orders by. Optional fields route through
 // `_sort.*` (which always holds a value or explicit `null`) so cursor pagination

@@ -9,7 +9,8 @@ mock.module('~/system/firebase', () => ({ db: fakeDb }))
 const { schema } = await import('~/domain/shared/graphql/schema')
 const { beverageSatelliteLoaders } = await import('~/domain/shared/graphql/loaders')
 const { DashboardQuery } = await import('~/domain/dashboard/query')
-const { DASHBOARD_NEUTRAL_MUTATIONS } = await import('~/system/graphql-server')
+const { DASHBOARD_NEUTRAL_MUTATIONS, LIBRARY_NEUTRAL_MUTATIONS } =
+  await import('~/system/graphql-server')
 
 const ownerId = 'owner-1' as UserId
 const memberId = 'member-2' as UserId
@@ -84,6 +85,7 @@ describe('dashboard stamping on household and scan mutations', () => {
     expect(removal.errors).toBeUndefined()
     expect(fake.snapshot('dashboard-stamps').has(`usr_${memberId}`)).toBe(true)
     expect(fake.snapshot('cellar-stamps').has(`usr_${memberId}`)).toBe(true)
+    expect(fake.snapshot('library-stamps').has(`usr_${memberId}`)).toBe(true)
 
     // Returning to solo mode must rebuild the member's dashboard and show the bottle.
     const soloAfter = await withRequestCacheScope(() =>
@@ -105,5 +107,8 @@ describe('dashboard stamping on household and scan mutations', () => {
     expect(DASHBOARD_NEUTRAL_MUTATIONS.has('detectBottles')).toBe(true)
     expect(DASHBOARD_NEUTRAL_MUTATIONS.has('scanBeverage')).toBe(true)
     expect(DASHBOARD_NEUTRAL_MUTATIONS.has('identifyBeverage')).toBe(true)
+    expect(LIBRARY_NEUTRAL_MUTATIONS.has('detectBottles')).toBe(true)
+    expect(LIBRARY_NEUTRAL_MUTATIONS.has('addRecommendation')).toBe(false)
+    expect(LIBRARY_NEUTRAL_MUTATIONS.has('updateGift')).toBe(false)
   })
 })

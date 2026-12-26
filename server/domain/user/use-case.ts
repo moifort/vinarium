@@ -69,6 +69,7 @@ export namespace UserUseCase {
       await Promise.all([
         DashboardCommand.stampScope(householdScope),
         CellarCommand.stampScope(householdScope),
+        BeverageCommand.stampScope(householdScope),
       ])
     }
     await UserCommand.deleteProfile(userId)

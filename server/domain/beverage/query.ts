@@ -1,5 +1,7 @@
-import { sortBy } from 'lodash-es'
+import { gunzipSync, gzipSync } from 'node:zlib'
+import { sortBy, uniq } from 'lodash-es'
 import { wineDetails } from '~/domain/beverage/business-rules'
+import { BeverageCommand } from '~/domain/beverage/command'
 import * as repository from '~/domain/beverage/infrastructure/repository'
 import type {
   Beverage,
@@ -9,16 +11,37 @@ import type {
   BeverageStatusFilter,
   BeverageSubtype,
   BeverageType,
+  LibrarySnapshot,
   SortOrder,
   WineColor,
 } from '~/domain/beverage/types'
 import { CellarQuery } from '~/domain/cellar/query'
+import * as CommentQuery from '~/domain/comment/query'
 import { GiftQuery } from '~/domain/gift/query'
 import { HouseholdQuery } from '~/domain/household/query'
 import { RecommendationQuery } from '~/domain/recommendation/query'
 import type { UserId } from '~/domain/shared/types'
 import { TastingQuery } from '~/domain/tasting/query'
 import { memoizedPerRequest } from '~/system/request-cache'
+
+// Firestore caps a document at 1 MiB; skip persisting an oversized projection.
+const MAX_PROJECTION_BYTES = 900_000
+// Raised whenever LibrarySnapshot changes shape, so cached projections rebuild.
+export const LIBRARY_PROJECTION_SHAPE = 1
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
+
+const packLibrary = (snapshot: LibrarySnapshot): string =>
+  gzipSync(Buffer.from(JSON.stringify(snapshot), 'utf8')).toString('base64')
+
+const unpackLibrary = (payload: string): LibrarySnapshot =>
+  JSON.parse(gunzipSync(Buffer.from(payload, 'base64')).toString('utf8'), (_key, value) =>
+    typeof value === 'string' && ISO_DATE.test(value) ? new Date(value) : value,
+  ) as LibrarySnapshot
+
+// Coalesce concurrent cold-cache rebuilds for the same (scopeKey, userId) on
+// one instance: WinesScreen opens 5 parallel WineList requests at once, so
+// coalescing ensures even a cold miss after a mutation runs only one rebuild.
+const inFlightLibraryRebuilds = new Map<string, Promise<LibrarySnapshot>>()
 
 export type BeverageListCriteria = {
   mode: BeverageListMode
@@ -138,6 +161,152 @@ export namespace BeverageQuery {
   // Batch-load a page of shared-cellar wines owned by any household member.
   export const byBeverageIdsForUsers = async (memberIds: UserId[], beverageIds: BeverageId[]) =>
     repository.findManyByBeverageIdsForUsers(memberIds, beverageIds)
+
+  // Read model for the unpaginated WineList subset views (`in-cellar`,
+  // `consumed`, `favorites`, `gifted`, `recommended`): two keyed reads
+  // (projection + scope stamp) when fresh, otherwise builds the union of those
+  // subsets once, stores it gzipped, and hydrates every per-request satellite
+  // cache (`cellar`, `tasting`, `gift`, `recommendation`, `comments`) so
+  // `WineListFields` resolves at 0 extra Firestore reads.
+  export const projectedLibrary = (
+    userId: UserId,
+    now: Date = new Date(),
+  ): Promise<LibrarySnapshot> =>
+    memoizedPerRequest(`beverages:library-projected:${userId}`, async () => {
+      const scopeKey = await CellarQuery.configKey(userId)
+      const { projection, stamp } = await repository.findProjectionAndStamp(scopeKey, userId)
+      const fresh =
+        projection &&
+        projection.shape === LIBRARY_PROJECTION_SHAPE &&
+        (!stamp || projection.builtAt.getTime() > stamp.changedAt.getTime())
+      if (fresh) {
+        const snapshot = unpackLibrary(projection.payload)
+        hydrateLibraryForRequest(userId, snapshot)
+        return snapshot
+      }
+      const rebuildKey = repository.projectionId(scopeKey, userId)
+      const existing = inFlightLibraryRebuilds.get(rebuildKey)
+      if (existing) {
+        const snapshot = await existing
+        hydrateLibraryForRequest(userId, snapshot)
+        return snapshot
+      }
+      // Taken BEFORE the first read of the rebuild so a concurrent mutation
+      // stamping at or after this instant invalidates our write.
+      const builtAt = now
+      const pending = (async (): Promise<LibrarySnapshot> => {
+        const [scope, cellars, placements, tastings, gifts, recommendations] = await Promise.all([
+          HouseholdQuery.cellarScope(userId),
+          CellarQuery.cellars(userId),
+          CellarQuery.householdPlacements(userId),
+          TastingQuery.all(userId),
+          GiftQuery.all(userId),
+          RecommendationQuery.all(userId),
+        ])
+        const subsetIds = uniq([
+          ...placements.map(({ beverageId }) => beverageId),
+          ...tastings
+            .filter((t) => t.favorite === true || t.consumedDate !== undefined)
+            .map(({ beverageId }) => beverageId),
+          ...gifts.filter((g) => g.received !== undefined).map(({ beverageId }) => beverageId),
+          ...recommendations.map(({ beverageId }) => beverageId),
+        ])
+        const placedIds = new Set(placements.map(({ beverageId }) => beverageId))
+        const fetched =
+          subsetIds.length === 0
+            ? []
+            : await repository.findManyByBeverageIdsForUsers(scope.memberIds, subsetIds)
+        const visible = fetched.filter((wine) => wine.userId === userId || placedIds.has(wine.id))
+        const visibleIds = visible.map(({ id }) => id)
+        const comments = visibleIds.length === 0 ? [] : await CommentQuery.byBeverageIds(visibleIds)
+        const visibleSet = new Set(visibleIds)
+        const snapshot: LibrarySnapshot = {
+          beverages: visible,
+          cellars,
+          placements: placements.filter((b) => visibleSet.has(b.beverageId)),
+          tastings: tastings.filter((t) => visibleSet.has(t.beverageId)),
+          gifts: gifts.filter((g) => visibleSet.has(g.beverageId)),
+          recommendations: recommendations.filter((r) => visibleSet.has(r.beverageId)),
+          comments,
+        }
+        const payload = packLibrary(snapshot)
+        if (Buffer.byteLength(payload, 'utf8') <= MAX_PROJECTION_BYTES) {
+          await BeverageCommand.saveProjection({
+            userId,
+            scopeKey,
+            builtAt,
+            shape: LIBRARY_PROJECTION_SHAPE,
+            payload,
+          })
+        }
+        return snapshot
+      })()
+      inFlightLibraryRebuilds.set(rebuildKey, pending)
+      try {
+        const snapshot = await pending
+        hydrateLibraryForRequest(userId, snapshot)
+        return snapshot
+      } finally {
+        if (inFlightLibraryRebuilds.get(rebuildKey) === pending)
+          inFlightLibraryRebuilds.delete(rebuildKey)
+      }
+    })
+
+  const hydrateLibraryForRequest = (userId: UserId, snapshot: LibrarySnapshot) => {
+    const ids = snapshot.beverages.map(({ id }) => id)
+    CellarQuery.rememberForRequest(
+      userId,
+      snapshot.beverages,
+      snapshot.placements,
+      snapshot.cellars,
+    )
+    TastingQuery.rememberForRequest(userId, ids, snapshot.tastings)
+    GiftQuery.rememberForRequest(userId, ids, snapshot.gifts)
+    RecommendationQuery.rememberForRequest(userId, ids, snapshot.recommendations)
+    CommentQuery.rememberForRequest(ids, snapshot.comments)
+  }
+
+  // Serves the unpaginated subset views (`mode !== 'all' || status !== 'all'`)
+  // from the gzipped `LibraryProjection` read model (3 docReads, 0 queries on a
+  // warm hit) while keeping bounded paginated `mode === 'all' && status === 'all'`
+  // queries on cursor-paginated Firestore reads.
+  export const projectedList = async (userId: UserId, criteria: BeverageListCriteria) => {
+    const { mode, status } = criteria
+    if (mode === 'all' && status === 'all') return list(userId, criteria)
+    const snapshot = await projectedLibrary(userId)
+    const ofMode =
+      mode === 'favorites'
+        ? new Set(snapshot.tastings.filter((t) => t.favorite === true).map((t) => t.beverageId))
+        : mode === 'recommended'
+          ? new Set(snapshot.recommendations.map((r) => r.beverageId))
+          : mode === 'gifted'
+            ? new Set(
+                snapshot.gifts.filter((g) => g.received !== undefined).map((g) => g.beverageId),
+              )
+            : undefined
+    const ofStatus =
+      status === 'in-cellar'
+        ? new Set(snapshot.placements.map((p) => p.beverageId))
+        : status === 'consumed'
+          ? new Set(
+              snapshot.tastings
+                .filter((t) => t.consumedDate !== undefined)
+                .map((t) => t.beverageId),
+            )
+          : undefined
+    const allowed =
+      ofMode && ofStatus
+        ? new Set([...ofMode].filter((id) => ofStatus.has(id)))
+        : (ofMode ?? ofStatus)
+    const candidates = allowed
+      ? snapshot.beverages.filter((beverage) => allowed.has(beverage.id))
+      : snapshot.beverages
+    const items = sortBy(
+      candidates.filter((beverage) => matchesFacets(beverage, criteria)),
+      (beverage) => -beverage.createdAt.getTime(),
+    )
+    return { items, hasMore: false, totalCount: items.length }
+  }
 
   // A page of the beverage list, filtered and sorted per view.
   export const list = async (userId: UserId, criteria: BeverageListCriteria) => {

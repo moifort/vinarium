@@ -3,12 +3,14 @@ import { graphql } from 'graphql'
 import type { Beverage } from '~/domain/beverage/types'
 import { searchIndexOf } from '~/domain/search/tokens'
 import type { UserId } from '~/domain/shared/types'
+import { withRequestCacheScope } from '~/system/request-cache'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
 
 const { schema } = await import('~/domain/shared/graphql/schema')
 const { beverageSatelliteLoaders } = await import('~/domain/shared/graphql/loaders')
+const { BeverageCommand } = await import('~/domain/beverage/command')
 
 const userId = 'user-1' as UserId
 
@@ -501,5 +503,145 @@ describe('wines list query', () => {
     const byId = new Map(items.map((item) => [item.id, item]))
     expect(byId.get(wid(1))).toEqual({ id: wid(1), isMine: true, ownerName: null })
     expect(byId.get(wid(2))).toEqual({ id: wid(2), isMine: false, ownerName: 'Marie' })
+  })
+})
+
+describe('WineList subset read model (WinesScreen 5-view budget)', () => {
+  const wineListQuery = `
+    query WineList($mode: BeverageListMode, $status: BeverageStatusFilter) {
+      beverages(mode: $mode, status: $status, sort: UPDATED_AT, order: DESC, limit: 15) {
+        items {
+          id
+          name
+          notes
+          cellar { cellarId row col rowLabel colLabel hasSlot }
+          consumption { rating favorite consumedDate contacts }
+          gift { given { recipientName date } received { from } }
+          recommendation { recommenderName comment }
+        }
+        hasMore
+        totalCount
+      }
+    }
+  `
+
+  const executeWithVars = (variables: Record<string, unknown>) =>
+    withRequestCacheScope(() =>
+      graphql({
+        schema,
+        source: wineListQuery,
+        variableValues: variables,
+        contextValue: {
+          userId,
+          event: undefined as never,
+          loaders: beverageSatelliteLoaders(userId),
+        },
+      }),
+    )
+
+  const seedProdLibrary = () => {
+    fake.seed('cellar-configs', `usr_${userId}`, { rows: 8, cols: 6, zones: 1, layout: 'grid' })
+    for (let i = 1; i <= 60; i++) {
+      const id = wid(i)
+      seedWine(id, {
+        createdAt: new Date(Date.UTC(2026, 0, 1) + i * 86_400_000),
+        updatedAt: new Date(Date.UTC(2026, 0, 1) + i * 86_400_000),
+      })
+      if (i <= 40) {
+        fake.seed('cellar', `${userId}~${id}`, {
+          userId,
+          beverageId: id,
+          cellarId: `usr_${userId}`,
+          row: Math.floor((i - 1) / 6),
+          col: (i - 1) % 6,
+          createdAt: new Date('2026-01-15'),
+          updatedAt: new Date('2026-01-15'),
+        })
+      }
+      if (i > 25 && i <= 55) {
+        fake.seed('tasting', `${userId}~${id}`, {
+          userId,
+          beverageId: id,
+          favorite: i % 3 === 0,
+          consumedDate: new Date('2026-04-01'),
+          rating: 4,
+          contacts: ['Alice'],
+        })
+      } else if (i % 5 === 0) {
+        fake.seed('tasting', `${userId}~${id}`, { userId, beverageId: id, favorite: true })
+      }
+      if (i % 4 === 0) {
+        fake.seed('gift', `${userId}~${id}`, {
+          userId,
+          beverageId: id,
+          received: { from: 'Marc' },
+        })
+      }
+      if (i <= 7) {
+        fake.seed('recommendation', `${userId}~${id}`, {
+          userId,
+          beverageId: id,
+          recommenderName: 'Bob',
+          comment: 'Excellent',
+        })
+      }
+      if (i <= 15) {
+        fake.seed('comments', `${userId}~${id}`, {
+          id: `${userId}~${id}`,
+          userId,
+          beverageId: id,
+          text: `Note ${i}`,
+          createdAt: new Date('2026-02-01'),
+          updatedAt: new Date('2026-02-01'),
+        })
+      }
+    }
+  }
+
+  test('each of the 5 WinesScreen WineList views costs 3 doc reads and 0 queries on a warm hit, and rebuilds on stamp', async () => {
+    seedProdLibrary()
+    const views = [
+      { mode: 'ALL', status: 'IN_CELLAR' },
+      { mode: 'ALL', status: 'CONSUMED' },
+      { mode: 'FAVORITES', status: 'ALL' },
+      { mode: 'GIFTED', status: 'ALL' },
+      { mode: 'RECOMMENDED', status: 'ALL' },
+    ]
+
+    // First opening (5 parallel calls, mirroring WinesViewModel.fetch) coalesces into 1 rebuild.
+    const coldResults = await Promise.all(views.map((vars) => executeWithVars(vars)))
+    for (const res of coldResults) expect(res.errors).toBeUndefined()
+    expect((coldResults[0]?.data?.beverages as { items: unknown[] }).items).toHaveLength(40)
+    expect((coldResults[1]?.data?.beverages as { items: unknown[] }).items).toHaveLength(30)
+    expect((coldResults[4]?.data?.beverages as { items: unknown[] }).items).toHaveLength(7)
+
+    // Warm reopening: each of the 5 views costs 3 docReads (membership + projection + stamp) and 0 queries.
+    for (const [index, vars] of views.entries()) {
+      const before = {
+        docReads: fake.docReads,
+        queryReads: fake.queryReads,
+        queryDocReads: fake.queryDocReads,
+      }
+      const warm = await executeWithVars(vars)
+      expect(warm.errors).toBeUndefined()
+      expect(warm.data).toEqual(coldResults[index]?.data)
+      expect(fake.docReads - before.docReads).toBe(3)
+      expect(fake.queryReads - before.queryReads).toBe(0)
+      expect(fake.queryDocReads - before.queryDocReads).toBe(0)
+    }
+
+    // Stamping after a new recommendation invalidates the projection so the next read sees it.
+    seedWine(wid(99))
+    fake.seed('recommendation', `${userId}~${wid(99)}`, {
+      userId,
+      beverageId: wid(99),
+      recommenderName: 'Claire',
+      comment: 'New pick',
+    })
+    await BeverageCommand.stampScope(`usr_${userId}`, new Date(Date.now() + 1000))
+
+    const refreshed = await executeWithVars({ mode: 'RECOMMENDED', status: 'ALL' })
+    expect(refreshed.errors).toBeUndefined()
+    expect((refreshed.data?.beverages as { items: unknown[] }).items).toHaveLength(8)
   })
 })
