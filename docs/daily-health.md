@@ -160,6 +160,9 @@ Aggregate figures only.
   of the month have an `onboardingCompletedAt` since its 1st (UTC). Subscribers are the
   `entitlements` whose `expiresAt` is ahead (a refunded one still counts until that date), those
   of the month have a `startedAt` since its 1st, a free trial included.
+- **Active users per day over 8 days**: the accounts Firebase saw sign in or refresh their token
+  that day (UTC), each counted once, anonymous ones left out. A day missing from the answer had
+  nobody; a line that starts with `error` means the count is unknown, never zero.
 - **Per day over 8 days**: GraphQL requests, mutations (from per-operation logs if they exist),
   distinct devices (approximated by distinct `remoteIp`), app builds seen (first token of
   `userAgent`, `Vinarium/<build>`), 5xx count.
@@ -185,6 +188,18 @@ echo "accounts $(count_since user-profiles onboardingCompletedAt 2020-01-01T00:0
 echo "accounts this month $(count_since user-profiles onboardingCompletedAt "$month")"
 echo "subscribers $(count_since entitlements expiresAt "$now")"
 echo "subscribed this month $(count_since entitlements startedAt "$month")"
+# Active users per day: a point ending at midnight closes the day before, named by its noon.
+curl -sS -H "Authorization: Bearer $TOK" -G \
+  "https://monitoring.googleapis.com/v3/projects/vinarium-prod/timeSeries" \
+  --data-urlencode 'filter=metric.type="identitytoolkit.googleapis.com/usage/daily_new_signin_count" AND metric.labels.is_anon="false"' \
+  --data-urlencode "interval.startTime=$(jq -rn 'now - 8*86400 | strftime("%Y-%m-%dT00:00:00Z")')" \
+  --data-urlencode "interval.endTime=$(date -u +%Y-%m-%dT00:00:00Z)" \
+  --data-urlencode "aggregation.alignmentPeriod=86400s" \
+  --data-urlencode "aggregation.perSeriesAligner=ALIGN_SUM" \
+  --data-urlencode "aggregation.crossSeriesReducer=REDUCE_SUM" |
+  jq -rs 'if length == 0 then "error: no answer" elif .[0].error then "error: \(.[0].error.message)"
+    else .[0].timeSeries[]?.points[]? |
+      [(.interval.endTime[0:19] + "Z" | fromdate - 43200 | strftime("%Y-%m-%d")), .value.int64Value] | @tsv end'
 for d in 1 7; do since=$(date -u -v-${d}d +%Y-%m-%dT%H:%M:%SZ)
   curl -s -H "Authorization: Bearer $TOK" -H 'Content-Type: application/json' -X POST \
     "${FS}:runAggregationQuery" -d "{\"structuredAggregationQuery\":{\"structuredQuery\":{
@@ -285,7 +300,7 @@ In French, short.
 2. Four sections, each in plain words:
    - **Coûts**: yesterday's total and per service, against the 7-day average.
    - **Performances**: p50 / p95 / p99, 5xx rate, instances, cold starts.
-   - **Activité**: users, subscribers, requests, devices, content added, trend.
+   - **Activité**: users, active users, subscribers, requests, devices, content added, trend.
    - **Monitoring**: CI, Deploy, and a table of every scheduler job.
 3. **Corrigé**: commit hashes and the CI result per workflow.
 4. **À décider**: the proposals that need the user.
