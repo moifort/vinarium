@@ -179,10 +179,6 @@ jobs:
           printf '%s' "${{ secrets.APPLE_PRIVATE_KEY_P8 }}" > infra/apple.p8
           chmod 600 infra/apple.p8
 
-          # Held by a secret on its way out (retired_secret_ids in infra/secrets.tf).
-          printf '%s' "${{ secrets.ASC_KEY_P8 }}" > infra/asc.p8
-          chmod 600 infra/asc.p8
-
           cat > infra/terraform.tfvars <<EOF
           project_id             = "${{ vars.GCP_PROJECT_ID }}"
           billing_account_id     = "${{ secrets.GCP_BILLING_ACCOUNT }}"
@@ -198,7 +194,6 @@ jobs:
           sentry_dsn             = "${{ secrets.SENTRY_DSN }}"
           admin_token            = "${{ secrets.ADMIN_TOKEN }}"
           premium_user_ids       = "${{ vars.PREMIUM_USER_IDS }}"
-          asc_private_key_path   = "./asc.p8"
           gcp_billing_table      = "${{ vars.GCP_BILLING_TABLE }}"
           EOF
 
