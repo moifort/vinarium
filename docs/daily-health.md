@@ -16,7 +16,7 @@ The final report is written in **French**.
 | Backend         | Cloud Run `vinarium-server` (Bun), 1 GiB, 60 s timeout, scale-to-zero       |
 | Request logs    | `resource.type="cloud_run_revision"`                                        |
 | Production host | https://vinarium-server-okw6e376wq-ey.a.run.app                             |
-| Billing export  | `vinarium-prod.billing_export.gcp_billing_export_v1_01B9B2_D51D23_1EF14D`   |
+| Costs           | `vinarium-prod.observer_billing.costs`, the export's rows of this project    |
 
 **Error logs are out of scope.** Every `warn` / `error` is reported to Sentry and handled by the
 separate 6-hourly `sentry-autofix-6h` routine. Never triage error logs or Sentry issues here.
@@ -40,24 +40,23 @@ separate 6-hourly `sentry-autofix-6h` routine. Never triage error logs or Sentry
 
 ## 0. Preconditions
 
-GCP access goes through read-only service accounts, each in its own gcloud configuration, so the
+GCP access goes through one read-only service account, in a gcloud configuration of its own, so the
 user's account is never touched. **Never fall back to the user's own gcloud login and never run
-`gcloud auth login`.** These accounts only read: never try to write anything to GCP with them.
+`gcloud auth login`.** This account only reads: never try to write anything to GCP with it.
 
 | Use                                                                        | Configuration                                                                                                                |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Production reads (logs, Monitoring, Cloud Scheduler, Cloud Run, Firestore) | `CLOUDSDK_CONFIG=$HOME/.config/vinarium-observer/gcloud` (account `vinarium-observer@vinarium-prod.iam.gserviceaccount.com`) |
-| Billing export (READER on the dataset, jobUser on `shiori-polyforms`)      | `CLOUDSDK_CONFIG=$HOME/.config/shiori-observer/gcloud`, queries run with `--project_id=shiori-polyforms`                     |
+| This project's costs (the view, and jobUser to query it) | the same configuration, queries run with `--project_id=vinarium-prod` |
 
 ```bash
 CLOUDSDK_CONFIG=$HOME/.config/vinarium-observer/gcloud gcloud auth print-access-token >/dev/null && echo ok
-CLOUDSDK_CONFIG=$HOME/.config/shiori-observer/gcloud gcloud auth print-access-token >/dev/null && echo ok
 git -C /Users/thibaut/Code/vinarium pull --ff-only
 ```
 
 - If the vinarium observer directory is missing or the check fails, skip every step that needs it,
-  do what remains (billing, CI, `/app-config`) and open the report with: « Le compte de lecture
-  vinarium-observer n'existe pas ou ne répond pas : performances, activité et jobs planifiés non
+  do what remains (CI, `/app-config`) and open the report with: « Le compte de lecture
+  vinarium-observer n'existe pas ou ne répond pas : coûts, performances, activité et jobs planifiés non
   vérifiés », followed by the error.
 - If `pull --ff-only` is refused, work on what is there and say so. Local commits ahead of
   `origin/main` belong to other sessions: mention them, never push them.
@@ -68,26 +67,24 @@ set `SCRATCH` to that directory before running the commands below.
 ## 1. Costs
 
 Cost plus credits per Paris day and per service (and SKU when something moves) over the last
-8 days, filtered on `project.id = "vinarium-prod"`. The export lags several hours: check
+8 days. The view holds this project's rows only (`infra/observer-billing.tf`). The export lags several hours: check
 `MAX(export_time)` and say when yesterday is partial.
 
 ```bash
-export CLOUDSDK_CONFIG=$HOME/.config/shiori-observer/gcloud
-T=vinarium-prod.billing_export.gcp_billing_export_v1_01B9B2_D51D23_1EF14D
-bq query --project_id=shiori-polyforms --use_legacy_sql=false --format=prettyjson \
-  "SELECT MAX(export_time) m FROM \`$T\` WHERE project.id='vinarium-prod'"
-bq query --project_id=shiori-polyforms --use_legacy_sql=false --format=csv --max_rows=500 \
+export CLOUDSDK_CONFIG=$HOME/.config/vinarium-observer/gcloud
+T=vinarium-prod.observer_billing.costs
+bq query --project_id=vinarium-prod --use_legacy_sql=false --format=prettyjson \
+  "SELECT MAX(export_time) m FROM \`$T\`"
+bq query --project_id=vinarium-prod --use_legacy_sql=false --format=csv --max_rows=500 \
   "SELECT DATE(usage_start_time,'Europe/Paris') d, service.description s,
      ROUND(SUM(cost)+SUM(IFNULL((SELECT SUM(c.amount) FROM UNNEST(credits) c),0)),3) net,
      ROUND(SUM(cost),3) gross
-   FROM \`$T\` WHERE project.id='vinarium-prod'
-     AND DATE(usage_start_time,'Europe/Paris') >= DATE_SUB(CURRENT_DATE('Europe/Paris'), INTERVAL 8 DAY)
+   FROM \`$T\` WHERE DATE(usage_start_time,'Europe/Paris') >= DATE_SUB(CURRENT_DATE('Europe/Paris'), INTERVAL 8 DAY)
    GROUP BY d,s HAVING gross>0.001 ORDER BY s,d"
 # SKUs first seen in the last 2 days
-bq query --project_id=shiori-polyforms --use_legacy_sql=false --format=csv \
+bq query --project_id=vinarium-prod --use_legacy_sql=false --format=csv \
   "SELECT sku.description, service.description, MIN(DATE(usage_start_time,'Europe/Paris')) first
-   FROM \`$T\` WHERE project.id='vinarium-prod'
-     AND usage_start_time > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 60 DAY)
+   FROM \`$T\` WHERE usage_start_time > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 60 DAY)
    GROUP BY 1,2 HAVING first >= DATE_SUB(CURRENT_DATE('Europe/Paris'), INTERVAL 2 DAY)"
 ```
 
