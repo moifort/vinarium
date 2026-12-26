@@ -280,6 +280,26 @@ export const userBeverageRecordRepository = <T extends { userId: UserId; beverag
       evictFromRequestCache(allCacheKey(record.userId))
       return record
     },
+    /** Changes the record as it is stored now, in one transaction: a `save` built on
+     *  an earlier read puts back what another request changed in between. Firestore may
+     *  replay `change`, so it only computes. */
+    revise: async (
+      userId: UserId,
+      beverageId: BeverageId,
+      change: (stored: T | undefined) => T,
+    ): Promise<T> => {
+      const { id, legacyId } = pairOf(userId, beverageId)
+      const ref = records().doc(id)
+      const revised = await transactionally(async (tx) => {
+        const current = (await tx.get(ref)).data()
+        const changed = change(current ?? (await tx.get(records().doc(legacyId))).data())
+        tx.set(ref, changed)
+        return changed
+      })
+      docMap().delete(id)
+      evictFromRequestCache(allCacheKey(userId))
+      return revised
+    },
     // Under the legacy id too, or a record the migration had not moved yet
     // would come back.
     remove: async (userId: UserId, beverageId: BeverageId, batch?: WriteBatch): Promise<void> => {

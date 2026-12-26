@@ -96,6 +96,9 @@ A newer run of that workflow exists: in progress, watch it (`gh run watch <id> -
 green, the run is `superseded`, nothing to do; red, handle the newer one instead. An open pull
 request, or a commit on the default branch after the red one, that already fixes the cause:
 watch it rather than fix it twice.
+A workflow with no trigger but `workflow_call` never gets a newer run of its own: its next runs show
+under the workflow that calls it. Its red is `superseded` only by a green run of the caller, after
+the fix, whose job is named in the state (`gh run view <caller's run> --json jobs`).
 
 ## 2. Diagnose
 Read the failure: `gh run view <id> --attempt <n> --log-failed` (stale logs survive in

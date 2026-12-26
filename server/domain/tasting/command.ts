@@ -42,8 +42,10 @@ export namespace TastingCommand {
   // Toggle the favorite (heart) flag without clobbering an existing note:
   // read-modify-write so the rating and tasting notes survive the toggle.
   export const setFavorite = async (userId: UserId, beverageId: BeverageId, favorite: boolean) => {
-    const existing = await repository.findBy(userId, beverageId)
-    await repository.save({ ...(existing ?? { userId, beverageId }), favorite })
+    await repository.revise(userId, beverageId, (stored) => ({
+      ...(stored ?? { userId, beverageId }),
+      favorite,
+    }))
   }
 
   export const removeBeverage = async (

@@ -25,6 +25,9 @@ files with an explicit pathspec; never stash, reset, switch branches, amend or f
   print-access-token`. If it fails, never fall back to the person's login and never run `gcloud
   auth login`: do the steps that need no GCP and put the failure at the top of the report.
 - The observer account only reads. Never write to GCP with it.
+- The project, the observer and the billing table above come from `stack.config.json`. When the
+  project's own `docs/daily-health.md` names others, stop on that step and say which file is wrong:
+  never read another project, never switch account to get past a refusal.
 - `git pull --ff-only` if the tree allows it; otherwise work on what is there and say so.
 
 ## 1. Costs
@@ -32,6 +35,9 @@ files with an explicit pathspec; never stash, reset, switch branches, amend or f
   `vinarium-prod.billing_export.gcp_billing_export_v1_01B9B2_D51D23_1EF14D`, filtered on `project.id = "vinarium-polyforms"`, cost plus credits per day
   (`Europe/Paris`) and per service and SKU for the last 8 days. The export lags hours: yesterday
   may be partial, say so.
+- Billing export refused to the observer: say so. A daily projection the project keeps may stand in
+  for it, given with its own date, its time zone and the breakdowns it lacks (service, SKU,
+  credits): partial costs are never a total, and an old value is never today's.
 - Flag any service above twice its 7-day daily average, any AI API above `3 euros` a
   day, any new SKU. For Gemini, the grounded-search SKU is the expensive one; trace a spike through
   the structured usage logs grouped by step and hour; `httpRequest.userAgent` and `remoteIp` on the
@@ -45,6 +51,16 @@ files with an explicit pathspec; never stash, reset, switch branches, amend or f
   the previous day. Flag p95 above 2 s not explained by cold starts, a regression above 50 %,
   memory near the limit. Cold starts are a figure, never an action item: scaling to zero is the
   rule.
+- Operations that call a model are counted apart: the p95 of all, the p95 without them, the number
+  of requests behind each, and one line for the model's own (count, p50, maximum). On a few hundred
+  requests a day, ten scans move the p95 by half. The thresholds apply to the p95 without them,
+  a slower model is its own finding, and the list of those operations is read again whenever one is
+  added.
+- Over several days of logs, page through the REST API rather than run `gcloud logging read` in
+  parallel, which exhausts the quota of 60 reads a minute: one `entries:list` call after another
+  (`https://logging.googleapis.com/v2/entries:list`, `pageSize` 1000, `pageToken`), both ends of
+  `timestamp` set, each page reduced at once to the technical fields (an IP address hashed), and
+  an exponential wait on 429 and 503. Say whether the first entry reached the start of the window.
 - Per operation, from the `operation served` log lines (rule 09-backend, Observability): count,
   p50, p95 and median reads of each GraphQL operation over 48 h. Name the slowest operations and
   say whether reads explain them; an operation above a hundred reads or a second at p50 is a
@@ -54,12 +70,21 @@ files with an explicit pathspec; never stash, reset, switch branches, amend or f
 
 ## 2b. User activity
 Aggregate figures only: never a name, an email, a user id or an IP address in the report.
-- Users: the admin metrics projection, Firestore document `admin-metrics/current` (`totalUsers`,
-  `newUsers` and `newPremium` this month, `premium.total`, `refreshedAt`); its `sessions.days`
-  carries the analytics sessions per day. Read it over the Firestore REST API with the observer
-  token (keep the `.../databases/(default)/documents` URL single-quoted).
-- New users since the previous pass: compare `totalUsers` and `newUsers` with the figures of the
-  previous report (in the routine's session) or, failing that, give the month's count.
+- Users, in a project with an admin screen (`admin` in the `stacks` of `stack.config.json`): its
+  projection, Firestore document `admin-metrics/current` (`totalUsers`, `newUsers` and
+  `newPremium` this month, `premium.total`, `refreshedAt`); its `sessions.days` carries the
+  analytics sessions per day. A `refreshedAt` older than two days is a finding, and the users are
+  then counted as below: an old projection is never given as today's.
+- Users, in a project without one: count aggregations (`runAggregationQuery`), never a read of the
+  documents. All the accounts, those created since the 1st of the month, the entitlements whose
+  expiry is ahead and those started since the 1st, on the collections and date fields the project's
+  own `docs/daily-health.md` or `server/domain` name. The document `admin-metrics/current` may
+  outlive the screen that wrote it: it is not read. A count includes the test accounts: take them
+  off or say they are in it. Sessions per day have no source there: leave them out of the report.
+- Both go over the Firestore REST API with the observer token (keep the
+  `.../databases/(default)/documents` URL single-quoted).
+- New users since the previous pass: compare the total and the month's newcomers with the figures of
+  the previous report (in the routine's session) or, failing that, give the month's count.
 - Per day over 8 days, from the API request logs: requests, mutations (from the `operation served`
   lines), distinct devices (approximated by distinct `remoteIp`), app builds seen (first token of
   `httpRequest.userAgent`), 5xx count.
@@ -70,7 +95,7 @@ Aggregate figures only: never a name, an email, a user id or an IP address in th
   apart, often a simulator's Darwin version, are automated runs (captures, end-to-end tests), not
   users: say so rather than counting them. Requests whose user agent names the `.e2e`
   application id come from the nightly Android E2E run ([e2e-nightly](e2e-nightly.md)) on the
-  test accounts: left out of the activity, like those accounts are left out of the admin metrics.
+  test accounts: left out of the activity, like those accounts are left out of the users.
 
 ## 2c. Data quality
 Records a reader would see as broken: no cover, no author, the same book twice. The project's
@@ -140,7 +165,7 @@ deprecations). One that missed two cadences is a finding at the top of the repor
 ## 5. Report (short)
 One-line verdict first (all fine / fixed / action needed from you). Then Costs (yesterday's total
 and per service versus the 7-day average), Performance (p50, p95, 5xx, instances), Activity
-(users and new users, sessions, requests, devices, content added, trend), Data (each check:
-today, yesterday, of which in 48 h, and the cause of any rise), Monitoring (CI, Deploy,
-and a table of every scheduler job: schedule, state, last run, status, runs over 8 days). Then
-"Fixed" (hashes, CI result per workflow) and "To decide".
+(users and new users, sessions when the project measures them, requests, devices, content added,
+trend), Data (each check: today, yesterday, of which in 48 h, and the cause of any rise), Monitoring
+(CI, Deploy, and a table of every scheduler job: schedule, state, last run, status, runs over 8
+days). Then "Fixed" (hashes, CI result per workflow) and "To decide".

@@ -63,7 +63,7 @@ its task is done. If it already edited files on `main`, it carries only its own 
 this: when it hands code work to a child while another is already changing code, the brief tells
 the child to work in a worktree. The merge is part of the person's validation (« Valider et
 fusionner dans main »): on that yes, the child rebases onto `main`, fast-forwards `main`, then
-removes its worktree. It never pushes. When the child is done, the orchestrator checks that the worktree is
+removes its worktree. It never pushes, and never offers to: [Push](#push). When the child is done, the orchestrator checks that the worktree is
 gone, its branch merged and deleted, and `main` clean (`git worktree list`, `git branch`,
 `git status`), and cleans up whatever the child left. It does the same sweep on each of the
 person's messages: a worktree with no live session is removed without asking. If it holds
@@ -85,7 +85,19 @@ Fallback rules when two sessions share a checkout anyway:
 
 ## Push
 
-Never on your own initiative. Commits accumulate locally until the person says "push"; then the
-checklist of [04-push.md](04-push.md) applies. The one exception: a scheduled routine the person
+Never on your own initiative, and never asked about. Several sessions finish within minutes of each
+other: one push each means as many runs of every check, deploys and installs for the same result.
+
+- **A session ends once its work is on `main`**, with one line that says what waits: « Merged into
+  `main`, 3 commits wait for a push ». The count is `git rev-list --count origin/main..main`. When
+  the oldest one dates from an earlier day, the line says so: until the push, that work exists on
+  this machine alone.
+- **It asks neither to push nor to install**, and no choice it offers contains either: « Validate
+  and merge », never « Validate, merge and push ».
+- **The person says "push" once, in any session.** It takes everything that waits on `main`, the
+  commits of the other sessions included: a commit on `main` was validated by its merge. The
+  checklist of [04-push.md](04-push.md) applies.
+
+The one exception: a scheduled routine the person
 has explicitly authorised to push (see [16-routines.md](16-routines.md)) pushes its own fixes and
 watches CI like any push.

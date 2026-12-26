@@ -35,6 +35,23 @@ The board and the app are always in sync.
   artboard changes it on every artboard that shows it.
 - A production component is drawn from its SwiftUI source and a real capture, never copied from
   an older artboard, which may lag.
+- **A shared element is drawn, never frozen in an image.** A tab bar or a title that sits inside a
+  full-screen capture is found by no search the day it changes: it is a component laid over the
+  capture. When a shared element changes, list the artboards that hold a full-page image and look at
+  each one rendered.
+- **An example picture shows what is named beside it**: its file carries the name of what it shows, a
+  stand-in is never reused for another object, and a picture left neutral on purpose says so. Texts
+  can all be right while a picture is another product's.
+- **A change of the app's pictures is a change of the board.** Avatars, logos and icons are copied into
+  artboards, captures and data URIs: a pass over the board also reads
+  `git log <last revision>..HEAD -- 'ios/**/Assets.xcassets'`, and updates each copy or says that
+  none is concerned. A file an archived variant shares gets a new image beside it, not a new content.
+- **The texts are compared by a script**: `bun scripts/board-texts.ts <folder of the board's files>` lists
+  the texts the app's string catalogue does not hold. It only reports: sample content is marked
+  `data-sample`, the prototyping zone is left out with `--skip`, and a design validated and not yet
+  built is expected there.
+- **A commit or a pull request that adds a screen or changes a shared component names in its body the
+  artboards it updated**, or says that the board is still to do.
 - Check an artboard by reading its file through the Artifact tool and rendering it locally, not
   by driving the live board in the browser.
 
@@ -105,7 +122,8 @@ A comment the person sends to Claude from the board is a ticket, handled in a se
    mistakes are the expensive ones: a ticket forgotten, two sessions on `main`, a worktree left
    behind. It hands out tickets, checks them, recycles the reserves and keeps the checkout
    clean. It edits no app code, builds nothing and opens no simulator; the only files it writes
-   are the rules and docs that describe this workflow.
+   are the rules and docs that describe this workflow. A "push" said to it is the exception: it runs
+   it to the install, and sends a red check back to the ticket that caused it.
    - **The parent prepares every ticket before handing it out.** The most capable model is
      there to understand the need, so that the child only has to do the work. It reads the
      request, its capture and the code or artboard concerned (read-only: no build, no render),

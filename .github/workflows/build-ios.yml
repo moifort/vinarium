@@ -9,8 +9,13 @@ name: Build
 on:
   workflow_call:
   workflow_dispatch:
+    inputs:
+      release_only:
+        description: 'Only compile Release: the proof a pull request without an iOS file lacks'
+        type: boolean
+        default: false
   pull_request:
-    paths: ['ios/**', 'shared/schema.graphql', '.github/workflows/build-ios.yml', 'scripts/ci-cache.sh']
+    paths: ['ios/**', 'shared/schema.graphql', '.github/workflows/build-ios.yml', 'scripts/ci-cache.sh', 'scripts/check-tests-ran.sh', 'scripts/check-landscapes.sh', 'scripts/landscapes/**']
 
 # A newer push to the same pull request cancels the build of the previous one. A
 # release or a manual run gets its own group and is never cancelled.
@@ -29,8 +34,9 @@ jobs:
   # uploading. xcode-27 (Xcode 27, required by App Store Connect from April 2027, ITMS-90725) is a standard runner, free on a public repository.
   ios:
     name: 📱 iOS
+    if: ${{ !inputs.release_only }}
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       # Secrets cannot appear in a step's `if`: the job says whether one is set.
       HAS_GCP_WIF: ${{ secrets.GCP_WIF_PROVIDER != '' }}
@@ -42,12 +48,38 @@ jobs:
         with:
           xcode-version: latest-stable
 
+      # Booted first, so its slow first start overlaps the cache restore and the build:
+      # the newest iPhone 17 of the image.
+      - name: Boot the simulator the tests run on
+        run: |
+          set -euo pipefail
+          picked=$(xcrun simctl list devices available -j | jq -r '
+            .devices | to_entries
+            | map(select(.key | test("SimRuntime\\.iOS-")) | .key as $rt | .value[]
+                  | select(.isAvailable and (.name | startswith("iPhone")))
+                  | {name, udid, exact: (.name == "iPhone 17"),
+                     rt: ($rt | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber))})
+            | sort_by([.exact, .rt]) | last
+            | "\(.udid)\t\(.name) on iOS \(.rt | join("."))"')
+          udid=${picked%%$'\t'*}
+          echo "Testing on ${picked#*$'\t'} ($udid)"
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+
       - name: Materialize gitignored build files
         run: |
           set -euo pipefail
           printf '%s' "${{ secrets.IOS_GOOGLE_SERVICE_INFO_PLIST }}" \
             | openssl base64 -d -A > ios/Vinarium/GoogleService-Info.plist
           cp ios/Vinarium/Shared/Secrets.swift.example ios/Vinarium/Shared/Secrets.swift
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Check the waiting loops
+        # A pull request of the app alone does not run the server's rules.
+        run: bun scripts/check-ios-components.ts
 
       - name: Check the vineyard landscapes
         # Which photograph each origin gives, through the app's own matcher.
@@ -123,11 +155,11 @@ jobs:
             echo "before_kb=0" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build the app
+      - name: Build the app and its tests
         run: |
           set -euo pipefail
-          # A generic simulator destination: the check is that the app compiles, so it
-          # needs no booted device and no signing identity (the release job owns those).
+          # A generic simulator destination: the build itself needs
+          # no booted device and no signing identity (the release job owns those).
           # The packages come from the cache, and Xcode's compilation cache replays
           # every compile unit whose inputs did not change. The prefix mappings strip
           # the runner's paths from those inputs, so a cache made by one run serves
@@ -152,7 +184,7 @@ jobs:
             CLANG_ENABLE_PROJECT_PREFIX_MAPPING=YES \
             "SWIFT_OTHER_PREFIX_MAPPINGS=$RUNNER_TEMP/DerivedData=/^dd $GITHUB_WORKSPACE=/^wt $RUNNER_TEMP/SourcePackages=/^sp" \
             "CLANG_OTHER_PREFIX_MAPPINGS=$RUNNER_TEMP/DerivedData=/^dd $GITHUB_WORKSPACE=/^wt $RUNNER_TEMP/SourcePackages=/^sp" \
-            build 2>&1 | tee "$RUNNER_TEMP/logs/build.log" || {
+            build-for-testing 2>&1 | tee "$RUNNER_TEMP/logs/build.log" || {
             scripts/xcode-errors.sh "$RUNNER_TEMP/logs/build.log" --annotate
             exit 1
           }
@@ -171,13 +203,40 @@ jobs:
             scripts/ci-cache.sh save "$CI_CACHE_BUCKET" "$CAS_KEY" "$RUNNER_TEMP/CompilationCache" 2500
           fi
 
+      - name: Unit tests
+        run: |
+          set -euo pipefail
+          xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+          # The tests type and read the app's French words, and a runner's simulator is in
+          # English. The language is set on the simulator: test-without-building ignores
+          # -testLanguage with this test plan, and the app stayed in en_US.
+          xcrun simctl spawn "$SIMULATOR_UDID" defaults write -g AppleLanguages -array fr-FR
+          xcrun simctl spawn "$SIMULATOR_UDID" defaults write -g AppleLocale fr_FR
+          xcodebuild -project ios/Vinarium.xcodeproj -scheme Vinarium \
+            -destination "id=$SIMULATOR_UDID" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+            -disableAutomaticPackageResolution \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -only-testing:VinariumTests \
+            -enableCodeCoverage NO \
+            -resultBundlePath "$RUNNER_TEMP/unit.xcresult" \
+            CODE_SIGNING_ALLOWED=NO \
+            test-without-building
+          # A scheme that lost its test target succeeds without running one.
+          scripts/check-tests-ran.sh "$RUNNER_TEMP/unit.xcresult"
+
   # A symbol that exists only under #if DEBUG and is used outside it passes every
-  # Debug build and breaks the archive: a pull request also compiles Release, beside
-  # the Debug build rather than after it. arm64 only and without dSYMs, which the
-  # archive alone needs; its own compilation cache.
+  # Debug build and breaks the archive: a pull request also compiles Release, after the
+  # Debug build. Side by side, the two jobs wait for two of the few xcode-27 runners, and
+  # GitHub cancels the one it cannot place within fifteen minutes. arm64 only and without
+  # dSYMs, which the archive alone needs; its own compilation cache.
   ios-release:
     name: 📱 iOS Release
-    if: github.event_name == 'pull_request'
+    needs: ios
+    if: >-
+      !cancelled() && (inputs.release_only ||
+      (github.event_name == 'pull_request' && needs.ios.result == 'success'))
     runs-on: xcode-27
     timeout-minutes: 45
     env:

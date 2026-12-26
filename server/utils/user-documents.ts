@@ -5,7 +5,12 @@ import {
   memoizedPerRequest,
   rememberInRequestCache,
 } from '~/system/request-cache'
-import { compositeId, deleteAllOwnedBy, withoutAbsentFields } from '~/utils/firestore'
+import {
+  compositeId,
+  deleteAllOwnedBy,
+  transactionally,
+  withoutAbsentFields,
+} from '~/utils/firestore'
 
 // The two shapes most private documents take, written once for every
 // repository that stores one: a document per user, and a document per user and
@@ -35,8 +40,30 @@ export const oneDocumentPerUser = <T extends OwnedDocument>({
    *  the job passes over each user once. */
   findAll: async (): Promise<T[]> => (await collection().get()).docs.map((doc) => doc.data()),
 
-  /** A full set rather than a merge: a field the document no longer holds has
-   *  to disappear from what is stored. */
+  /** Changes what is stored now, in one transaction. A `save` of a document read
+   *  earlier in the request, or before a slow call, puts back a setting changed
+   *  or a connection removed in between. `change` answers the whole document, or
+   *  undefined to leave it as it is; Firestore may replay it, so it only computes.
+   *  One read more than a `save`. */
+  revise: async (
+    userId: T['userId'],
+    change: (stored: T | undefined) => T | undefined,
+  ): Promise<T | undefined> => {
+    const ref = collection().doc(userId)
+    const current = await transactionally(async (tx) => {
+      const stored = (await tx.get(ref)).data()
+      const changed = change(stored)
+      if (changed === undefined) return stored
+      tx.set(ref, withoutAbsentFields(changed))
+      return changed
+    })
+    rememberInRequestCache(cacheKeyOf(userId), Promise.resolve(current))
+    return current
+  },
+
+  /** For a document written whole, whatever was stored: a first connection. One
+   *  read before goes through `revise`. A full set rather than a merge: a field
+   *  the document no longer holds has to disappear from what is stored. */
   save: async (document: T): Promise<T> => {
     await collection().doc(document.userId).set(withoutAbsentFields(document))
     rememberInRequestCache(cacheKeyOf(document.userId), Promise.resolve(document))

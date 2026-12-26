@@ -62,8 +62,7 @@ export namespace CellarCommand {
       (b) => !b.slotless && (b.row >= rows || b.col >= cols),
     ).length
     if (outOfBounds > 0) return { outOfBounds } as const
-    const stored = await repository.findConfig(cellar.id)
-    return repository.saveConfig(cellar.id, { ...stored, rows, cols, zones })
+    return repository.reviseConfig(cellar.id, (stored) => ({ ...stored, rows, cols, zones }))
   }
 
   // Add a cellar to the household. Whether the caller may (Premium) is the
@@ -94,9 +93,8 @@ export namespace CellarCommand {
   export const rename = async (userId: UserId, cellarId: CellarId, name: CellarName) => {
     const cellar = await CellarQuery.byId(userId, cellarId)
     if (cellar === 'not-found') return 'not-found' as const
-    const stored = await repository.findConfig(cellar.id)
     const { rows, cols, zones } = cellar
-    await repository.saveConfig(cellar.id, { rows, cols, zones, ...stored, name })
+    await repository.reviseConfig(cellar.id, (stored) => ({ rows, cols, zones, ...stored, name }))
     return cellar.id
   }
 

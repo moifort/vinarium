@@ -14,6 +14,11 @@ CI is green. This is the only thing it does: no server job writes guessed facts 
 and the daily health routine only counts the gaps. Report in the person's language. Work inline,
 never a subagent.
 
+It runs after the nightly passes that create records (library syncs, imports): placed before them, it
+finds nothing to fill and their records wait a whole day. Compare its hour with theirs, and count
+the records created since by their creation time in the database, not by a date the record carries
+(a purchase date is older).
+
 ## Standing authorisation
 The person authorised this routine to push branches named `claude/catch-up-<date>`, to open a pull
 request from them, to **merge it once every one of its checks is green**, and to watch `main` to
@@ -25,7 +30,11 @@ Every other rule of the project's `CLAUDE.md` and of the stack rules applies.
 `<data dir>/state.md` (persistent across runs) lists the works already filled with their migration
 number, the works looked up with nothing reliable found, with the date, and the reports still
 open with the nights they have been tried. Read it first; rewrite
-it last. A work found empty-handed is tried again after 30 days, not before. A `<data dir>/lock`
+it last. A work found empty-handed is tried again after 30 days, not before.
+A search is recorded per edition (its volume, format and ISBN beside the title) and per field, with
+what it gave: found, nothing reliable, or left out. Only the field searched on that same edition
+waits 30 days: another volume or format of the same work, or a field left out that night, does not.
+An older line that does not say which edition or field it covers holds nothing back. A `<data dir>/lock`
 younger than 5 hours means the previous night still runs: stop and say so.
 
 ## 1. Last night
@@ -77,6 +86,9 @@ most held first.
 Open Library (`/search.json`, `/isbn/<isbn>.json`), the national library's catalogue by ISBN for
 its language (the BnF SRU for French), web search. Never a paid AI or search API: the session
 itself is the only model. Keep the source of each value.
+**One work per web search**, five searches a night at most, the most held works first: a search that
+names several unrelated works answers on one of them, in a summary that does not say which page
+holds which fact. A value whose page is not known is not written.
 
 - A value fills an empty field only; what a reader, a scan or an import set is never replaced.
 - Genre from the project's closed list; at most three subgenres, title-cased, in the edition's

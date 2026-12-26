@@ -93,7 +93,7 @@ const lookUp = async (
     // Google counts the lookup once it answered, whether or not the price is then
     // written down.
     await QuotaCommand.recordLookups(1)
-    await PricingCommand.record(key, history, price, now)
+    await PricingCommand.record(key, price, now)
     return price !== undefined
   } catch (error) {
     logger.info('market price lookup failed', { error })
