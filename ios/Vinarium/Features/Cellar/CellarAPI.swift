@@ -40,7 +40,6 @@ enum CellarError: LocalizedError {
     case premiumRequired
     case tooManyCellars
     case notEmpty
-    case slotTaken
 
     var errorDescription: String? {
         switch self {
@@ -50,8 +49,6 @@ enum CellarError: LocalizedError {
             String(localized: "Un foyer compte au plus dix caves.")
         case .notEmpty:
             String(localized: "Une cave ne peut être supprimée qu'une fois vide.")
-        case .slotTaken:
-            String(localized: "Cet emplacement vient d'être occupé.")
         }
     }
 }

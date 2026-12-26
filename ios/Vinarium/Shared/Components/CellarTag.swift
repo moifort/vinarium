@@ -5,35 +5,40 @@ import os
 struct CellarTag: View {
     let name: String
     var cellarID: String? = nil
+    /// Beside a slot's large tag.
+    var large = false
 
     var body: some View {
         let color = CellarTagPalette.shared.color(for: cellarID, name: name, cellars: WineDetailCache.shared.latestCellars)
-        HStack(spacing: 4) {
-            Circle().frame(width: 3.6, height: 3.6)
+        HStack(spacing: large ? 5 : 4) {
+            Circle().frame(width: large ? 4 : 3.6, height: large ? 4 : 3.6)
             Text(verbatim: name)
-                .font(.system(size: 12, weight: .regular))
+                .font(.system(size: large ? 14 : 12, weight: .regular))
                 .lineLimit(1)
         }
         .foregroundStyle(.white)
-        .padding(.leading, 8.5)
-        .padding(.trailing, 6.5)
-        .frame(height: 20)
-        .background(Color(hex: color), in: Ticket())
+        .padding(.leading, large ? 11 : 8.5)
+        .padding(.trailing, large ? 8 : 6.5)
+        .frame(height: large ? 26 : 20)
+        .background(Color(hex: color), in: Ticket(point: large ? 11 : 8.5))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: name))
     }
 
     private struct Ticket: Shape {
+        /// How far the tip reaches before the body.
+        let point: CGFloat
+
         func path(in rect: CGRect) -> Path {
             let radius = 3.5
             var path = Path()
             path.move(to: CGPoint(x: rect.minX, y: rect.midY))
-            path.addLine(to: CGPoint(x: rect.minX + 8.5, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.minX + point, y: rect.minY))
             path.addLine(to: CGPoint(x: rect.maxX - radius, y: rect.minY))
             path.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.minY + radius), control: CGPoint(x: rect.maxX, y: rect.minY))
             path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - radius))
             path.addQuadCurve(to: CGPoint(x: rect.maxX - radius, y: rect.maxY), control: CGPoint(x: rect.maxX, y: rect.maxY))
-            path.addLine(to: CGPoint(x: rect.minX + 8.5, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX + point, y: rect.maxY))
             path.closeSubpath()
             return path
         }
@@ -101,4 +106,5 @@ struct CellarTagPalette: Sendable {
     HStack {
         ForEach(["Placard", "Cave du bas", "Garage", "Réserve"], id: \.self) { CellarTag(name: $0) }
     }
+    CellarTag(name: "Cave du bas", large: true)
 }

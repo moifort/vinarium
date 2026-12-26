@@ -266,15 +266,17 @@ struct WineDetailView: View {
         }
         .sheet(isPresented: $showMove) {
             if let detail, let cellar = detail.cellar {
-                BottleMoveView(
-                    wineId: detail.id,
-                    wineName: detail.name,
-                    currentRow: cellar.row,
-                    currentCol: cellar.col,
-                    currentCellarId: cellar.cellarId,
-                    hasSlot: cellar.hasSlot,
-                    onCancel: { showMove = false }
-                ) {
+                BottleMoveScreen(
+                    purpose: .place(
+                        MoveBottle(detail: detail),
+                        from: MovePlace(
+                            cellarId: cellar.cellarId ?? cellars.first(where: \.isPrimary)?.id ?? "",
+                            slot: cellar.hasSlot ? GridSlot(rowLabel: cellar.row, colLabel: cellar.col) : nil
+                        )
+                    ),
+                    cellars: cellars,
+                    onClose: { showMove = false }
+                ) { _ in
                     showMove = false
                     // The bottle may have changed cellar as well as slot: the
                     // sheet reads it back rather than guess.

@@ -161,22 +161,139 @@ extension CellarCuvee {
     }
 }
 
-extension SlotChoice {
-    /// The slots of the first preview cellar, with their bottles.
-    static let previews: [SlotChoice] = {
-        let cellar = CellarSummary.previews[0]
-        let filled = CellarCuvee.previews.flatMap { cuvee in
-            cuvee.slots.filter { $0.cellarId == cellar.id }.map { slot in
-                CellarBottle(
-                    wineId: slot.beverageId, cellarId: cellar.id, wine: cuvee.wine,
-                    rowLabel: slot.rowLabel, colLabel: slot.colLabel, createdAt: .now
-                )
+extension MoveGrid {
+    /// Three household cellars for move previews: two grids and the cupboard.
+    static let previewCellars: [CellarSummary] = [
+        CellarSummary.previews[0],
+        CellarSummary(id: "garage", name: "Garage", isPrimary: false, rows: 4, cols: 8),
+        CellarSummary.cupboard,
+    ]
+
+    /// The first bottle of the primary cellar, Pavillon Rouge at A01.
+    static let previewBottle: MoveBottle = {
+        let cuvee = CellarCuvee.previews[0]
+        return MoveBottle(id: cuvee.slots[0].beverageId, look: MoveBottle.look(of: cuvee.wine))
+    }()
+
+    /// The primary cellar alone, as a one-cellar household sees it.
+    static let previewSingle: MoveGrid = sample(
+        cellar: CellarSummary.previews[0], cellars: [CellarSummary.previews[0]], cuvees: CellarCuvee.previews
+    )
+
+    /// The primary cellar in a multi-cellar household.
+    static let previewBas: MoveGrid = sample(
+        cellar: previewCellars[0], cellars: previewCellars, cuvees: CellarCuvee.previews
+    )
+
+    /// The cupboard, with its spirits.
+    static let previewCupboard: MoveGrid = sample(
+        cellar: CellarSummary.cupboard, cellars: previewCellars, cuvees: CellarCuvee.cupboard
+    )
+
+    /// A full 4 × 6 cellar, where only an exchange can move a bottle.
+    static let previewFull: MoveGrid = {
+        let cellar = CellarSummary(id: "full", name: "Cave du bas", isPrimary: true, rows: 4, cols: 6, capacity: 24, placedCount: 24)
+        let wines = Array(CellarCuvee.previews.prefix(6))
+        var slots: [GridSlot: MoveBottle] = [:]
+        for row in 0 ..< cellar.rows {
+            for col in 0 ..< cellar.cols {
+                let slot = GridSlot(row: row, col: col)
+                let index = row == 1 && col == 2 ? 0 : 1 + (row * 2 + (col / 2)) % (wines.count - 1)
+                let wine = wines[index].wine
+                slots[slot] = MoveBottle(id: "full-\(row)-\(col)", look: MoveBottle.look(of: wine))
             }
         }
-        return all(in: CellarGrid(
-            cellars: [cellar], bottles: filled, rows: cellar.rows, cols: cellar.cols, suggestion: nil
-        ))
+        return MoveGrid(cellars: [cellar], cellar: cellar, rows: cellar.rows, cols: cellar.cols, slots: slots, loose: [])
     }()
+
+    /// A 26 × 100 reserve populated around L48, to verify horizontal and vertical centering.
+    static let previewReserve: MoveGrid = {
+        let cellar = CellarSummary.previews[3]
+        let wines = Array(CellarCuvee.previews.prefix(6))
+        var slots: [GridSlot: MoveBottle] = [:]
+        var seed: UInt64 = 4242
+        func next() -> Double {
+            seed = (seed &* 16_807) % 2_147_483_647
+            return Double(seed) / 2_147_483_647
+        }
+        for row in 0 ..< cellar.rows {
+            var current = -1
+            var run = 0
+            for col in 0 ..< cellar.cols {
+                if col == 0 || run <= 0 {
+                    current = next() < 0.8 ? 1 + Int(next() * Double(wines.count - 1)) : -1
+                    run = 3 + Int(next() * 18)
+                }
+                run -= 1
+                let pick = row == 11 && (46 ... 48).contains(col) ? 0 : current
+                guard pick >= 0 else { continue }
+                let slot = GridSlot(row: row, col: col)
+                slots[slot] = MoveBottle(id: "res-\(row)-\(col)", look: MoveBottle.look(of: wines[pick].wine))
+            }
+        }
+        return MoveGrid(cellars: [cellar], cellar: cellar, rows: cellar.rows, cols: cellar.cols, slots: slots, loose: [])
+    }()
+
+    /// Builds a `MoveGrid` from preview cuvées for one cellar.
+    static func sample(
+        cellar: CellarSummary,
+        cellars: [CellarSummary],
+        cuvees: [CellarCuvee],
+        sourceCellarId: String? = nil
+    ) -> MoveGrid {
+        let filterId = sourceCellarId ?? cellar.id
+        var slots: [GridSlot: MoveBottle] = [:]
+        var loose: [MoveBottle] = []
+        for cuvee in cuvees {
+            let look = MoveBottle.look(of: cuvee.wine)
+            for placed in cuvee.slots where placed.cellarId == filterId {
+                let bottle = MoveBottle(id: placed.beverageId, look: look)
+                if placed.hasSlot, !cellar.isOpen {
+                    slots[GridSlot(row: placed.row, col: placed.col)] = bottle
+                } else {
+                    loose.append(bottle)
+                }
+            }
+        }
+        return MoveGrid(
+            cellars: cellars, cellar: cellar,
+            rows: cellar.isOpen ? 0 : min(cellar.rows, 26), cols: cellar.isOpen ? 0 : cellar.cols,
+            slots: slots, loose: loose
+        )
+    }
+
+    /// A secondary 4 × 8 grid filled with wines and a few free slots.
+    static func sampleGarage(cellar: CellarSummary, cellars: [CellarSummary]) -> MoveGrid {
+        let wines = Array(CellarCuvee.previews.prefix(6))
+        var slots: [GridSlot: MoveBottle] = [:]
+        for row in 0 ..< cellar.rows {
+            for col in 0 ..< cellar.cols {
+                if (row == 2 && col > 4) || (row == 3 && col < 2) { continue }
+                let wine = wines[1 + (row * 2 + (col / 2)) % (wines.count - 1)].wine
+                slots[GridSlot(row: row, col: col)] = MoveBottle(id: "gar-\(row)-\(col)", look: MoveBottle.look(of: wine))
+            }
+        }
+        return MoveGrid(cellars: cellars, cellar: cellar, rows: cellar.rows, cols: cellar.cols, slots: slots, loose: [])
+    }
+}
+
+extension BottleMoveClient {
+    /// Serves the preview cellars in memory and accepts every move.
+    static let preview = BottleMoveClient.serving([
+        MoveGrid.previewBas,
+        MoveGrid.sampleGarage(cellar: MoveGrid.previewCellars[1], cellars: MoveGrid.previewCellars),
+        MoveGrid.previewCupboard,
+    ])
+
+    /// A client backed by a fixed dictionary of grids, returning the primary when nil.
+    static func serving(_ grids: [MoveGrid]) -> BottleMoveClient {
+        let byId = Dictionary(uniqueKeysWithValues: grids.map { ($0.cellar.id, $0) })
+        let primary = grids.first { $0.cellar.isPrimary } ?? grids.first
+        return BottleMoveClient(
+            grid: { cellarId in cellarId.flatMap { byId[$0] } ?? primary },
+            move: { _, _ in }
+        )
+    }
 }
 
 #if DEBUG

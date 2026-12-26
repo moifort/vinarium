@@ -5,6 +5,8 @@ import SwiftUI
 struct CellarStrip: View {
     let cellars: [CellarSummary]
     @Binding var selection: String?
+    /// All of them can be picked at once.
+    var offersAll = true
 
     private var selectedID: String? {
         cellars.first { $0.id == selection }?.id
@@ -14,7 +16,7 @@ struct CellarStrip: View {
         ScrollViewReader { strip in
             ScrollView(.horizontal) {
                 HStack(spacing: 7) {
-                    chip(nil)
+                    if offersAll { chip(nil) }
                     ForEach(cellars) { cellar in chip(cellar) }
                 }
                 .buttonStyle(.plain)
@@ -43,11 +45,11 @@ struct CellarStrip: View {
                     .lineLimit(1)
             }
             .font(.subheadline.weight(selected ? .bold : .medium))
-            .foregroundStyle(selected ? Color(.systemBackground) : .primary)
+            .foregroundStyle(selected ? Color(.systemBackground) : Color(.label))
             .padding(.horizontal, 13)
             .padding(.vertical, 6)
             .frame(maxWidth: 328, minHeight: 34)
-            .background(selected ? Color.primary : Color(.secondarySystemFill), in: .capsule)
+            .background(selected ? Color(.label) : Color(.secondarySystemFill), in: .capsule)
             .frame(minHeight: 44)
             .contentShape(.rect)
         }
@@ -60,4 +62,5 @@ struct CellarStrip: View {
 #Preview {
     @Previewable @State var selected: String? = "reserve"
     CellarStrip(cellars: CellarSummary.previews + [.cupboard], selection: $selected)
+    CellarStrip(cellars: CellarSummary.previews + [.cupboard], selection: $selected, offersAll: false)
 }

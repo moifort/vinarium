@@ -21,16 +21,11 @@ struct CellarView: View {
     @State private var wineForGift: CellarRowItem?
     @State private var wineForRemovalChoice: CellarRowItem?
     @State private var sheetError = ErrorPresenter()
-    /// The free slot tapped, what was chosen for it, and where its bottle landed.
-    @State private var freeSlot: SlotTarget?
-    @State private var slotChoice: SlotStep?
+    /// The free slot tapped, a scan queued after its sheet closes, and where a bottle landed.
     @State private var filling: SlotTarget?
+    @State private var pendingScan: SlotTarget?
     @State private var scanning: SlotTarget?
     @State private var landed: CellarPage.Landing?
-
-    private enum SlotStep {
-        case scan(SlotTarget), move(SlotTarget)
-    }
 
     var body: some View {
         NavigationStack {
@@ -73,7 +68,7 @@ struct CellarView: View {
                         case .showJournal:
                             journalShown = true
                         case let .openFreeSlot(target):
-                            freeSlot = target
+                            filling = target
                         case .startSearch:
                             await viewModel.startSearch()
                         case let .scan(cellar):
@@ -108,21 +103,22 @@ struct CellarView: View {
                     Task { await viewModel.load() }
                 }
             }
-            // The next step opens once this sheet is gone: a cover and a sheet would fight it
+            // The scan opens once this sheet is gone: a cover and a sheet would fight it
             // on its way out.
-            .sheet(item: $freeSlot, onDismiss: openSlotStep) { target in
-                FreeSlotPage(label: target.label, cellarName: target.cellarName) { action in
-                    switch action {
-                    case .scan: slotChoice = .scan(target)
-                    case .move: slotChoice = .move(target)
-                    case .close: break
-                    }
-                    freeSlot = nil
-                }
-            }
-            .sheet(item: $filling) { target in
-                SlotFillView(target: target, onClose: { filling = nil }) { from in
+            .sheet(item: $filling, onDismiss: openPendingScan) { target in
+                BottleMoveScreen(
+                    purpose: .fill(target),
+                    cellars: viewModel.cellars,
+                    onScan: {
+                        pendingScan = target
+                        filling = nil
+                    },
+                    onClose: { filling = nil }
+                ) { move in
                     filling = nil
+                    let from = move.from.slot?.label
+                        ?? viewModel.cellars.first { $0.id == move.from.cellarId }?.displayName
+                        ?? ""
                     land(target, String(localized: "Bouteille déplacée de \(from) en \(target.label)"))
                 }
             }
@@ -206,18 +202,14 @@ struct CellarView: View {
         }
     }
 
-    private func openSlotStep() {
-        guard let step = slotChoice else { return }
-        slotChoice = nil
-        switch step {
-        case let .move(target): filling = target
-        case let .scan(target):
-            // Looking at a cellar without a plan: adding a bottle is the wall's offer.
-            if subscriptions.isBrowsing {
-                subscriptions.stopBrowsing()
-            } else {
-                scanning = target
-            }
+    private func openPendingScan() {
+        guard let target = pendingScan else { return }
+        pendingScan = nil
+        // Looking at a cellar without a plan: adding a bottle is the wall's offer.
+        if subscriptions.isBrowsing {
+            subscriptions.stopBrowsing()
+        } else {
+            scanning = target
         }
     }
 

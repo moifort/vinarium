@@ -113,14 +113,17 @@ struct DebugGallery: View {
         case let name? where name.hasPrefix("bottleScan"):
             DebugBottleScan(name: name)
         case "bottleMove":
-            Color(.systemBackground)
-                .sheet(isPresented: .constant(true)) {
-                    BottleMovePage(
-                        purpose: .place(wine: SlotChoice.previews[0].bottle!, position: "A01", isHere: true),
-                        choices: SlotChoice.previews, cellarName: "Cave du bas",
-                        mover: ErrorPresenter(), onClose: {}, onConfirm: { _ in }
-                    )
-                }
+            DebugBottleMove(kind: .single)
+        case "bottleMoveMulti":
+            DebugBottleMove(kind: .multi)
+        case "bottleMoveReserve":
+            DebugBottleMove(kind: .reserve)
+        case "bottleMoveFull":
+            DebugBottleMove(kind: .full)
+        case "bottleMoveTaken":
+            DebugBottleMove(kind: .taken)
+        case "bottleMoveLongNames":
+            DebugBottleMove(kind: .longNames)
         case "addWineSheet":
             Color(.systemGroupedBackground)
                 .sheet(isPresented: .constant(true)) { AddWineSheet(description: .constant(""), showsCameraTiles: true) }
@@ -753,7 +756,6 @@ private struct DebugCellarHost: View {
         return CaveSearch(text: arguments[index + 1])
     }()
     @State private var freeOnly = ProcessInfo.processInfo.arguments.contains("-debugFreeOnly")
-    @State private var freeSlot: SlotTarget?
     @State private var filling: SlotTarget?
     @State private var selected: String? = {
         let arguments = ProcessInfo.processInfo.arguments
@@ -775,23 +777,20 @@ private struct DebugCellarHost: View {
                 search: $search, freeOnly: $freeOnly, knowsFreeSlots: true, cards: cards
             ) { action in
                 if case .showJournal = action { journalShown = true }
-                if case let .openFreeSlot(target) = action { freeSlot = target }
+                if case let .openFreeSlot(target) = action { filling = target }
             }
             .sheet(isPresented: $journalShown) {
                 JournalScreen(cellar: CellarSummary.previews.first { $0.id == selected }, preview: .sample(cellarID: selected))
             }
-            .sheet(item: $freeSlot) { target in
-                FreeSlotPage(label: target.label, cellarName: target.cellarName) { action in
-                    freeSlot = nil
-                    if case .move = action { filling = target }
-                }
-            }
             .sheet(item: $filling) { target in
-                BottleMovePage(
-                    purpose: .fill(label: target.label), choices: SlotChoice.previews,
-                    cellarName: target.cellarName, mover: ErrorPresenter(),
-                    onClose: { filling = nil }, onConfirm: { _ in filling = nil }
-                )
+                BottleMoveScreen(
+                    purpose: .fill(target),
+                    cellars: MoveGrid.previewCellars,
+                    client: .preview,
+                    undoDelay: ProcessInfo.processInfo.arguments.contains("-debugHoldUndo") ? .seconds(60) : .milliseconds(1800),
+                    onScan: { filling = nil },
+                    onClose: { filling = nil }
+                ) { _ in filling = nil }
             }
         }
     }

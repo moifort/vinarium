@@ -16,9 +16,8 @@ struct CaveFreeSlotCard: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.displayScale) private var displayScale
 
-    private static let ink = Color(light: 0x254E66, dark: 0xECF5FF)
+    static let ink = Color(light: 0x254E66, dark: 0xECF5FF)
 
     var body: some View {
         Button(action: onTap) {
@@ -40,7 +39,7 @@ struct CaveFreeSlotCard: View {
             .padding(.bottom, 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             .padding(.top, typeSize.isAccessibilitySize ? 44 : 0)
-            .background { art }
+            .background { FreeSlotArt(framing: .card) }
             .overlay(alignment: .topTrailing) {
                 if showsTag {
                     HomeWinePosition(position: .slot(tag), compact: true, dense: true)
@@ -65,101 +64,6 @@ struct CaveFreeSlotCard: View {
     private var plusFill: Color {
         colorScheme == .dark ? Color(hex: 0xE1FAFF).opacity(0.17) : .white.opacity(0.66)
     }
-
-    /// Every free slot shares one drawing: flattened once per appearance, as the bottles'
-    /// cards are, so a nearly empty cave scrolls without a gradient or a mask per card.
-    @ViewBuilder
-    private var art: some View {
-        if let image = Self.cachedArt(colorScheme: colorScheme, displayScale: displayScale) {
-            Image(uiImage: image).resizable().scaledToFill()
-        } else {
-            FreeSlotArt()
-        }
-    }
-
-    private struct ArtKey: Hashable {
-        let dark: Bool
-        let scale: Int
-    }
-
-    @MainActor private static var artCache: [ArtKey: UIImage] = [:]
-
-    @MainActor
-    private static func cachedArt(colorScheme: ColorScheme, displayScale: CGFloat) -> UIImage? {
-        let scale = max(1, Int(displayScale.rounded()))
-        let key = ArtKey(dark: colorScheme == .dark, scale: scale)
-        if let hit = artCache[key] { return hit }
-        let renderer = ImageRenderer(
-            content: FreeSlotArt()
-                .frame(width: CaveRailCard.width, height: CaveRailCard.height)
-                .environment(\.colorScheme, colorScheme)
-        )
-        renderer.scale = CGFloat(scale)
-        renderer.isOpaque = true
-        guard let image = renderer.uiImage else { return nil }
-        artCache[key] = image
-        return image
-    }
-}
-
-/// The cool ground and the bottle's outline, close up and tilted as the bottles are,
-/// fading out before the caption.
-private struct FreeSlotArt: View {
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        let dark = colorScheme == .dark
-        let glass = Color(hex: dark ? 0xCAEBFF : 0x527F98)
-        ZStack {
-            LinearGradient(
-                colors: dark
-                    ? [Color(hex: 0x334A63), Color(hex: 0x223142), Color(hex: 0x121921)]
-                    : [Color(hex: 0xC1D9E7), Color(hex: 0xDCEAF2), Color(hex: 0xC8DCE9)],
-                startPoint: .topLeading, endPoint: .bottomTrailing
-            )
-            EllipticalGradient(
-                colors: [dark ? Color(hex: 0x73909D).opacity(0.27) : Color(hex: 0xEFF6FF), .clear],
-                center: UnitPoint(x: 0.76, y: 0), startRadiusFraction: 0, endRadiusFraction: 0.66
-            )
-            GeometryReader { geometry in
-                let scale = geometry.size.width / 166
-                FreeBottleShape()
-                    .fill(LinearGradient(
-                        stops: [
-                            .init(color: glass.opacity(0.045), location: 0),
-                            .init(color: glass.opacity(0.15), location: 0.19),
-                            .init(color: glass.opacity(0.035), location: 0.51),
-                            .init(color: glass.opacity(0.01), location: 1),
-                        ],
-                        startPoint: .leading, endPoint: .trailing
-                    ))
-                    .overlay { FreeBottleShape().stroke(glass.opacity(0.35), lineWidth: 1.25) }
-                    .frame(width: 52, height: 119)
-                    .rotationEffect(.degrees(14), anchor: UnitPoint(x: 26 / 52, y: 56 / 119))
-                    .offset(x: 14, y: -8)
-                    .scaleEffect(scale, anchor: .topLeading)
-            }
-            .mask {
-                LinearGradient(
-                    stops: [.init(color: .black, location: 0.36), .init(color: .clear, location: 0.71)],
-                    startPoint: .top, endPoint: .bottom
-                )
-            }
-        }
-    }
-}
-
-/// A Bordeaux's neck and shoulders, the body as wide as the frame; the foot runs on
-/// below the card.
-private struct FreeBottleShape: Shape {
-    private static let outline: Path = {
-        let contour = BottleContour.bordeaux
-        let unit = 26 / contour.radius
-        let top = 39 - (contour.shoulder.start + 28) * unit
-        return contour.path(x: 26, top: top, bottom: top + contour.height * unit)
-    }()
-
-    func path(in _: CGRect) -> Path { Self.outline }
 }
 
 #Preview("Places libres") {
