@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import type { Beverage, BeverageId } from '~/domain/beverage/types'
 import type { CellarBottle, CellarCol, CellarId, CellarRow } from '~/domain/cellar/types'
 import type { HouseholdId, HouseholdMember } from '~/domain/household/types'
@@ -54,6 +54,26 @@ let fake = resetFakeFirestore()
 beforeEach(() => {
   fake = resetFakeFirestore()
 })
+
+// Holds every projection being saved, so a rebuild stays in flight, its reads done,
+// until released.
+const holdSaves = () => {
+  const held = Promise.withResolvers<void>()
+  const reached = Promise.withResolvers<void>()
+  const save = CellarCommand.saveProjection
+  const spy = spyOn(CellarCommand, 'saveProjection').mockImplementation(async (projection) => {
+    reached.resolve()
+    await held.promise
+    await save(projection)
+  })
+  return {
+    reached: reached.promise,
+    release: () => {
+      spy.mockRestore()
+      held.resolve()
+    },
+  }
+}
 
 // A two-person household: 'owner' (the viewer) and 'marie', each with one bottle.
 const seedHousehold = () => {
@@ -496,5 +516,30 @@ describe('CellarQuery.projected read model', () => {
       CellarQuery.projected(u, new Date('2026-06-01T10:00:01.000Z')),
     )
     expect(rebuilt.bottles).toHaveLength(2)
+  })
+
+  test('a reading sent after a change never joins the rebuild started before it', async () => {
+    const u = user('solo')
+    fake.seed('cellar-configs', 'usr_solo', { rows: 6, cols: 6, zones: 1 })
+    fake.seed('beverages', 'w1', beverage('solo', 'w1'))
+    fake.seed('cellar', 'solo~w1', bottle('solo', 'w1', 0, 0))
+
+    const { release, reached } = holdSaves()
+    const before = withRequestCacheScope(() =>
+      CellarQuery.projected(u, new Date('2026-06-01T10:00:00.000Z')),
+    )
+    await reached
+
+    fake.seed('beverages', 'w2', beverage('solo', 'w2'))
+    fake.seed('cellar', 'solo~w2', bottle('solo', 'w2', 0, 1))
+    await CellarCommand.stampScope('usr_solo', new Date('2026-06-01T10:00:01.000Z'))
+    const after = withRequestCacheScope(() =>
+      CellarQuery.projected(u, new Date('2026-06-01T10:00:02.000Z')),
+    )
+    await Bun.sleep(5)
+    release()
+
+    expect((await before).bottles).toHaveLength(1)
+    expect((await after).bottles).toHaveLength(2)
   })
 })

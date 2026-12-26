@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { graphql } from 'graphql'
 import type { Beverage } from '~/domain/beverage/types'
 import { searchIndexOf } from '~/domain/search/tokens'
@@ -11,6 +11,7 @@ mock.module('~/system/firebase', () => ({ db: fakeDb }))
 const { schema } = await import('~/domain/shared/graphql/schema')
 const { beverageSatelliteLoaders } = await import('~/domain/shared/graphql/loaders')
 const { BeverageCommand } = await import('~/domain/beverage/command')
+const { BeverageQuery } = await import('~/domain/beverage/query')
 
 const userId = 'user-1' as UserId
 
@@ -643,5 +644,38 @@ describe('WineList subset read model (WinesScreen 5-view budget)', () => {
     const refreshed = await executeWithVars({ mode: 'RECOMMENDED', status: 'ALL' })
     expect(refreshed.errors).toBeUndefined()
     expect((refreshed.data?.beverages as { items: unknown[] }).items).toHaveLength(8)
+  })
+
+  test('a list asked after a change never joins the rebuild started before it', async () => {
+    const recommend = (n: number) => {
+      seedWine(wid(n))
+      fake.seed('recommendation', `${userId}~${wid(n)}`, { userId, beverageId: wid(n) })
+    }
+    const list = () => withRequestCacheScope(() => BeverageQuery.projectedLibrary(userId))
+    recommend(1)
+
+    // Keep the first rebuild in flight, its reads done, while the change lands.
+    const held = Promise.withResolvers<void>()
+    const reached = Promise.withResolvers<void>()
+    const save = BeverageCommand.saveProjection
+    const spy = spyOn(BeverageCommand, 'saveProjection').mockImplementation(async (projection) => {
+      reached.resolve()
+      await held.promise
+      await save(projection)
+    })
+    const before = list()
+    await reached.promise
+
+    recommend(2)
+    await Bun.sleep(5)
+    await BeverageCommand.stampScope(`usr_${userId}`)
+    await Bun.sleep(5)
+    const after = list()
+    await Bun.sleep(5)
+    spy.mockRestore()
+    held.resolve()
+
+    expect((await before).recommendations).toHaveLength(1)
+    expect((await after).recommendations).toHaveLength(2)
   })
 })

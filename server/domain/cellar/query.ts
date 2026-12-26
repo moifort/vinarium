@@ -38,6 +38,7 @@ import type { CellarScope, HouseholdId } from '~/domain/household/types'
 import type { UserId } from '~/domain/shared/types'
 import { TastingQuery } from '~/domain/tasting/query'
 import { isInRequestCache, memoizedPerRequest } from '~/system/request-cache'
+import { sharedRebuilds } from '~/system/shared-rebuild'
 
 // Firestore caps a document at 1 MiB; skip persisting an oversized projection.
 const MAX_PROJECTION_BYTES = 900_000
@@ -55,7 +56,7 @@ const unpackSnapshot = (payload: string): CellarViewSnapshot =>
 
 // Coalesce concurrent cold-cache rebuilds for the same (scopeKey, userId) on
 // one instance so parallel cellar requests share a single Firestore scan.
-const inFlightRebuilds = new Map<string, Promise<CellarViewSnapshot>>()
+const sharedCellarRebuild = sharedRebuilds<CellarViewSnapshot>()
 const projectedCacheKey = (userId: UserId) => `cellar:projected:${userId}`
 
 // A placed bottle projected with its grid labels — the shared cellar view shape,
@@ -560,16 +561,10 @@ export namespace CellarQuery {
         return snapshot
       }
       const rebuildKey = repository.projectionId(scopeKey, userId)
-      const existing = inFlightRebuilds.get(rebuildKey)
-      if (existing) {
-        const snapshot = await existing
-        hydrateFromSnapshot(userId, snapshot)
-        return snapshot
-      }
       // Taken BEFORE the first read of the rebuild so a concurrent mutation
       // stamping at or after this instant invalidates our write.
       const builtAt = now
-      const pending = (async (): Promise<CellarViewSnapshot> => {
+      const build = async (): Promise<CellarViewSnapshot> => {
         const [all, bottles] = await Promise.all([
           cellars(userId),
           householdBottlesWithWine(userId),
@@ -589,15 +584,14 @@ export namespace CellarQuery {
           })
         }
         return snapshot
-      })()
-      inFlightRebuilds.set(rebuildKey, pending)
-      try {
-        const snapshot = await pending
-        hydrateFromSnapshot(userId, snapshot)
-        return snapshot
-      } finally {
-        if (inFlightRebuilds.get(rebuildKey) === pending) inFlightRebuilds.delete(rebuildKey)
       }
+      const snapshot = await sharedCellarRebuild(
+        rebuildKey,
+        { builtAt, changedAt: stamp?.changedAt },
+        build,
+      )
+      hydrateFromSnapshot(userId, snapshot)
+      return snapshot
     })
 
   const hydrateFromSnapshot = (userId: UserId, snapshot: CellarViewSnapshot) => {
