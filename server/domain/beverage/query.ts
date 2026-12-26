@@ -23,6 +23,7 @@ import { RecommendationQuery } from '~/domain/recommendation/query'
 import type { UserId } from '~/domain/shared/types'
 import { TastingQuery } from '~/domain/tasting/query'
 import { memoizedPerRequest } from '~/system/request-cache'
+import { sharedRebuilds } from '~/system/shared-rebuild'
 
 // Firestore caps a document at 1 MiB; skip persisting an oversized projection.
 const MAX_PROJECTION_BYTES = 900_000
@@ -41,7 +42,7 @@ const unpackLibrary = (payload: string): LibrarySnapshot =>
 // Coalesce concurrent cold-cache rebuilds for the same (scopeKey, userId) on
 // one instance: WinesScreen opens 5 parallel WineList requests at once, so
 // coalescing ensures even a cold miss after a mutation runs only one rebuild.
-const inFlightLibraryRebuilds = new Map<string, Promise<LibrarySnapshot>>()
+const sharedLibraryRebuild = sharedRebuilds<LibrarySnapshot>()
 
 export type BeverageListCriteria = {
   mode: BeverageListMode
@@ -185,16 +186,10 @@ export namespace BeverageQuery {
         return snapshot
       }
       const rebuildKey = repository.projectionId(scopeKey, userId)
-      const existing = inFlightLibraryRebuilds.get(rebuildKey)
-      if (existing) {
-        const snapshot = await existing
-        hydrateLibraryForRequest(userId, snapshot)
-        return snapshot
-      }
       // Taken BEFORE the first read of the rebuild so a concurrent mutation
       // stamping at or after this instant invalidates our write.
       const builtAt = now
-      const pending = (async (): Promise<LibrarySnapshot> => {
+      const build = async (): Promise<LibrarySnapshot> => {
         const [scope, cellars, placements, tastings, gifts, recommendations] = await Promise.all([
           HouseholdQuery.cellarScope(userId),
           CellarQuery.cellars(userId),
@@ -240,16 +235,14 @@ export namespace BeverageQuery {
           })
         }
         return snapshot
-      })()
-      inFlightLibraryRebuilds.set(rebuildKey, pending)
-      try {
-        const snapshot = await pending
-        hydrateLibraryForRequest(userId, snapshot)
-        return snapshot
-      } finally {
-        if (inFlightLibraryRebuilds.get(rebuildKey) === pending)
-          inFlightLibraryRebuilds.delete(rebuildKey)
       }
+      const snapshot = await sharedLibraryRebuild(
+        rebuildKey,
+        { builtAt, changedAt: stamp?.changedAt },
+        build,
+      )
+      hydrateLibraryForRequest(userId, snapshot)
+      return snapshot
     })
 
   const hydrateLibraryForRequest = (userId: UserId, snapshot: LibrarySnapshot) => {
