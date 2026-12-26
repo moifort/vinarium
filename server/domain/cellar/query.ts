@@ -116,24 +116,37 @@ export namespace CellarQuery {
   // cellar for free and a write is seen by the reads that follow it.
   // Speculatively starts the solo reads alongside the membership probe so solo
   // accounts finish in a single Firestore round trip at the exact same read count.
-  export const cellars = async (userId: UserId): Promise<Cellar[]> => {
-    const soloKey = soloConfigKey(userId)
-    const noop = () => {}
-    const soloPrimary = repository.findConfig(soloKey)
-    const soloOthers = repository.findSecondary(soloKey)
-    soloPrimary.catch(noop)
-    soloOthers.catch(noop)
-    const membership = await HouseholdQuery.membershipOf(userId)
-    const key = membership ? householdConfigKey(membership.householdId) : soloKey
-    const [primary, others] =
-      key === soloKey
-        ? await Promise.all([soloPrimary, soloOthers])
-        : await Promise.all([repository.findConfig(key), repository.findSecondary(key)])
-    const ordered = sortBy(others, ({ cellar }) => cellar.createdAt?.getTime() ?? 0)
-    return [
-      toCellar(key, primary, true),
-      ...ordered.map(({ id, cellar }) => toCellar(id, cellar, false)),
-    ]
+  export const cellars = (userId: UserId): Promise<Cellar[]> =>
+    memoizedPerRequest(`cellar:list:${userId}`, async () => {
+      const soloKey = soloConfigKey(userId)
+      const noop = () => {}
+      const soloPrimary = repository.findConfig(soloKey)
+      const soloOthers = repository.findSecondary(soloKey)
+      soloPrimary.catch(noop)
+      soloOthers.catch(noop)
+      const membership = await HouseholdQuery.membershipOf(userId)
+      const key = membership ? householdConfigKey(membership.householdId) : soloKey
+      const [primary, others] =
+        key === soloKey
+          ? await Promise.all([soloPrimary, soloOthers])
+          : await Promise.all([repository.findConfig(key), repository.findSecondary(key)])
+      const ordered = sortBy(others, ({ cellar }) => cellar.createdAt?.getTime() ?? 0)
+      return [
+        toCellar(key, primary, true),
+        ...ordered.map(({ id, cellar }) => toCellar(id, cellar, false)),
+      ]
+    })
+
+  /** Hydrate the per-request cellar list and placement map from a fresh read
+   *  model so nested `Beverage.cellar` (including `cellarId`) costs 0 reads. */
+  export const rememberForRequest = (
+    userId: UserId,
+    wines: readonly OwnedBeverage[],
+    bottles: readonly CellarBottle[],
+    knownCellars: readonly Cellar[],
+  ) => {
+    repository.rememberKnownPlacements(wines, bottles)
+    memoizedPerRequest(`cellar:list:${userId}`, () => Promise.resolve([...knownCellars]))
   }
 
   // The cellar a caller designates, or the primary one when they name none — what

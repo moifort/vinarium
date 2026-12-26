@@ -14,8 +14,10 @@ import type {
   BeverageName,
   BeverageType,
   ErasableField,
+  LibraryProjection,
   WineDetails,
 } from '~/domain/beverage/types'
+import { CellarQuery } from '~/domain/cellar/query'
 import type { UserId } from '~/domain/shared/types'
 import { bulkSave } from '~/utils/firestore'
 
@@ -109,9 +111,18 @@ export namespace BeverageCommand {
     return undefined
   }
 
-  // Erase the user's beverages — an account deletion wipes them outright.
+  // Erase the user's beverages and wine-list projections — an account deletion wipes them outright.
   export const deleteAllForUser = async (userId: UserId) => {
     await repository.removeAllByUser(userId)
+    await repository.removeProjectionsForUser(userId, CellarQuery.soloConfigKey(userId))
+  }
+
+  export const stampScope = async (scopeKey: string, at: Date = new Date()): Promise<void> => {
+    await repository.saveStamp({ scopeKey, changedAt: at })
+  }
+
+  export const saveProjection = async (projection: LibraryProjection): Promise<void> => {
+    await repository.saveProjection(projection)
   }
 
   // Wipe the user's beverages and restore the given set — the write half of an

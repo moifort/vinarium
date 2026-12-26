@@ -1,4 +1,5 @@
 import { match, P } from 'ts-pattern'
+import { BeverageCommand } from '~/domain/beverage/command'
 import { CellarCommand } from '~/domain/cellar/command'
 import { CellarQuery } from '~/domain/cellar/query'
 import { DashboardCommand } from '~/domain/dashboard/command'
@@ -139,6 +140,7 @@ builder.mutationField('removeHouseholdMember', (t) =>
         await Promise.all([
           DashboardCommand.stampScope(soloScope),
           CellarCommand.stampScope(soloScope),
+          BeverageCommand.stampScope(soloScope),
         ])
       }
       return match(result)

@@ -1,6 +1,7 @@
 import { ApolloServer, type ApolloServerPlugin } from '@apollo/server'
 import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin/landingPage/default'
 import { GraphQLError } from 'graphql'
+import { BeverageCommand } from '~/domain/beverage/command'
 import { CellarCommand } from '~/domain/cellar/command'
 import { CellarQuery } from '~/domain/cellar/query'
 import { DashboardCommand } from '~/domain/dashboard/command'
@@ -31,6 +32,22 @@ export const DASHBOARD_NEUTRAL_MUTATIONS = new Set([
   'revokeHouseholdInvitation',
 ])
 
+// Root mutation fields guaranteed to leave the wine-list library projection
+// unchanged (unlike Dashboard/Cellar, `addRecommendation` and `updateGift` DO
+// appear in WineList and therefore stamp `library-stamps`).
+export const LIBRARY_NEUTRAL_MUTATIONS = new Set([
+  'scanBeverage',
+  'identifyBeverage',
+  'detectBottles',
+  'deleteAccount',
+  'syncEntitlement',
+  'prepareAttachmentUpload',
+  'registerAttachment',
+  'deleteAttachment',
+  'createHouseholdInvitation',
+  'revokeHouseholdInvitation',
+])
+
 const dashboardStamping: ApolloServerPlugin<GraphQLContext> = {
   requestDidStart: async ({ contextValue }) => {
     let previousScopeKey: string | undefined
@@ -40,7 +57,9 @@ const dashboardStamping: ApolloServerPlugin<GraphQLContext> = {
         const fields = operation.selectionSet.selections
           .filter((selection) => selection.kind === 'Field')
           .map((selection) => selection.name.value)
-        if (fields.every((name) => DASHBOARD_NEUTRAL_MUTATIONS.has(name))) return
+        const stampsDashboard = !fields.every((name) => DASHBOARD_NEUTRAL_MUTATIONS.has(name))
+        const stampsLibrary = !fields.every((name) => LIBRARY_NEUTRAL_MUTATIONS.has(name))
+        if (!stampsDashboard && !stampsLibrary) return
         // Capture the scope before the mutation in case leaving a household
         // changes the user's scope while remaining members still share it.
         // (`removeHouseholdMember` stamps the removed member's solo scope in its resolver.)
@@ -55,8 +74,10 @@ const dashboardStamping: ApolloServerPlugin<GraphQLContext> = {
               if (previousScopeKey) scopes.add(previousScopeKey)
               await Promise.all(
                 [...scopes].flatMap((scope) => [
-                  DashboardCommand.stampScope(scope),
-                  CellarCommand.stampScope(scope),
+                  ...(stampsDashboard
+                    ? [DashboardCommand.stampScope(scope), CellarCommand.stampScope(scope)]
+                    : []),
+                  ...(stampsLibrary ? [BeverageCommand.stampScope(scope)] : []),
                 ]),
               )
             } catch (error) {

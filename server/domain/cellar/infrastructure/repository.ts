@@ -101,6 +101,7 @@ export const saveConfig = async (
   // rather than a pre-write miss cached by configureFor's existence check.
   evictFromRequestCache(configCacheKey(id))
   evictPrefixFromRequestCache('cellar:projected:')
+  evictPrefixFromRequestCache('cellar:list:')
   if (cellar.scopeKey) evictFromRequestCache(secondaryCacheKey(cellar.scopeKey))
   return cellar
 }
@@ -110,6 +111,7 @@ export const removeConfig = async (id: string, scopeKey?: string): Promise<void>
   await configs().doc(id).delete()
   evictFromRequestCache(configCacheKey(id))
   evictPrefixFromRequestCache('cellar:projected:')
+  evictPrefixFromRequestCache('cellar:list:')
   if (scopeKey) evictFromRequestCache(secondaryCacheKey(scopeKey))
 }
 
@@ -159,6 +161,20 @@ const rememberBottles = (bottles: CellarBottle[]) => {
  *  nested `Beverage.cellar` lookups on projected bottles cost 0 extra reads. */
 export const rememberProjectedBottles = (bottles: CellarBottle[]) => {
   rememberBottles(bottles)
+}
+
+/** Hydrate the per-request bottle doc map for an explicit set of wines,
+ *  marking unplaced ones as `undefined` so `loaders.cellar` costs 0 reads. */
+export const rememberKnownPlacements = (
+  wines: readonly OwnedBeverage[],
+  bottles: readonly CellarBottle[],
+) => {
+  const byKey = new Map(bottles.map((b) => [docId(b.userId, b.beverageId), b]))
+  const map = docMap()
+  for (const wine of wines) {
+    const key = docId(wine.userId, wine.id)
+    map.set(key, Promise.resolve(byKey.get(key)))
+  }
 }
 
 export const isAllLoadedForUsers = (memberIds: UserId[]): boolean =>

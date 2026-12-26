@@ -187,6 +187,16 @@ describe('UserUseCase.deleteAccount', () => {
       scopeKey: `usr_${id}`,
       changedAt: new Date('2026-01-01'),
     })
+    fake.seed('library-projections', `usr_${id}~${id}`, {
+      userId: user(id),
+      scopeKey: `usr_${id}`,
+      builtAt: new Date('2026-01-01'),
+      payload: '',
+    })
+    fake.seed('library-stamps', `usr_${id}`, {
+      scopeKey: `usr_${id}`,
+      changedAt: new Date('2026-01-01'),
+    })
     fakeStorage.put(`attachments/${user(id)}/${id}_b/${id}_a`)
   }
 
@@ -204,6 +214,7 @@ describe('UserUseCase.deleteAccount', () => {
     'cellar-configs',
     'dashboard-projections',
     'cellar-projections',
+    'library-projections',
     'comments',
   ]
 
@@ -221,6 +232,7 @@ describe('UserUseCase.deleteAccount', () => {
     expect(fake.snapshot('cellar-configs').has('usr_u1')).toBe(false)
     expect(fake.snapshot('dashboard-stamps').has('usr_u1')).toBe(false)
     expect(fake.snapshot('cellar-stamps').has('usr_u1')).toBe(false)
+    expect(fake.snapshot('library-stamps').has('usr_u1')).toBe(false)
     expect((await UserQuery.me(user('u1'))).firstName).toBeUndefined()
     expect(deletedAuthUsers).toEqual(['u1'])
     // The attached files go with the account: a user who asked to be forgotten
@@ -262,6 +274,8 @@ describe('UserUseCase.deleteAccount', () => {
     expect(fake.snapshot('dashboard-stamps').has('usr_u1')).toBe(false)
     expect(fake.snapshot('cellar-stamps').has('hh_h1')).toBe(true)
     expect(fake.snapshot('cellar-stamps').has('usr_u1')).toBe(false)
+    expect(fake.snapshot('library-stamps').has('hh_h1')).toBe(true)
+    expect(fake.snapshot('library-stamps').has('usr_u1')).toBe(false)
     // The leaver's own data is still wiped.
     expect(fake.snapshot('beverages').has('u1_b')).toBe(false)
     expect(deletedAuthUsers).toEqual(['u1'])
@@ -283,5 +297,7 @@ describe('UserUseCase.deleteAccount', () => {
     expect(fake.snapshot('dashboard-stamps').has('usr_u1')).toBe(false)
     expect(fake.snapshot('cellar-stamps').has('hh_h1')).toBe(false)
     expect(fake.snapshot('cellar-stamps').has('usr_u1')).toBe(false)
+    expect(fake.snapshot('library-stamps').has('hh_h1')).toBe(false)
+    expect(fake.snapshot('library-stamps').has('usr_u1')).toBe(false)
   })
 })
