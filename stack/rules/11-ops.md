@@ -133,6 +133,12 @@ environment. Every place a token is replicated is listed in `project-context.md`
 forgets one is found by an outage. A local API key is distinct from production's; keys are
 compared by fingerprint (`printf '%s' "$k" | shasum`), never displayed.
 
+**A secret leaves in two deploys.** In the first, the service stops naming it and the secret stays,
+with its value. The next one removes it from Terraform. Removed in one go, Terraform destroys the
+secret before it updates the service, whatever `depends_on` or `create_before_destroy` say: an
+instance started in between, or after a rollout that failed, finds no secret and does not boot, and
+a service scaled to zero starts one at the next request.
+
 ## Dependencies
 
 Use the [read-only inventory](12-ci.md#renovate-inventory) and keep the reason for each

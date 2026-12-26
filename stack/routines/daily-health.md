@@ -70,12 +70,21 @@ files with an explicit pathspec; never stash, reset, switch branches, amend or f
 
 ## 2b. User activity
 Aggregate figures only: never a name, an email, a user id or an IP address in the report.
-- Users: the admin metrics projection, Firestore document `admin-metrics/current` (`totalUsers`,
-  `newUsers` and `newPremium` this month, `premium.total`, `refreshedAt`); its `sessions.days`
-  carries the analytics sessions per day. Read it over the Firestore REST API with the observer
-  token (keep the `.../databases/(default)/documents` URL single-quoted).
-- New users since the previous pass: compare `totalUsers` and `newUsers` with the figures of the
-  previous report (in the routine's session) or, failing that, give the month's count.
+- Users, in a project with an admin screen (`admin` in the `stacks` of `stack.config.json`): its
+  projection, Firestore document `admin-metrics/current` (`totalUsers`, `newUsers` and
+  `newPremium` this month, `premium.total`, `refreshedAt`); its `sessions.days` carries the
+  analytics sessions per day. A `refreshedAt` older than two days is a finding, and the users are
+  then counted as below: an old projection is never given as today's.
+- Users, in a project without one: count aggregations (`runAggregationQuery`), never a read of the
+  documents. All the accounts, those created since the 1st of the month, the entitlements whose
+  expiry is ahead and those started since the 1st, on the collections and date fields the project's
+  own `docs/daily-health.md` or `server/domain` name. The document `admin-metrics/current` may
+  outlive the screen that wrote it: it is not read. A count includes the test accounts: take them
+  off or say they are in it. Sessions per day have no source there: leave them out of the report.
+- Both go over the Firestore REST API with the observer token (keep the
+  `.../databases/(default)/documents` URL single-quoted).
+- New users since the previous pass: compare the total and the month's newcomers with the figures of
+  the previous report (in the routine's session) or, failing that, give the month's count.
 - Per day over 8 days, from the API request logs: requests, mutations (from the `operation served`
   lines), distinct devices (approximated by distinct `remoteIp`), app builds seen (first token of
   `httpRequest.userAgent`), 5xx count.
@@ -86,7 +95,7 @@ Aggregate figures only: never a name, an email, a user id or an IP address in th
   apart, often a simulator's Darwin version, are automated runs (captures, end-to-end tests), not
   users: say so rather than counting them. Requests whose user agent names the `.e2e`
   application id come from the nightly Android E2E run ([e2e-nightly](e2e-nightly.md)) on the
-  test accounts: left out of the activity, like those accounts are left out of the admin metrics.
+  test accounts: left out of the activity, like those accounts are left out of the users.
 
 ## 2c. Data quality
 Records a reader would see as broken: no cover, no author, the same book twice. The project's
@@ -156,7 +165,7 @@ deprecations). One that missed two cadences is a finding at the top of the repor
 ## 5. Report (short)
 One-line verdict first (all fine / fixed / action needed from you). Then Costs (yesterday's total
 and per service versus the 7-day average), Performance (p50, p95, 5xx, instances), Activity
-(users and new users, sessions, requests, devices, content added, trend), Data (each check:
-today, yesterday, of which in 48 h, and the cause of any rise), Monitoring (CI, Deploy,
-and a table of every scheduler job: schedule, state, last run, status, runs over 8 days). Then
-"Fixed" (hashes, CI result per workflow) and "To decide".
+(users and new users, sessions when the project measures them, requests, devices, content added,
+trend), Data (each check: today, yesterday, of which in 48 h, and the cause of any rise), Monitoring
+(CI, Deploy, and a table of every scheduler job: schedule, state, last run, status, runs over 8
+days). Then "Fixed" (hashes, CI result per workflow) and "To decide".
