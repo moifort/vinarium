@@ -11,7 +11,6 @@ struct DashboardView: View {
     @State private var openedWine: OpenedWine?
     @State private var showSettings = false
     @State private var cellarSetup: DashboardCellar.Setup?
-    @State private var showAdmin = false
     /// The hero's wine whose favourite is being added or taken off, once confirmed.
     @State private var favoriteCandidate: FeaturedWineCarousel.Item?
     @State private var favoriteError = ErrorPresenter()
@@ -23,7 +22,6 @@ struct DashboardView: View {
     /// Set when a mutation landed while away from the home tab: returning to the
     /// home tab only refetches when something actually changed.
     @State private var needsReload = false
-    @Environment(\.isAdmin) private var isAdmin
 
     var body: some View {
         NavigationStack {
@@ -52,8 +50,7 @@ struct DashboardView: View {
                         onSettingsTapped: { showSettings = true },
                         onConfigureCellar: { cellarSetup = $0 },
                         // The scan tab opens the add sheet and hands the selection back.
-                        onScanTapped: { selectedTab = .scan },
-                        onAdminTapped: isAdmin ? { showAdmin = true } : nil
+                        onScanTapped: { selectedTab = .scan }
                     )
                 } else if viewModel.error != nil {
                     // Nothing from last time and the load failed: nothing shows, and a
@@ -110,18 +107,6 @@ struct DashboardView: View {
                 SettingsHomeView()
             }
             .sheet(item: $cellarSetup, content: Self.setupSheet)
-            .sheet(isPresented: $showAdmin) {
-                NavigationStack {
-                    AdminView()
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                ToolbarIconButton(title: "Fermer", systemImage: "xmark", role: .cancel) {
-                                    showAdmin = false
-                                }
-                            }
-                        }
-                }
-            }
             .onReceive(NotificationCenter.default.publisher(for: .vinariumDataDidReload)) { _ in
                 reloadHome()
             }

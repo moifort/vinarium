@@ -32,9 +32,7 @@ resource "google_project_service" "apis" {
     "orgpolicy.googleapis.com",
     "cloudscheduler.googleapis.com",
     "bigquery.googleapis.com",
-    # The admin screen reads the daily sessions GA4 counts for the app.
-    "analyticsdata.googleapis.com",
-    # Gemini, billed to this project so the admin screen's bill includes it.
+    # Gemini, billed to this project rather than to a shared one.
     "generativelanguage.googleapis.com",
   ])
 

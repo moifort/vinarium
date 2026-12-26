@@ -38,6 +38,14 @@ describe('me query', () => {
     expect(result.errors).toBeUndefined()
     expect(result.data?.me).toMatchObject({ firstName: null, onboardingCompleted: false })
   })
+
+  test('still answers isAdmin, false for everyone, so builds up to 1.10 can open', async () => {
+    fake.seed('user-profiles', userId, { userId, firstName: 'Thibaut', admin: true })
+
+    const result = await execute(`query { me { isAdmin } }`)
+    expect(result.errors).toBeUndefined()
+    expect(result.data?.me).toMatchObject({ isAdmin: false })
+  })
 })
 
 describe('completeOnboarding mutation', () => {

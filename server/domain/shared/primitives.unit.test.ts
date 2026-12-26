@@ -1,11 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import {
   Country,
-  Day,
   Eur,
   Latitude,
   Longitude,
-  Month,
   PersonName,
   PlaceName,
   Region,
@@ -66,22 +64,10 @@ describe('Region', () => {
   test('rejects empty string', () => expect(() => Region('')).toThrow())
 })
 
-describe('Month', () => {
-  test('accepts YYYY-MM format', () => expect(Month('2024-01') as string).toBe('2024-01'))
-  test('rejects YYYY format', () => expect(() => Month('2024')).toThrow())
-  test('rejects YYYY/MM format', () => expect(() => Month('2024/01')).toThrow())
-})
-
 describe('PersonName', () => {
   test('accepts valid name', () => expect(PersonName('Jean') as string).toBe('Jean'))
   test('accepts 200 chars', () =>
     expect(PersonName('a'.repeat(200)) as string).toBe('a'.repeat(200)))
   test('rejects empty string', () => expect(() => PersonName('')).toThrow())
   test('rejects over 200 chars', () => expect(() => PersonName('a'.repeat(201))).toThrow())
-})
-
-describe('Day', () => {
-  test('accepts YYYY-MM-DD format', () => expect(Day('2026-10-04') as string).toBe('2026-10-04'))
-  test('rejects a month', () => expect(() => Day('2026-10')).toThrow())
-  test('rejects DD/MM/YYYY format', () => expect(() => Day('04/10/2026')).toThrow())
 })

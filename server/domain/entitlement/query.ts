@@ -43,11 +43,6 @@ export namespace EntitlementQuery {
     return entitlement !== undefined && isActive(entitlement, new Date())
   }
 
-  // Entitlements relevant for the admin metrics of the period starting at
-  // `since` (every active subscriber and every subscription started since then).
-  export const relevantSince = async (since: Date): Promise<Entitlement[]> =>
-    repository.findRelevantSince(since)
-
   // The UUID the app must hand StoreKit when it starts a purchase, so the signed
   // transaction comes back naming its owner. Derived here and never on the
   // client: one implementation, no algorithm to keep in sync across two languages.

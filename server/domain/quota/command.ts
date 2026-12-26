@@ -60,6 +60,12 @@ export namespace QuotaCommand {
     return debit
   }
 
+  // Count the web lookups just made against the free searches Google gives the
+  // project each month, whoever made them.
+  export const recordLookups = async (lookups: number): Promise<void> => {
+    await repository.countLookups(monthOf(new Date()), lookups)
+  }
+
   // Hand an account paying its first year the lookups to stock its cellar. Safe
   // to call on every sync: only the first one lands.
   export const grantYearlyWelcome = async (userId: UserId): Promise<void> => {

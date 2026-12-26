@@ -37,7 +37,6 @@ const aShelf: { label: object; box: object }[] = [
   },
 ]
 
-const aStep = { promptTokens: 1, outputTokens: 1, thinkingTokens: 0 }
 const aScanResult = { recognized: true, name: 'Château Margaux', beverageType: 'wine' }
 const anEnrichment = {
   estimatedPrice: 650,
@@ -64,24 +63,24 @@ mock.module('~/domain/scan', () => ({
       return {
         result: aScanResult as unknown as ScanResult,
         cacheHit,
-        usage: options?.webSearch && !cacheHit ? { enrichment: aStep } : {},
+        searched: options?.webSearch === true && !cacheHit,
       }
     },
     identifyWithCache: async (description: string) => {
       scanned.calls += 1
       scanned.description = description
       if (scanFails) throw scanFails
-      return { result: aScanResult as unknown as ScanResult, cacheHit, usage: {} }
+      return { result: aScanResult as unknown as ScanResult, cacheHit, searched: false }
     },
     enrichBeverage: async () => {
       scanned.enrichCalls += 1
       if (scanFails) throw scanFails
-      return { result: anEnrichment, cacheHit }
+      return { result: anEnrichment, cacheHit, searched: !cacheHit }
     },
     detectBottles: async () => {
       scanned.detections += 1
       if (scanFails) throw scanFails
-      return { bottles: aShelf }
+      return aShelf
     },
     mergeEnrichment: (label: ScanResult, enriched: Record<string, unknown>) => ({
       ...label,
@@ -226,10 +225,28 @@ describe('scanning without a subscription', () => {
   })
 })
 
+describe('while Google s searches are free', () => {
+  test('a lookup is counted for the project and taken from nobody', async () => {
+    await scan()
+
+    const month = monthOf(new Date())
+    expect(fake.snapshot('ai-usage').get(month)).toMatchObject({ webLookups: 1 })
+    expect(fake.snapshot('ai-quotas').get(`${userId}~${month}`)).not.toContainKey('paidSearches')
+  })
+
+  test('a cached label looks nothing up, so nothing is counted', async () => {
+    cacheHit = true
+
+    await scan()
+
+    expect(fake.snapshot('ai-usage').size).toBe(0)
+  })
+})
+
 describe('once Google bills its searches', () => {
   beforeEach(() => {
     const month = monthOf(new Date())
-    fake.seed('ai-usage', month, { month, scans: 900, cacheHits: 0, webLookups: 900 })
+    fake.seed('ai-usage', month, { month, webLookups: 900 })
   })
 
   test('a lookup is taken from the paid ones of the month', async () => {

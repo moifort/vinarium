@@ -5,6 +5,7 @@ import {
   debitFor,
   exhausted,
   freshQuota,
+  googleStillFree,
   limitOf,
   monthlyRemaining,
   monthOf,
@@ -140,6 +141,14 @@ describe('spending a scan', () => {
 
   it('never draws the granted balance below zero', () => {
     expect(consumedCredit(creditOf(0))).toEqual({ userId: UserId('u1'), scans: Count(0) })
+  })
+})
+
+describe('the free searches Google gives the project each month', () => {
+  it('last until its lookups come close to the five thousand searches they make', () => {
+    expect(googleStillFree(Count(0))).toBe(true)
+    expect(googleStillFree(Count(899))).toBe(true)
+    expect(googleStillFree(Count(900))).toBe(false)
   })
 })
 

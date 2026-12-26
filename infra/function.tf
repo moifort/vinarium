@@ -10,23 +10,6 @@ resource "google_project_iam_member" "function_firestore" {
   member  = "serviceAccount:${google_service_account.function.email}"
 }
 
-# The admin metrics read actual GCP spend from the billing export dataset in
-# BigQuery: the function needs to run a query job and read that dataset. The
-# export holds every project of the billing account, and the server filters it
-# on this one. The project holds no other BigQuery data, so project-scoped
-# viewer is as narrow as it is useful.
-resource "google_project_iam_member" "function_bigquery_job_user" {
-  project = google_project.this.project_id
-  role    = "roles/bigquery.jobUser"
-  member  = "serviceAccount:${google_service_account.function.email}"
-}
-
-resource "google_project_iam_member" "function_bigquery_data_viewer" {
-  project = google_project.this.project_id
-  role    = "roles/bigquery.dataViewer"
-  member  = "serviceAccount:${google_service_account.function.email}"
-}
-
 resource "google_secret_manager_secret_iam_member" "function" {
   for_each  = google_secret_manager_secret.this
   project   = google_project.this.project_id
@@ -37,7 +20,6 @@ resource "google_secret_manager_secret_iam_member" "function" {
 
 locals {
   server_env = {
-    NITRO_FIREBASE_PROJECT_ID = google_project.this.project_id
     # Who may call /admin/*, and the audience their ID tokens name (admin-callers.tf).
     NITRO_SELF_URL      = local.self_url
     NITRO_ADMIN_CALLERS = join(",", local.admin_callers)
@@ -45,13 +27,6 @@ locals {
     # page, and a Firebase uid names an account without opening it. Plain
     # environment variables, so Secret Manager holds only real secrets.
     NITRO_PREMIUM_USER_IDS = var.premium_user_ids
-    # Admin metrics identifiers — the only real secret of the set, the .p8
-    # key, rides the secret env vars below.
-    NITRO_ASC_ISSUER_ID     = var.asc_issuer_id
-    NITRO_ASC_KEY_ID        = var.asc_key_id
-    NITRO_ASC_VENDOR_NUMBER = var.asc_vendor_number
-    NITRO_GCP_BILLING_TABLE = var.gcp_billing_table
-    NITRO_GA4_PROPERTY_ID   = var.ga4_property_id
     # The private bucket holding wine attachments (see storage.tf).
     NITRO_ATTACHMENTS_BUCKET = google_storage_bucket.attachments.name
   }

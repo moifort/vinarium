@@ -2,7 +2,6 @@ fragment MeFields on Me {
   firstName
   onboardingCompleted
   onboardingCompletedAt
-  isAdmin
 }
 
 query Me {

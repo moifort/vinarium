@@ -1,11 +1,9 @@
 import Foundation
 
 /// The signed-in user's onboarding state, read at launch to decide routing.
-/// `isAdmin` rides the same query so the admin surfaces cost no extra call.
 struct MeState {
     let firstName: String?
     let onboardingCompleted: Bool
-    let isAdmin: Bool
 }
 
 /// Everything the opening of the app needs, read in one round trip.
@@ -37,8 +35,7 @@ enum OnboardingAPI {
     private static func meState(_ me: VinariumGraphQL.MeFields) -> MeState {
         MeState(
             firstName: me.firstName,
-            onboardingCompleted: me.onboardingCompleted,
-            isAdmin: me.isAdmin
+            onboardingCompleted: me.onboardingCompleted
         )
     }
 

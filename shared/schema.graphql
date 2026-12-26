@@ -88,157 +88,6 @@ input AddBeverageInput {
 }
 
 """
-What the bill says one day cost the project, credits (the free tier) included.
-"""
-type AdminDailyCost {
-  """The usage day, UTC, e.g. `"2026-10-03"`"""
-  day: Day!
-
-  """The Gemini API that day, tokens and grounded searches, e.g. `0.83`"""
-  geminiEur: Eur!
-
-  """Every other service of the project that day, e.g. `0.04`"""
-  infraEur: Eur!
-}
-
-"""How many sessions GA4 counted on one day."""
-type AdminDailySessions {
-  """The day, e.g. `"2026-10-03"`"""
-  day: Day!
-
-  """Sessions that day, e.g. `14`"""
-  sessions: Int!
-}
-
-"""
-The app's month, for the admin screen: what it costs (the bill, day by day), what it brings in (App Store sales), who is here and who came (accounts, subscribers), and how much the app is used (GA4 sessions).
-
-The bill, the sessions, the accounts, the subscribers and the revenue come from a projection a scheduler refreshes daily — `refreshedAt` says when, and is null until it has run once. The Gemini call counters (scans, cache hits, tokens) are live.
-"""
-type AdminMetrics {
-  """This month's Gemini bill so far, `0` while it is unknown."""
-  aiCostEur: Eur! @deprecated(reason: "Use `costs`, read from the bill rather than priced from the tokens.")
-
-  """
-  Scan requests served from the label cache this month, at no cost, e.g. `4`
-  """
-  cacheHits: Int!
-
-  """
-  This month's bill; null while the billing export is not configured or has not answered this month.
-  """
-  costs: AdminMonthCosts
-
-  """The web-search enrichment step's token consumption this month."""
-  enrichment: AiTokenUsage!
-
-  """This month's infrastructure bill so far; null while it is unknown."""
-  infraEur: Eur @deprecated(reason: "Use `costs`, read from the bill rather than priced from the tokens.")
-
-  """
-  Subscriptions that began this month, a free trial included, whether or not they are still active, e.g. `2`
-  """
-  newPremium: Int!
-
-  """Of them, how many completed it this month, e.g. `6`"""
-  newUsers: Int!
-
-  """Active subscribers on the monthly plan, e.g. `2`"""
-  premiumMonthly: Int! @deprecated(reason: "The admin screen no longer splits subscribers by plan.")
-
-  """Active Premium subscribers right now, e.g. `5`"""
-  premiumTotal: Int!
-
-  """Active subscribers on the yearly plan, e.g. `3`"""
-  premiumYearly: Int! @deprecated(reason: "The admin screen no longer splits subscribers by plan.")
-
-  """
-  When the daily projection last ran, e.g. `"2026-07-23T04:00:00.000Z"`; null before its first run.
-  """
-  refreshedAt: DateTime
-
-  """This month's App Store gross (what customers paid), e.g. `17.9`"""
-  revenueGrossEur: Eur
-
-  """
-  This month's App Store net proceeds (what Apple pays out), e.g. `12.4`; null while the App Store Connect key is not configured or has never answered.
-  """
-  revenueProceedsEur: Eur
-
-  """Scans that really reached Gemini this month, e.g. `37`"""
-  scans: Int!
-
-  """
-  This month's sessions per day, in day order; null while GA4 is not configured or has not answered this month.
-  """
-  sessions: [AdminDailySessions!]
-
-  """This month's whole bill so far, `0` while it is unknown."""
-  totalCostEur: Eur! @deprecated(reason: "Use `costs`, read from the bill rather than priced from the tokens.")
-
-  """How many accounts completed onboarding, e.g. `42`"""
-  totalUsers: Int!
-
-  """The vision step's token consumption this month."""
-  vision: AiTokenUsage!
-}
-
-"""
-The month's bill so far, read from the billing export: what AI Studio's Spend page shows for Gemini, and the rest of the project as infrastructure.
-
-The export runs about a day behind, so `billedThrough` is usually yesterday or the day before, and today is never in it.
-"""
-type AdminMonthCosts {
-  """
-  The last day the export has reached, e.g. `"2026-10-03"`; null before any.
-  """
-  billedThrough: Day
-
-  """
-  The projection against last month, as a ratio: `0.12` is 12 % more, `-0.3` 30 % less. Null without a projection or a previous month.
-  """
-  changeVsPreviousMonth: Float
-
-  """One entry per billed day, in day order. A day with no line is absent."""
-  days: [AdminDailyCost!]!
-
-  """The month's Gemini API bill so far, e.g. `4.12`"""
-  geminiEur: Eur!
-
-  """The month's infrastructure bill so far, e.g. `0.95`"""
-  infraEur: Eur!
-
-  """
-  Last month's whole bill, e.g. `46.8`; null when the export does not hold all of it.
-  """
-  previousMonthEur: Eur
-
-  """
-  The whole month at the daily average of the days billed so far, e.g. `52.4`; null until a first day is billed.
-  """
-  projectedEur: Eur
-
-  """Both together, e.g. `5.07`"""
-  totalEur: Eur!
-}
-
-"""
-What one Gemini step consumed this month, in tokens as the API reported them.
-
-Thinking tokens are listed apart from plain output because they bill at the output rate and are the largest line on a scan.
-"""
-type AiTokenUsage {
-  """Visible output tokens (the structured answer), e.g. `250`"""
-  outputTokens: Int!
-
-  """Input tokens (the image, the prompt), e.g. `2600`"""
-  promptTokens: Int!
-
-  """Reasoning tokens, billed at the output rate, e.g. `1500`"""
-  thinkingTokens: Int!
-}
-
-"""
 The appellation of a wine, a non-empty string (AOC, AOP, DOC and similar).
 
 Example: "Saint-Emilion Grand Cru".
@@ -1465,13 +1314,6 @@ On output a JavaScript `Date` is rendered as an ISO string; on input an ISO stri
 scalar DateTime
 
 """
-A calendar day in UTC, `YYYY-MM-DD`.
-
-Used for the days of the admin metrics. Example: "2026-10-04".
-"""
-scalar Day
-
-"""
 One wine found on a multi-bottle photo by `detectBottles`: the bottles of the photo that carry the same label (same name, producer, vintage and colour), gathered on one line. An unreadable label is a wine of its own with `label.recognized` false, for the reader to name.
 """
 type DetectedWine {
@@ -2557,10 +2399,8 @@ type Me {
   """The user's first name, set during onboarding; null before it is done."""
   firstName: PersonName
 
-  """
-  Whether this account may open the in-app admin screen (`adminMetrics`). Set by hand on the profile document, false for everyone else.
-  """
-  isAdmin: Boolean!
+  """Always false: the in-app admin screen it opened is gone."""
+  isAdmin: Boolean! @deprecated(reason: "since 1.11 (2026-12-26): the admin screen is gone, nothing replaces it")
 
   """Convenience flag the app routes on: true once onboarding is done."""
   onboardingCompleted: Boolean!
@@ -3175,13 +3015,6 @@ type Purchase {
 }
 
 type Query {
-  """
-  The app's month: the bill day by day, revenue, users, subscribers and sessions.
-  
-  Reserved for administrator accounts (see `me.isAdmin`); anyone else is refused with `FORBIDDEN`.
-  """
-  adminMetrics: AdminMetrics!
-
   """
   Fetch a single beverage by id, the viewer own or a household member one.
   
