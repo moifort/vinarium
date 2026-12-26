@@ -83,6 +83,7 @@ describe('dashboard stamping on household and scan mutations', () => {
     )
     expect(removal.errors).toBeUndefined()
     expect(fake.snapshot('dashboard-stamps').has(`usr_${memberId}`)).toBe(true)
+    expect(fake.snapshot('cellar-stamps').has(`usr_${memberId}`)).toBe(true)
 
     // Returning to solo mode must rebuild the member's dashboard and show the bottle.
     const soloAfter = await withRequestCacheScope(() =>

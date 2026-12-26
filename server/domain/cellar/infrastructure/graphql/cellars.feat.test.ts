@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import { graphql } from 'graphql'
 import type { UserId } from '~/domain/shared/types'
+import { withRequestCacheScope } from '~/system/request-cache'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
@@ -441,5 +442,76 @@ describe('cuvées', () => {
       ],
     })
     expect(out.data?.beverage).toEqual({ cuveeSlots: [] })
+  })
+})
+
+describe('cellar projection read budgets on reopening', () => {
+  const seedCellar = (count: number) => {
+    fake.seed('cellar-configs', 'usr_user-1', { rows: 6, cols: 6, zones: 1 })
+    for (let i = 1; i <= count; i++) {
+      const id = `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`
+      fake.seed('beverages', id, wine(id))
+      fake.seed('cellar', `${userId}~${id}`, {
+        userId,
+        beverageId: id,
+        cellarId: 'usr_user-1',
+        row: Math.floor((i - 1) / 6),
+        col: (i - 1) % 6,
+        createdAt: new Date('2026-02-01'),
+        updatedAt: new Date('2026-02-01'),
+      })
+      if (i % 4 === 0) {
+        fake.seed('tasting', `${userId}~${id}`, { userId, beverageId: id, favorite: true })
+      }
+    }
+  }
+
+  test('CellarOverview, CellarCuvees and CellarGrid each cost 3 doc reads and 0 queries on a warm projection', async () => {
+    seedCellar(30)
+
+    const overviewQuery = `
+      query CellarOverview {
+        cellars { id name isPrimary layout rows cols zones capacity placedCount }
+        cellarCuvees(limit: 200) {
+          items { key count slots { beverageId cellarId row col rowLabel colLabel hasSlot } wine { id name consumption { favorite } } }
+          hasMore
+        }
+      }
+    `
+    const cuveesQuery = `
+      query CellarCuvees {
+        cellarCuvees(limit: 200) {
+          items { key count wine { id name consumption { favorite } } }
+          hasMore
+        }
+      }
+    `
+    const gridQuery = `
+      query CellarGrid {
+        cellars { id placedCount }
+        cellarBottles(limit: 1000) { items { beverageId row col wine { id name consumption { favorite } } } }
+        cellarInfo { rows cols placedCount }
+        suggestCellarPosition { rowLabel colLabel }
+      }
+    `
+
+    // First opening populates the projection.
+    const cold = await withRequestCacheScope(() => execute(overviewQuery))
+    expect(cold.errors).toBeUndefined()
+
+    // Reopening CellarOverview, CellarCuvees and CellarGrid must each read only
+    // membership + projection + stamp (3 docReads, 0 queryReads, 0 queryDocReads).
+    for (const source of [overviewQuery, cuveesQuery, gridQuery]) {
+      const before = {
+        docReads: fake.docReads,
+        queryReads: fake.queryReads,
+        queryDocReads: fake.queryDocReads,
+      }
+      const warm = await withRequestCacheScope(() => execute(source))
+      expect(warm.errors).toBeUndefined()
+      expect(fake.docReads - before.docReads).toBe(3)
+      expect(fake.queryReads - before.queryReads).toBe(0)
+      expect(fake.queryDocReads - before.queryDocReads).toBe(0)
+    }
   })
 })

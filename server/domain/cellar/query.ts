@@ -1,4 +1,5 @@
-import { keyBy, sortBy } from 'lodash-es'
+import { gunzipSync, gzipSync } from 'node:zlib'
+import { keyBy, sortBy, uniq } from 'lodash-es'
 import { sameWineKey } from '~/domain/beverage/business-rules'
 import { BeverageQuery } from '~/domain/beverage/query'
 import type { Beverage, BeverageId } from '~/domain/beverage/types'
@@ -10,6 +11,7 @@ import {
   firstFreeSlot,
   nextRank,
 } from '~/domain/cellar/business-rules'
+import { CellarCommand } from '~/domain/cellar/command'
 import * as repository from '~/domain/cellar/infrastructure/repository'
 import {
   CellarCol,
@@ -25,6 +27,7 @@ import {
   type CellarBottleOwner,
   type CellarBottleView,
   type CellarId as CellarIdType,
+  type CellarViewSnapshot,
   DEFAULT_CELLAR_SIZE,
   type OwnedBeverage,
   type PlacedBottleWithWine,
@@ -33,7 +36,27 @@ import {
 import { HouseholdQuery } from '~/domain/household/query'
 import type { CellarScope, HouseholdId } from '~/domain/household/types'
 import type { UserId } from '~/domain/shared/types'
-import { memoizedPerRequest } from '~/system/request-cache'
+import { TastingQuery } from '~/domain/tasting/query'
+import { isInRequestCache, memoizedPerRequest } from '~/system/request-cache'
+
+// Firestore caps a document at 1 MiB; skip persisting an oversized projection.
+const MAX_PROJECTION_BYTES = 900_000
+// Raised whenever CellarViewSnapshot changes shape, so cached projections rebuild.
+export const CELLAR_PROJECTION_SHAPE = 1
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
+
+const packSnapshot = (snapshot: CellarViewSnapshot): string =>
+  gzipSync(Buffer.from(JSON.stringify(snapshot), 'utf8')).toString('base64')
+
+const unpackSnapshot = (payload: string): CellarViewSnapshot =>
+  JSON.parse(gunzipSync(Buffer.from(payload, 'base64')).toString('utf8'), (_key, value) =>
+    typeof value === 'string' && ISO_DATE.test(value) ? new Date(value) : value,
+  ) as CellarViewSnapshot
+
+// Coalesce concurrent cold-cache rebuilds for the same (scopeKey, userId) on
+// one instance so parallel cellar requests share a single Firestore scan.
+const inFlightRebuilds = new Map<string, Promise<CellarViewSnapshot>>()
+const projectedCacheKey = (userId: UserId) => `cellar:projected:${userId}`
 
 // A placed bottle projected with its grid labels — the shared cellar view shape,
 // used by the queries below and by the placement mutations.
@@ -152,6 +175,13 @@ export namespace CellarQuery {
   // so legacy or stray bottles without a matching cellarId are always included.
   const countsByCellar = (userId: UserId): Promise<Map<CellarIdType, number>> =>
     memoizedPerRequest(`cellar:counts:${userId}`, async () => {
+      if (isInRequestCache(projectedCacheKey(userId))) {
+        const snapshot = await projected(userId)
+        const counts = new Map<CellarIdType, number>(snapshot.cellars.map((c) => [c.id, 0]))
+        for (const bottle of snapshot.bottles)
+          counts.set(bottle.cellarId, (counts.get(bottle.cellarId) ?? 0) + 1)
+        return counts
+      }
       const [all, scope] = await Promise.all([cellars(userId), HouseholdQuery.cellarScope(userId)])
       if (repository.isAllLoadedForUsers(scope.memberIds)) {
         const bottles = await placedBottles(userId)
@@ -496,6 +526,156 @@ export namespace CellarQuery {
       ...bottle,
       cellarId: effectiveCellarId(bottle, ids, all[0].id),
     }))
+  }
+
+  // Read model for the cellar screens (`CellarOverview`, `CellarCuvees`,
+  // `CellarGrid`, `CellarBottles`): two keyed reads (projection + scope stamp)
+  // when fresh, otherwise computes the full cellar snapshot once, stores it
+  // gzipped, and hydrates the per-request tasting & bottle caches so nested
+  // `Beverage.consumption` / `Beverage.cellar` resolvers cost 0 extra reads.
+  export const projected = (userId: UserId, now: Date = new Date()): Promise<CellarViewSnapshot> =>
+    memoizedPerRequest(projectedCacheKey(userId), async () => {
+      const scopeKey = await configKey(userId)
+      const { projection, stamp } = await repository.findProjectionAndStamp(scopeKey, userId)
+      const fresh =
+        projection &&
+        projection.shape === CELLAR_PROJECTION_SHAPE &&
+        (!stamp || projection.builtAt.getTime() > stamp.changedAt.getTime())
+      if (fresh) {
+        const snapshot = unpackSnapshot(projection.payload)
+        hydrateFromSnapshot(userId, snapshot)
+        return snapshot
+      }
+      const rebuildKey = repository.projectionId(scopeKey, userId)
+      const existing = inFlightRebuilds.get(rebuildKey)
+      if (existing) {
+        const snapshot = await existing
+        hydrateFromSnapshot(userId, snapshot)
+        return snapshot
+      }
+      // Taken BEFORE the first read of the rebuild so a concurrent mutation
+      // stamping at or after this instant invalidates our write.
+      const builtAt = now
+      const pending = (async (): Promise<CellarViewSnapshot> => {
+        const [all, bottles] = await Promise.all([
+          cellars(userId),
+          householdBottlesWithWine(userId),
+        ])
+        const beverageIds = uniq(bottles.map(({ beverageId }) => beverageId))
+        const tastings =
+          beverageIds.length === 0 ? [] : await TastingQuery.byBeverageIds(userId, beverageIds)
+        const snapshot: CellarViewSnapshot = { cellars: all, bottles, tastings }
+        const payload = packSnapshot(snapshot)
+        if (Buffer.byteLength(payload, 'utf8') <= MAX_PROJECTION_BYTES) {
+          await CellarCommand.saveProjection({
+            userId,
+            scopeKey,
+            builtAt,
+            shape: CELLAR_PROJECTION_SHAPE,
+            payload,
+          })
+        }
+        return snapshot
+      })()
+      inFlightRebuilds.set(rebuildKey, pending)
+      try {
+        const snapshot = await pending
+        hydrateFromSnapshot(userId, snapshot)
+        return snapshot
+      } finally {
+        if (inFlightRebuilds.get(rebuildKey) === pending) inFlightRebuilds.delete(rebuildKey)
+      }
+    })
+
+  const hydrateFromSnapshot = (userId: UserId, snapshot: CellarViewSnapshot) => {
+    repository.rememberProjectedBottles(snapshot.bottles)
+    const beverageIds = uniq(snapshot.bottles.map(({ beverageId }) => beverageId))
+    TastingQuery.rememberForRequest(userId, beverageIds, snapshot.tastings)
+  }
+
+  export const projectedCellars = async (userId: UserId): Promise<Cellar[]> =>
+    (await projected(userId)).cellars
+
+  export const projectedInfo = async (userId: UserId, cellarId?: CellarIdType) => {
+    const snapshot = await projected(userId)
+    const cellar =
+      cellarId === undefined
+        ? snapshot.cellars[0]
+        : snapshot.cellars.find(({ id }) => id === cellarId)
+    if (!cellar) return 'not-found' as const
+    const placed = snapshot.bottles.filter((bottle) => bottle.cellarId === cellar.id).length
+    return withUsage(cellar, placed)
+  }
+
+  export const projectedCuvees = async (
+    userId: UserId,
+    {
+      cellarId,
+      search,
+      limit,
+      after,
+    }: { cellarId?: CellarIdType; search?: string; limit: number; after?: string },
+  ) => {
+    const snapshot = await projected(userId)
+    const target =
+      cellarId !== undefined ? snapshot.cellars.find(({ id }) => id === cellarId) : undefined
+    if (cellarId !== undefined && !target) return 'not-found' as const
+    const scoped = target
+      ? snapshot.bottles.filter((bottle) => bottle.cellarId === target.id)
+      : snapshot.bottles
+    const names = new Map(
+      snapshot.cellars.flatMap(({ id, name }) => (name ? [[id, name as string]] : [])),
+    )
+    const matching = cuveesOf(
+      scoped,
+      snapshot.cellars.map(({ id }) => id),
+    ).filter((cuvee) => !search || cuveeMatches(cuvee, search, names))
+    const start = after ? matching.findIndex(({ key }) => key === after) + 1 : 0
+    return { items: matching.slice(start, start + limit), hasMore: start + limit < matching.length }
+  }
+
+  export const projectedBottlesPage = async (
+    userId: UserId,
+    { limit, after, cellarId }: { limit: number; after?: BeverageId; cellarId?: CellarIdType },
+  ) => {
+    const snapshot = await projected(userId)
+    const cellar =
+      cellarId === undefined
+        ? snapshot.cellars[0]
+        : snapshot.cellars.find(({ id }) => id === cellarId)
+    if (!cellar) return 'not-found' as const
+    const inGrid = sortBy(
+      snapshot.bottles.filter((bottle) => bottle.cellarId === cellar.id),
+      ({ row }) => row,
+      ({ col }) => col,
+    )
+    const start = after ? inGrid.findIndex(({ beverageId }) => beverageId === after) + 1 : 0
+    return {
+      items: inGrid.slice(start, start + limit),
+      hasMore: start + limit < inGrid.length,
+    }
+  }
+
+  export const projectedSuggestPosition = async (userId: UserId, cellarId?: CellarIdType) => {
+    const snapshot = await projected(userId)
+    const cellar =
+      cellarId === undefined
+        ? snapshot.cellars[0]
+        : snapshot.cellars.find(({ id }) => id === cellarId)
+    if (!cellar) return 'not-found' as const
+    if (cellar.layout === 'open') return 'no-slots' as const
+    const inCellar = snapshot.bottles.filter((bottle) => bottle.cellarId === cellar.id)
+    const slot = firstFreeSlot(inCellar, cellar.rows, cellar.cols)
+    if (!slot) return 'cellar-full' as const
+    const row = CellarRow(slot.row)
+    const col = CellarCol(slot.col)
+    return {
+      cellarId: cellar.id,
+      row,
+      col,
+      rowLabel: CellarRow.toLabel(row),
+      colLabel: CellarCol.toLabel(col),
+    }
   }
 
   const withUsage = (cellar: Cellar, placedCount: number) => ({
