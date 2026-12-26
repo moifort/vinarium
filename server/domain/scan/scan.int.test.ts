@@ -211,10 +211,11 @@ describe('a label kept without its price', () => {
   test('is priced again past the day, without reading the label again', async () => {
     seedAged(imageKey, 25 * HOUR_MS)
 
-    const { result, cacheHit } = await Scan.scanWithCache(image, 'fr')
+    const { result, cacheHit, searched } = await Scan.scanWithCache(image, 'fr')
 
     expect(result.estimatedPrice).toBe(89.9)
     expect(cacheHit).toBe(true)
+    expect(searched).toBe(true)
     expect(asked).toHaveLength(1)
     expect(asked[0]).toContain('flash-lite')
     expect(fake.snapshot('scan-cache').get(`${imageKey}~fr`)).toMatchObject({
@@ -231,13 +232,14 @@ describe('a label kept without its price', () => {
   test('is priced again past the day when typed rather than photographed', async () => {
     seedAged(textKey, 25 * HOUR_MS)
 
-    const { result, cacheHit } = await Scan.identifyWithCache(
+    const { result, cacheHit, searched } = await Scan.identifyWithCache(
       BottleDescription('Lagavulin 16'),
       'fr',
     )
 
     expect(result.estimatedPrice).toBe(89.9)
     expect(cacheHit).toBe(true)
+    expect(searched).toBe(true)
     expect(asked).toHaveLength(1)
   })
 
@@ -251,6 +253,7 @@ describe('a label kept without its price', () => {
     await Scan.scanWithCache(image, 'fr')
 
     expect(first.result.name).toBe('Lagavulin 16')
+    expect(first.searched).toBe(false)
     expect(asked).toHaveLength(1)
   })
 
@@ -262,7 +265,10 @@ describe('a label kept without its price', () => {
   ])('asks the web nothing %s', async (_when, age, result, options) => {
     seedAged(imageKey, age, result)
 
-    expect((await Scan.scanWithCache(image, 'fr', undefined, options)).cacheHit).toBe(true)
+    expect(await Scan.scanWithCache(image, 'fr', undefined, options)).toMatchObject({
+      cacheHit: true,
+      searched: false,
+    })
     expect(asked).toHaveLength(0)
   })
 })
@@ -346,9 +352,10 @@ describe('enrichBeverage', () => {
     test('answers for the day, so a rescan pays nothing', async () => {
       seedAged(HOUR_MS)
 
-      const { result, cacheHit } = await Scan.enrichBeverage(lagavulin, 'fr')
+      const { result, cacheHit, searched } = await Scan.enrichBeverage(lagavulin, 'fr')
 
       expect(cacheHit).toBe(true)
+      expect(searched).toBe(false)
       expect(result.country).toBe('Écosse')
       expect(calls).toBe(0)
     })
@@ -356,9 +363,10 @@ describe('enrichBeverage', () => {
     test('is looked up again past the day', async () => {
       seedAged(25 * HOUR_MS)
 
-      const { result, cacheHit } = await Scan.enrichBeverage(lagavulin, 'fr')
+      const { result, cacheHit, searched } = await Scan.enrichBeverage(lagavulin, 'fr')
 
       expect(cacheHit).toBe(false)
+      expect(searched).toBe(true)
       expect(result.estimatedPrice).toBe(89.9)
       expect(calls).toBe(1)
     })
@@ -366,10 +374,22 @@ describe('enrichBeverage', () => {
     test('still answers past the day once no web lookup is left', async () => {
       seedAged(25 * HOUR_MS)
 
-      const { result } = await Scan.enrichBeverage(lagavulin, 'fr', { webSearch: false })
+      const { result, searched } = await Scan.enrichBeverage(lagavulin, 'fr', { webSearch: false })
 
       expect(result.country).toBe('Écosse')
+      expect(searched).toBe(false)
       expect(calls).toBe(0)
+    })
+
+    test.each([
+      ['an answer nobody can read is a lookup all the same', () => 'Introuvable.', true],
+      ['a call that never got an answer is not one', () => Promise.reject(new Error('503')), false],
+    ])('%s', async (_what, text, searched) => {
+      globalThis.$fetch = (async () => ({
+        candidates: [{ content: { parts: [{ text: await text() }] } }],
+      })) as unknown as typeof $fetch
+
+      expect(await Scan.enrichBeverage(lagavulin, 'fr')).toMatchObject({ result: {}, searched })
     })
   })
 

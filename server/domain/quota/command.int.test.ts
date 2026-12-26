@@ -179,6 +179,13 @@ describe('counting the web lookups of the project', () => {
 
     expect(await QuotaQuery.freeSearchesLeft()).toBe(false)
   })
+
+  test('out of reach, bills the searches rather than giving them away, and fails nobody', async () => {
+    fake.failCollectionWith('ai-usage', new Error('UNAVAILABLE'))
+
+    expect(await QuotaQuery.freeSearchesLeft()).toBe(false)
+    expect(await QuotaCommand.recordLookups(1)).toBeUndefined()
+  })
 })
 
 describe('the yearly welcome', () => {

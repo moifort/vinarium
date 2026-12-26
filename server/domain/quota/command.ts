@@ -12,6 +12,9 @@ import {
 import * as repository from '~/domain/quota/infrastructure/repository'
 import type { ScanDebit } from '~/domain/quota/types'
 import type { Plan, UserId } from '~/domain/shared/types'
+import { createLogger } from '~/system/logger'
+
+const logger = createLogger('quota')
 
 export namespace QuotaCommand {
   // Write down one scan that actually happened, against whichever counter owes
@@ -61,9 +64,14 @@ export namespace QuotaCommand {
   }
 
   // Count the web lookups just made against the free searches Google gives the
-  // project each month, whoever made them.
+  // project each month, whoever made them. A count that fails never fails the work
+  // the lookups were made for: their answer is already here and already paid.
   export const recordLookups = async (lookups: number): Promise<void> => {
-    await repository.countLookups(monthOf(new Date()), lookups)
+    try {
+      await repository.countLookups(monthOf(new Date()), lookups)
+    } catch (error) {
+      logger.warn('web lookups of the month not counted', { error, lookups })
+    }
   }
 
   // Hand an account paying its first year the lookups to stock its cellar. Safe

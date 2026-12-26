@@ -90,8 +90,10 @@ const lookUp = async (
 ) => {
   try {
     const price = await Scan.marketPriceOf(wine, history?.readings.at(-1)?.price)
-    await PricingCommand.record(key, history, price, now)
+    // Google counts the lookup once it answered, whether or not the price is then
+    // written down.
     await QuotaCommand.recordLookups(1)
+    await PricingCommand.record(key, history, price, now)
     return price !== undefined
   } catch (error) {
     logger.info('market price lookup failed', { error })

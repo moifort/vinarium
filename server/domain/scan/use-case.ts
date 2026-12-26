@@ -33,12 +33,10 @@ export const webSearchesOf = async (userId: UserId) => {
   return {
     left,
     // The lookups that reached Google, counted for the project and, once they are
-    // billed, for the account. A project count that fails never fails the scan.
+    // billed, for the account.
     made: async (lookups: number) => {
       if (lookups === 0) return
-      await QuotaCommand.recordLookups(lookups).catch((error) =>
-        logger.warn('web lookups of the month not counted', { error, lookups }),
-      )
+      await QuotaCommand.recordLookups(lookups)
       // One after the other: each picks its counter from what the last one left.
       if (metered)
         for (let lookup = 0; lookup < lookups; lookup++)
