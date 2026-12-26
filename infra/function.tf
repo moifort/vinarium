@@ -90,7 +90,10 @@ resource "google_cloud_run_v2_service" "server" {
       }
 
       dynamic "env" {
-        for_each = google_secret_manager_secret.this
+        for_each = {
+          for id, secret in google_secret_manager_secret.this : id => secret
+          if !contains(local.retired_secret_ids, id)
+        }
         content {
           name = "NITRO_${replace(upper(env.key), "-", "_")}"
           value_source {

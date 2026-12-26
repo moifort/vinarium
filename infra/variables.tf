@@ -93,6 +93,12 @@ variable "admin_token" {
   default     = null
 }
 
+variable "asc_private_key_path" {
+  description = "Path to the App Store Connect API .p8 private key, held by a secret on its way out (retired_secret_ids)."
+  type        = string
+  default     = ""
+}
+
 variable "gcp_billing_table" {
   description = "Fully qualified BigQuery billing export table (project.dataset.table), which the observer's cost view reads. Blank leaves the view out."
   type        = string
