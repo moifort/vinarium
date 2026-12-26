@@ -15,7 +15,7 @@ on:
         type: boolean
         default: false
   pull_request:
-    paths: ['ios/**', 'shared/schema.graphql', '.github/workflows/build-ios.yml', 'scripts/ci-cache.sh', 'scripts/check-tests-ran.sh']
+    paths: ['ios/**', 'shared/schema.graphql', '.github/workflows/build-ios.yml', 'scripts/ci-cache.sh', 'scripts/check-tests-ran.sh', 'scripts/check-landscapes.sh', 'scripts/landscapes/**']
 
 # A newer push to the same pull request cancels the build of the previous one. A
 # release or a manual run gets its own group and is never cancelled.
