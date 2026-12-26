@@ -28,14 +28,6 @@ export const findByAppAccountToken = async (
   return snap.docs[0]?.data()
 }
 
-// Entitlements whose expiry is on or after `since`: covers every active
-// subscriber plus any subscription or free trial started since `since` (since
-// `expiresAt >= startedAt`), skipping historically churned accounts.
-export const findRelevantSince = async (since: Date): Promise<Entitlement[]> => {
-  const snap = await entitlements().where('expiresAt', '>=', since).get()
-  return snap.docs.map((doc) => doc.data())
-}
-
 // Read and rewritten in one transaction: the app's sync and Apple's notification of
 // one same renewal arrive together. A revision that answers the stored entitlement
 // writes nothing.

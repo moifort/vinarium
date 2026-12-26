@@ -66,7 +66,6 @@ struct AuthRoot: View {
         .environment(subscriptions)
         .environment(gate)
         .environment(knownPeople)
-        .environment(\.isAdmin, gate.isAdmin)
         .task { await supportGate.check() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await supportGate.check() } }

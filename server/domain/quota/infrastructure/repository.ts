@@ -1,6 +1,8 @@
+import { FieldValue } from 'firebase-admin/firestore'
 import { freshQuota, noCredit } from '~/domain/quota/business-rules'
-import type { Quota, QuotaMonth, ScanCredit } from '~/domain/quota/types'
-import type { UserId } from '~/domain/shared/types'
+import type { MonthLookups, Quota, QuotaMonth, ScanCredit } from '~/domain/quota/types'
+import { Count } from '~/domain/shared/primitives'
+import type { Count as CountType, UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
 import { evictFromRequestCache, memoizedPerRequest } from '~/system/request-cache'
 import {
@@ -15,6 +17,9 @@ const quotas = () => db().collection('ai-quotas').withConverter(genericDataConve
 
 const credits = () =>
   db().collection('ai-credits').withConverter(genericDataConverter<ScanCredit>())
+
+const lookups = () =>
+  db().collection('ai-usage').withConverter(genericDataConverter<MonthLookups>())
 
 // One document per account and per month, keyed deterministically: the month's
 // quota is read by key, never by query, and last month's document is simply never
@@ -94,6 +99,22 @@ export const reviseCredit = async (
   })
   evictFromRequestCache(creditCacheKey(userId))
   return spent
+}
+
+// An absent document is a month nobody has looked anything up in.
+export const findLookups = async (month: QuotaMonth): Promise<CountType> => {
+  const doc = await lookups().doc(month).get()
+  return doc.data()?.webLookups ?? Count(0)
+}
+
+// Counted atomically and without a read: a merge of an increment is one write
+// whatever lands concurrently, and it creates the month's document on its first
+// lookup. Written through a raw reference, the increment sentinel is not a count.
+export const countLookups = async (month: QuotaMonth, made: number): Promise<void> => {
+  await db()
+    .collection('ai-usage')
+    .doc(month)
+    .set({ month, webLookups: FieldValue.increment(made) }, { merge: true })
 }
 
 // Delete every monthly quota document the account has accrued, and its granted

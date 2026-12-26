@@ -6,13 +6,7 @@ import type { UserId as UserIdType } from '~/domain/shared/types'
 import type {
   AdminToken as AdminTokenType,
   ApiToken as ApiTokenType,
-  AscIssuerId as AscIssuerIdType,
-  AscKeyId as AscKeyIdType,
-  AscPrivateKey as AscPrivateKeyType,
-  AscVendorNumber as AscVendorNumberType,
   AttachmentsBucket as AttachmentsBucketType,
-  Ga4PropertyId as Ga4PropertyIdType,
-  GcpBillingTable as GcpBillingTableType,
   GoogleApiKey as GoogleApiKeyType,
   PublicBaseUrl as PublicBaseUrlType,
   SelfUrl as SelfUrlType,
@@ -72,51 +66,6 @@ const APPLE_ENVIRONMENTS = ['Sandbox', 'Production', 'Xcode', 'LocalTesting'] as
 
 export const AppleEnvironment = (value: unknown) =>
   z.enum(APPLE_ENVIRONMENTS).parse(value) as Environment
-
-// App Store Connect API key pieces, for the sales reports the admin metrics
-// read. All-or-nothing at the call site: any of them missing simply means no
-// revenue figure, never a crash.
-export const AscIssuerId = (value: unknown) => {
-  const v = z.string().min(1).parse(value)
-  return make<AscIssuerIdType>()(v)
-}
-
-export const AscKeyId = (value: unknown) => {
-  const v = z.string().min(1).parse(value)
-  return make<AscKeyIdType>()(v)
-}
-
-export const AscPrivateKey = (value: unknown) => {
-  const v = z.string().min(1).parse(value)
-  return make<AscPrivateKeyType>()(v)
-}
-
-export const AscVendorNumber = (value: unknown) => {
-  // The vendor number is all digits, so Nitro's runtime config coerces the
-  // NITRO_ASC_VENDOR_NUMBER env var to a number before it ever reaches here.
-  // Accept that and stringify it — a bare z.string() would throw at boot, which
-  // is exactly what took the function down once the value was set.
-  const v = z.coerce.string().min(1).parse(value)
-  return make<AscVendorNumberType>()(v)
-}
-
-// The BigQuery billing export table, `project.dataset.table` — where actual GCP
-// spend lives. Unset means the infra cost simply is not measured.
-export const GcpBillingTable = (value: unknown) => {
-  const v = z
-    .string()
-    .regex(/^[^.]+\.[^.]+\.[^.]+$/)
-    .parse(value)
-  return make<GcpBillingTableType>()(v)
-}
-
-// The GA4 property the sessions are read from — digits only, as GA4 Admin shows
-// it (not the `G-…` measurement id). Unset means the sessions are not shown. A
-// number in the environment reaches here as one, hence the coercion.
-export const Ga4PropertyId = (value: unknown) => {
-  const v = z.coerce.string().regex(/^\d+$/).parse(value)
-  return make<Ga4PropertyIdType>()(v)
-}
 
 // The accounts granted Premium outright (the maker's own, a reviewer's), as one
 // comma-separated list of Firebase uids. An override on top of a real entitlement,

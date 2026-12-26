@@ -20,10 +20,6 @@ final class OnboardingGate {
     private static let cachedFirstNameKey = "vinarium.cachedFirstName"
 
     private(set) var state: State = .loading
-    /// Whether the signed-in account may see the admin surfaces. Rides the same
-    /// launch `me` query, so non-admins cost no extra call: the toolbar button and the
-    /// settings row are simply absent for them.
-    private(set) var isAdmin = false
     /// The account's first name from the launch query, so Profile and Sharing
     /// settings open with it already known instead of waiting on a second `me` call.
     private(set) var firstName: String?
@@ -41,7 +37,6 @@ final class OnboardingGate {
         }
         do {
             let launch = try await OnboardingAPI.launch()
-            isAdmin = launch.me.isAdmin
             firstName = launch.me.firstName
             if let uid, launch.me.onboardingCompleted {
                 UserDefaults.standard.set(uid, forKey: Self.completedUIDKey)
@@ -75,7 +70,6 @@ final class OnboardingGate {
     /// never sees the previous user's state for a frame before `refresh()` runs.
     func reset() {
         state = .loading
-        isAdmin = false
         firstName = nil
         UserDefaults.standard.removeObject(forKey: Self.completedUIDKey)
         UserDefaults.standard.removeObject(forKey: Self.cachedFirstNameKey)

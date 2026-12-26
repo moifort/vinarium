@@ -3,11 +3,9 @@ import { z } from 'zod'
 import type {
   Country as CountryType,
   Count as CountType,
-  Day as DayType,
   Eur as EurType,
   Latitude as LatitudeType,
   Longitude as LongitudeType,
-  Month as MonthType,
   Percentage as PercentageType,
   PersonName as PersonNameType,
   PlaceName as PlaceNameType,
@@ -62,22 +60,6 @@ export const Country = (value: unknown) => {
 export const Region = (value: unknown) => {
   const v = z.string().min(1).parse(value)
   return make<RegionType>()(v)
-}
-
-export const Month = (value: unknown) => {
-  const v = z
-    .string()
-    .regex(/^\d{4}-\d{2}$/)
-    .parse(value)
-  return make<MonthType>()(v)
-}
-
-export const Day = (value: unknown) => {
-  const v = z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .parse(value)
-  return make<DayType>()(v)
 }
 
 export const Count = (value: number) => make<CountType>()(value)

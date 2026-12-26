@@ -33,11 +33,12 @@ export const MeType = builder.objectRef<MeView>('Me').implement({
       description: 'Convenience flag the app routes on: true once onboarding is done.',
       resolve: (me) => me.onboardingCompletedAt != null,
     }),
-    isAdmin: t.expose('admin', {
-      type: 'Boolean',
-      description:
-        'Whether this account may open the in-app admin screen (`adminMetrics`). ' +
-        'Set by hand on the profile document, false for everyone else.',
+    // Asked at launch by every build up to 1.10: without it their whole opening
+    // query is refused.
+    isAdmin: t.boolean({
+      description: 'Always false: the in-app admin screen it opened is gone.',
+      deprecationReason: 'since 1.11 (2026-12-26): the admin screen is gone, nothing replaces it',
+      resolve: () => false,
     }),
   }),
 })

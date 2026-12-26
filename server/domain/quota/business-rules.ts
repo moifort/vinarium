@@ -105,6 +105,16 @@ export const webSearchesFor = (
       ? { left: Number.POSITIVE_INFINITY, metered: false }
       : { left: monthlySearchesLeft(plan, quota) + (credit.searches ?? 0), metered: true }
 
+// Google bills no search until the month's 5,000th, all accounts together. One lookup makes
+// about five, measured on Boukin's bill for the same grounded call, and the margin absorbs
+// that average.
+const FREE_SEARCHES = 5000
+const SEARCHES_PER_LOOKUP = 5
+const FREE_SEARCHES_MARGIN = 500
+
+export const googleStillFree = (webLookups: CountType): boolean =>
+  webLookups * SEARCHES_PER_LOOKUP < FREE_SEARCHES - FREE_SEARCHES_MARGIN
+
 const monthlySearchesLeft = (plan: Plan, quota: Quota): number =>
   Math.max(0, MONTHLY_PAID_SEARCHES[plan] - (quota.paidSearches ?? 0))
 

@@ -1,4 +1,3 @@
-import { AdminCommand } from '~/domain/admin/command'
 import { retainedSubtype } from '~/domain/beverage/business-rules'
 import { BeverageType } from '~/domain/beverage/infrastructure/graphql/types'
 import { LabelTraits } from '~/domain/beverage/primitives'
@@ -95,8 +94,8 @@ builder.mutationField('identifyBeverage', (t) =>
   }),
 )
 
-// The allowance check, the metering and the cost telemetry, the same for a
-// photo and a description: both are one scan to the caller. `searchesWeb` is false
+// The allowance check and the metering, the same for a photo and a
+// description: both are one scan to the caller. `searchesWeb` is false
 // for a label read alone, which then asks nothing about the web allowance.
 const meteredScan = async (
   { userId, event }: GraphQLContext,
@@ -117,15 +116,12 @@ const meteredScan = async (
 
   try {
     const searches = searchesWeb ? await ScanUseCase.webSearchesOf(userId) : undefined
-    const { result, cacheHit, usage } = await run(language, (searches?.left ?? 0) > 0)
+    const { result, cacheHit, searched } = await run(language, (searches?.left ?? 0) > 0)
     // Metered after the fact, and only on a real model call: a Gemini failure
     // must not cost the caller a scan, and a cache hit costs us nothing.
-    // Quota debit and admin cost telemetry run in parallel so telemetry adds no
-    // sequential latency while still finishing before Cloud Run throttles CPU.
     await Promise.all([
       cacheHit ? Promise.resolve() : QuotaCommand.record(userId, plan),
-      searches?.made(usage.enrichment),
-      AdminCommand.recordAiUsage({ cacheHit, ...usage }).catch(() => {}),
+      searches?.made(searched ? 1 : 0),
     ])
     return result
   } catch (error) {
@@ -174,13 +170,7 @@ builder.mutationField('detectBottles', (t) =>
 
       const language = scanLanguageFrom(event && getHeader(event, 'accept-language'))
       try {
-        const { wines, usage } = await ScanUseCase.detect(
-          userId,
-          Buffer.from(imageBase64, 'base64'),
-          language,
-        )
-        await AdminCommand.recordAiUsage({ cacheHit: false, vision: usage }).catch(() => {})
-        return wines
+        return await ScanUseCase.detect(userId, Buffer.from(imageBase64, 'base64'), language)
       } catch (error) {
         logger.error('bottle detection failed', error)
         return domainError('SCAN_FAILED', 'The model could not read this photo')
@@ -233,10 +223,7 @@ builder.mutationField('addDetectedBeverages', (t) =>
       // One scan per wine kept, after the wines are written: a failure before
       // this point costs the reader nothing.
       for (const _wine of wines) await QuotaCommand.record(userId, plan)
-      await Promise.all(
-        result.usages.map((usage) => AdminCommand.recordEnrichmentUsage(usage).catch(() => {})),
-      )
-      return result.beverages
+      return result
     },
   }),
 )
