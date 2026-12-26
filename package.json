@@ -23,7 +23,7 @@
     "infra:init": "cd infra && ../scripts/tf init",
     "infra:plan": "bun run infra:build && cd infra && ../scripts/tf plan",
     "infra:apply": "bun run infra:build && cd infra && ../scripts/tf apply",
-    "rules:check": "bun scripts/check-rules.ts",
+    "rules:check": "bun scripts/check-rules.ts && bun scripts/check-ios-components.ts",
     "stack:check": "bunx stack check && bunx stack doctor",
     "ios:release-check": "scripts/check-ios-release.sh"
   },

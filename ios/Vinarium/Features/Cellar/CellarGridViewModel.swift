@@ -333,7 +333,7 @@ final class CellarGridViewModel {
 
     /// The rest of what one page cannot hold, for its free slots and for a search.
     private func completeCuvees(_ requested: Int) async {
-        while requested == generation, cuveesHasMore, !cuveesLoadMoreFailed {
+        while !Task.isCancelled, requested == generation, cuveesHasMore, !cuveesLoadMoreFailed {
             if isLoadingMoreCuvees {
                 try? await Task.sleep(for: .milliseconds(200))
             } else {
