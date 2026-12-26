@@ -1,4 +1,8 @@
-import type { DashboardProjection, DashboardStamp } from '~/domain/dashboard/types'
+import type {
+  DashboardProjection,
+  DashboardStamp,
+  MerchantCatalogRecord,
+} from '~/domain/dashboard/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
 import { compositeId, deleteAllOwnedBy, genericDataConverter } from '~/utils/firestore'
@@ -9,6 +13,21 @@ const projections = () =>
     .withConverter(genericDataConverter<DashboardProjection>())
 const stamps = () =>
   db().collection('dashboard-stamps').withConverter(genericDataConverter<DashboardStamp>())
+const merchantCatalogs = () =>
+  db().collection('merchant-catalogs').withConverter(genericDataConverter<MerchantCatalogRecord>())
+
+const merchantCatalogDocId = (key: string) => key.replace(/ /g, '-')
+
+export const findMerchantCatalog = async (
+  key: string,
+): Promise<MerchantCatalogRecord | undefined> => {
+  const snap = await merchantCatalogs().doc(merchantCatalogDocId(key)).get()
+  return snap.data()
+}
+
+export const saveMerchantCatalog = async (record: MerchantCatalogRecord): Promise<void> => {
+  await merchantCatalogs().doc(merchantCatalogDocId(record.key)).set(record)
+}
 
 // No legacy read: a projection is a read model, and one the 0011 migration has
 // not moved yet is worked out again on its next opening.

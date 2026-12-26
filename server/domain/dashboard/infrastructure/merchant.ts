@@ -1,9 +1,17 @@
 import { z } from 'zod'
-import type { RebuyOffer, RebuyWine } from '~/domain/dashboard/types'
+import * as repository from '~/domain/dashboard/infrastructure/repository'
+import type {
+  MerchantCatalogListing,
+  MerchantCatalogRecord,
+  RebuyOffer,
+  RebuyWine,
+} from '~/domain/dashboard/types'
 import { withoutAccents } from '~/utils/slug'
 
 const origin = 'https://lacompagniedesbonnesbouteilles.fr'
 const merchant = 'La Compagnie des Bonnes Bouteilles'
+const HIT_TTL_MS = 6 * 60 * 60_000
+const RETRY_TTL_MS = 5 * 60_000
 
 // Require a single, actually purchasable bottle and a price in EUR cents.
 // Variable products, preorders and case pricing are intentionally left to web search.
@@ -42,7 +50,7 @@ const normalize = (text: string) =>
 
 const appellation = (name: string) => normalize(name).replace(/^(aoc|aop|igp) /, '')
 
-const listing = (raw: unknown) => {
+const listing = (raw: unknown): MerchantCatalogListing | undefined => {
   const result = product.safeParse(raw)
   if (!result.success) return
   const p = result.data
@@ -82,8 +90,22 @@ const listing = (raw: unknown) => {
   }
 }
 
-type Listing = NonNullable<ReturnType<typeof listing>>
-type Catalog = { products: Listing[]; checkedAt: Date }
+type Catalog = {
+  products: MerchantCatalogListing[]
+  checkedAt: Date
+  expiresAt: number
+}
+
+export type MerchantCatalogStore = {
+  find: (key: string) => Promise<MerchantCatalogRecord | undefined>
+  save: (record: MerchantCatalogRecord) => Promise<void>
+}
+
+export type OfferLookupOptions = {
+  store?: MerchantCatalogStore
+  emptyTtlMs?: number
+}
+
 const colors = { red: 'rouge', white: 'blanc', rosé: 'rose' }
 
 const fetchCatalog = async (producer: string) => {
@@ -103,9 +125,20 @@ const fetchCatalog = async (producer: string) => {
     .parse(await response.json())
 }
 
-// One request per estate, shared even while in flight. Only public listings
-// are retained, never account IDs, tasting notes, or a user's shortlist.
-export const createOfferLookup = (search = fetchCatalog, now = Date.now) => {
+const firestoreCatalogStore: MerchantCatalogStore = {
+  find: repository.findMerchantCatalog,
+  save: repository.saveMerchantCatalog,
+}
+
+// One request per estate, shared even while in flight, backed by a persistent
+// Firestore L2 cache so lookups survive Cloud Run scale-to-zero. Only public
+// listings are retained, never account IDs, tasting notes, or a user's shortlist.
+export const createOfferLookup = (
+  search = fetchCatalog,
+  now = Date.now,
+  options: OfferLookupOptions = {},
+) => {
+  const { store, emptyTtlMs = RETRY_TTL_MS } = options
   const cache = new Map<string, { expires: number; catalog: Promise<Catalog> }>()
   let running = 0
   return async (wine: RebuyWine): Promise<RebuyOffer | undefined> => {
@@ -126,20 +159,46 @@ export const createOfferLookup = (search = fetchCatalog, now = Date.now) => {
       if (running >= 8) return
       running++
       const checkedAt = new Date(now())
-      const catalog = search(producer)
-        .then((raw) => raw.map(listing).filter((p) => p !== undefined))
-        .then((products) => ({ products, checkedAt }))
-        .catch(() => ({ products: [], checkedAt }))
-        .finally(() => {
-          running--
-        })
-      entry = { expires: now() + 5 * 60_000, catalog }
+      const catalog = (async (): Promise<Catalog> => {
+        if (store) {
+          try {
+            const stored = await store.find(key)
+            if (stored && stored.expiresAt.getTime() > now()) {
+              return {
+                products: stored.products,
+                checkedAt: stored.checkedAt,
+                expiresAt: stored.expiresAt.getTime(),
+              }
+            }
+          } catch {
+            // Fall through to live lookup when the L2 cache cannot be read.
+          }
+        }
+        try {
+          const raw = await search(producer)
+          const products = raw
+            .map(listing)
+            .filter((p): p is MerchantCatalogListing => p !== undefined)
+          const ttlMs = products.length > 0 ? HIT_TTL_MS : emptyTtlMs
+          const expiresAt = checkedAt.getTime() + ttlMs
+          if (store) {
+            store.save({ key, products, checkedAt, expiresAt: new Date(expiresAt) }).catch(() => {})
+          }
+          return { products, checkedAt, expiresAt }
+        } catch {
+          // Transient failures stay in-memory briefly and are never persisted.
+          return { products: [], checkedAt, expiresAt: checkedAt.getTime() + RETRY_TTL_MS }
+        }
+      })().finally(() => {
+        running--
+      })
+      entry = { expires: now() + RETRY_TTL_MS, catalog }
       cache.delete(key)
       if (cache.size >= 128) cache.delete(cache.keys().next().value ?? '')
       cache.set(key, entry)
     }
-    const { products, checkedAt } = await entry.catalog
-    if (products.length) entry.expires = checkedAt.getTime() + 6 * 60 * 60_000
+    const { products, checkedAt, expiresAt } = await entry.catalog
+    entry.expires = expiresAt
     const cuvee = normalize(wine.cuvee || wine.name)
     const region = appellation(wine.appellation ?? '')
     const matches = products.filter(
@@ -156,4 +215,7 @@ export const createOfferLookup = (search = fetchCatalog, now = Date.now) => {
   }
 }
 
-export const merchantOffer = createOfferLookup()
+export const merchantOffer = createOfferLookup(fetchCatalog, Date.now, {
+  store: firestoreCatalogStore,
+  emptyTtlMs: HIT_TTL_MS,
+})
