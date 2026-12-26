@@ -100,6 +100,38 @@ describe('dashboard stamping on household and scan mutations', () => {
     expect(fake.snapshot('dashboard-stamps').has(`usr_${memberId}`)).toBe(false)
   })
 
+  // A new mutation has to be filed: here when it changes what the dashboard shows,
+  // in DASHBOARD_NEUTRAL_MUTATIONS when it cannot.
+  test('every mutation says whether it stamps', () => {
+    const stamping = [
+      'addBeverage',
+      'addCase',
+      'addDetectedBeverages',
+      'completeOnboarding',
+      'consumeBottle',
+      'createCellar',
+      'deleteBeverage',
+      'deleteCellar',
+      'giftBottle',
+      'importData',
+      'joinHousehold',
+      'leaveHousehold',
+      'markFavorite',
+      'moveBottle',
+      'placeBottle',
+      'reconfigureCellar',
+      'recordTasting',
+      'removeBottle',
+      'removeHouseholdMember',
+      'renameCellar',
+      'saveBeverageSheet',
+      'setComment',
+      'updateBeverage',
+    ]
+    const mutations = Object.keys(schema.getMutationType()?.getFields() ?? {})
+    expect(mutations.sort()).toEqual([...stamping, ...DASHBOARD_NEUTRAL_MUTATIONS].sort())
+  })
+
   test('detectBottles is treated as dashboard-neutral like scanBeverage and identifyBeverage', () => {
     expect(DASHBOARD_NEUTRAL_MUTATIONS.has('detectBottles')).toBe(true)
     expect(DASHBOARD_NEUTRAL_MUTATIONS.has('scanBeverage')).toBe(true)
