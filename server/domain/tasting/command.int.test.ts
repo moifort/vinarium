@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import type { BeverageId } from '~/domain/beverage/types'
 import type { UserId } from '~/domain/shared/types'
 import type { Rating } from '~/domain/tasting/types'
+import { withRequestCacheScope } from '~/system/request-cache'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
 
 const { TastingCommand } = await import('~/domain/tasting/command')
+const { TastingQuery } = await import('~/domain/tasting/query')
 
 const userId = 'user-1' as UserId
 const beverageId = 'w1' as BeverageId
@@ -158,6 +160,22 @@ describe('TastingCommand.setFavorite', () => {
     expect(saved?.rating).toBe(3)
     expect(saved?.tastingNotes).toBe('Vif')
   })
+
+  test('keeps a rating another request wrote after this one had read the note', () =>
+    withRequestCacheScope(async () => {
+      const id = `${userId}~w1`
+      fake.seed('tasting', id, { userId, beverageId, favorite: false })
+      await TastingQuery.byBeverageIds(userId, [beverageId])
+      // Straight to the store: the request keeps what it read.
+      await fakeDb()
+        .collection('tasting')
+        .doc(id)
+        .set({ userId, beverageId, favorite: false, rating: 5 })
+
+      await TastingCommand.setFavorite(userId, beverageId, true)
+
+      expect(fake.snapshot('tasting').get(id)).toMatchObject({ favorite: true, rating: 5 })
+    }))
 
   test('creates a favorite-only note when none exists', async () => {
     await TastingCommand.setFavorite(userId, beverageId, true)

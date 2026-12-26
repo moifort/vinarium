@@ -90,7 +90,7 @@ const lookUp = async (
 ) => {
   try {
     const { price, usage } = await Scan.marketPriceOf(wine, history?.readings.at(-1)?.price)
-    await PricingCommand.record(key, history, price, now)
+    await PricingCommand.record(key, price, now)
     if (usage) await AdminCommand.recordEnrichmentUsage(usage)
     return price !== undefined
   } catch (error) {

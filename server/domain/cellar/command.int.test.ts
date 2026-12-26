@@ -4,16 +4,20 @@ import type {
   CellarBottle,
   CellarCol,
   CellarCols,
+  CellarId,
+  CellarName,
   CellarRow,
   CellarRows,
   CellarZones,
 } from '~/domain/cellar/types'
 import type { UserId } from '~/domain/shared/types'
+import { withRequestCacheScope } from '~/system/request-cache'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
 
 const { CellarCommand } = await import('~/domain/cellar/command')
+const { CellarQuery } = await import('~/domain/cellar/query')
 
 const userId = 'user-1' as UserId
 const row = (value: number) => value as CellarRow
@@ -277,6 +281,24 @@ describe('CellarCommand.reconfigure', () => {
       zones: 2,
     })
   })
+
+  test('a resize and a rename made at once both stay', () =>
+    withRequestCacheScope(async () => {
+      const id = `usr_${userId}`
+      const size = { rows: 6, cols: 8, zones: 1 }
+      fake.seed('cellar-configs', id, size)
+      await CellarQuery.cellars(userId)
+      // A housemate's writes, straight to the store: the request keeps what it read.
+      const stored = fakeDb().collection('cellar-configs').doc(id)
+      await stored.set({ ...size, name: 'Cave' })
+      await CellarCommand.reconfigure(userId, rows(10), cols(8), zones(1))
+      expect(fake.snapshot('cellar-configs').get(id)).toMatchObject({ rows: 10, name: 'Cave' })
+
+      await CellarQuery.cellars(userId)
+      await stored.set({ ...size, rows: 12, name: 'Cave' })
+      await CellarCommand.rename(userId, id as CellarId, 'Sous-sol' as CellarName)
+      expect(fake.snapshot('cellar-configs').get(id)).toMatchObject({ rows: 12, name: 'Sous-sol' })
+    }))
 
   test('shrinks when every placed bottle still fits the new grid', async () => {
     fake.seed('cellar-configs', `usr_${userId}`, { rows: 10, cols: 10, zones: 1 })

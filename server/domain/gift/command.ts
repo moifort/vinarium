@@ -7,10 +7,11 @@ import { bulkSave } from '~/utils/firestore'
 
 export namespace GiftCommand {
   // Record that the bottle was given away, preserving any received-from facet.
-  export const giveTo = async (userId: UserId, beverageId: BeverageId, given: GiftGiven) => {
-    const existing = await repository.findBy(userId, beverageId)
-    return repository.save({ ...(existing ?? { userId, beverageId }), given })
-  }
+  export const giveTo = async (userId: UserId, beverageId: BeverageId, given: GiftGiven) =>
+    repository.revise(userId, beverageId, (stored) => ({
+      ...(stored ?? { userId, beverageId }),
+      given,
+    }))
 
   // Correct the record of a bottle whose gifting already happened: it left the
   // cellar long ago, only what was written about it is wrong. An unnamed recipient

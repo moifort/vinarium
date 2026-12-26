@@ -15,6 +15,7 @@ import {
   deleteAllOwnedBy,
   findUnderIdOrLegacy,
   genericDataConverter,
+  transactionally,
 } from '~/utils/firestore'
 
 const cellar = () => db().collection('cellar').withConverter(genericDataConverter<CellarBottle>())
@@ -56,6 +57,23 @@ export const saveConfig = async (
   evictFromRequestCache(configCacheKey(id))
   if (cellar.scopeKey) evictFromRequestCache(secondaryCacheKey(cellar.scopeKey))
   return cellar
+}
+
+// Changes a cellar as it is stored now, in one transaction: a housemate may be
+// renaming it while it is resized.
+export const reviseConfig = async (
+  id: string,
+  change: (stored: StoredCellar | undefined) => StoredCellar,
+): Promise<StoredCellar> => {
+  const ref = configs().doc(id)
+  const revised = await transactionally(async (tx) => {
+    const changed = change((await tx.get(ref)).data())
+    tx.set(ref, changed)
+    return changed
+  })
+  evictFromRequestCache(configCacheKey(id))
+  if (revised.scopeKey) evictFromRequestCache(secondaryCacheKey(revised.scopeKey))
+  return revised
 }
 
 // Delete a cellar by id. A no-op if the doc is already gone (idempotent).
