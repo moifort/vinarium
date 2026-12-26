@@ -99,13 +99,16 @@ for type in [BeverageType.cider, .sake, .other] {
 precondition(keys == Set(artwork.bottles.keys), "Unexpected or missing bottle templates")
 precondition(keys == Set(artwork.landscapes.keys), "Unexpected or missing landscapes")
 for (key, bottle) in artwork.bottles {
-    precondition(bottle.file == "bottle-\(key).webp")
-    precondition((0...160).contains(bottle.glassWidth) && bottle.glassWidth >= bottle.width && bottle.width > 0)
-    precondition(bottle.nameY > 0 && bottle.nameY < bottle.kindY && bottle.kindY < bottle.baseY && bottle.baseY <= 300)
-    precondition(bottle.nameHeight > bottle.nameSize && bottle.labelY > 0 && bottle.labelY < bottle.kindY)
-    precondition(bottle.nameSize > 0 && bottle.kindSize > 0)
+    // A bottle names its photograph without an extension, as the app's loader asks for it.
+    precondition(bottle.file == "bottle-\(key)")
+    let paper = bottle.paper, name = bottle.name, kind = bottle.kind
+    precondition(bottle.glassWidth <= 160 && paper.width > 0 && paper.width <= bottle.glassWidth)
+    precondition(bottle.top > 0 && bottle.top < paper.top && paper.height > 0 && paper.top + paper.height <= 300)
+    // Shares of the paper's height: the name in its room, the kind under it.
+    precondition(name.from > 0 && name.from < name.to && name.to < kind.y && kind.y < 1)
+    precondition(name.size > 0 && kind.size > 0 && name.width > 0 && name.width <= 1)
 }
-let files = Set(artwork.bottles.values.map(\.file) + artwork.landscapes.values.map(\.file))
+let files = Set(artwork.bottles.values.map { "\($0.file).webp" } + artwork.landscapes.values.map(\.file))
 let inAtlas = Set(atlas.entries.map(\.file))
 // The headers and type cards of the drinks tab live beside them, outside the catalogue.
 let bundled = try FileManager.default.contentsOfDirectory(atPath: folder.path)
