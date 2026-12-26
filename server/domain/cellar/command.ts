@@ -12,6 +12,7 @@ import {
   type CellarCols,
   type CellarId,
   type CellarName,
+  type CellarProjection,
   type CellarRow as CellarRowType,
   type CellarRows,
   type CellarZones,
@@ -321,6 +322,17 @@ export namespace CellarCommand {
     for (const { id } of await repository.findSecondary(scopeKey))
       await repository.removeConfig(id, scopeKey)
     await repository.removeConfig(scopeKey)
+    await repository.removeProjectionsForUser(userId, scopeKey)
+  }
+
+  // Stamp a cellar scope so any cached cellar projection built before this
+  // moment rebuilds on the next opening.
+  export const stampScope = async (scopeKey: string, at: Date = new Date()): Promise<void> => {
+    await repository.saveStamp({ scopeKey, changedAt: at })
+  }
+
+  export const saveProjection = async (projection: CellarProjection): Promise<void> => {
+    await repository.saveProjection(projection)
   }
 
   // Wipe the user's cellar and restore the given bottles (account import).

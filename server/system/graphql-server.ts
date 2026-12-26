@@ -1,6 +1,7 @@
 import { ApolloServer, type ApolloServerPlugin } from '@apollo/server'
 import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin/landingPage/default'
 import { GraphQLError } from 'graphql'
+import { CellarCommand } from '~/domain/cellar/command'
 import { CellarQuery } from '~/domain/cellar/query'
 import { DashboardCommand } from '~/domain/dashboard/command'
 import type { GraphQLContext } from '~/domain/shared/graphql/builder'
@@ -52,7 +53,12 @@ const dashboardStamping: ApolloServerPlugin<GraphQLContext> = {
               const currentScopeKey = await CellarQuery.configKey(contextValue.userId)
               const scopes = new Set([currentScopeKey])
               if (previousScopeKey) scopes.add(previousScopeKey)
-              await Promise.all([...scopes].map((scope) => DashboardCommand.stampScope(scope)))
+              await Promise.all(
+                [...scopes].flatMap((scope) => [
+                  DashboardCommand.stampScope(scope),
+                  CellarCommand.stampScope(scope),
+                ]),
+              )
             } catch (error) {
               logger.warn('dashboard stamp failed', { error })
             }

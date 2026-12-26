@@ -5,7 +5,15 @@ import { db } from '~/system/firebase'
 import { genericDataConverter, userBeverageRecordRepository } from '~/utils/firestore'
 
 const base = userBeverageRecordRepository<TastingNote>('tasting')
-export const { findAllByUser, findBy, findManyByBeverageIds, save, remove, removeAllByUser } = base
+export const {
+  findAllByUser,
+  findBy,
+  findManyByBeverageIds,
+  rememberKnown,
+  save,
+  remove,
+  removeAllByUser,
+} = base
 
 const tastings = () => db().collection('tasting').withConverter(genericDataConverter<TastingNote>())
 

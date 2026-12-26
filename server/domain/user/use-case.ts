@@ -65,7 +65,11 @@ export namespace UserUseCase {
     // the deleted account's bottles, value and journal entries. Skip when the
     // household was dissolved so no orphan stamp is left behind.
     if (left !== 'not-in-household' && !left.dissolved) {
-      await DashboardCommand.stampScope(CellarQuery.householdConfigKey(left.householdId))
+      const householdScope = CellarQuery.householdConfigKey(left.householdId)
+      await Promise.all([
+        DashboardCommand.stampScope(householdScope),
+        CellarCommand.stampScope(householdScope),
+      ])
     }
     await UserCommand.deleteProfile(userId)
     await UserCommand.deleteAuthAccount(userId)

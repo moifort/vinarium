@@ -4,10 +4,12 @@ import type { CellarBottle, CellarCol, CellarId, CellarRow } from '~/domain/cell
 import type { HouseholdId, HouseholdMember } from '~/domain/household/types'
 import { searchIndexOf } from '~/domain/search/tokens'
 import type { PersonName, UserId } from '~/domain/shared/types'
+import { withRequestCacheScope } from '~/system/request-cache'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
 
+const { CellarCommand } = await import('~/domain/cellar/command')
 const { CellarQuery } = await import('~/domain/cellar/query')
 
 const household = 'h1' as HouseholdId
@@ -413,5 +415,86 @@ describe('CellarQuery — indexed pagination and targeted occupant lookups', () 
     expect(suggestion).toMatchObject({ cellarId: garageId, row: 0, col: 1 })
     expect(fake.queryReads - before.queryReads).toBe(1)
     expect(fake.queryDocReads - before.queryDocReads).toBe(1)
+  })
+})
+
+describe('CellarQuery.projected read model', () => {
+  test('round-trips cellars, bottles, wines and tastings with Dates revived in 3 doc reads', async () => {
+    const u = user('solo')
+    fake.seed('cellar-configs', 'usr_solo', { rows: 6, cols: 6, zones: 1 })
+    const purchasedAt = new Date('2025-11-10T12:00:00.000Z')
+    const consumedAt = new Date('2026-01-15T19:30:00.000Z')
+    for (let i = 1; i <= 30; i++) {
+      const id = `b-${i}`
+      fake.seed('beverages', id, {
+        ...beverage('solo', id),
+        purchase: { price: 20 + i, date: purchasedAt },
+      })
+      fake.seed('cellar', `solo~${id}`, {
+        ...bottle('solo', id, Math.floor((i - 1) / 6), (i - 1) % 6),
+        cellarId: 'usr_solo' as CellarId,
+      })
+      if (i % 3 === 0) {
+        fake.seed('tasting', `solo~${id}`, {
+          userId: u,
+          beverageId: wine(id),
+          favorite: true,
+          consumedDate: consumedAt,
+          rating: 5,
+        })
+      }
+    }
+
+    const first = await withRequestCacheScope(() =>
+      CellarQuery.projected(u, new Date('2026-06-01T10:00:00.000Z')),
+    )
+    expect(first.bottles).toHaveLength(30)
+    expect(first.tastings).toHaveLength(10)
+
+    const before = {
+      docReads: fake.docReads,
+      queryReads: fake.queryReads,
+      queryDocReads: fake.queryDocReads,
+    }
+    const cached = await withRequestCacheScope(() =>
+      CellarQuery.projected(u, new Date('2026-06-01T10:05:00.000Z')),
+    )
+
+    // 1 membership doc + 2 getAll docs (projection + stamp), 0 queries.
+    expect(fake.docReads - before.docReads).toBe(3)
+    expect(fake.queryReads - before.queryReads).toBe(0)
+    expect(fake.queryDocReads - before.queryDocReads).toBe(0)
+
+    expect(cached.bottles).toHaveLength(30)
+    expect(cached.bottles[0]?.createdAt).toEqual(new Date('2026-01-01'))
+    expect(cached.bottles[0]?.wine.purchase?.date).toEqual(purchasedAt)
+    expect(cached.tastings[0]?.consumedDate).toEqual(consumedAt)
+  })
+
+  test('rebuilds once the scope is stamped', async () => {
+    const u = user('solo')
+    fake.seed('cellar-configs', 'usr_solo', { rows: 6, cols: 6, zones: 1 })
+    fake.seed('beverages', 'w1', beverage('solo', 'w1'))
+    fake.seed('cellar', 'solo~w1', {
+      ...bottle('solo', 'w1', 0, 0),
+      cellarId: 'usr_solo' as CellarId,
+    })
+
+    const initial = await withRequestCacheScope(() =>
+      CellarQuery.projected(u, new Date('2026-06-01T10:00:00.000Z')),
+    )
+    expect(initial.bottles).toHaveLength(1)
+
+    fake.seed('beverages', 'w2', beverage('solo', 'w2'))
+    fake.seed('cellar', 'solo~w2', {
+      ...bottle('solo', 'w2', 0, 1),
+      cellarId: 'usr_solo' as CellarId,
+    })
+    await CellarCommand.stampScope('usr_solo', new Date('2026-06-01T10:00:00.000Z'))
+
+    const rebuilt = await withRequestCacheScope(() =>
+      CellarQuery.projected(u, new Date('2026-06-01T10:00:01.000Z')),
+    )
+    expect(rebuilt.bottles).toHaveLength(2)
   })
 })
