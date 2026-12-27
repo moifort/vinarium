@@ -36,6 +36,54 @@ SIMULATOR_OS="${E2E_SIMULATOR_OS:-27.0}"
 # run: each test signs in with an account of its own, so they stay isolated.
 TESTS="${E2E_TESTS:-VinariumUITests/CellarFlowTest VinariumUITests/FavoriteFlowTest VinariumUITests/GiveAsGiftFlowTest VinariumUITests/RecommendationFlowTest VinariumUITests/ScanIntoCellarFlowTest}"
 
+# Optional shard partition: E2E_SHARD=<1-based-index>/<total> deterministically
+# assigns every test in TESTS to exactly one shard. Index 0 (CellarFlowTest, the
+# longest flow) carries weight 2 so shards stay balanced as scenarios are added.
+if [ -n "${E2E_SHARD:-}" ]; then
+  SHARD_INDEX="${E2E_SHARD%/*}"
+  SHARD_TOTAL="${E2E_SHARD#*/}"
+  if ! [[ "$SHARD_INDEX" =~ ^[0-9]+$ && "$SHARD_TOTAL" =~ ^[0-9]+$ ]] \
+    || [ "$SHARD_TOTAL" -lt 1 ] || [ "$SHARD_INDEX" -lt 1 ] || [ "$SHARD_INDEX" -gt "$SHARD_TOTAL" ]; then
+    echo "error: invalid E2E_SHARD='$E2E_SHARD' (expected <index>/<total>, e.g. 1/2)" >&2
+    exit 2
+  fi
+  ALL_TESTS=()
+  for target in $TESTS; do ALL_TESTS+=("$target"); done
+  SHARD_LOADS=()
+  i=0
+  while [ "$i" -lt "$SHARD_TOTAL" ]; do
+    SHARD_LOADS+=(0)
+    i=$((i + 1))
+  done
+  SHARD_TESTS=()
+  idx=0
+  for target in "${ALL_TESTS[@]}"; do
+    weight=1
+    [ "$idx" -eq 0 ] && weight=2
+    best=0
+    j=1
+    while [ "$j" -lt "$SHARD_TOTAL" ]; do
+      if [ "${SHARD_LOADS[$j]}" -lt "${SHARD_LOADS[$best]}" ]; then
+        best=$j
+      fi
+      j=$((j + 1))
+    done
+    SHARD_LOADS[$best]=$((SHARD_LOADS[$best] + weight))
+    if [ $((best + 1)) -eq "$SHARD_INDEX" ]; then
+      SHARD_TESTS+=("$target")
+    fi
+    idx=$((idx + 1))
+  done
+  TESTS="${SHARD_TESTS[*]}"
+  export E2E_TESTS="$TESTS"
+  unset E2E_SHARD
+fi
+
+if [ "${1:-}" = "--print-shard" ]; then
+  printf '%s\n' "$TESTS"
+  exit 0
+fi
+
 # The Firestore emulator runs on the JVM. Homebrew's openjdk is keg-only, so it
 # is not on the PATH unless the shell profile puts it there — find it rather than
 # asking every developer to edit their profile.
@@ -156,11 +204,28 @@ if [ "${1:-}" = "--inner" ]; then
   ONLY_TESTING=()
   for target in $TESTS; do ONLY_TESTING+=("-only-testing:$target"); done
 
+  XCODE_ACTION="test"
+  if [ "${E2E_TEST_WITHOUT_BUILDING:-0}" = "1" ]; then
+    XCODE_ACTION="test-without-building"
+  fi
+  XCODE_EXTRA=()
+  if [ -n "${E2E_DERIVED_DATA:-}" ]; then
+    XCODE_EXTRA+=(-derivedDataPath "$E2E_DERIVED_DATA")
+  fi
+  if [ -n "${E2E_SOURCE_PACKAGES:-}" ]; then
+    XCODE_EXTRA+=(
+      -clonedSourcePackagesDirPath "$E2E_SOURCE_PACKAGES"
+      -disableAutomaticPackageResolution
+      -onlyUsePackageVersionsFromResolvedFile
+    )
+  fi
+
   set +e
-  xcodebuild test \
+  xcodebuild "$XCODE_ACTION" \
     -project ios/Vinarium.xcodeproj \
     -scheme Vinarium \
     -destination "$DESTINATION" \
+    ${XCODE_EXTRA[@]+"${XCODE_EXTRA[@]}"} \
     "${ONLY_TESTING[@]}" \
     -resultBundlePath build/e2e.xcresult \
     -retry-tests-on-failure -test-iterations 3

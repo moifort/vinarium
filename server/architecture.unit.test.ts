@@ -260,4 +260,30 @@ describe('architecture', () => {
       expect(content).not.toMatch(/cache-(?:from|to):[^\n]*docker\.pkg\.dev/)
     })
   })
+
+  describe('e2e sharding covers every scenario exactly once', () => {
+    test('scripts/e2e.sh partitions all scenarios across shards with no gap or overlap', () => {
+      const script = join(SERVER_DIR, '..', 'scripts/e2e.sh')
+      const all = Bun.spawnSync(['bash', script, '--print-shard'], {
+        env: { ...process.env, E2E_SHARD: '' },
+      })
+      expect(all.exitCode).toBe(0)
+      const expected = all.stdout.toString().trim().split(/\s+/).filter(Boolean)
+      expect(expected.length).toBeGreaterThanOrEqual(5)
+
+      for (const total of [2, 3]) {
+        const seen: string[] = []
+        for (let shard = 1; shard <= total; shard++) {
+          const out = Bun.spawnSync(['bash', script, '--print-shard'], {
+            env: { ...process.env, E2E_SHARD: `${shard}/${total}` },
+          })
+          expect(out.exitCode).toBe(0)
+          const picked = out.stdout.toString().trim().split(/\s+/).filter(Boolean)
+          expect(picked.length).toBeGreaterThan(0)
+          seen.push(...picked)
+        }
+        expect(seen.sort()).toEqual([...expected].sort())
+      }
+    })
+  })
 })
