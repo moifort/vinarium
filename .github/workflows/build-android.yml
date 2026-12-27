@@ -1,0 +1,50 @@
+name: Build Android
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'android/**'
+      - 'shared/schema.graphql'
+      - 'ios/Vinarium/**/*.graphql'
+      - 'scripts/check-android-components.ts'
+      - 'scripts/android-strings.ts'
+      - '.github/workflows/build-android.yml'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: build-android-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: 🤖 Lint, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - name: Components stay pure and previewed, every string is in a table
+        run: |
+          bun scripts/check-android-components.ts
+          bun scripts/android-strings.ts --check
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          # Only main writes Gradle caches, keeping the repository under GitHub's 10 GiB cap.
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-cleanup: on-success
+      - name: Lint, test and build
+        # One Gradle call, so Kotlin compiles once. The release build is the one R8 can break.
+        working-directory: android
+        run: ./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease

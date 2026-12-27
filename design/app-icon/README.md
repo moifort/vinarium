@@ -26,8 +26,8 @@ approved PNGs. Use only one source named `AppIcon` in the app target.
 [`Android/res`](Android/res) contains legacy launcher icons, adaptive
 foreground and background layers, and a monochrome layer for themed icons.
 Use `@mipmap/ic_launcher` for both icon attributes. The
-[512 px store image](Android/Play-512.png) stays unmasked. This repository
-does not contain an Android app target.
+[512 px store image](Android/Play-512.png) stays unmasked. The app holds a copy
+in `android/app/src/main/res`: copy the folder again when the icon changes.
 
 ## Site and in-app branding
 

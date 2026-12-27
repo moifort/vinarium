@@ -1,0 +1,112 @@
+# Android Guide
+
+> The portable rules live in [stack/rules/19-android.md](../stack/rules/19-android.md). This guide keeps the project-specific detail.
+
+The Android app mirrors the iOS app: screens are designed and validated on iOS, and Android follows
+file for file. `android/` is written by the nightly catch-up
+([docs/ops/android-catch-up.md](ops/android-catch-up.md)) and at a release, never during feature or
+fix work.
+
+## Stack
+
+- **Kotlin, Jetpack Compose**, minSdk 29, target SDK 37, JDK 21
+  (`JAVA_HOME=$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home`). Versions are in
+  [`libs.versions.toml`](../android/gradle/libs.versions.toml).
+- **Apollo Kotlin** reads the iOS operation documents (`ios/Vinarium/Features/*/GraphQL/*.graphql`)
+  and `shared/schema.graphql`: an operation moved or renamed on iOS changes the Kotlin classes.
+- **Firebase Auth** with Google sign-in through Credential Manager, the only way in.
+- **Sentry** in a release build that was given its DSN and installed by Google Play, never otherwise.
+
+## The mirror
+
+| iOS | Android |
+|---|---|
+| `ios/Vinarium/Shared/…` | `android/app/src/main/java/com/polyforms/vinarium/shared/…` |
+| `ios/Vinarium/Features/Auth/LoginView.swift` | `…/features/auth/LoginScreen.kt` and its pure `components/pages/LoginPage.kt` |
+| `components/{organisms,pages}/X.swift` | `components/{organisms,pages}/X.kt` |
+| `XAPI` | `XClient` interface with a `live` implementation |
+| `@Observable` view model | a class of `mutableStateOf` fields, suspend actions |
+| `navigationDestination` | `currentNavigator.push { Screen(…) }` |
+| SF Symbol names | the same names, through `Symbol("…")` (`styles/Symbols.kt`) |
+| `String(localized: "Cave")` | `L("Cave")`, the same French key |
+
+Everything under a `components/` folder is pure, and every file declaring a composable ends with a
+`@Preview` inside `PreviewSurface`. `scripts/check-android-components.ts` enforces both.
+
+## Checks
+
+```bash
+cd android && ./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
+bun scripts/check-android-components.ts
+bun scripts/android-strings.ts --check
+```
+
+[Build Android](../.github/workflows/build-android.yml) runs the same ones. A lint error is fixed at
+its cause, with no baseline. The release build is there for R8, which removes what only reflection
+reaches.
+
+## Copy
+
+`bun scripts/android-strings.ts` writes `assets/strings.json` from the iOS catalogue. The sentences
+only Android says (Google where iOS says Apple, Play where it says the App Store) are in
+`assets/strings.android.json`, kept by hand in every served language. `--check` refuses an `L("…")`
+whose key is in neither.
+
+## Checking a screen
+
+A debug build opens a page from its fixtures, without signing in:
+
+```bash
+adb shell am start -n com.polyforms.vinarium.app/com.polyforms.vinarium.MainActivity --es preview login
+```
+
+`preview` takes the names listed in `DebugPreviews.kt` (`login`, `curtain`, `update`, `app`);
+`--es appearance dark` forces the theme.
+
+## Oldest supported version
+
+`GET /app-config` carries `minimumSupportedAndroidBuild` beside the iOS floor, compared with
+`versionCode`. Both live in [`app-support.ts`](../server/system/app-support.ts).
+
+## Parity
+
+What is ported, in the order the nights follow: a screen comes after those that lead to it.
+
+| # | Part | iOS | State |
+|---|---|---|---|
+| 0 | Shell: launch, update screen, sign-in, tabs | `ContentView`, `Shared`, `Features/Auth` | Porté (6daabeaa) |
+| 1 | Onboarding | `Features/Onboarding` | À porter |
+| 2 | Settings: profile, appearance, sign out (Firebase, and Credential Manager's `clearCredentialState`), account deletion | `Features/Settings` | À porter |
+| 3 | Subscription wall, read-only cellar, offer | `Features/Subscription` | À porter |
+| 4 | Bottle and label drawings | `Shared` | À porter |
+| 5 | Wine list, filters | `Features/Wines` (`WinesScreen`, `WineList*`) | À porter |
+| 6 | Wine page: facts, tastings, comments, prices, attachments | `Features/Wines` (`WineDetail*`, the rest) | À porter |
+| 7 | Cellar: grid, slots, several cellars | `Features/Cellar` (`Cellar*`, `NewCellar*`) | À porter |
+| 8 | Moving bottles, journal | `Features/Cellar` (`BottleMove*`, `Move*`, `Journal*`) | À porter |
+| 9 | Home | `Features/Dashboard` | À porter |
+| 10 | Search | `Features/Search` | À porter |
+| 11 | Scan: camera, reading, review form | `Features/Scan` | À porter |
+| 12 | Household: invitation, members | `Features/Settings` (`Household*`, `Invitation*`) | À porter |
+
+## Before anyone can sign in
+
+Sign-in needs settings only the owner can create:
+
+1. In the Google Cloud console of `vinarium-prod`, a **web** OAuth client, with
+   `https://vinarium-prod.firebaseapp.com/__/auth/handler` as its redirect address. Its id and
+   secret become the repository secrets `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`.
+2. The repository variable `ANDROID_CERT_SHA1`: a JSON list of the SHA-1 of the signing keys, the
+   debug key first (`./gradlew :app:signingReport`, without its colons).
+3. A Deploy started by hand (`gh workflow run deploy.yml`), since a push only applies Terraform when
+   `infra/` changed: [`infra/android.tf`](../infra/android.tf) registers the app in Firebase and turns the
+   Google provider on. While the secrets are blank it registers the app alone.
+
+A local build then needs `android/app/google-services.json` (downloaded from the
+Firebase console) and `-PgoogleWebClientId=<web client id>`. Without them the app still builds and opens its
+previews, which is what CI does.
+
+## Google Play
+
+Nothing is set up: no Console app, no upload key, no `release-android.yml`. It would start on every
+`v*` tag, so it is added only with the rest of the
+[stack's Play list](../stack/rules/19-android.md#google-play).

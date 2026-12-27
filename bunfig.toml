@@ -12,6 +12,7 @@ preload = ["./scripts/offline-tests.ts"]
 [lint]
 ignorePatterns = [
   "shared/",
+  "android/",
   "site/",
   "design/",
   "stack/",
@@ -44,6 +45,7 @@ ignorePatterns = [
   "**/*.yml",
   "**/*.yaml",
   "shared/",
+  "android/",
   "site/",
   "design/",
   "stack/",

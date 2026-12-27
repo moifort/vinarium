@@ -1,0 +1,107 @@
+# Android
+
+Applies to a project with an Android app. The Android app is a mirror of the iOS app: iOS is
+where a feature is designed, built and validated; Android follows.
+
+## Android follows iOS, and catches up every night and before every release
+
+- `android/` is never where a feature starts, and never edited during feature or fix work: no
+  Kotlin port, no string regeneration, even when the iOS change is validated. Android code is
+  written by the nightly `android-catch-up` routine (where the project runs one), and at release
+  time, nowhere else. Building Android to check that a shared `.graphql` edit still compiles is
+  allowed; changing `android/` to make it compile waits for the catch-up or the release.
+- The nightly catch-up ports the iOS commits of `main` since its last pass into one pull request,
+  lets CI build, lint and test it, and merges it once every check is green. It shortens the
+  release port; it does not replace the person's test on their phone.
+- When a release is asked for, before tagging `v<version>`: list the iOS commits since the previous
+  release (`git log <previous tag>..HEAD -- ios shared`), port each one the catch-up has not to the Kotlin file of the
+  same name, regenerate the strings, build and test Android, capture the changed screens on the
+  emulator, then install the build on the person's own Android phone and wait for them to test it
+  and validate. Only after that yes are both releases cut with the same version, by the one tag
+  `v<version>` ([05-release.md](05-release.md)). No release is cut while Android lags or is unvalidated.
+- **While the Play store is not open** (its documents not yet filed), a release is iOS alone,
+  tagged `ios-v<version>`: the Android catch-up is still checked complete and its checks green,
+  but there is no phone test and no Play upload.
+- The project's `docs/android-guide.md` holds the mapping table and the stack versions.
+
+## The mirror
+
+- Every Swift file has a Kotlin file of the same name in the same place
+  (`ios/<App>/Features/Book/BookScreen.swift` → `android/…/features/book/BookScreen.kt`). Porting
+  a diff is reading the Swift file and editing the Kotlin file of the same name.
+- The iOS one rule holds: a composable is pure (renders from values) or connected (the
+  `…Screen` that owns its view model).
+- A `{Domain}Client` struct of closures becomes an interface with a `live` implementation; an
+  `@Observable` view model a class of `mutableStateOf` fields with suspend actions; the data
+  change notice a `SharedFlow`.
+- Android conventions win only where the platform imposes them: the back gesture, system bars,
+  the share sheet, permissions, date pickers.
+
+## Components
+
+As on iOS ([10-ios.md](10-ios.md)):
+
+- `shared/components/{atoms,molecules,organisms,styles}`, and in each feature
+  `components/{molecules,organisms,pages}`, beside the connected `…Screen`, view model and client.
+- Everything under a `components/` folder is pure: it never calls the GraphQL client or a
+  client's `live`, holds no view model, never listens to or posts change notices, never reads
+  the application context or a singleton such as the push registrar.
+- Every file declaring a composable ends with a `@Preview`, drawn inside one shared preview
+  surface (the theme, a navigator, the grouped background) from the debug fixtures, never from
+  the server. A file holding several composables previews them together.
+- `scripts/check-android-components.ts` enforces both rules; `build-android` runs it before
+  Gradle.
+
+## One API contract
+
+- Apollo Kotlin generates from the iOS operation documents (`ios/<App>/**/*.graphql`) and
+  `shared/schema.graphql`; only Android-only operations live under `android/app/src/main/graphql/`.
+  Moving a fragment between iOS files breaks Android: build Android after any `.graphql` edit.
+- The `/app-config` route carries an Android update floor and store link next to the iOS ones.
+
+## Copy
+
+Strings come from the iOS catalogue: a script writes `assets/strings.json`, looked up by the
+source-language key. The few sentences only Android says (Google where iOS says Apple, Play where
+it says the App Store) live in a hand-kept file beside it.
+
+## Tooling
+
+- JDK 21 (`JAVA_HOME=$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home`), one
+  emulator created once and reused, like the iOS simulator.
+- Sign-in is Google only on Android; `bun lint` and `bun fmt` stay off `android/`.
+- A debug build opens a page from its fixtures through an intent extra, as the iOS harness does
+  with a launch argument: screenshots never wait on a sign-in.
+- CI: `build-android` on every change under `android/` or to the shared GraphQL documents
+  (components check, Android Lint, unit tests, debug build); `release-android` on the release
+  tag `v<version>`, to Play's internal track, runs the same lint and tests first.
+- The `android` stack ships the components check and `release-android.yml`. The app, its
+  Gradle setup and `build-android` are written in the project. The release workflow expects the
+  Gradle file to read `-PversionName` / `-PversionCode`, and the upload key from the environment
+  (`UPLOAD_KEYSTORE`, `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD`).
+
+## Lint
+
+- Android Lint is the Android linter: `./gradlew :app:lintDebug` runs before every commit that
+  touches `android/`, beside the unit tests, and in `build-android` and `release-android`. An
+  error fails the build (`abortOnError`, the default); a lint error is never discovered from a
+  red pipeline, nor left undiscovered because no pipeline runs lint.
+- No baseline file: a baseline hides the errors it records, and they are never fixed. An error
+  is fixed at its cause.
+- A check that is wrong for the project is disabled alone, in `lint { disable += "<Id>" }` of
+  `app/build.gradle.kts`, each with a comment saying why. Never `abortOnError = false`, never
+  `checkReleaseBuilds = false`, never a blanket `ignoreWarnings`.
+
+## Google Play
+
+- Publish under an **organisation** account (D-U-N-S, free): a personal account created after
+  2023-11-13 cannot reach production before a closed test with 12 testers opted in for 14 days
+  in a row, and shows its owner's home address once the app sells anything.
+- Play App Signing holds the app signing key; the upload key is generated on the machine, kept
+  out of git, and reaches CI as base64 in a secret. The SHA-1 and SHA-256 of the debug, upload
+  and Play signing keys go to Firebase (Google sign-in) and to the App Links `assetlinks.json`.
+- Play takes only drafts until the first release is rolled out by hand in the Console; the
+  workflow reads the repository variable `PLAY_RELEASE_STATUS` (`completed` once that is done).
+  Production is always a draft, promoted by hand.
+- Subscriptions go through Play Billing; the server verifies a purchase token with the Play
+  Developer API and records which store sold the entitlement, shared with iOS.

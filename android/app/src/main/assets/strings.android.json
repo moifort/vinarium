@@ -1,0 +1,42 @@
+{
+ "Continuer avec Google": {
+  "en": "Continue with Google",
+  "de": "Weiter mit Google",
+  "es": "Continuar con Google",
+  "it": "Continua con Google",
+  "ja": "Googleで続ける",
+  "pt": "Continuar com o Google"
+ },
+ "Google n'a pas renvoyé de jeton.": {
+  "en": "Google returned no token.",
+  "de": "Google hat kein Token zurückgegeben.",
+  "es": "Google no devolvió ningún token.",
+  "it": "Google non ha restituito alcun token.",
+  "ja": "Googleからトークンが返されませんでした。",
+  "pt": "O Google não devolveu nenhum token."
+ },
+ "Pas de connexion internet. Réessayez une fois en ligne.": {
+  "en": "No internet connection. Try again once online.",
+  "de": "Keine Internetverbindung. Sobald eine Verbindung besteht, erneut versuchen.",
+  "es": "Sin conexión a internet. Vuelva a intentarlo cuando haya conexión.",
+  "it": "Nessuna connessione a internet. Riprovare una volta online.",
+  "ja": "インターネットに接続されていません。オンラインになってからもう一度お試しください。",
+  "pt": "Sem ligação à internet. Tente novamente quando estiver online."
+ },
+ "Cette version de Vinarium n'est plus compatible avec le serveur. La dernière version est disponible sur Google Play.": {
+  "en": "This version of Vinarium no longer works with the server. The latest version is available on Google Play.",
+  "de": "Diese Version von Vinarium ist nicht mehr mit dem Server kompatibel. Die neueste Version ist bei Google Play verfügbar.",
+  "es": "Esta versión de Vinarium ya no es compatible con el servidor. La última versión está disponible en Google Play.",
+  "it": "Questa versione di Vinarium non è più compatibile con il server. L'ultima versione è disponibile su Google Play.",
+  "ja": "このバージョンのVinariumはサーバーに対応していません。最新バージョンはGoogle Playで入手できます。",
+  "pt": "Esta versão do Vinarium já não é compatível com o servidor. A versão mais recente está disponível no Google Play."
+ },
+ "Cet écran n'est pas encore disponible sur Android.": {
+  "en": "This screen is not available on Android yet.",
+  "de": "Dieser Bildschirm ist auf Android noch nicht verfügbar.",
+  "es": "Esta pantalla aún no está disponible en Android.",
+  "it": "Questa schermata non è ancora disponibile su Android.",
+  "ja": "この画面はAndroidではまだ利用できません。",
+  "pt": "Este ecrã ainda não está disponível no Android."
+ }
+}
