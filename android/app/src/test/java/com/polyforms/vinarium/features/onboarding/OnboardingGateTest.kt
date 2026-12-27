@@ -27,6 +27,7 @@ class OnboardingGateTest {
     fun `the onboarding comes before the subscription, and the subscription before the app`() = runTest {
         suspend fun opened(launch: LaunchState) = OnboardingGate("u1", Server { launch }, Memory()).apply { refresh() }.state
         assertEquals(State.OnboardingRequired, opened(LaunchState(onboardingCompleted = false, hasPlan = false)))
+        assertEquals(State.OnboardingRequired, opened(LaunchState(onboardingCompleted = false, hasPlan = true)))
         assertEquals(State.Walled, opened(LaunchState(onboardingCompleted = true, hasPlan = false)))
         assertEquals(State.Ready, opened(open))
     }
@@ -45,6 +46,19 @@ class OnboardingGateTest {
         val offline = Server { error("panne") }
         assertEquals(State.Ready, OnboardingGate("u1", offline, memory).apply { refresh() }.state)
         assertEquals(State.Failed("panne"), OnboardingGate("u2", offline, memory).apply { refresh() }.state)
+    }
+
+    @Test
+    fun `a remembered account opens before the server answers, a setup never finished does not`() = runTest {
+        suspend fun whileAsking(kept: LaunchState): State {
+            lateinit var gate: OnboardingGate
+            var seen: State? = null
+            gate = OnboardingGate("u1", Server { seen = gate.state; open }, Memory(mutableMapOf("u1" to kept)))
+            gate.refresh()
+            return checkNotNull(seen)
+        }
+        assertEquals(State.Ready, whileAsking(open))
+        assertEquals(State.Loading, whileAsking(open.copy(onboardingCompleted = false)))
     }
 
     @Test

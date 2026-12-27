@@ -39,7 +39,7 @@ class OnboardingViewModel(private val client: OnboardingClient = OnboardingClien
         zones = choice.preset.zones.coerceAtMost(OnboardingLimits.MAX_ZONES)
     }
 
-    /** Saves the name and the cellar; true once the server took them. */
+    /** Saves the name and the cellar; true once the server took them, and busy until the screen leaves. */
     suspend fun submit(): Boolean {
         if (!canSubmit || isSubmitting) return false
         isSubmitting = true
@@ -49,12 +49,12 @@ class OnboardingViewModel(private val client: OnboardingClient = OnboardingClien
             track(AnalyticsEvent.OnboardingCompleted(rows, cols, fromPreset = choice is PresetChoice.Preset))
             true
         } catch (cancelled: CancellationException) {
+            isSubmitting = false
             throw cancelled
         } catch (failure: Exception) {
+            isSubmitting = false
             error = reportError(failure)
             false
-        } finally {
-            isSubmitting = false
         }
     }
 }

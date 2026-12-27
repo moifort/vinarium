@@ -27,14 +27,15 @@ class OnboardingModelsTest {
 
     @Test
     fun `a search ignores accents and case, and keeps the letters in order`() {
-        assertEquals(listOf("L"), presetSections(cellarPresets, " la sommeliere ").map { it.letter })
+        val found = presetSections(cellarPresets, " la sommeliere ").flatMap { it.models }
+        assertEquals(setOf("La Sommelière"), found.map { it.brand }.toSet())
         assertEquals(emptyList<PresetSection>(), presetSections(cellarPresets, "introuvable"))
         val letters = presetSections(cellarPresets + CellarPreset("x", "3Cave", "Une", 10, 1), "").map { it.letter }
         assertEquals("#", letters.last())
         assertEquals(letters.dropLast(1).sorted(), letters.dropLast(1))
     }
 
-    private class Server(val fails: Boolean = false) : OnboardingClient {
+    private class Server(var fails: Boolean = false) : OnboardingClient {
         val saved = mutableListOf<List<Any>>()
         override suspend fun launch() = error("unused")
         override suspend fun complete(firstName: String, rows: Int, cols: Int, zones: Int) {
@@ -56,9 +57,16 @@ class OnboardingModelsTest {
 
     @Test
     fun `a refused setup says why and can be sent again`() = runTest {
-        val model = OnboardingViewModel(Server(fails = true)).apply { firstName = "Camille" }
+        val server = Server(fails = true)
+        val model = OnboardingViewModel(server).apply { firstName = "Camille" }
         assertFalse(model.submit())
         assertEquals("panne", model.error)
         assertFalse(model.isSubmitting)
+        server.fails = false
+        assertTrue(model.submit())
+        assertEquals(null, model.error)
+        // Saved: a second tap, before the screen leaves, sends nothing.
+        assertFalse(model.submit())
+        assertEquals(1, server.saved.size)
     }
 }

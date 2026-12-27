@@ -1,8 +1,11 @@
 package com.polyforms.vinarium.shared.components.styles
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -11,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,17 +30,28 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.polyforms.vinarium.PreviewSurface
+import kotlinx.coroutines.delay
 
 @Composable
 fun VinariumDivider(modifier: Modifier = Modifier) =
@@ -52,15 +67,15 @@ fun ProminentButton(
     onClick: () -> Unit,
 ) {
     Button(
-        // Busy, it keeps its look and takes no tap: only a missing entry greys it.
-        { if (!isBusy) onClick() },
-        modifier.fillMaxWidth().height(50.dp),
-        enabled = enabled,
+        onClick,
+        modifier.fillMaxWidth().heightIn(min = 50.dp).then(if (isBusy) Modifier.semantics { contentDescription = title } else Modifier),
+        enabled = enabled && !isBusy,
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
             containerColor = Vinarium.colors.wineButton,
             contentColor = Color.White,
-            disabledContainerColor = Vinarium.colors.fill,
+            // Busy, it keeps its look: only a missing entry greys it.
+            disabledContainerColor = if (isBusy) Vinarium.colors.wineButton else Vinarium.colors.fill,
             disabledContentColor = Vinarium.colors.tertiaryLabel,
         ),
     ) {
@@ -85,8 +100,29 @@ fun Stepper(value: Int, range: IntRange, less: String, more: String, onChange: (
 @Composable
 private fun StepperHalf(symbol: String, label: String, enabled: Boolean, onClick: () -> Unit) {
     val colors = Vinarium.colors
+    val touches = remember { MutableInteractionSource() }
+    val isHeld by touches.collectIsPressedAsState()
+    val isEnabled by rememberUpdatedState(enabled)
+    val step by rememberUpdatedState(onClick)
+    var hasRepeated by remember { mutableStateOf(false) }
+    // Held down, it goes on by itself, as on iOS; lifting the finger then adds nothing.
+    LaunchedEffect(isHeld) {
+        if (!isHeld) {
+            hasRepeated = false
+            return@LaunchedEffect
+        }
+        delay(500)
+        while (isEnabled) {
+            hasRepeated = true
+            step()
+            delay(90)
+        }
+    }
     Box(
-        Modifier.size(width = 48.dp, height = 36.dp).clickable(enabled, role = Role.Button, onClick = onClick),
+        Modifier.size(width = 48.dp, height = 44.dp)
+            .clickable(touches, LocalIndication.current, enabled, role = Role.Button) {
+                if (!hasRepeated) step()
+            },
         contentAlignment = Alignment.Center,
     ) {
         Icon(Symbol(symbol), label, Modifier.size(20.dp), tint = if (enabled) colors.label else colors.tertiaryLabel)
@@ -104,13 +140,14 @@ fun <T> SegmentedControl(
 ) {
     val colors = Vinarium.colors
     BoxWithConstraints(
-        modifier.height(36.dp).clip(CircleShape).background(colors.tertiaryFill).padding(2.dp),
+        // Taller with the text, never shorter.
+        modifier.height(36.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)).clip(CircleShape).background(colors.tertiaryFill).padding(2.dp),
     ) {
         val segment = maxWidth / options.size
         val offset by animateDpAsState(segment * options.indexOf(selection).coerceAtLeast(0), label = "segment")
         val raised = RoundedCornerShape(16.dp)
         Box(
-            Modifier.offset(x = offset).width(segment).fillMaxHeight().shadow(1.dp, raised)
+            Modifier.offset { IntOffset(offset.roundToPx(), 0) }.width(segment).fillMaxHeight().shadow(1.dp, raised)
                 .background(if (colors.isDark) Color(0xFF636366) else Color.White, raised),
         )
         Row(Modifier.fillMaxWidth().fillMaxHeight().selectableGroup()) {
@@ -121,7 +158,7 @@ fun <T> SegmentedControl(
                     contentAlignment = Alignment.Center,
                 ) {
                     val weight = if (option == selection) FontWeight.SemiBold else FontWeight.Medium
-                    Text(label(option), style = Vinarium.type.footnote.copy(fontWeight = weight), color = colors.label, maxLines = 1)
+                    Text(label(option), style = Vinarium.type.footnote.copy(fontWeight = weight), color = colors.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

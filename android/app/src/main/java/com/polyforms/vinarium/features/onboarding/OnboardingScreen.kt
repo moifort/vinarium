@@ -26,28 +26,29 @@ import kotlinx.coroutines.launch
 fun OnboardingScreen(onCompleted: () -> Unit) {
     val model = remember { OnboardingViewModel() }
     val scope = rememberCoroutineScope()
-    fun goBack() {
-        if (!model.isSubmitting) model.step.previous?.let { model.step = it }
+    // A page fading out still takes taps: only the step in place moves the setup.
+    fun leave(step: OnboardingStep, to: OnboardingStep?) {
+        if (model.step == step && !model.isSubmitting && to != null) model.step = to
     }
 
     LaunchedEffect(Unit) { track(AnalyticsEvent.OnboardingStarted) }
-    BackHandler(enabled = model.step.previous != null) { goBack() }
+    BackHandler(enabled = model.step.previous != null) { leave(model.step, model.step.previous) }
     AnimatedContent(model.step, Modifier.fillMaxSize().background(Vinarium.colors.groupedBackground), label = "step") { step ->
         when (step) {
-            OnboardingStep.WELCOME -> WelcomePage { model.step = OnboardingStep.FIRST_NAME }
+            OnboardingStep.WELCOME -> WelcomePage { leave(step, OnboardingStep.FIRST_NAME) }
             OnboardingStep.FIRST_NAME -> FirstNamePage(
                 model.firstName,
                 { model.firstName = it },
-                onNext = { model.step = OnboardingStep.PRESET },
-                onBack = ::goBack,
+                onNext = { leave(step, OnboardingStep.PRESET) },
+                onBack = { leave(step, step.previous) },
             )
             OnboardingStep.PRESET -> PresetChoicePage(
                 cellarPresets,
                 onSelect = {
-                    model.select(it)
-                    model.step = OnboardingStep.DIMENSIONS
+                    if (model.step == step) model.select(it)
+                    leave(step, OnboardingStep.DIMENSIONS)
                 },
-                onBack = ::goBack,
+                onBack = { leave(step, step.previous) },
             )
             OnboardingStep.DIMENSIONS -> DimensionsPage(
                 model.rows,
@@ -56,8 +57,8 @@ fun OnboardingScreen(onCompleted: () -> Unit) {
                 onRows = { model.rows = it },
                 onCols = { model.cols = it },
                 onZones = { model.zones = it },
-                onNext = { model.step = OnboardingStep.SUMMARY },
-                onBack = ::goBack,
+                onNext = { leave(step, OnboardingStep.SUMMARY) },
+                onBack = { leave(step, step.previous) },
             )
             OnboardingStep.SUMMARY -> SummaryPage(
                 model.trimmedFirstName,
@@ -66,7 +67,7 @@ fun OnboardingScreen(onCompleted: () -> Unit) {
                 model.zones,
                 model.isSubmitting,
                 onSubmit = { scope.launch { if (model.submit()) onCompleted() } },
-                onBack = ::goBack,
+                onBack = { leave(step, step.previous) },
             )
         }
     }

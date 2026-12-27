@@ -30,13 +30,19 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import com.polyforms.vinarium.PreviewSurface
+import com.polyforms.vinarium.shared.L
 
 /** A section of an inset grouped form: a small caps header, white rows, a footer. */
 @Composable
@@ -51,7 +57,7 @@ fun FormSection(
     val colors = Vinarium.colors
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (header != null) {
-            Text(header, style = Vinarium.type.footnote, color = colors.secondaryLabel, modifier = Modifier.padding(start = 16.dp))
+            Text(header, style = Vinarium.type.footnote, color = colors.secondaryLabel, modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() })
         }
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(colors.secondaryGroupedBackground), content = content)
         if (footer != null) {
@@ -130,26 +136,45 @@ fun PlainTextField(
     maxLines: Int = if (singleLine) 1 else 6,
     textAlign: TextAlign = TextAlign.Start,
     focusRequester: FocusRequester? = null,
+    /** What the keyboard's own key says, once it has something to do. */
+    imeAction: ImeAction = ImeAction.Done,
     onDone: (() -> Unit)? = null,
+    decoration: @Composable (field: @Composable () -> Unit) -> Unit = { it() },
 ) {
     val colors = Vinarium.colors
-    Box(modifier) {
-        if (value.isEmpty()) {
-            Text(placeholder, style = style.copy(textAlign = textAlign), color = colors.tertiaryLabel, modifier = Modifier.fillMaxWidth())
-        }
-        BasicTextField(
-            value,
-            onValueChange,
-            Modifier.fillMaxWidth().then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
-            textStyle = style.copy(color = colors.label, textAlign = textAlign),
-            cursorBrush = SolidColor(colors.accent),
-            singleLine = singleLine,
-            minLines = minLines,
-            maxLines = maxLines,
-            keyboardOptions = KeyboardOptions(capitalization = capitalization, keyboardType = keyboardType),
-            keyboardActions = if (onDone == null) KeyboardActions.Default else KeyboardActions(onDone = { onDone() }),
-        )
-    }
+    BasicTextField(
+        value,
+        onValueChange,
+        // The placeholder names the field for TalkBack, empty or not.
+        modifier.semantics { contentDescription = placeholder }
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
+        textStyle = style.copy(color = colors.label, textAlign = textAlign),
+        cursorBrush = SolidColor(colors.accent),
+        singleLine = singleLine,
+        minLines = minLines,
+        maxLines = maxLines,
+        keyboardOptions = KeyboardOptions(
+            capitalization = capitalization,
+            keyboardType = keyboardType,
+            imeAction = if (onDone == null) ImeAction.Default else imeAction,
+        ),
+        keyboardActions = if (onDone == null) KeyboardActions.Default else KeyboardActions { onDone() },
+        decorationBox = { field ->
+            decoration {
+                Box(Modifier.fillMaxWidth()) {
+                    if (value.isEmpty()) {
+                        Text(
+                            placeholder,
+                            Modifier.fillMaxWidth().clearAndSetSemantics {},
+                            style = style.copy(textAlign = textAlign),
+                            color = colors.tertiaryLabel,
+                        )
+                    }
+                    field()
+                }
+            }
+        },
+    )
 }
 
 /** A field on a grey rounded ground, as `.textFieldStyle(.roundedBorder)`. */
@@ -163,16 +188,38 @@ fun RoundedTextField(
     capitalization: KeyboardCapitalization = KeyboardCapitalization.Sentences,
     focusRequester: FocusRequester? = null,
     leadingSymbol: String? = null,
+    imeAction: ImeAction = ImeAction.Done,
+    /** Shows a cross at the end of a field with something in it. */
+    onClear: (() -> Unit)? = null,
     onDone: (() -> Unit)? = null,
-) {
+) = PlainTextField(
+    value,
+    onValueChange,
+    placeholder,
+    modifier,
+    keyboardType = keyboardType,
+    capitalization = capitalization,
+    focusRequester = focusRequester,
+    imeAction = imeAction,
+    onDone = onDone,
+) { field ->
     val colors = Vinarium.colors
+    // Drawn inside the field: its margins and its icon take the tap too.
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(colors.secondaryGroupedBackground).padding(horizontal = 14.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(colors.secondaryGroupedBackground).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (leadingSymbol != null) Icon(Symbol(leadingSymbol), null, Modifier.size(20.dp), tint = colors.accent)
-        PlainTextField(value, onValueChange, placeholder, Modifier.weight(1f), keyboardType = keyboardType, capitalization = capitalization, focusRequester = focusRequester, onDone = onDone)
+        Box(Modifier.weight(1f)) { field() }
+        if (onClear != null && value.isNotEmpty()) {
+            Icon(
+                Symbol("xmark.circle.fill"),
+                L("Effacer"),
+                Modifier.size(20.dp).clickable(role = Role.Button, onClick = onClear),
+                tint = colors.tertiaryLabel,
+            )
+        }
     }
 }
 

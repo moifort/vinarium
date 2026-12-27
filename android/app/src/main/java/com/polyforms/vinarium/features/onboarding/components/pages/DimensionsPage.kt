@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,7 +66,7 @@ fun DimensionsPage(
             FormSection {
                 FormRow(divider = false) {
                     Text(L("Capacité totale"), Modifier.weight(1f), style = Vinarium.type.body, color = Vinarium.colors.label)
-                    Text(L("%lld emplacements", rows * cols), style = Vinarium.type.headline, color = Vinarium.colors.secondaryLabel)
+                    Text(L("%lld emplacements", rows * cols), Modifier.widthIn(max = 200.dp), textAlign = TextAlign.End, style = Vinarium.type.headline, color = Vinarium.colors.secondaryLabel)
                 }
             }
         }
@@ -79,7 +81,7 @@ private fun StepperRow(title: String, value: String, count: Int, range: IntRange
             Text(title, style = Vinarium.type.body, color = Vinarium.colors.label)
             Text(value, style = Vinarium.type.subheadline, color = Vinarium.colors.secondaryLabel)
         }
-        Stepper(count, range, less = "$title, ${count - 1}", more = "$title, ${count + 1}", onChange = onChange)
+        Stepper(count, range, less = "$title, ${(count - 1).coerceIn(range)}", more = "$title, ${(count + 1).coerceIn(range)}", onChange = onChange)
     }
 }
 

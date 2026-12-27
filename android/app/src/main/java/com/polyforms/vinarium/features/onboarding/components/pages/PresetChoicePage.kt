@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,9 +23,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,9 +56,10 @@ fun PresetChoicePage(
     backTitle: String = L("Retour"),
     backSymbol: String = "chevron.left",
 ) {
+    val focus = LocalFocusManager.current
     var search by rememberSaveable { mutableStateOf("") }
     val sections = remember(presets, search) { presetSections(presets, search) }
-    Column(Modifier.fillMaxSize().imePadding()) {
+    Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
         ScreenBar(L("Votre cave"), leading = { ToolbarIconButton(backTitle, backSymbol, onClick = onBack) })
         RoundedTextField(
             search,
@@ -63,6 +67,9 @@ fun PresetChoicePage(
             L("Rechercher (marque, modèle)"),
             Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             leadingSymbol = "magnifyingglass",
+            imeAction = ImeAction.Search,
+            onClear = { search = "" },
+            onDone = { focus.clearFocus() },
         )
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 8.dp, bottom = 48.dp)) {
             item(key = "custom") {

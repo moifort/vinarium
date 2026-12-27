@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -14,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,7 +49,7 @@ fun SummaryPage(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(Symbol("wineglass.fill"), null, Modifier.size(52.dp), tint = Vinarium.colors.accent)
-                Text("$capacity", style = Vinarium.type.largeTitle.copy(fontSize = 44.sp, lineHeight = 52.sp), color = Vinarium.colors.label)
+                Text(L("%lld", capacity), style = Vinarium.type.largeTitle.copy(fontSize = 44.sp, lineHeight = 52.sp), color = Vinarium.colors.label)
                 Text(
                     if (capacity > 1) L("bouteilles au total") else L("bouteille au total"),
                     style = Vinarium.type.subheadline,
@@ -72,7 +74,7 @@ private fun SummaryRow(symbol: String, title: String, value: String, isLast: Boo
     FormRow(divider = !isLast) {
         Icon(Symbol(symbol), null, Modifier.size(22.dp), tint = Vinarium.colors.accent)
         Text(title, Modifier.weight(1f), style = Vinarium.type.body, color = Vinarium.colors.label)
-        Text(value, style = if (isLast) Vinarium.type.headline else Vinarium.type.body, color = Vinarium.colors.secondaryLabel)
+        Text(value, Modifier.widthIn(max = 200.dp), textAlign = TextAlign.End, style = if (isLast) Vinarium.type.headline else Vinarium.type.body, color = Vinarium.colors.secondaryLabel)
     }
 }
 

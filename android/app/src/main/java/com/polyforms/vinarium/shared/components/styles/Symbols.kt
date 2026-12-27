@@ -7,6 +7,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -82,6 +83,7 @@ private val symbols: Map<String, ImageVector> = mapOf(
     "wineglass" to Icons.Rounded.WineBar,
     "wineglass.fill" to Icons.Rounded.WineBar,
     "xmark" to Icons.Rounded.Close,
+    "xmark.circle.fill" to Icons.Rounded.Cancel,
 )
 
 /** `Image(systemName:)`: a symbol by its iOS name. A name nobody mapped fails at once. */

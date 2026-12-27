@@ -7,8 +7,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -39,7 +42,9 @@ fun AuthRoot() {
         onDispose { session.stop() }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { support.check() } }
-    LaunchedEffect(gate) { gate?.refresh() }
+    // Counted by gate: signing out, another account or another try calls off the read under way.
+    var attempt by remember(gate) { mutableIntStateOf(0) }
+    LaunchedEffect(gate, attempt) { gate?.refresh() }
 
     Box(Modifier.fillMaxSize().background(Vinarium.colors.background)) {
         val update = support.state as? AppSupportGate.State.UpdateRequired
@@ -52,9 +57,7 @@ fun AuthRoot() {
                 OnboardingGate.State.Walled -> NotPortedYet(L("Abonnement"))
                 OnboardingGate.State.Ready -> CompositionLocalProvider(LocalAuthSession provides session) { ContentView() }
                 is OnboardingGate.State.Failed ->
-                    EmptyState("wifi.slash", L("Connexion impossible"), state.message, action = L("Réessayer")) {
-                        scope.launch { gate.refresh() }
-                    }
+                    EmptyState("wifi.slash", L("Connexion impossible"), state.message, action = L("Réessayer")) { attempt++ }
             }
         }
     }
