@@ -40,14 +40,18 @@ Everything under a `components/` folder is pure, and every file declaring a comp
 ## Checks
 
 ```bash
-cd android && ./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
+cd android && ./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:assembleE2e
 bun scripts/check-android-components.ts
 bun scripts/android-strings.ts --check
+bun test --isolate android/e2e
 ```
 
-[Build Android](../.github/workflows/build-android.yml) runs the same ones. A lint error is fixed at
+[Build Android](../.github/workflows/build-android.yml) runs all but the last, which belongs to
+[End-to-end scripts](../.github/workflows/test-e2e-scripts.yml). A lint error is fixed at
 its cause, with no baseline. The release build is there for R8, which removes what only reflection
-reaches.
+reaches. The last command reads the end-to-end flows: a text they look for must be one the app says. A
+port that changes a label or a journey changes its flow in the same pull request
+([docs/e2e.md](e2e.md#on-android)).
 
 ## Copy
 

@@ -32,7 +32,10 @@
     "profile": "production",
     "overrides": {
       "e2e-android": {
-        "enabled": false
+        "time": "08:00"
+      },
+      "e2e-ios": {
+        "time": "06:30"
       }
     }
   },

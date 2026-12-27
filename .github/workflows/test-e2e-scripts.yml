@@ -1,0 +1,42 @@
+name: End-to-end scripts
+
+# What can be checked without a phone or a simulator. The scenarios themselves are played at night
+# (docs/e2e.md): this keeps a change to their scripts, or a label the Android flows look for, from
+# reaching main unchecked.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'android/e2e/**'
+      - 'android/app/build.gradle.kts'
+      - 'android/app/src/main/assets/strings*.json'
+      - 'ios/e2e/**'
+      - 'scripts/e2e.sh'
+      - '.github/workflows/test-e2e-scripts.yml'
+  pull_request:
+    branches: [main]
+    paths: *paths
+
+concurrency:
+  group: test-e2e-scripts-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    name: 🧪 End-to-end scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - name: Shell scripts
+        # guard-client.sh is read through run.sh, which sources it.
+        run: shellcheck -x -S warning scripts/e2e.sh android/e2e/{run,play,phone-guard}.sh ios/e2e/*.sh
+      - run: bun install --frozen-lockfile
+      - name: Flows and reports
+        run: bun test --isolate android/e2e ios/e2e

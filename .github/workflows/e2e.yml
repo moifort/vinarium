@@ -2,11 +2,10 @@ name: End-to-end
 
 # The user journeys of docs/e2e.md, against the whole product: Firebase emulators, the real Nitro
 # backend and the real app on a simulator. Nothing here touches production.
-# Played every night on main, and by the release before anything is built for the App Store.
-# A red night on main is taken by the ci-autofix routine, as any red workflow.
+# Played by the release before anything is built for the App Store, and by hand: the e2e-ios routine
+# proves a repair here on its branch, and plays the night here when the Mac hub cannot
+# (docs/ops/e2e-ios.md). The night itself runs on the hub.
 on:
-  schedule:
-    - cron: '17 2 * * *'
   workflow_dispatch:
   workflow_call:
 
