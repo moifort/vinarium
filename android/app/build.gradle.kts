@@ -35,6 +35,9 @@ android {
         )
     }
 
+    // The photographs of the bottles and of the vineyards are the iOS app's own files.
+    sourceSets["main"].assets.directories += listOf("BeverageArtwork", "Glassware", "Landscapes").map { "../../ios/Vinarium/Resources/$it" }
+
     buildTypes {
         release {
             isMinifyEnabled = true

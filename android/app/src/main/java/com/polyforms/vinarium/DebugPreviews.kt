@@ -24,6 +24,7 @@ import com.polyforms.vinarium.features.settings.components.pages.ImportExportPag
 import com.polyforms.vinarium.features.settings.components.pages.ProfileSettingsPage
 import com.polyforms.vinarium.features.settings.components.pages.SettingsHomePage
 import com.polyforms.vinarium.shared.FeedbackKind
+import com.polyforms.vinarium.shared.components.organisms.SpinningBottle
 import com.polyforms.vinarium.shared.components.styles.Vinarium
 import com.polyforms.vinarium.shared.shell.LaunchCurtain
 import com.polyforms.vinarium.shared.shell.UpdateRequiredView
@@ -51,6 +52,8 @@ fun DebugPreviews(name: String) {
             "settings-changelog-detail" -> ChangelogDetailPage(debugChangelog[0]) {}
             "settings-feedback" -> FeedbackPage(FeedbackKind.BUG, "", false, {}, {}, {}, {})
             "settings-feedback-sent" -> FeedbackPage(FeedbackKind.BUG, "", true, {}, {}, {}, {})
+            "drawnBottles", "templateBottles", "familyBottles" -> DebugBottles(name)
+            "spinningBottle" -> SpinningBottle()
             "app" -> ContentView()
             else -> error("No preview named $name")
         }

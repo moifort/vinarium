@@ -98,3 +98,5 @@ object GraphQLClient {
 /** An optional argument: a blank string is absent, never sent as `""`, which the server refuses. */
 fun String?.asOptional(): Optional<String?> =
     if (this.isNullOrBlank()) Optional.Absent else Optional.Present(this)
+
+fun <T : Any> T?.asOptional(): Optional<T?> = if (this == null) Optional.Absent else Optional.Present(this)
