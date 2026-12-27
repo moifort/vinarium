@@ -44,6 +44,31 @@ variable "ios_bundle_id" {
   default     = "com.polyforms.vinarium.app"
 }
 
+variable "android_package_name" {
+  description = "Android application id"
+  type        = string
+  default     = "com.polyforms.vinarium.app"
+}
+
+variable "android_cert_sha1" {
+  description = "SHA-1 fingerprints of the keys the Android app is signed with (debug, upload, Play app signing). Google sign-in matches the app on these."
+  type        = list(string)
+  default     = []
+}
+
+variable "google_oauth_client_id" {
+  description = "Web OAuth client of the Google sign-in, from the Google Cloud console. Blank leaves the provider out."
+  type        = string
+  default     = ""
+}
+
+variable "google_oauth_client_secret" {
+  description = "Secret of that web OAuth client"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
 # In-app purchase — public values, not credentials
 variable "premium_user_ids" {
   description = "Comma-separated Firebase uids granted Premium without paying (the maker's own, a reviewer's). Not a credential, but a personal identifier, so it is passed in rather than defaulted."
