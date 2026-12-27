@@ -1,0 +1,20 @@
+# From the add sheet to the review page. The camera is the phone's own, whatever stands before it: the
+# server answers every photo with one fixed label (NITRO_SCAN_STUB), "Château Vinarium" 2020.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: "Ajouter un vin"
+    timeout: 10000
+- tapOn: "Une bouteille"
+- extendedWaitUntil:
+    visible: "Prendre la photo"
+    timeout: 20000
+# The camera opens after its page: a tap before its first image takes nothing.
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn:
+    text: "Prendre la photo"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: "Ajouter la bouteille"
+    timeout: 60000

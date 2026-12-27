@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths: &paths
       - 'android/**'
+      # Played on the phone, not compiled: test-e2e-scripts.yml checks them.
+      - '!android/e2e/**'
       - 'shared/schema.graphql'
       - 'ios/Vinarium/**/*.graphql'
       - 'scripts/check-android-components.ts'
@@ -47,4 +49,13 @@ jobs:
       - name: Lint, test and build
         # One Gradle call, so Kotlin compiles once. The release build is the one R8 can break.
         working-directory: android
-        run: ./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
+        run: ./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:assembleE2e
+      # What android/e2e/run.sh installs on the test phone: main's every night, a pull request's to
+      # prove a repair before its merge. It names no real Firebase project and holds no secret.
+      - name: Keep the end-to-end build
+        uses: actions/upload-artifact@v7
+        with:
+          name: vinarium-e2e-apk
+          path: android/app/build/outputs/apk/e2e/app-e2e.apk
+          if-no-files-found: error
+          retention-days: ${{ github.ref == 'refs/heads/main' && 90 || 7 }}

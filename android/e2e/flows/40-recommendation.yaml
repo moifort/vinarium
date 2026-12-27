@@ -1,0 +1,39 @@
+# RecommendationFlowTest.swift on Android: who recommended the bottle, said on the review page, sends
+# it to the recommended list, and its page names them.
+appId: ${APP_ID}
+name: Une bouteille conseillée
+---
+- runFlow: common/start.yaml
+- runFlow: common/scan.yaml
+# At the very end of the page, above the button that floats over it.
+- scroll
+- scroll
+- scroll
+- tapOn: "Conseillé par"
+- extendedWaitUntil:
+    visible: "Conseillé par un ami"
+    timeout: 10000
+- tapOn: "Nom"
+- inputText: "Jean"
+- tapOn: "Confirmer"
+- extendedWaitUntil:
+    notVisible: "Conseillé par un ami"
+    timeout: 10000
+- tapOn: "Ajouter la bouteille"
+- extendedWaitUntil:
+    visible: "Ajouter cette bouteille"
+    timeout: 10000
+- tapOn: "Juste enregistrer"
+- extendedWaitUntil:
+    visible: "Vins recommandés par vos proches"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "Château Vinarium"
+    timeout: 15000
+- tapOn: "Château Vinarium"
+- extendedWaitUntil:
+    visible: "Plus"
+    timeout: 20000
+- scrollUntilVisible:
+    element: ".*Jean.*"
+    direction: DOWN

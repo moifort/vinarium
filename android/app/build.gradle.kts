@@ -9,6 +9,8 @@ plugins {
 // Without it the app still builds, and opens its pages from their fixtures.
 if (file("google-services.json").exists()) {
     apply(plugin = libs.plugins.google.services.get().pluginId)
+    // The e2e build signs in on the local emulator, configured in E2eApplication: no app of its own.
+    tasks.matching { it.name == "processE2eGoogleServices" }.configureEach { enabled = false }
 }
 
 android {
@@ -43,6 +45,15 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // The nightly journeys (android/e2e/): the debug build beside the owner's own Vinarium on the
+        // test phone, talking to the server and the Firebase emulators the run starts, never to
+        // production. The phone reaches them on its own loopback, through `adb reverse`.
+        create("e2e") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".e2e"
+            matchingFallbacks += "debug"
+            buildConfigField("String", "SERVER_URL", "\"http://127.0.0.1:3000\"")
         }
     }
 
@@ -98,6 +109,7 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons)
     debugImplementation(libs.compose.ui.tooling)
+    "e2eImplementation"(libs.compose.ui.tooling)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

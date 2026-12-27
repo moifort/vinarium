@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Where the test phone stands is nobody's business: refused at once, without a question on screen. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+
+    <application
+        android:name=".E2eApplication"
+        android:label="@string/e2e_name"
+        android:networkSecurityConfig="@xml/e2e_network"
+        tools:replace="android:name,android:label" />
+</manifest>

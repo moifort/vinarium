@@ -1,0 +1,5 @@
+# From any tab to the review page of a bottle, by the add button.
+appId: ${APP_ID}
+---
+- tapOn: "Ajouter"
+- runFlow: capture.yaml

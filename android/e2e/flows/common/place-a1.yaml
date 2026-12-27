@@ -1,0 +1,9 @@
+# From the review page to the cave: the bottle put away in A1.
+appId: ${APP_ID}
+---
+- tapOn: "Ajouter la bouteille"
+- extendedWaitUntil:
+    visible: "Ajouter cette bouteille"
+    timeout: 10000
+- tapOn: "Ranger en cave"
+- runFlow: slot-a1.yaml

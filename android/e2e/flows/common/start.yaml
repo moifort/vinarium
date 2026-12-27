@@ -1,0 +1,32 @@
+# The first launch, on the account the run just created: the setup, with the default grid of 6 rows
+# and 8 columns, to the empty home. "Sur mesure" keeps those dimensions, whatever the catalogue of
+# coolers becomes.
+appId: ${APP_ID}
+---
+# The first flow of a run also pays for cold emulators.
+- extendedWaitUntil:
+    visible: "Commencer"
+    timeout: 120000
+- tapOn: "Commencer"
+- extendedWaitUntil:
+    visible: "Comment vous appelez-vous .*"
+    timeout: 10000
+# The field already has the keyboard.
+- inputText: "Camille"
+- tapOn: "Continuer"
+- extendedWaitUntil:
+    visible: "Sur mesure"
+    timeout: 10000
+- tapOn: "Sur mesure"
+- extendedWaitUntil:
+    visible: "Dimensions de la cave"
+    timeout: 10000
+- tapOn: "Continuer"
+- extendedWaitUntil:
+    visible: "Récapitulatif"
+    timeout: 10000
+- tapOn: "Terminer"
+# The profile and the grid are written before the app hands over.
+- extendedWaitUntil:
+    visible: "La cave est vide"
+    timeout: 60000

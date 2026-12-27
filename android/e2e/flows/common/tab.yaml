@@ -1,0 +1,14 @@
+# A tab's first page: tapped once to select it, once more to bring its pages back to the first
+# (ContentView.kt). The tab is the one on the add button's row: a page can say the same word.
+appId: ${APP_ID}
+---
+- tapOn:
+    text: "${TAB}"
+    leftOf: "Ajouter"
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: "${TAB}"
+    leftOf: "Ajouter"
+- waitForAnimationToEnd:
+    timeout: 3000

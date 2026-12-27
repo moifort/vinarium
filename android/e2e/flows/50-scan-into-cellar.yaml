@@ -1,0 +1,95 @@
+# ScanIntoCellarFlowTest.swift on Android: a bottle scanned from a cellar goes there. From an empty
+# cellar's own button only the slot is asked, and nothing at all without slots; from the add button,
+# the choice names the cellar on screen.
+appId: ${APP_ID}
+name: Scanner depuis une cave
+---
+- runFlow: common/start.yaml
+
+# 1. An empty cellar with slots: its button leaves only the slot to pick.
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Cave"
+- extendedWaitUntil:
+    visible: "Cave vide"
+    timeout: 20000
+- tapOn: "Scanner une étiquette"
+- runFlow: common/capture.yaml
+- tapOn: "Ajouter la bouteille"
+- runFlow: common/slot-a1.yaml
+- extendedWaitUntil:
+    visible: "Emplacement libre .*"
+    timeout: 30000
+
+# 2. A cupboard just created, without slots: nothing is asked, the bottle stands there.
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Accueil"
+# The home opens just under its bar: a short pull down brings it back, too short to refresh the page.
+- swipe:
+    start: "50%,40%"
+    end: "50%,55%"
+- extendedWaitUntil:
+    visible: "Réglages"
+    timeout: 10000
+- tapOn: "Réglages"
+- extendedWaitUntil:
+    visible: "Caves"
+    timeout: 10000
+- tapOn: "Caves"
+- extendedWaitUntil:
+    visible: "Ajouter une cave"
+    timeout: 15000
+- tapOn: "Ajouter une cave"
+- extendedWaitUntil:
+    visible: "Comment s'appelle cette cave .*"
+    timeout: 10000
+- inputText: "Placard"
+- tapOn: "Continuer"
+- extendedWaitUntil:
+    visible: "Sans emplacement"
+    timeout: 10000
+- tapOn: "Sans emplacement"
+- extendedWaitUntil:
+    visible: "Ajouter une cave"
+    timeout: 30000
+- assertVisible: "Placard"
+- tapOn: "Retour"
+- tapOn: "Fermer"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Cave"
+- extendedWaitUntil:
+    visible: "Placard"
+    timeout: 20000
+- tapOn: "Placard"
+- extendedWaitUntil:
+    visible: "La bouteille ira dans Placard."
+    timeout: 15000
+- tapOn: "Scanner une étiquette"
+- runFlow: common/capture.yaml
+- tapOn: "Ajouter la bouteille"
+- extendedWaitUntil:
+    visible: "Succès !"
+    timeout: 30000
+- assertVisible: "Placard"
+- tapOn: "Terminé"
+
+# 3. The add button, the cupboard on screen: the choice names it, then nothing is asked.
+- extendedWaitUntil:
+    visible: "Château Vinarium.*"
+    timeout: 30000
+- runFlow: common/scan.yaml
+- tapOn: "Ajouter la bouteille"
+- extendedWaitUntil:
+    visible: "Ranger dans Placard"
+    timeout: 10000
+- tapOn: "Ranger dans Placard"
+- extendedWaitUntil:
+    visible: "Succès !"
+    timeout: 30000
+- assertVisible: "Placard"
+- tapOn: "Terminé"

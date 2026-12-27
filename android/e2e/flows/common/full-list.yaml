@@ -1,0 +1,15 @@
+# The whole list, from any tab: the drinks tab opens on its tiles, the list is behind "Tout".
+appId: ${APP_ID}
+---
+- runFlow:
+    file: tab.yaml
+    env:
+      TAB: "Alcools"
+- scrollUntilVisible:
+    element: "Tout"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Tout"
+- extendedWaitUntil:
+    visible: "Mes Vins"
+    timeout: 15000

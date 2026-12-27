@@ -8,7 +8,8 @@ import com.polyforms.vinarium.shared.Strings
 import com.polyforms.vinarium.shared.startAnalytics
 import io.sentry.android.core.SentryAndroid
 
-class VinariumApplication : Application() {
+/** Open for the e2e build alone, which signs in on the local emulator first (`E2eApplication`). */
+open class VinariumApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         AppContext.set(this)
