@@ -28,6 +28,9 @@ import com.polyforms.vinarium.features.onboarding.OnboardingScreen
 import com.polyforms.vinarium.features.subscription.LocalSubscriptions
 import com.polyforms.vinarium.features.subscription.SubscriptionStore
 import com.polyforms.vinarium.features.subscription.SubscriptionWallScreen
+import com.polyforms.vinarium.features.wines.KnownPeople
+import com.polyforms.vinarium.features.wines.LocalKnownPeople
+import com.polyforms.vinarium.shared.DataChanges
 import com.polyforms.vinarium.shared.L
 import com.polyforms.vinarium.shared.ReadOnlyCellar
 import com.polyforms.vinarium.shared.components.molecules.EmptyState
@@ -61,12 +64,14 @@ fun AuthRoot() {
     // Counted by gate: signing out, another account or another try calls off the read under way.
     var attempt by remember(gate) { mutableIntStateOf(0) }
     LaunchedEffect(gate, attempt) { gate?.refresh() }
+    LaunchedEffect(account) { KnownPeople.shared.open(account) }
+    LaunchedEffect(Unit) { DataChanges.notices.collect { KnownPeople.shared.markStale() } }
     LaunchedEffect(subscriptions) { ReadOnlyCellar.refusals.collect { subscriptions.stopBrowsing() } }
 
     val update = support.state as? AppSupportGate.State.UpdateRequired
     val curtain = curtainOver(isSettled = update != null || gate == null || gate.state != OnboardingGate.State.Loading)
     Box(Modifier.fillMaxSize().background(Vinarium.colors.background)) {
-        CompositionLocalProvider(LocalAuthSession provides session, LocalSubscriptions provides subscriptions) {
+        CompositionLocalProvider(LocalAuthSession provides session, LocalSubscriptions provides subscriptions, LocalKnownPeople provides KnownPeople.shared) {
             when {
                 update != null -> UpdateRequiredView(update.storeURL)
                 gate == null -> LoginScreen()

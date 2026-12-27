@@ -70,5 +70,37 @@
   "it": "Filtra",
   "ja": "絞り込む",
   "pt": "Filtrar"
+ },
+ "Plus": {
+  "en": "More",
+  "de": "Mehr",
+  "es": "Más",
+  "it": "Altro",
+  "ja": "その他",
+  "pt": "Mais"
+ },
+ "Aucune app installée ne lit ce fichier.": {
+  "en": "No installed app can open this file.",
+  "de": "Keine installierte App kann diese Datei öffnen.",
+  "es": "Ninguna app instalada puede abrir este archivo.",
+  "it": "Nessuna app installata può aprire questo file.",
+  "ja": "このファイルを開けるアプリがインストールされていません。",
+  "pt": "Nenhum app instalado abre este arquivo."
+ },
+ "Ouvrir la carte": {
+  "en": "Open the map",
+  "de": "Karte öffnen",
+  "es": "Abrir el mapa",
+  "it": "Apri la mappa",
+  "ja": "マップを開く",
+  "pt": "Abrir o mapa"
+ },
+ "Aucun": {
+  "en": "None",
+  "de": "Keiner",
+  "es": "Ninguno",
+  "it": "Nessuno",
+  "ja": "なし",
+  "pt": "Nenhum"
  }
 }

@@ -68,7 +68,7 @@ fun ContentView() {
                 }
             }
         }
-        FloatingTabBar(
+        if (!navigators.getValue(selected).hidesTabBar) FloatingTabBar(
             tabs = content.map { TabItem(it, it.label, it.symbol) },
             selected = selected,
             onSelect = { if (it == selected) navigators.getValue(it).popToRoot() else { opened += it; selected = it } },

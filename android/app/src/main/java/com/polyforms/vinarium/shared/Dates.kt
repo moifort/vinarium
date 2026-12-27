@@ -6,6 +6,7 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -30,14 +31,20 @@ fun parseDate(text: String?): Instant? {
         ?: runCatching { LocalDate.parse(text.take(10)).atStartOfDay(ZoneId.systemDefault()).toInstant() }.getOrNull()
 }
 
+/** As the server reads a date. */
+val Instant.iso: String get() = truncatedTo(ChronoUnit.SECONDS).toString()
+
 val Instant.day: LocalDate get() = atZone(ZoneId.systemDefault()).toLocalDate()
+
+/** The order and separators a language gives to a set of fields; a unit test, which has no Android, brings its own. */
+internal var bestPattern: (Locale, String) -> String = { locale, skeleton -> android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton) }
 
 /**
  * A date drawn from a skeleton ("dMMM"), without the full stop that closes an abbreviated month in some languages:
  * "18 déc". The one German writes after the day stays: "18. Dez".
  */
 fun LocalDate.compact(skeleton: String, locale: Locale = Locale.getDefault()): String {
-    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton)
+    val pattern = bestPattern(locale, skeleton)
     val month = Regex("M{3}|L{3}").find(pattern)?.value
     val text = DateTimeFormatter.ofPattern(pattern, locale).format(this)
     if (month == null) return text

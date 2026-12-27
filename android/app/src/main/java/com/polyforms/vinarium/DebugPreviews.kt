@@ -3,8 +3,12 @@ package com.polyforms.vinarium
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.polyforms.vinarium.features.auth.components.pages.LoginPage
 import com.polyforms.vinarium.features.cellar.CellarSummary
 import com.polyforms.vinarium.features.onboarding.cellarPresets
@@ -28,13 +32,36 @@ import com.polyforms.vinarium.features.subscription.PremiumTrigger
 import com.polyforms.vinarium.features.subscription.components.pages.PremiumPage
 import com.polyforms.vinarium.features.subscription.components.pages.SubscriptionWallPage
 import com.polyforms.vinarium.features.subscription.components.pages.WallKind
+import com.polyforms.vinarium.features.wines.KnownPeople
+import com.polyforms.vinarium.features.wines.LocalKnownPeople
+import com.polyforms.vinarium.features.wines.PeopleTarget
+import com.polyforms.vinarium.features.wines.PriceTrend
+import com.polyforms.vinarium.features.wines.RecommendationDraft
+import com.polyforms.vinarium.features.wines.TastingCompanion
+import com.polyforms.vinarium.features.wines.TastingPlace
+import com.polyforms.vinarium.features.wines.WineContactPhotos
+import com.polyforms.vinarium.features.wines.WineDetailContent
+import com.polyforms.vinarium.features.wines.WineDetailFixtures
 import com.polyforms.vinarium.features.wines.WineGroup
 import com.polyforms.vinarium.features.wines.WineListFilters
 import com.polyforms.vinarium.features.wines.WinesShowcase
 import com.polyforms.vinarium.features.wines.WinesShowcaseFixtures
+import com.polyforms.vinarium.features.wines.components.molecules.WineFavoriteButton
+import com.polyforms.vinarium.features.wines.components.organisms.AttachmentSourceSheet
+import com.polyforms.vinarium.features.wines.components.organisms.ConsumptionSheet
+import com.polyforms.vinarium.features.wines.components.organisms.GiftSheet
+import com.polyforms.vinarium.features.wines.components.organisms.LocationMapSheet
+import com.polyforms.vinarium.features.wines.components.organisms.PriceTrendSheet
+import com.polyforms.vinarium.features.wines.components.organisms.RecommendationSheet
+import com.polyforms.vinarium.features.wines.components.organisms.WineEditForm
+import com.polyforms.vinarium.features.wines.components.organisms.WinePeopleSheet
+import com.polyforms.vinarium.features.wines.components.organisms.WineTimeline
+import com.polyforms.vinarium.features.wines.components.pages.WineDetailPage
 import com.polyforms.vinarium.features.wines.components.pages.WineListPage
 import com.polyforms.vinarium.features.wines.components.pages.WinesPage
 import com.polyforms.vinarium.shared.FeedbackKind
+import com.polyforms.vinarium.shared.components.atoms.ToolbarGroup
+import com.polyforms.vinarium.shared.components.atoms.ToolbarGroupButton
 import com.polyforms.vinarium.shared.components.organisms.SpinningBottle
 import com.polyforms.vinarium.shared.components.styles.Vinarium
 import com.polyforms.vinarium.shared.shell.LaunchCurtain
@@ -44,7 +71,7 @@ import java.time.Instant
 /** The pages a debug build opens by name, drawn from fixtures: a capture never waits on a sign-in. */
 @Composable
 fun DebugPreviews(name: String) {
-    Box(Modifier.fillMaxSize().background(if (name.startsWith("onboarding") || name.startsWith("settings")) Vinarium.colors.groupedBackground else Vinarium.colors.background)) {
+    Box(Modifier.fillMaxSize().background(if (name.startsWith("onboarding") || name.startsWith("settings") || (name.endsWith("Sheet") && name !in listOf("attachmentSheet", "locationSheet")) || name == "wineEdit") Vinarium.colors.groupedBackground else Vinarium.colors.background)) {
         when (name) {
             "login" -> LoginPage(isSigningIn = false, error = null, onSignIn = {})
             "curtain" -> LaunchCurtain()
@@ -76,6 +103,28 @@ fun DebugPreviews(name: String) {
             "winesEmpty" -> DebugWines(WinesShowcase())
             "winesShelves" -> DebugWines(WinesShowcaseFixtures.wine.copy(gifts = emptyList(), ratings = emptyList(), kinds = emptyList()))
             "wineList" -> WineListPage(WineListFilters(), WineGroup.of(WinesShowcaseFixtures.list, WineListFilters()), {}, {}, {}, {})
+            "wineDetail" -> DebugWine(WineDetailFixtures.complete)
+            "wineDetailActions" -> DebugWine(WineDetailFixtures.bare, 1400)
+            "wineDetailHistory" -> WineTimeline(WineDetailFixtures.complete.timeline, Modifier.statusBarsPadding().padding(horizontal = 24.dp), attachments = WineDetailFixtures.complete.attachments, startsExpanded = true)
+            "wineDetailScrolled" -> DebugWine(WineDetailFixtures.complete, 900)
+            "wineDetailPrice" -> DebugWine(WineDetailFixtures.priced)
+            "wineDetailUnplaced" -> DebugWine(WineDetailFixtures.unplaced)
+            "wineDetailBare" -> DebugWine(WineDetailFixtures.bare)
+            "wineDetailShared" -> DebugWine(WineDetailFixtures.shared)
+            "wineDetailOut" -> DebugWine(WineDetailFixtures.tasted(listOf("Jean", "Marie")))
+            "wineDetailSolo" -> DebugWine(WineDetailFixtures.tasted(emptyList()))
+            "wineDetailCellars" -> DebugWine(WineDetailFixtures.cellars)
+            "wineDetailReserve" -> DebugWine(WineDetailFixtures.reserve)
+            "wineDetailForeign" -> DebugWine(WineDetailFixtures.foreign)
+            "wineDetailCupboard" -> DebugWine(WineDetailFixtures.cupboard)
+            "priceSheet" -> PriceTrendSheet(PriceTrend.sample(24.0, 34.0), true, {}) {}
+            "consumptionSheet" -> WithPeople { ConsumptionSheet(emptyList(), {}) { true } }
+            "giftSheet" -> WithPeople { GiftSheet({}) { true } }
+            "recommendationSheet" -> WithPeople { RecommendationSheet(RecommendationDraft("Marie Martin", "Un classique"), null, {}) { _, _ -> true } }
+            "peopleSheet" -> WithPeople { WinePeopleSheet(PeopleTarget.COMPANY, listOf(TastingCompanion("Camille Roy")), {}) { true } }
+            "locationSheet" -> LocationMapSheet(TastingPlace(45.0436, -0.6731, "Margaux, France"), true, {}, {}, {})
+            "attachmentSheet" -> AttachmentSourceSheet(true, {}) {}
+            "wineEdit" -> WithPeople { WineEditForm(WineDetailFixtures.fields, WineContactPhotos(), { emptyList() }, {}) { true } }
             "spinningBottle" -> SpinningBottle()
             "app" -> ContentView()
             else -> error("No preview named $name")
@@ -85,6 +134,17 @@ fun DebugPreviews(name: String) {
 
 @Composable
 private fun DebugWines(showcase: WinesShowcase) = WinesPage(showcase, emptyMap(), false, {}, {}, {})
+
+@Composable
+private fun DebugWine(content: WineDetailContent, scrolled: Int = 0) = WineDetailPage(content, {}, {}, {}, { true }, startsScrolled = scrolled.dp) {
+    ToolbarGroup {
+        WineFavoriteButton(content.hero.isFavorite) {}
+        ToolbarGroupButton("Plus", "ellipsis") {}
+    }
+}
+
+@Composable
+private fun WithPeople(content: @Composable () -> Unit) = CompositionLocalProvider(LocalKnownPeople provides KnownPeople.preview(), content = content)
 
 private val debugCellars = listOf(
     CellarSummary("1", null, isPrimary = true, rows = 12, cols = 6, capacity = 72, placedCount = 58),

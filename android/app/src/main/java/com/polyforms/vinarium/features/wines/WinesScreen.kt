@@ -30,7 +30,10 @@ fun WinesScreen(
     WinesPage(
         model.showcase, model.portraits, model.loadFailed, onRefresh = { model.load() },
         onOpenList = { navigator.push { WineListScreen(WineListOpening.ALL) } },
-        onOpenWine = { bottle -> navigator.push { WineDetailScreen(bottle.id) } },
+        onOpenWine = { bottle -> 
+            WineDetailCache.prefetch(bottle.id)
+            navigator.push(hidesTabBar = true) { WineDetailScreen(bottle.id, WinePreview.of(bottle)) }
+         },
     )
 }
 
@@ -43,7 +46,10 @@ fun WineListScreen(opening: WineListOpening) {
     LaunchedEffect(Unit) { model.load() }
     ReloadOnChange { model.reloadInPlace() }
     WineListPage(
-        model.filters, model.groups, model::turn, onWine = { wine -> navigator.push { WineDetailScreen(wine.id) } }, onBack = navigator::pop,
+        model.filters, model.groups, model::turn, onWine = { wine ->
+            WineDetailCache.prefetch(wine.id)
+            navigator.push(hidesTabBar = true) { WineDetailScreen(wine.id, WinePreview.of(wine)) }
+        }, onBack = navigator::pop,
         onRefresh = { model.refresh() }, model.hasMore, model.isLoading, model.loadMoreFailed, model.loadFailed, model::prefetch, onLoadMore = { model.loadMore() },
     )
 }

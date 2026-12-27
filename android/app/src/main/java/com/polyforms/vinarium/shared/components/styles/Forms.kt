@@ -161,7 +161,8 @@ fun PlainTextField(
         keyboardActions = if (onDone == null) KeyboardActions.Default else KeyboardActions { onDone() },
         decorationBox = { field ->
             decoration {
-                Box(Modifier.fillMaxWidth()) {
+                // The field takes the whole width, or its text would not reach the trailing edge.
+                Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) {
                     if (value.isEmpty()) {
                         Text(
                             placeholder,

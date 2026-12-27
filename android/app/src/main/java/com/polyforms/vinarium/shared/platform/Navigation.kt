@@ -33,7 +33,7 @@ import com.polyforms.vinarium.shared.components.styles.Vinarium
  * `navigationDestination(item:)`: the caller hands the screen to show.
  */
 class Navigator {
-    internal class Entry(val id: Long, val content: @Composable () -> Unit) {
+    internal class Entry(val id: Long, val hidesTabBar: Boolean, val content: @Composable () -> Unit) {
         /** Popped, and sliding out before it leaves the stack. */
         var isLeaving by mutableStateOf(false)
 
@@ -47,9 +47,13 @@ class Navigator {
     /** The screens pushed and still there: one sliding out no longer counts. */
     val depth: Int get() = entries.count { !it.isLeaving }
 
-    fun push(content: @Composable () -> Unit) {
-        entries += Entry(next++, content)
+    /** `hidesTabBar`, as `.toolbar(.hidden, for: .tabBar)`: the page keeps its own actions where the tabs would be. */
+    fun push(hidesTabBar: Boolean = false, content: @Composable () -> Unit) {
+        entries += Entry(next++, hidesTabBar, content)
     }
+
+    /** Whether the screen on top asks for the whole height. */
+    val hidesTabBar: Boolean get() = entries.lastOrNull { !it.isLeaving }?.hidesTabBar == true
 
     fun pop() {
         entries.lastOrNull { !it.isLeaving }?.isLeaving = true
