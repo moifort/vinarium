@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -30,7 +32,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -39,8 +40,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.polyforms.vinarium.PreviewSurface
 import com.polyforms.vinarium.shared.L
 
@@ -106,6 +107,7 @@ fun ActionRow(
         Row(
             Modifier.fillMaxWidth().heightIn(min = 52.dp)
                 .clickable(enabled && !isBusy, role = Role.Button, onClick = onClick)
+                .then(if (isBusy) Modifier.semantics { contentDescription = title } else Modifier)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp, if (centered) Alignment.CenterHorizontally else Alignment.Start),
@@ -145,9 +147,7 @@ fun PlainTextField(
     BasicTextField(
         value,
         onValueChange,
-        // The placeholder names the field for TalkBack, empty or not.
-        modifier.semantics { contentDescription = placeholder }
-            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
+        modifier.then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
         textStyle = style.copy(color = colors.label, textAlign = textAlign),
         cursorBrush = SolidColor(colors.accent),
         singleLine = singleLine,
@@ -165,7 +165,7 @@ fun PlainTextField(
                     if (value.isEmpty()) {
                         Text(
                             placeholder,
-                            Modifier.fillMaxWidth().clearAndSetSemantics {},
+                            Modifier.fillMaxWidth(),
                             style = style.copy(textAlign = textAlign),
                             color = colors.tertiaryLabel,
                         )
@@ -175,6 +175,38 @@ fun PlainTextField(
             }
         },
     )
+}
+
+/** A text field that is a whole row of a form: its margins take the tap too. */
+@Composable
+fun FieldRow(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    divider: Boolean = true,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    capitalization: KeyboardCapitalization = KeyboardCapitalization.Sentences,
+    singleLine: Boolean = true,
+    minLines: Int = 1,
+    focusRequester: FocusRequester? = null,
+    onDone: (() -> Unit)? = null,
+    trailing: @Composable () -> Unit = {},
+) = Column {
+    PlainTextField(
+        value, onValueChange, placeholder,
+        keyboardType = keyboardType, capitalization = capitalization, singleLine = singleLine, minLines = minLines,
+        focusRequester = focusRequester, onDone = onDone,
+    ) { field ->
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(Modifier.weight(1f)) { field() }
+            trailing()
+        }
+    }
+    if (divider) VinariumDivider(Modifier.padding(start = 16.dp))
 }
 
 /** A field on a grey rounded ground, as `.textFieldStyle(.roundedBorder)`. */
@@ -213,12 +245,12 @@ fun RoundedTextField(
         if (leadingSymbol != null) Icon(Symbol(leadingSymbol), null, Modifier.size(20.dp), tint = colors.accent)
         Box(Modifier.weight(1f)) { field() }
         if (onClear != null && value.isNotEmpty()) {
-            Icon(
-                Symbol("xmark.circle.fill"),
-                L("Effacer"),
-                Modifier.size(20.dp).clickable(role = Role.Button, onClick = onClear),
-                tint = colors.tertiaryLabel,
-            )
+            // A finger's width around a small cross, without making the field taller.
+            Box(Modifier.size(20.dp).wrapContentSize(unbounded = true)) {
+                Box(Modifier.size(44.dp).clickable(null, null, role = Role.Button, onClick = onClear), contentAlignment = Alignment.Center) {
+                    Icon(Symbol("xmark.circle.fill"), L("Effacer"), Modifier.size(20.dp), tint = colors.tertiaryLabel)
+                }
+            }
         }
     }
 }

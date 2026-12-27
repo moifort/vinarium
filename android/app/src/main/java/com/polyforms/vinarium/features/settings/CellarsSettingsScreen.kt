@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.polyforms.vinarium.features.cellar.CellarSummary
 import com.polyforms.vinarium.features.onboarding.cellarPresets
@@ -18,7 +19,8 @@ import com.polyforms.vinarium.features.settings.CellarReconfigureViewModel.Step
 import com.polyforms.vinarium.features.settings.components.pages.CellarSettingsPage
 import com.polyforms.vinarium.features.settings.components.pages.CellarsSettingsPage
 import com.polyforms.vinarium.shared.L
-import com.polyforms.vinarium.shared.appScope
+import com.polyforms.vinarium.shared.accountScope
+import com.polyforms.vinarium.shared.platform.LocalOnScreen
 import com.polyforms.vinarium.shared.platform.MessageAlert
 import com.polyforms.vinarium.shared.platform.SheetHost
 import com.polyforms.vinarium.shared.platform.currentNavigator
@@ -44,9 +46,10 @@ internal fun CellarsSettingsScreen(initial: List<CellarSummary>?) {
 private fun CellarSettingsScreen(cellar: CellarSummary, onChanged: () -> Unit) {
     val navigator = currentNavigator
     val model = remember { CellarSettingsViewModel(cellar) }
+    val isOnScreen by rememberUpdatedState(LocalOnScreen.current)
     var isReconfiguring by remember { mutableStateOf(false) }
     // The app's scope: a name typed is saved even when the page is left at once.
-    val rename = { appScope.launch { if (model.rename()) onChanged() } }
+    val rename = { accountScope.launch { if (model.rename()) onChanged() } }
     DisposableEffect(Unit) { onDispose { rename() } }
     SheetHost(
         isReconfiguring,
@@ -65,14 +68,16 @@ private fun CellarSettingsScreen(cellar: CellarSummary, onChanged: () -> Unit) {
             onNameDone = { rename() },
             onReconfigure = { isReconfiguring = true },
             onDelete = {
-                appScope.launch {
+                accountScope.launch {
                     if (model.delete()) {
                         onChanged()
-                        navigator.pop()
+                        // Left meanwhile, the page on top is another one.
+                        if (isOnScreen) navigator.pop()
                     }
                 }
             },
             onBack = navigator::pop,
+            isDeleting = model.isDeleting,
         )
     }
     model.error?.let { MessageAlert(L("Une erreur est survenue"), it) { model.error = null } }
@@ -82,10 +87,12 @@ private fun CellarSettingsScreen(cellar: CellarSummary, onChanged: () -> Unit) {
 @Composable
 private fun CellarReconfigureScreen(cellar: CellarSummary, onClose: () -> Unit, onSaved: (CellarSettingsInfo) -> Unit) {
     val model = remember { CellarReconfigureViewModel(cellar) }
-    BackHandler(enabled = model.step == Step.DIMENSIONS) { if (!model.isSubmitting) model.step = Step.PRESET }
+    val isOnScreen = LocalOnScreen.current
+    // Being saved, the grid cannot be left: what it says would be lost.
+    BackHandler(enabled = isOnScreen && (model.step == Step.DIMENSIONS || model.isSubmitting)) { if (!model.isSubmitting) model.step = Step.PRESET }
     AnimatedContent(model.step, label = "step") { step ->
         when (step) {
-            Step.PRESET -> PresetChoicePage(cellarPresets, model::select, onClose, backTitle = L("Fermer"), backSymbol = "xmark")
+            Step.PRESET -> PresetChoicePage(cellarPresets, { if (model.step == step) model.select(it) }, onClose, backTitle = L("Fermer"), backSymbol = "xmark")
             Step.DIMENSIONS -> DimensionsPage(
                 model.rows,
                 model.cols,
@@ -94,7 +101,7 @@ private fun CellarReconfigureScreen(cellar: CellarSummary, onClose: () -> Unit, 
                 onCols = { model.cols = it },
                 onZones = { model.zones = it },
                 onNext = {
-                    appScope.launch {
+                    accountScope.launch {
                         model.submit()?.let {
                             onSaved(it)
                             onClose()

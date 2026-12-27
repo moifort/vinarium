@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import com.polyforms.vinarium.PreviewSurface
@@ -14,9 +13,8 @@ import com.polyforms.vinarium.features.settings.components.molecules.OccupancyRi
 import com.polyforms.vinarium.shared.L
 import com.polyforms.vinarium.shared.components.molecules.LabeledInfoRow
 import com.polyforms.vinarium.shared.components.styles.ActionRow
-import com.polyforms.vinarium.shared.components.styles.FormRow
+import com.polyforms.vinarium.shared.components.styles.FieldRow
 import com.polyforms.vinarium.shared.components.styles.FormSection
-import com.polyforms.vinarium.shared.components.styles.PlainTextField
 import com.polyforms.vinarium.shared.components.styles.VinariumDivider
 import com.polyforms.vinarium.shared.platform.ConfirmationAlert
 import com.polyforms.vinarium.shared.platform.FormPage
@@ -31,17 +29,16 @@ fun CellarSettingsPage(
     onReconfigure: () -> Unit,
     onDelete: () -> Unit,
     onBack: () -> Unit,
+    isDeleting: Boolean = false,
 ) {
     var isConfirming by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     FormPage(cellar.displayName, onBack) {
         FormSection(L("Nom")) {
-            FormRow(divider = false) {
-                PlainTextField(name, onName, L("Cave principale"), Modifier.weight(1f), onDone = {
-                    focus.clearFocus()
-                    onNameDone()
-                })
-            }
+            FieldRow(name, onName, L("Cave principale"), divider = false, onDone = {
+                focus.clearFocus()
+                onNameDone()
+            })
         }
         if (cellar.isOpen) {
             FormSection {
@@ -59,7 +56,7 @@ fun CellarSettingsPage(
         }
         if (!cellar.isPrimary) {
             FormSection(footer = L("Seule une cave vide peut être supprimée.")) {
-                ActionRow(L("Supprimer la cave"), "trash", destructive = true) { isConfirming = true }
+                ActionRow(L("Supprimer la cave"), "trash", destructive = true, isBusy = isDeleting) { isConfirming = true }
             }
         }
     }

@@ -4,6 +4,11 @@ import com.polyforms.vinarium.features.cellar.CellarClient
 import com.polyforms.vinarium.features.cellar.CellarSummary
 import com.polyforms.vinarium.features.onboarding.CellarPreset
 import com.polyforms.vinarium.features.onboarding.PresetChoice
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,15 +25,18 @@ class SettingsViewModelsTest {
     private class Cellars(var list: () -> List<CellarSummary> = { emptyList() }) : CellarClient {
         val calls = mutableListOf<String>()
         var refusal: Exception? = null
+        var gate: CompletableDeferred<Unit>? = null
         override suspend fun cellars() = list()
         override suspend fun rename(id: String, name: String): CellarSummary {
             calls += "rename $id $name"
+            gate?.await()
             refusal?.let { throw it }
             return CellarSummary(id, name, isPrimary = false)
         }
 
         override suspend fun delete(id: String) {
             calls += "delete $id"
+            gate?.await()
             refusal?.let { throw it }
         }
     }
@@ -92,6 +100,36 @@ class SettingsViewModelsTest {
     }
 
     @Test
+    fun `two names typed in a row are saved in order`() = runTest {
+        val client = Cellars().apply { gate = CompletableDeferred() }
+        val model = CellarSettingsViewModel(garage, client)
+        model.name = "Salon"
+        val first = launch { model.rename() }
+        runCurrent()
+        model.name = "Bureau"
+        val second = launch { model.rename() }
+        runCurrent()
+        assertEquals(listOf("rename c2 Salon"), client.calls)
+        client.gate?.complete(Unit)
+        joinAll(first, second)
+        assertEquals("Bureau", model.cellar.name)
+    }
+
+    @Test
+    fun `a deletion under way takes neither a second one nor a name, and lets go when called off`() = runTest {
+        val client = Cellars().apply { gate = CompletableDeferred() }
+        val model = CellarSettingsViewModel(garage, client)
+        val deletion = launch { model.delete() }
+        runCurrent()
+        model.name = "Salon"
+        assertFalse(model.delete())
+        assertFalse(model.rename())
+        assertEquals(listOf("delete c2"), client.calls)
+        deletion.cancelAndJoin()
+        assertFalse(model.isDeleting)
+    }
+
+    @Test
     fun `a refused deletion says why and keeps the cellar`() = runTest {
         val model = CellarSettingsViewModel(garage, Cellars().apply { refusal = IllegalStateException("pas vide") })
         assertFalse(model.delete())
@@ -106,9 +144,12 @@ class SettingsViewModelsTest {
         val model = CellarReconfigureViewModel(garage, server)
         model.select(PresetChoice.Custom)
         assertEquals(info, model.submit())
+        // Saved: a second tap while the page leaves changes nothing.
+        assertNull(model.submit())
         val cooler = CellarPreset("x", "Marque", "Modèle", 38, 2)
-        model.select(PresetChoice.Preset(cooler))
-        model.submit()
+        val other = CellarReconfigureViewModel(garage, server)
+        other.select(PresetChoice.Preset(cooler))
+        other.submit()
         val grid = cooler.defaultGrid()
         assertEquals(listOf("reconfigure 6 8 1 c2", "reconfigure ${grid.rows} ${grid.cols} 2 c2"), server.calls)
     }
@@ -141,6 +182,8 @@ class SettingsViewModelsTest {
         val server = Server()
         val model = ImportExportViewModel(server)
         model.import { byteArrayOf(0xC3.toByte(), 0x28) }
+        assertEquals("Fichier illisible.", model.error)
+        model.import { null }
         assertEquals("Fichier illisible.", model.error)
         assertEquals(emptyList<String>(), server.calls)
         model.import { "{}".encodeToByteArray() }

@@ -42,7 +42,7 @@ fun DimensionsPage(
     isBusy: Boolean = false,
 ) {
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-        ScreenBar(L("Dimensions"), leading = { ToolbarIconButton(L("Retour"), "chevron.left", onClick = onBack) })
+        ScreenBar(L("Dimensions"), leading = { ToolbarIconButton(L("Retour"), "chevron.left", enabled = !isBusy, onClick = onBack) })
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),

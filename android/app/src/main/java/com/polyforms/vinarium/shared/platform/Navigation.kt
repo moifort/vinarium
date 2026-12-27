@@ -1,24 +1,27 @@
 package com.polyforms.vinarium.shared.platform
 
-import androidx.compose.runtime.compositionLocalOf
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -86,7 +89,7 @@ private const val PARALLAX = 0.3f
 @Composable
 fun NavigationStack(navigator: Navigator = remember { Navigator() }, active: Boolean = true, root: @Composable () -> Unit) {
     CompositionLocalProvider(LocalNavigator provides navigator) {
-        BackHandler(enabled = active && navigator.depth > 0) { navigator.pop() }
+        BackHandler(enabled = active && LocalOnScreen.current && navigator.depth > 0) { navigator.pop() }
         Box(Modifier.fillMaxSize()) {
             Layer(navigator, entry = null, active) { root() }
             navigator.entries.forEach { entry ->
@@ -132,8 +135,14 @@ private fun Layer(navigator: Navigator, entry: Navigator.Entry?, active: Boolean
             }
             .background(Vinarium.colors.groupedBackground)
             // A hit target over the whole screen, so a tap on its blank parts never reaches the
-            // screen kept below it.
-            .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
+            // screen kept below it; sliding out or covered, it takes no tap at all.
+            .pointerInput(isOnScreen) {
+                awaitPointerEventScope {
+                    while (true) {
+                        if (isOnScreen) awaitPointerEvent() else awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                    }
+                }
+            },
     ) {
         CompositionLocalProvider(LocalOnScreen provides isOnScreen) { content() }
     }

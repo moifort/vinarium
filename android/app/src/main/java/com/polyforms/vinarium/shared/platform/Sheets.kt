@@ -13,8 +13,12 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.tooling.preview.Preview
@@ -29,16 +33,27 @@ import com.polyforms.vinarium.shared.components.styles.Vinarium
  */
 @Composable
 fun SheetHost(isPresented: Boolean, onDismiss: () -> Unit, sheet: @Composable () -> Unit, content: @Composable BoxScope.() -> Unit) {
+    val isOnScreen = LocalOnScreen.current
+    val focus = LocalFocusManager.current
+    LaunchedEffect(isPresented) { if (isPresented) focus.clearFocus() }
     Box(Modifier.fillMaxSize()) {
         // Covered, the screen leaves the accessibility tree, as it left the eye.
-        Box(Modifier.fillMaxSize().then(if (isPresented) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier), content = content)
+        Box(Modifier.fillMaxSize().then(if (isPresented) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier)) {
+            CompositionLocalProvider(LocalOnScreen provides (isOnScreen && !isPresented)) { content() }
+        }
         AnimatedVisibility(isPresented, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
-            BackHandler(enabled = isPresented, onBack = onDismiss)
+            BackHandler(enabled = isPresented && isOnScreen, onBack = onDismiss)
             Box(
                 Modifier.fillMaxSize().background(Vinarium.colors.groupedBackground)
-                    // No tap goes through to the screen below.
-                    .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
-            ) { sheet() }
+                    // No tap goes through to the screen below, nor to a sheet on its way out.
+                    .pointerInput(isPresented) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                if (isPresented) awaitPointerEvent() else awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                            }
+                        }
+                    },
+            ) { CompositionLocalProvider(LocalOnScreen provides (isOnScreen && isPresented)) { sheet() } }
         }
     }
 }

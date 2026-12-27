@@ -1,6 +1,7 @@
 package com.polyforms.vinarium.features.settings
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -123,8 +124,10 @@ private fun FeedbackScreen(onClose: () -> Unit) {
         onMessage = { message = it },
         onSend = {
             // Nothing to await: Sentry queues the message and retries by itself.
-            sendFeedback(kind, message.trim())
-            isSent = true
+            if (!isSent) {
+                isSent = true
+                sendFeedback(kind, message.trim())
+            }
         },
         onClose = onClose,
     )

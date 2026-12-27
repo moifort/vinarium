@@ -15,7 +15,9 @@ enum class FeedbackKind { BUG, IDEA }
 fun sendFeedback(kind: FeedbackKind, message: String) {
     if (BuildConfig.DEBUG) Log.i("feedback", "${kind.name.lowercase()}: $message")
     if (!Sentry.isEnabled()) return
-    Sentry.configureScope { it.setTag("feedback.kind", kind.name.lowercase()) }
-    Sentry.captureFeedback(Feedback(message))
-    Sentry.configureScope { it.removeTag("feedback.kind") }
+    // The tag goes with this message alone, never with a crash reported meanwhile.
+    Sentry.withScope {
+        it.setTag("feedback.kind", kind.name.lowercase())
+        Sentry.captureFeedback(Feedback(message))
+    }
 }

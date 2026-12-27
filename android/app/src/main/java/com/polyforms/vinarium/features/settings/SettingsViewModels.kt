@@ -14,6 +14,9 @@ import com.polyforms.vinarium.shared.reportError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.tasks.await
 
 /** Runs `operation`; what it failed with, reported and said to the person, or null. */
 private suspend fun failureOf(operation: suspend () -> Unit): String? = try {
@@ -70,11 +73,15 @@ class ProfileSettingsViewModel(
     suspend fun deleteAccount() {
         if (isDeleting) return
         isDeleting = true
-        deleteError = failureOf {
-            client.deleteAccount()
-            signOut()
+        deleteError = null
+        try {
+            deleteError = failureOf {
+                client.deleteAccount()
+                signOut()
+            }
+        } finally {
+            isDeleting = false
         }
-        isDeleting = false
     }
 }
 
@@ -85,16 +92,14 @@ class ChangelogViewModel(private val client: SettingsClient = SettingsClient.liv
     /** The first read is over: an empty page then means there is nothing, or no network. */
     var isLoaded by mutableStateOf(entries != null)
         private set
-    var hasFailed by mutableStateOf(false)
-        private set
 
     suspend fun load() {
         val language = Strings.appLanguage
-        hasFailed = failureOf {
+        failureOf {
             val read = client.changelog()
             cache[language] = read
             entries = read
-        } != null
+        }
         isLoaded = true
     }
 
@@ -125,26 +130,32 @@ class CellarSettingsViewModel(cellar: CellarSummary, private val client: CellarC
     var error by mutableStateOf<String?>(null)
     var isDeleted by mutableStateOf(false)
         private set
-    private var saving: String? = null
+    var isDeleting by mutableStateOf(false)
+        private set
+    private val renaming = Mutex()
 
     /** Saves the name when it changed; true once the server has it. */
-    suspend fun rename(): Boolean {
+    suspend fun rename(): Boolean = renaming.withLock {
+        // One at a time: the last name typed is the one the server keeps.
         val wanted = name.trim()
-        if (isDeleted || wanted.isEmpty() || wanted == cellar.name || wanted == saving) return false
-        saving = wanted
+        if (isDeleted || isDeleting || wanted.isEmpty() || wanted == cellar.name) return false
         error = failureOf {
             val renamed = client.rename(cellar.id, wanted)
             cellar = cellar.copy(name = renamed.name)
         }
-        saving = null
-        return error == null
+        error == null
     }
 
     suspend fun delete(): Boolean {
-        if (isDeleted) return false
-        error = failureOf {
-            client.delete(cellar.id)
-            isDeleted = true
+        if (isDeleted || isDeleting) return false
+        isDeleting = true
+        try {
+            error = failureOf {
+                client.delete(cellar.id)
+                isDeleted = true
+            }
+        } finally {
+            isDeleting = false
         }
         return isDeleted
     }
@@ -202,13 +213,17 @@ class CellarReconfigureViewModel(
         isSubmitting = true
         blockedCount = null
         var saved: CellarSettingsInfo? = null
-        error = failureOf {
-            when (val outcome = client.reconfigure(rows, cols, zones, cellarId)) {
-                is ReconfigureOutcome.Success -> saved = outcome.info
-                is ReconfigureOutcome.Blocked -> blockedCount = outcome.outOfBounds
+        try {
+            error = failureOf {
+                when (val outcome = client.reconfigure(rows, cols, zones, cellarId)) {
+                    is ReconfigureOutcome.Success -> saved = outcome.info
+                    is ReconfigureOutcome.Blocked -> blockedCount = outcome.outOfBounds
+                }
             }
+        } finally {
+            // Saved, the screen is on its way out: a second tap must not save again.
+            isSubmitting = saved != null
         }
-        isSubmitting = false
         return saved
     }
 }
@@ -228,15 +243,27 @@ class ImportExportViewModel(private val client: SettingsClient = SettingsClient.
         isWorking = true
         status = null
         error = null
-        error = failureOf(operation)
-        isWorking = false
+        try {
+            error = failureOf(operation)
+        } finally {
+            isWorking = false
+        }
     }
 
     /** Reads the account before the file is asked for; true once there is something to write. */
     suspend fun prepareExport(): Boolean {
+        var isReady = false
+        work {
+            payload = null
+            payload = client.exportData()
+            isReady = true
+        }
+        return isReady
+    }
+
+    /** No file was chosen: the account does not stay in memory. */
+    fun cancelExport() {
         payload = null
-        work { payload = client.exportData() }
-        return payload != null
     }
 
     suspend fun finishExport(write: suspend (String) -> Unit) = work {
@@ -245,9 +272,19 @@ class ImportExportViewModel(private val client: SettingsClient = SettingsClient.
         status = L("Export terminé.")
     }
 
-    suspend fun import(read: suspend () -> ByteArray) = work {
-        val text = runCatching { read().decodeToString(throwOnInvalidSequence = true) }
-            .getOrElse { throw IllegalArgumentException(L("Fichier illisible.")) }
-        status = L("Import terminé : %lld éléments restaurés.", client.importData(text))
+    /** `read` gives null for a file larger than any export. */
+    suspend fun import(read: suspend () -> ByteArray?) {
+        var isUnreadable = false
+        work {
+            val text = try {
+                read()?.decodeToString(throwOnInvalidSequence = true)
+            } catch (_: CharacterCodingException) {
+                null
+            }
+            // The file's fault, not the app's: said, never reported.
+            if (text == null) isUnreadable = true
+            else status = L("Import terminé : %lld éléments restaurés.", client.importData(text))
+        }
+        if (isUnreadable) error = L("Fichier illisible.")
     }
 }
