@@ -10,6 +10,7 @@ import com.polyforms.vinarium.features.scan.bottles.summary
 import com.polyforms.vinarium.shared.ApiError
 import com.polyforms.vinarium.shared.BeverageSubtype
 import com.polyforms.vinarium.shared.BeverageType
+import com.polyforms.vinarium.shared.BottlePlace
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -153,6 +154,23 @@ class ScanTest {
         val cases = scanner(ScanStart.Photo(byteArrayOf(1)), Reader { ScanFixtures.case })
         cases.submit(ScanReviewDraft.of(ScanFixtures.case).submission(ScanDestination.CELLAR, null))
         assertEquals(6, (cases.step as ScanStep.PlacingCase).bottles.size)
+    }
+
+    @Test
+    fun `a bottle placed after the reader went back to the camera leaves them there`() {
+        val model = scanner(ScanStart.Photo(byteArrayOf(1)), Reader { ScanFixtures.wine })
+        val submission = ScanFixtures.tasted.submission(ScanDestination.CELLAR, null)
+        model.submit(submission)
+        val wine = (model.step as ScanStep.Placing).wine
+        model.reset()
+        model.placed(wine, BottlePlace.Slot("A01"))
+        assertEquals(ScanStep.Camera, model.step)
+        model.read(byteArrayOf(2))
+        model.submit(submission)
+        model.placed(wine.copy(id = "other"), BottlePlace.Slot("A01"))
+        assertTrue(model.step is ScanStep.Placing)
+        model.placed(wine, BottlePlace.Slot("A01"))
+        assertTrue(model.step is ScanStep.Confirmed)
     }
 
     @Test

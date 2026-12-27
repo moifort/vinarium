@@ -168,7 +168,9 @@ class ScanViewModel(
         }
     }
 
+    /** The bottle stands there. Said only to who waits for it: they may have gone back to the camera. */
     fun placed(wine: AddedBottle, place: BottlePlace) {
+        if ((step as? ScanStep.Placing)?.wine?.id != wine.id) return
         step = ScanStep.Confirmed(wine, place)
     }
 

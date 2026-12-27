@@ -13,7 +13,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.polyforms.vinarium.features.cellar.components.molecules.symbol
 import com.polyforms.vinarium.features.settings.ImportExportScreen
-import com.polyforms.vinarium.features.settings.JoinHouseholdSheet
 import com.polyforms.vinarium.features.settings.ProfileSettingsScreen
 import com.polyforms.vinarium.features.subscription.components.pages.PremiumPage
 import com.polyforms.vinarium.features.subscription.components.pages.SubscriptionWallPage
@@ -35,7 +34,7 @@ private enum class WallSheet { ACCOUNT, EXPORT }
 
 /** The wall in front of the app while the account holds no plan. */
 @Composable
-fun SubscriptionWallScreen(store: SubscriptionStore, isRevealed: Boolean, joinCode: String? = null, onJoinClosed: () -> Unit = {}) {
+fun SubscriptionWallScreen(store: SubscriptionStore, isRevealed: Boolean) {
     val scope = rememberCoroutineScope()
     var sheet by remember { mutableStateOf<WallSheet?>(null) }
     LaunchedEffect(Unit) { track(AnalyticsEvent.PaywallShown("wall")) }
@@ -66,8 +65,6 @@ fun SubscriptionWallScreen(store: SubscriptionStore, isRevealed: Boolean, joinCo
             }
         }
     }
-    // The household may hold a plan: the wall then lifts.
-    JoinHouseholdSheet(joinCode, onJoinClosed) { scope.launch { store.refresh() } }
     store.message?.let { MessageAlert(L("Achat impossible"), it) { store.message = null } }
 }
 

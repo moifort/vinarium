@@ -1,7 +1,5 @@
 package com.polyforms.vinarium.features.scan.bottles
 
-import com.polyforms.vinarium.features.scan.bottles.BottleScanViewModel.Step
-
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -31,6 +29,7 @@ import com.polyforms.vinarium.features.scan.CameraBar
 import com.polyforms.vinarium.features.scan.CameraGuidance
 import com.polyforms.vinarium.features.scan.CameraState
 import com.polyforms.vinarium.features.scan.CameraView
+import com.polyforms.vinarium.features.scan.bottles.BottleScanViewModel.Step
 import com.polyforms.vinarium.features.scan.bottles.components.pages.BottleChecklistPage
 import com.polyforms.vinarium.features.scan.bottles.components.pages.BottleCorrectionPage
 import com.polyforms.vinarium.features.scan.bottles.components.pages.BottleScanDonePage
@@ -122,7 +121,7 @@ fun BottleScanScreen(
 private fun Camera(camera: CameraState, onClose: () -> Unit, onCapture: (ByteArray) -> Unit) = Box(Modifier.fillMaxSize()) {
     CameraView(camera, hasViewfinder = false, onCapture)
     CameraBar(camera, onClose)
-    Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 32.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
+    if (!camera.isRefused) Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 32.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
         CameraGuidancePill(camera.guidance, L("Toutes les étiquettes de face"))
         Shutter(camera.guidance == CameraGuidance.READY, camera.isShooting, onShoot = camera::shoot)
     }

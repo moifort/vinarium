@@ -1,13 +1,12 @@
 package com.polyforms.vinarium.features.wines
 
-import android.provider.OpenableColumns
-
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Geocoder
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,9 +66,9 @@ import com.polyforms.vinarium.shared.components.atoms.ToolbarGroup
 import com.polyforms.vinarium.shared.components.atoms.ToolbarGroupButton
 import com.polyforms.vinarium.shared.components.atoms.ToolbarIconButton
 import com.polyforms.vinarium.shared.components.styles.Vinarium
-import com.polyforms.vinarium.shared.platform.jpeg
 import com.polyforms.vinarium.shared.platform.ConfirmationAlert
 import com.polyforms.vinarium.shared.platform.LoadingState
+import com.polyforms.vinarium.shared.platform.LocalOnScreen
 import com.polyforms.vinarium.shared.platform.MenuEntries
 import com.polyforms.vinarium.shared.platform.MenuEntry
 import com.polyforms.vinarium.shared.platform.MessageAlert
@@ -77,6 +77,7 @@ import com.polyforms.vinarium.shared.platform.ScreenBar
 import com.polyforms.vinarium.shared.platform.Sheet
 import com.polyforms.vinarium.shared.platform.blocksTouches
 import com.polyforms.vinarium.shared.platform.currentNavigator
+import com.polyforms.vinarium.shared.platform.jpeg
 import com.polyforms.vinarium.shared.platform.pickedPhoto
 import com.polyforms.vinarium.shared.platform.rememberPhotoCapture
 import java.io.File
@@ -113,6 +114,11 @@ fun WineDetailScreen(wineID: String, preview: WinePreview? = null, /** Said in t
     var isDeleting by remember { mutableStateOf(false) }
     var isAdjusting by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { model.open() }
+    val onScreen by rememberUpdatedState(LocalOnScreen.current)
+    // A change that ends after the reader went back must not close the page they are on.
+    fun leave() {
+        if (onScreen) navigator.pop()
+    }
     val files = rememberAttachmentPickers { read -> accountScope.launch { model.upload(read) } }
 
     fun onAction(action: WineAction) {
@@ -154,7 +160,7 @@ fun WineDetailScreen(wineID: String, preview: WinePreview? = null, /** Said in t
     if (isLeavingCellar) LeaveCellarDialog(L("Comment souhaitez-vous sortir ce vin ?"), { isLeavingCellar = false }, onGift = { sheet = WineSheet.Gift }) { sheet = WineSheet.Consumption }
     if (isDeleting) ConfirmationAlert(
         L("Supprimer ce vin ?"), L("Cette action est irréversible. Le vin sera supprimé de votre collection, de la cave et de toutes les données associées."), L("Supprimer"),
-        onConfirm = { accountScope.launch { if (model.delete()) navigator.pop() } }, onDismiss = { isDeleting = false },
+        onConfirm = { accountScope.launch { if (model.delete()) leave() } }, onDismiss = { isDeleting = false },
     )
     for (runner in listOf(model.action, model.attachment)) runner.message?.let { MessageAlert(L("Erreur"), it) { runner.message = null } }
 
@@ -163,8 +169,8 @@ fun WineDetailScreen(wineID: String, preview: WinePreview? = null, /** Said in t
         val wine = model.detail ?: return@Sheet
         when (shown) {
             WineSheet.Edit -> WineEditForm(remember { WineEditFields.of(wine, model.photos) }, model.peoplePhotos, context::places, close) { closing(model.save(it)) { sheet = null } }
-            WineSheet.Consumption -> ConsumptionSheet(model.content?.company.orEmpty(), close) { closing(model.consume(it)) { sheet = null; navigator.pop() } }
-            WineSheet.Gift -> GiftSheet(close) { closing(model.give(it)) { sheet = null; navigator.pop() } }
+            WineSheet.Consumption -> ConsumptionSheet(model.content?.company.orEmpty(), close) { closing(model.consume(it)) { sheet = null; leave() } }
+            WineSheet.Gift -> GiftSheet(close) { closing(model.give(it)) { sheet = null; leave() } }
             WineSheet.Recommendation -> RecommendationSheet(
                 RecommendationDraft(wine.recommendation?.recommenderName.orEmpty(), wine.recommendation?.comment.orEmpty()), model.content?.recommendation?.person, close,
             ) { person, comment -> closing(model.recommend(person, comment)) { sheet = null } }
@@ -183,18 +189,18 @@ fun WineDetailScreen(wineID: String, preview: WinePreview? = null, /** Said in t
         val place = wine.cellar ?: return@Sheet
         val cellars = WineDetailCache.latestCellars
         val from = MovePlace(place.cellarID ?: cellars.firstOrNull { it.isPrimary }?.id.orEmpty(), if (place.hasSlot) GridSlot.of(place.row, place.col) else null)
-        BottleMoveScreen(BottleMoveModel.Purpose.Place(MoveBottle.of(wine), from), cellars, onClose = { isMoving = false }) { _, _ ->
-            isMoving = false
+        BottleMoveScreen(BottleMoveModel.Purpose.Place(MoveBottle.of(wine), from), cellars, onClose = { isMoving = false }, onWritten = {
             // The bottle may have changed cellar as well as slot: the page reads it back rather than guess.
             accountScope.launch { model.load(isForced = true) }
-        }
+        }) { _, _ -> isMoving = false }
     }
     Sheet(isPlacing, { isPlacing = false }) {
         val wine = model.detail ?: return@Sheet
         CellarPlacementScreen(PlacedWine(wine.id, wine.name, wine.beverageType, wine.color, wine.vintage), onCancel = { isPlacing = false }) {
             WineDetailCache.remove(wine.id)
+            // Left meanwhile: the page stays, and shows where the bottle went.
+            if (isPlacing) leave() else accountScope.launch { model.load(isForced = true) }
             isPlacing = false
-            navigator.pop()
         }
     }
     // The editor opens over the map, which then shows the new place.
@@ -287,9 +293,12 @@ private fun rememberAttachmentPickers(onFile: (suspend () -> WineDetailModel.Upl
     }
 }
 
+/** What the server takes. One byte more is enough for it to refuse the file, before anything is sent. */
+private const val MAX_FILE = 10 * 1024 * 1024
+
 private fun Context.readFile(uri: Uri): WineDetailModel.Upload? = runCatching {
     val name = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
-    contentResolver.openInputStream(uri)?.use { WineDetailModel.Upload(it.readBytes(), name ?: "document", contentResolver.getType(uri) ?: "application/octet-stream") }
+    contentResolver.openInputStream(uri)?.use { WineDetailModel.Upload(it.readUpTo(MAX_FILE + 1), name ?: "document", contentResolver.getType(uri) ?: "application/octet-stream") }
 }.getOrNull()
 
 /** Shows a file in whatever app reads it. */

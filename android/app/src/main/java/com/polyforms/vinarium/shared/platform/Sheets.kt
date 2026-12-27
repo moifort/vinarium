@@ -1,9 +1,5 @@
 package com.polyforms.vinarium.shared.platform
 
-import androidx.core.view.WindowCompat
-
-import androidx.compose.ui.window.DialogWindowProvider
-
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
@@ -31,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,6 +44,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import com.polyforms.vinarium.PreviewSurface
 import com.polyforms.vinarium.features.scan.bottles.content
 import com.polyforms.vinarium.shared.L
@@ -56,7 +55,8 @@ import com.polyforms.vinarium.shared.components.styles.Vinarium
 /**
  * `.sheet(item:)`: `content` rises over the whole app, rounded at the top, for as long as there is an
  * item; Back and a swipe down ask `onDismiss` to take the item away. It is as tall as what it holds.
- * Only the caller removes it: it slides out once the item is gone, whoever took it.
+ * Only the caller removes it: it slides out once the item is gone, whoever took it. Another item is
+ * another sheet, and starts afresh.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,7 +86,7 @@ fun <T : Any> Sheet(item: T?, onDismiss: () -> Unit, ground: Color = Vinarium.co
         shape = RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp),
         dragHandle = null,
     ) {
-        Box(Modifier.fillMaxWidth().statusBarsPadding().blocksTouches(item == null)) { content(kept) }
+        Box(Modifier.fillMaxWidth().statusBarsPadding().blocksTouches(item == null)) { key(kept) { content(kept) } }
     }
 }
 
@@ -106,7 +106,7 @@ fun <T : Any> FullScreenCover(item: T?, onDismiss: () -> Unit, content: @Composa
     val kept = shown ?: return
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         AnimatedVisibility(visibility, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
-            Box(Modifier.fillMaxSize().background(Vinarium.colors.background).blocksTouches(item == null)) { content(kept) }
+            Box(Modifier.fillMaxSize().background(Vinarium.colors.background).blocksTouches(item == null)) { key(kept) { content(kept) } }
         }
     }
 }

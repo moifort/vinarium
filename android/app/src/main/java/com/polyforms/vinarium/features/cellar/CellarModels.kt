@@ -1,14 +1,12 @@
 package com.polyforms.vinarium.features.cellar
 
-import android.content.Context
-import androidx.core.content.edit
 import com.polyforms.vinarium.graphql.fragment.CellarFields
 import com.polyforms.vinarium.graphql.type.CellarLayout
-import com.polyforms.vinarium.shared.AppContext
 import com.polyforms.vinarium.shared.L
-import com.polyforms.vinarium.shared.SnapshotCaches
+import com.polyforms.vinarium.shared.SnapshotCache
 import com.polyforms.vinarium.shared.Wine
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.serializer
 
 /** One cellar of the household: a named grid, or a place that keeps its bottles without slots. */
 @Serializable
@@ -117,14 +115,9 @@ class CellarGrid(
 
 /** The cellar the cave tab was left on, forgotten when the session ends. Null shows every cellar, or the only one. */
 object CellarSelection {
-    private const val KEY = "selected"
-    private val store by lazy { AppContext.get().getSharedPreferences("cellar-selection", Context.MODE_PRIVATE) }
+    private val kept get() = SnapshotCache("cellar-selection", 1, String.serializer())
 
-    init {
-        SnapshotCaches.alsoClear { store.edit { clear() } }
-    }
+    fun stored(): String? = kept.read()
 
-    fun stored(): String? = store.getString(KEY, null)
-
-    fun save(cellarID: String?) = store.edit { if (cellarID == null) remove(KEY) else putString(KEY, cellarID) }
+    fun save(cellarID: String?) = if (cellarID == null) kept.remove() else kept.write(cellarID)
 }

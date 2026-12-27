@@ -11,10 +11,8 @@ import com.polyforms.vinarium.shared.reportError
 import java.time.Year
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.serializer
 
 /**
@@ -224,8 +222,7 @@ class CellarGridModel(
             cellars = fetched
             show(page)
             if (isPreview) return
-            val (cache, snapshot) = cache to CellarSnapshot(page.cuvees.take(PAGE_SIZE), fetched, selectedID, !page.hasMore && page.cuvees.size <= PAGE_SIZE)
-            withContext(Dispatchers.IO) { cache.write(snapshot) }
+            cache.keep(CellarSnapshot(page.cuvees.take(PAGE_SIZE), fetched, selectedID, !page.hasMore && page.cuvees.size <= PAGE_SIZE))
             if (page.hasMore && (isSingleCellar || freeOnly || hasSearched)) scope.launch { complete(asked) }
         } catch (cancelled: CancellationException) {
             throw cancelled

@@ -1,7 +1,5 @@
 package com.polyforms.vinarium.features.scan
 
-import androidx.compose.foundation.layout.consumeWindowInsets
-
 import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
@@ -18,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -122,9 +121,9 @@ fun ScanScreen(
                 model.read(jpeg)
                 locate()
             }
-            ViewfinderOverlay(camera.guidance)
+            if (!camera.isRefused) ViewfinderOverlay(camera.guidance)
             CameraBar(camera, onClose)
-            Shutter(camera.guidance == CameraGuidance.READY, camera.isShooting, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 32.dp), camera::shoot)
+            if (!camera.isRefused) Shutter(camera.guidance == CameraGuidance.READY, camera.isShooting, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 32.dp), camera::shoot)
         }
         FlowPage(step != ScanStep.Camera) { ScanFlow(model, step, slot, cellar, context) }
     }

@@ -27,7 +27,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +45,7 @@ import com.polyforms.vinarium.features.wines.TastingPlace
 import com.polyforms.vinarium.features.wines.components.molecules.PlaceGround
 import com.polyforms.vinarium.features.wines.components.molecules.coordinates
 import com.polyforms.vinarium.shared.L
+import com.polyforms.vinarium.shared.accountScope
 import com.polyforms.vinarium.shared.components.atoms.ToolbarIconButton
 import com.polyforms.vinarium.shared.components.styles.PlainTextField
 import com.polyforms.vinarium.shared.components.styles.ProminentButton
@@ -70,7 +70,6 @@ fun LocationEditorSheet(
     onConfirm: suspend (TastingPlace?) -> Unit,
 ) {
     val colors = Vinarium.colors
-    val scope = rememberCoroutineScope()
     val focus = remember { FocusRequester() }
     var query by remember { mutableStateOf("") }
     var suggestions by remember { mutableStateOf<List<PlaceSuggestion>>(emptyList()) }
@@ -90,7 +89,8 @@ fun LocationEditorSheet(
     fun confirm(place: TastingPlace?) {
         saving = place
         isClearing = place == null
-        scope.launch {
+        // To its end, even once the sheet is left.
+        accountScope.launch {
             onConfirm(place)
             saving = null
             isClearing = false

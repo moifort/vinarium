@@ -20,6 +20,9 @@ enum class CameraGuidance { /** Nothing sharp in the frame yet. */ FRAMING, TOO_
 class CameraState {
     var guidance by mutableStateOf(CameraGuidance.FRAMING)
     var hasTorch by mutableStateOf(false)
+
+    /** The reader said no to the camera: there is nothing to frame nor to shoot. */
+    var isRefused by mutableStateOf(false)
     var isTorchOn by mutableStateOf(false)
 
     /** From the tap on the shutter to the photo. */

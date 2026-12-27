@@ -37,7 +37,6 @@ import com.polyforms.vinarium.features.scan.components.organisms.AddWineSheet
 import com.polyforms.vinarium.features.scan.components.organisms.AddWineSource
 import com.polyforms.vinarium.features.search.LocalSearch
 import com.polyforms.vinarium.features.search.SearchScreen
-import com.polyforms.vinarium.features.settings.JoinHouseholdSheet
 import com.polyforms.vinarium.features.settings.SettingsHomeScreen
 import com.polyforms.vinarium.features.subscription.LocalSubscriptions
 import com.polyforms.vinarium.features.wines.WineListOpening
@@ -72,12 +71,10 @@ enum class TabSelection(val symbol: String) {
  * at the bar's end, which opens a sheet rather than a tab.
  */
 @Composable
-fun ContentView(/** An invitation opened from its link. */ joinCode: String? = null, onJoinClosed: () -> Unit = {}) {
+fun ContentView() {
     var isSearching by rememberSaveable { mutableStateOf(false) }
     CompositionLocalProvider(LocalSearch provides { isSearching = true }) { Tabs(isSearching) }
     FullScreenCover(if (isSearching) Unit else null, { isSearching = false }) { SearchScreen { isSearching = false } }
-    // Every screen reads itself again once the household is joined: its bottles are now the reader's too.
-    JoinHouseholdSheet(joinCode, onJoinClosed)
 }
 
 @Composable
@@ -101,7 +98,8 @@ private fun Tabs(isSearching: Boolean) {
     }
     val subscriptions = LocalSubscriptions.current
     // Looking at a cellar without a plan: adding a bottle is the wall's offer.
-    val add = { cellar: ScanCellar? -> if (subscriptions?.isBrowsing == true) subscriptions.stopBrowsing() else adding = Adding(cellar) }
+    fun offerOr(add: () -> Unit) = if (subscriptions?.isBrowsing == true) subscriptions.stopBrowsing() else add()
+    val add = { cellar: ScanCellar? -> offerOr { adding = Adding(cellar) } }
     Box(Modifier.fillMaxSize()) {
         // A tab opened once stays composed under the others, found again as it was left.
         for (tab in content.filter { it in opened }) key(tab) {
@@ -110,7 +108,7 @@ private fun Tabs(isSearching: Boolean) {
                 NavigationStack(navigators.getValue(tab), active = isSelected && !areSettingsShown && !isSearching) {
                     when (tab) {
                         TabSelection.WINES -> WinesScreen(listOpening) { listOpening = null }
-                        TabSelection.CELLAR -> CellarScreen(caveVisit, { cellarShown = it }, onScan = { add(ScanCellar(it, isMeantForIt = true)) }, onScanFor = { scan = ScanOpening(slot = it) }, filled) { filled = null }
+                        TabSelection.CELLAR -> CellarScreen(caveVisit, { cellarShown = it }, onScan = { add(ScanCellar(it, isMeantForIt = true)) }, onScanFor = { offerOr { scan = ScanOpening(slot = it) } }, filled) { filled = null }
                         else -> DashboardScreen(
                             onOpenCellar = { select(TabSelection.CELLAR) },
                             onOpenWines = {

@@ -23,6 +23,7 @@ import com.polyforms.vinarium.ContentView
 import com.polyforms.vinarium.R
 import com.polyforms.vinarium.features.onboarding.OnboardingGate
 import com.polyforms.vinarium.features.onboarding.OnboardingScreen
+import com.polyforms.vinarium.features.settings.JoinHouseholdSheet
 import com.polyforms.vinarium.features.subscription.LocalSubscriptions
 import com.polyforms.vinarium.features.subscription.SubscriptionStore
 import com.polyforms.vinarium.features.subscription.SubscriptionWallScreen
@@ -77,8 +78,11 @@ fun AuthRoot(/** An invitation opened from its link, kept until the app is ready
                     // Behind the curtain, in its colour: no flash of another ground when it comes down again.
                     OnboardingGate.State.Loading -> Box(Modifier.fillMaxSize().background(colorResource(R.color.launch_background)))
                     OnboardingGate.State.OnboardingRequired -> OnboardingScreen(onCompleted = gate::markCompleted)
-                    OnboardingGate.State.Ready ->
-                        if (subscriptions.isWalled) SubscriptionWallScreen(subscriptions, isRevealed = curtain != Curtain.HOLDING, joinCode, onJoinClosed) else ContentView(joinCode, onJoinClosed)
+                    OnboardingGate.State.Ready -> {
+                        if (subscriptions.isWalled) SubscriptionWallScreen(subscriptions, isRevealed = curtain != Curtain.HOLDING) else ContentView()
+                        // Over both: the household may hold a plan, and the wall then lifts under the sheet.
+                        JoinHouseholdSheet(joinCode, onJoinClosed) { scope.launch { subscriptions.refresh() } }
+                    }
                     is OnboardingGate.State.Failed ->
                         EmptyState("wifi.slash", L("Connexion impossible"), state.message, action = L("Réessayer")) { attempt++ }
                 }

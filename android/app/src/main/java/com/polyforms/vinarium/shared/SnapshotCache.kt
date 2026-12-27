@@ -1,6 +1,8 @@
 package com.polyforms.vinarium.shared
 
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
@@ -30,7 +32,7 @@ class SnapshotCache<T>(
     }.getOrNull()
 
     /** A failure is swallowed: a snapshot that cannot be written costs a loader at the next launch. */
-    fun write(value: T) {
+    fun write(value: T): Unit = synchronized(SnapshotCaches) {
         runCatching {
             SnapshotCaches.folder.mkdirs()
             val fresh = File(SnapshotCaches.folder, "${file.name}.new")
@@ -39,8 +41,13 @@ class SnapshotCache<T>(
         }
     }
 
+    /** The same, away from the main thread and past the screen. It never lands once the account has left. */
+    fun keep(value: T) {
+        accountScope.launch(Dispatchers.IO) { write(value) }
+    }
+
     fun remove() {
-        file.delete()
+        runCatching { file.delete() }
     }
 }
 
@@ -49,7 +56,10 @@ object SnapshotCaches {
     internal val json = Json { ignoreUnknownKeys = true }
     val folder: File get() = File(AppContext.get().cacheDir, "snapshots")
 
-    /** What else each feature keeps in memory for the account; run by [clear]. */
+    /** Everything the account leaves on this phone's disk. Listed here: a feature not opened since the launch could not clear its own. */
+    private val folders = listOf("snapshots", "attachments", "shared", "captures")
+
+    /** What each feature keeps in memory for the account; run by [clear]. */
     private val kept = mutableListOf<() -> Unit>()
 
     fun alsoClear(forget: () -> Unit) {
@@ -57,7 +67,7 @@ object SnapshotCaches {
     }
 
     fun clear() {
-        folder.deleteRecursively()
+        synchronized(this) { for (name in folders) File(AppContext.get().cacheDir, name).deleteRecursively() }
         kept.forEach { it() }
     }
 }

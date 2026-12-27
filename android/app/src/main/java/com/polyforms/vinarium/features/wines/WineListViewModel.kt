@@ -1,10 +1,7 @@
 package com.polyforms.vinarium.features.wines
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.polyforms.vinarium.shared.L
@@ -21,12 +18,10 @@ import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.serializer
 
@@ -126,8 +121,7 @@ class WineListViewModel(opening: WineListOpening, private val scope: CoroutineSc
             hasMore = page.hasMore
             loadMoreFailed = false
             regroup()
-            val (cache, first) = cache to wines.take(PAGE_SIZE)
-            withContext(Dispatchers.IO) { cache.write(first) }
+            cache.keep(wines.take(PAGE_SIZE))
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {

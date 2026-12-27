@@ -20,15 +20,20 @@ import kotlinx.coroutines.launch
 
 /** Moves a bottle to another slot or cellar, or fills a free slot with a bottle already in one of the household's cellars, on one page. */
 @Composable
-fun BottleMoveScreen(purpose: BottleMoveModel.Purpose, cellars: List<CellarSummary> = emptyList(), onScan: () -> Unit = {}, onClose: () -> Unit, onMoved: (BottleMove, from: String) -> Unit) {
-    val model = remember { BottleMoveModel(purpose, cellars) }
+fun BottleMoveScreen(purpose: BottleMoveModel.Purpose, cellars: List<CellarSummary> = emptyList(), onScan: () -> Unit = {}, onClose: () -> Unit, /** Once written, even after the sheet is closed. */ onWritten: () -> Unit = {}, /** The sheet still being there. */ onMoved: (BottleMove, from: String) -> Unit) {
+    val written by rememberUpdatedState(onWritten)
+    val model = remember {
+        BottleMoveModel(purpose, cellars, onWritten = { move ->
+            WineDetailCache.remove(move.bottle.id)
+            move.traded?.let { WineDetailCache.remove(it.id) }
+            written()
+        })
+    }
     val scope = rememberCoroutineScope()
     val moved by rememberUpdatedState(onMoved)
     LaunchedEffect(model.cellarID) { model.load() }
     LaunchedEffect(model.phase) {
         val move = (model.phase as? BottleMoveModel.Phase.Finished)?.move ?: return@LaunchedEffect
-        WineDetailCache.remove(move.bottle.id)
-        move.traded?.let { WineDetailCache.remove(it.id) }
         moved(move, model.text(move.from))
     }
     // Leaving the sheet or the app: what is shown as done is written.

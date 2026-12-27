@@ -55,6 +55,7 @@ class HouseholdTest {
         for (link in listOf(
             "https://vinarium-prod.web.app/rejoindre/", "https://vinarium-prod.web.app/autre/K7M2QX", "https://example.com/rejoindre/K7M2QX", "http://vinarium-prod.web.app/rejoindre/K7M2QX",
             "vinarium://rejoindre", "vinarium://autre/K7M2QX", "https://vinarium-prod.web.app/rejoindre/K7M2QX/plus", "pas un lien",
+            "vinarium://rejoindre/%20", "https://vinarium-prod.web.app/rejoindre/%20%20", "vinarium://rejoindre/K7%2FM2",
         )) assertNull(link, InvitationLink.code(link))
     }
 

@@ -52,13 +52,13 @@ object InvitationLink {
     /** The code a link carries, null when it is not an invitation. */
     fun code(link: String): String? {
         val uri = runCatching { URI(link) }.getOrNull() ?: return null
-        val path = uri.path.orEmpty().split("/").filter(String::isNotEmpty)
+        val path = uri.rawPath.orEmpty().split("/").filter(String::isNotEmpty)
         val code = when {
-            uri.scheme == SCHEME && uri.host == PATH -> path.firstOrNull()
+            uri.scheme == SCHEME && uri.host == PATH -> path.singleOrNull()
             uri.scheme == "https" && uri.host == HOST && path.size == 2 && path[0] == PATH -> path[1]
             else -> null
         }
-        return code?.uppercase(Locale.ROOT)
+        return code?.uppercase(Locale.ROOT)?.takeIf { it.matches(Regex("[A-Z0-9]+")) }
     }
 }
 

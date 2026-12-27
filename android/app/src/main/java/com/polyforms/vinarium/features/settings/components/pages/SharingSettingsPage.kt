@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -115,7 +116,7 @@ private fun Members(household: Household, onRemove: (HouseholdMember) -> Unit, o
     }
     FormSection(L("Invitations")) {
         if (household.invitations.isEmpty()) FormRow(divider = false) { Text(L("Aucun code actif"), style = Vinarium.type.body, color = colors.secondaryLabel) }
-        for (invite in household.invitations) {
+        for (invite in household.invitations) key(invite.code) {
             InviteCodeCard(invite.code, invite.expiryText(), { onAction(SharingAction.Copy(invite.code)) }, { onAction(SharingAction.Mail(invite.code)) }) { onRevoke(invite.code) }
             if (invite != household.invitations.last()) VinariumDivider(Modifier.padding(start = 16.dp))
         }

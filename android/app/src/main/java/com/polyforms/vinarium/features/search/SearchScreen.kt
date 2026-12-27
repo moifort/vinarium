@@ -20,7 +20,7 @@ fun SearchScreen(onClose: () -> Unit) {
         val model = remember { SearchViewModel(scope) }
         ReloadOnChange { if (model.hasActiveSearch) model.search() }
         SearchPage(
-            model.query, model.filters, model.results, model.hasActiveSearch, model.isLoading, model::type, model::turn, onClose, startsTyping = navigator.depth == 0 && model.query.isEmpty(),
+            model.query, model.filters, model.results, model.hasActiveSearch, model.isLoading, model.hasFailed, model::type, model::turn, onClose, startsTyping = navigator.depth == 0 && model.query.isEmpty(),
         ) { wine ->
             WineDetailCache.prefetch(wine.id)
             navigator.push { WineDetailScreen(wine.id, WinePreview.of(wine)) }

@@ -206,6 +206,19 @@ class BottleMoveTest {
     }
 
     @Test
+    fun `a move written once the sheet is closed is still told`() = runBlocking {
+        val written = mutableListOf<BottleMove>()
+        val server = Server(grid(a1 to pavillon))
+        val model = BottleMoveModel(Purpose.Place(pavillon, at(bas, a1)), listOf(bas), null, server, now, sleep = { undoTime.await() }, onWritten = { written += it })
+        model.load()
+        model.tap(c1)
+        assertTrue(written.isEmpty())
+        model.writeNow()
+        assertEquals(listOf(pavillon.id to at(bas, c1)), server.moves)
+        assertEquals(at(bas, c1), written.single().to)
+    }
+
+    @Test
     fun `a failed read says so, a deleted cellar gives way to the primary one`() = runBlocking {
         val failing = object : BottleMoveClient {
             override suspend fun grid(cellarID: String?): MoveGrid? = error("offline")

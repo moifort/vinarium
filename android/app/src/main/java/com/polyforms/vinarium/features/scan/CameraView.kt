@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,8 +50,10 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect as ComposeRect
 import androidx.compose.ui.geometry.Size as ViewSize
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -110,6 +113,7 @@ fun CameraView(
     // Back from the settings, where the camera may have been allowed.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (!granted) granted = context.allowsCamera() }
     LaunchedEffect(Unit) { if (!granted) ask.launch(Manifest.permission.CAMERA) }
+    SideEffect { state.isRefused = refused && !granted }
     if (granted) return LiveCamera(state, hasViewfinder, onCapture)
     if (refused) VinariumTheme(dark = true) {
         EmptyState("camera.fill", L("Caméra indisponible"), L("Autoriser l'accès à la caméra dans les réglages permet de scanner une étiquette."), L("Autoriser"), {
@@ -159,7 +163,8 @@ private class CameraSession(context: Context, private val state: CameraState, pr
     suspend fun open(owner: LifecycleOwner) {
         try {
             val provider = ProcessCameraProvider.awaitInstance(view.context)
-            while (view.viewPort == null) withFrameNanos {}
+            // The view is laid out on the frame after its size is known.
+            do withFrameNanos {} while (view.viewPort == null)
             if (isClosed) return
             this.provider = provider
             provider.unbindAll()
@@ -178,6 +183,7 @@ private class CameraSession(context: Context, private val state: CameraState, pr
         preview.surfaceProvider = view.surfaceProvider
         val analysis = ImageAnalysis.Builder().setResolutionSelector(upTo(Size(1440, 1080))).setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
         analysis.setAnalyzer(frames, reader(ViewSize(view.width.toFloat(), view.height.toFloat())))
+        view.display?.let { capture.targetRotation = it.rotation }
         val group = UseCaseGroup.Builder().addUseCase(preview).addUseCase(capture).addUseCase(analysis).setViewPort(checkNotNull(view.viewPort)).build()
         camera = provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, group).also { camera ->
             state.hasTorch = camera.cameraInfo.hasFlashUnit()
@@ -263,7 +269,9 @@ private fun LiveCamera(state: CameraState, hasViewfinder: Boolean, onCapture: (B
     }
     // Shots asked before this camera opened are not its own.
     val before = remember { state.shots }
-    LaunchedEffect(owner) { session.open(owner) }
+    // Bound again when the window changes size or turns: what is metered and kept follows what is shown.
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    LaunchedEffect(owner, size) { if (size != IntSize.Zero) session.open(owner) }
     DisposableEffect(Unit) {
         onDispose {
             session.close()
@@ -275,5 +283,5 @@ private fun LiveCamera(state: CameraState, hasViewfinder: Boolean, onCapture: (B
     // Never lit on its own: glass sends the light straight back.
     LaunchedEffect(session.camera, state.isTorchOn) { session.camera?.takeIf { state.hasTorch }?.cameraControl?.enableTorch(state.isTorchOn) }
     LaunchedEffect(state.shots) { if (state.shots != before) session.shoot()?.let { latest(it) } }
-    AndroidView({ session.view }, Modifier.fillMaxSize())
+    AndroidView({ session.view }, Modifier.fillMaxSize().onSizeChanged { size = it })
 }

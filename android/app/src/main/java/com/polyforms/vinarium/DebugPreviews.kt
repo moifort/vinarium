@@ -191,8 +191,8 @@ fun DebugPreviews(name: String) {
             "dashboardShelves" -> DashboardPage(DashboardFixtures.home.copy(featured = emptyList(), cellars = emptyList())) {}
             "dashboardEmpty" -> DashboardPage(DashboardFixtures.empty) {}
             "favoriteSheet" -> FavoriteConfirmationSheet(DashboardFixtures.home.featured[2], false, {}) {}
-            "search" -> SearchPage("margaux", SearchFilters(colors = setOf(WineColor.RED)), SearchResults(WinesShowcaseFixtures.list.map { SearchHit(it, emptyList()) }, 80), true, false, {}, {}, {}) {}
-            "searchStart" -> SearchPage("", SearchFilters(), SearchResults(), false, false, {}, {}, {}) {}
+            "search" -> SearchPage("margaux", SearchFilters(colors = setOf(WineColor.RED)), SearchResults(WinesShowcaseFixtures.list.map { SearchHit(it, emptyList()) }, 80), true, false, false, {}, {}, {}) {}
+            "searchStart" -> SearchPage("", SearchFilters(), SearchResults(), false, false, false, {}, {}, {}) {}
             "cellar" -> CellarPage(CellarFixtures.cave(), onAction = {})
             "cellarOne" -> CellarPage(CellarFixtures.cave("bas"), onAction = {})
             "cellarFree" -> CellarPage(CellarFixtures.cave("garage", freeOnly = true), onAction = {})

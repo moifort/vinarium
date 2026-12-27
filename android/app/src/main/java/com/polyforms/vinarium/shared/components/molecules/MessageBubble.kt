@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.polyforms.vinarium.PreviewSurface
 import com.polyforms.vinarium.shared.L
+import com.polyforms.vinarium.shared.accountScope
 import com.polyforms.vinarium.shared.components.atoms.ToolbarIconButton
 import com.polyforms.vinarium.shared.components.styles.PlainTextField
 import com.polyforms.vinarium.shared.components.styles.Symbol
@@ -125,7 +126,6 @@ fun MessageBubble(
 @Composable
 fun MessageComposer(current: String?, onCancel: () -> Unit, onSave: suspend (String?) -> Boolean) {
     val colors = Vinarium.colors
-    val scope = rememberCoroutineScope()
     val focus = remember { FocusRequester() }
     var text by remember { mutableStateOf(current.orEmpty()) }
     var isSaving by remember { mutableStateOf(false) }
@@ -147,7 +147,8 @@ fun MessageComposer(current: String?, onCancel: () -> Unit, onSave: suspend (Str
                     Symbol("arrow.up.circle.fill"), L("Enregistrer"),
                     Modifier.padding(vertical = 4.dp).size(36.dp).plainClickable(canSave) {
                         isSaving = true
-                        scope.launch { if (!onSave(edited)) isSaving = false }
+                        // To its end, even once the bar is left.
+                        accountScope.launch { if (!onSave(edited)) isSaving = false }
                     },
                     tint = if (canSave) colors.blue else colors.tertiaryLabel,
                 )

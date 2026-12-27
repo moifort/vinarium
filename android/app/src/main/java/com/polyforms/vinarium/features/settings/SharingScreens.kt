@@ -3,7 +3,6 @@ package com.polyforms.vinarium.features.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import com.polyforms.vinarium.features.settings.components.pages.JoinHouseholdPage
 import com.polyforms.vinarium.features.settings.components.pages.SharingAction
@@ -22,15 +21,14 @@ import kotlinx.coroutines.launch
 internal fun SharingSettingsScreen(initial: SharingSummary?) {
     val navigator = currentNavigator
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val model = remember { SharingViewModel(initial) }
     LaunchedEffect(Unit) { model.load() }
     SharingSettingsPage(model.sharing?.household, model.isLoading, model.loadError, model.isWorking, onRefresh = model::load, onBack = navigator::pop) { action ->
         when (action) {
-            SharingAction.Invite -> scope.launch { model.invite() }
-            is SharingAction.Join -> scope.launch { model.join(action.code) }
-            is SharingAction.Remove -> scope.launch { model.remove(action.member.userID) }
-            is SharingAction.Revoke -> scope.launch { model.revoke(action.code) }
+            SharingAction.Invite -> accountScope.launch { model.invite() }
+            is SharingAction.Join -> accountScope.launch { model.join(action.code) }
+            is SharingAction.Remove -> accountScope.launch { model.remove(action.member.userID) }
+            is SharingAction.Revoke -> accountScope.launch { model.revoke(action.code) }
             is SharingAction.Copy -> context.copyText(InvitationLink.url(action.code))
             is SharingAction.Mail -> context.composeMail(InvitationLink.mailSubject, InvitationLink.mailBody(action.code))
         }

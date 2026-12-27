@@ -6,12 +6,9 @@ import androidx.compose.runtime.setValue
 import com.polyforms.vinarium.features.wines.WinePreview
 import com.polyforms.vinarium.shared.AnalyticsEvent
 import com.polyforms.vinarium.shared.SnapshotCache
-import com.polyforms.vinarium.shared.appScope
 import com.polyforms.vinarium.shared.reportError
 import com.polyforms.vinarium.shared.trackOnce
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.serialization.serializer
 
 /**
@@ -35,7 +32,7 @@ class DashboardModel(private val client: DashboardClient = DashboardClient.live)
             // A reload asked since carries the newer answer.
             if (asked != generation) return
             data = fetched
-            appScope.launch(Dispatchers.IO) { cache.write(fetched) }
+            cache.keep(fetched)
             if (fetched.bottleCount >= STOCKED) trackOnce(AnalyticsEvent.CellarStocked(fetched.bottleCount))
         } catch (error: Exception) {
             if (error is CancellationException) throw error

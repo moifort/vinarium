@@ -1,17 +1,16 @@
 package com.polyforms.vinarium.features.wines
 
-import androidx.compose.foundation.layout.size
 import com.polyforms.vinarium.features.cellar.CellarSummary
 import com.polyforms.vinarium.shared.SnapshotCache
 import com.polyforms.vinarium.shared.SnapshotCaches
 import com.polyforms.vinarium.shared.accountScope
 import java.io.File
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.serialization.builtins.ListSerializer
@@ -64,22 +63,30 @@ object WineDetailCache {
     }
 
     /** The answer of the request on its way, or of a new one. */
-    suspend fun fetch(id: String, isForced: Boolean = false): Entry = request(id, isForced).await()
+    suspend fun fetch(id: String, isForced: Boolean = false, client: WineClient = WineClient.live): Entry = request(id, isForced, client).await()
 
-    private fun request(id: String, isForced: Boolean): Deferred<Entry> {
+    private fun request(id: String, isForced: Boolean, client: WineClient = WineClient.live): Deferred<Entry> {
         if (!isForced) inFlight[id]?.takeIf { it.isActive }?.let { return it }
         val account = generation
-        return accountScope.async {
-            val (detail, cellars) = WineClient.live.detail(id)
+        lateinit var mine: Deferred<Entry>
+        mine = accountScope.async(start = CoroutineStart.LAZY) {
+            val (detail, cellars) = client.detail(id)
             if (account == generation) {
                 if (cellars.isNotEmpty()) updateCellars(cellars)
-                store(detail, cellars)
+                // Asked again or changed since: this answer is from before.
+                if (inFlight[id] === mine) store(detail, cellars)
             }
             Entry(detail, cellars.ifEmpty { latestCellars })
-        }.also { inFlight[id] = it }
+        }
+        inFlight[id] = mine
+        mine.start()
+        return mine
     }
 
-    fun update(detail: WineDetail) = store(detail, entries[detail.id]?.cellars.orEmpty())
+    fun update(detail: WineDetail) {
+        inFlight.remove(detail.id)
+        store(detail, entries[detail.id]?.cellars.orEmpty())
+    }
 
     private fun store(detail: WineDetail, cellars: List<CellarSummary>) {
         entries[detail.id] = Entry(detail, cellars.ifEmpty { latestCellars })

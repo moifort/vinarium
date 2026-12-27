@@ -1,6 +1,5 @@
 package com.polyforms.vinarium.features.wines
 
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,7 +65,7 @@ class WinesViewModel(private val client: WineClient = WineClient.live, private v
                 withContext(Dispatchers.Default) { WinesShowcase.of(lists[0], lists[1], lists[2], lists[3], lists[4]) }
             }
             showcase = fetched
-            withContext(Dispatchers.IO) { cache.write(fetched) }
+            cache.keep(fetched)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {

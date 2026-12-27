@@ -8,7 +8,6 @@ import android.util.LruCache
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.key
 import androidx.core.graphics.createBitmap
 import com.polyforms.vinarium.graphql.DeleteAttachmentMutation
 import com.polyforms.vinarium.graphql.PrepareAttachmentUploadMutation
@@ -19,8 +18,10 @@ import com.polyforms.vinarium.shared.GraphQLClient
 import com.polyforms.vinarium.shared.Moment
 import com.polyforms.vinarium.shared.SnapshotCaches
 import com.polyforms.vinarium.shared.parseDate
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import java.time.Instant
@@ -99,6 +100,18 @@ object AttachmentClient {
     }
 }
 
+/** At most `limit` bytes: a file picked may be larger than the memory. */
+internal fun InputStream.readUpTo(limit: Int): ByteArray {
+    val out = ByteArrayOutputStream()
+    val chunk = ByteArray(64 * 1024)
+    while (out.size() < limit) {
+        val read = read(chunk, 0, minOf(chunk.size, limit - out.size()))
+        if (read < 0) break
+        out.write(chunk, 0, read)
+    }
+    return out.toByteArray()
+}
+
 /**
  * The photos and the first pages of the documents already pulled down, by the attachment's own id
  * rather than by its short-lived address: reopening a sheet shows them at once. A document's page
@@ -111,7 +124,7 @@ object AttachmentImages {
     private val folder get() = File(AppContext.get().cacheDir, "attachments")
 
     init {
-        SnapshotCaches.alsoClear(::clear)
+        SnapshotCaches.alsoClear(memory::evictAll)
     }
 
     fun cached(id: String): Bitmap? = memory.get(id)
@@ -141,12 +154,6 @@ object AttachmentImages {
     fun remove(id: String) {
         memory.remove(id)
         File(folder, id.replace('/', '_')).delete()
-    }
-
-    fun clear() {
-        memory.evictAll()
-        folder.deleteRecursively()
-        File(AppContext.get().cacheDir, "shared").deleteRecursively()
     }
 
     /** No larger than a thumbnail needs: the photo is up to 2048 pixels a side. */

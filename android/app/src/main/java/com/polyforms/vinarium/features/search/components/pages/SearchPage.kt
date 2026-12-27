@@ -40,7 +40,7 @@ import com.polyforms.vinarium.shared.platform.ScreenBar
 /** The filters, the hits by kind, and the field above the keyboard (`SearchPage.swift`). */
 @Composable
 fun SearchPage(
-    query: String, filters: SearchFilters, results: SearchResults, hasActiveSearch: Boolean, isLoading: Boolean, onQuery: (String) -> Unit, onFilters: (SearchFilters) -> Unit,
+    query: String, filters: SearchFilters, results: SearchResults, hasActiveSearch: Boolean, isLoading: Boolean, hasFailed: Boolean, onQuery: (String) -> Unit, onFilters: (SearchFilters) -> Unit,
     onClose: () -> Unit, startsTyping: Boolean = false, onWine: (Wine) -> Unit,
 ) = Column(Modifier.fillMaxSize().background(Vinarium.colors.background).navigationBarsPadding().imePadding()) {
     val colors = Vinarium.colors
@@ -63,7 +63,8 @@ fun SearchPage(
             !hasActiveSearch -> EmptyState("magnifyingglass", L("Rechercher"), L("Un nom de vin, un producteur, un millésime ou une personne — ou affinez avec les filtres ci-dessus."))
             groups.isNotEmpty() -> LazyColumn(Modifier.fillMaxSize().background(colors.groupedBackground), contentPadding = PaddingValues(bottom = 24.dp)) { wineGroups(groups, onWine = onWine) }
             isLoading -> LoadingState(label = L("Recherche…"))
-            // A failure shows nothing: the next keystroke or filter searches again.
+            // The next keystroke or filter searches again.
+            hasFailed -> Unit
             else -> EmptyState("magnifyingglass", L("Aucun résultat"), L("Aucun vin ne correspond à cette recherche."))
         }
     }
@@ -76,5 +77,5 @@ fun SearchPage(
 @Composable
 private fun SearchPagePreview() = PreviewSurface {
     val hits = WinesShowcaseFixtures.list.map { SearchHit(it, emptyList()) }
-    SearchPage("margaux", SearchFilters(), SearchResults(hits, 80), true, false, {}, {}, {}) {}
+    SearchPage("margaux", SearchFilters(), SearchResults(hits, 80), true, false, false, {}, {}, {}) {}
 }

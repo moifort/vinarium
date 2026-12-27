@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** One bottle's page: what it holds, its calls, and what each sheet saves (`WineDetailView.swift`). */
-class WineDetailModel(val wineID: String, private val preview: WinePreview?, private val client: WineClient = WineClient.live) {
+class WineDetailModel(val wineID: String, private val preview: WinePreview?, private val client: WineClient = WineClient.live, private val photoCache: CompanionPhotoCache = CompanionPhotoCache()) {
     private val cached = WineDetailCache.entry(wineID)
     var detail by mutableStateOf(cached?.detail)
         private set
@@ -36,7 +36,6 @@ class WineDetailModel(val wineID: String, private val preview: WinePreview?, pri
     private var isUploading by mutableStateOf(false)
     private var addedAttachmentID by mutableStateOf<String?>(null)
     private var revision = 0
-    private val photoCache = CompanionPhotoCache()
 
     /** What a sheet's save failed with, and what the page's own actions did. */
     val sheet = ActionRunner()
@@ -77,7 +76,7 @@ class WineDetailModel(val wineID: String, private val preview: WinePreview?, pri
         if (isForced && detail != null) isRefreshing = true
         val asked = revision
         try {
-            val loaded = WineDetailCache.fetch(wineID, isForced)
+            val loaded = WineDetailCache.fetch(wineID, isForced, client)
             // A read started before an edit must not undo it.
             if (asked == revision) {
                 cellars = loaded.cellars

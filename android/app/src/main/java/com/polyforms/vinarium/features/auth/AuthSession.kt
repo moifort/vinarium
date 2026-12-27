@@ -1,9 +1,11 @@
 package com.polyforms.vinarium.features.auth
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.core.content.edit
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.exceptions.ClearCredentialException
@@ -26,15 +28,16 @@ class AuthSession {
     var user by mutableStateOf<FirebaseUser?>(auth?.currentUser)
         private set
 
+    private val store = AppContext.get().getSharedPreferences("session", Context.MODE_PRIVATE)
+    private val belongings = Belongings({ store.getString("uid", null) }, { uid -> store.edit { putString("uid", uid) } }) {
+        LaunchMemory.live.clear()
+        AccountScope.renew()
+        SnapshotCaches.clear()
+    }
+
     private val listener = FirebaseAuth.AuthStateListener {
-        val previous = user?.uid
+        belongings.follow(it.currentUser?.uid)
         user = it.currentUser
-        // A session may also end by itself, when Firebase revokes it: what is kept belongs to who left.
-        if (previous != null && previous != user?.uid) {
-            LaunchMemory.live.clear()
-            AccountScope.renew()
-            SnapshotCaches.clear()
-        }
         report(user)
     }
 
@@ -60,6 +63,18 @@ class AuthSession {
     /** Names the account behind a crash report: its uid alone, never an email nor a name. */
     private fun report(user: FirebaseUser?) {
         if (Sentry.isEnabled()) Sentry.setUser(user?.let { User().apply { id = it.uid } })
+    }
+}
+
+/**
+ * What this phone keeps belongs to one account, remembered on disk: a session may also end by itself,
+ * revoked by Firebase, even while the app is closed.
+ */
+internal class Belongings(private val owner: () -> String?, private val give: (String?) -> Unit, private val forget: () -> Unit) {
+    fun follow(uid: String?) {
+        if (owner() == uid) return
+        forget()
+        give(uid)
     }
 }
 

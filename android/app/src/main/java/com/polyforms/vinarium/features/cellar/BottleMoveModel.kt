@@ -60,6 +60,8 @@ class BottleMoveModel(
     /** How long a move can be undone, in milliseconds. */
     val undoDelay: Long = 1800,
     private val sleep: suspend (Long) -> Unit = { delay(it) },
+    /** Told of a move once written, even after the sheet is closed. */
+    private val onWritten: (BottleMove) -> Unit = {},
 ) {
     sealed interface Purpose {
         /** A bottle looks for its place. */
@@ -324,19 +326,24 @@ class BottleMoveModel(
         }
         try {
             client.move(move.bottle.id, move.to)
-            phase = Phase.Finished(move)
+            finish(move)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
             // The answer may be all that was lost: the cellar tells.
             if (quietly { client.grid(move.to.cellarID) }?.place(move.bottle.id) == move.to) {
-                phase = Phase.Finished(move)
+                finish(move)
                 return
             }
             giveBack(move)
             phase = Phase.Choosing
             error = reportError(failure)
         }
+    }
+
+    private fun finish(move: BottleMove) {
+        onWritten(move)
+        phase = Phase.Finished(move)
     }
 
     private companion object {
