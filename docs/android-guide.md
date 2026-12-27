@@ -81,7 +81,7 @@ What is ported, in the order the nights follow: a screen comes after those that 
 | 0 | Shell: launch, update screen, sign-in, tabs | `ContentView`, `Shared`, `Features/Auth` | Porté (6daabeaa) |
 | 1 | Onboarding | `Features/Onboarding` | Porté (6daabeaa) |
 | 2 | Settings: profile, sign out, account deletion, cellars, import and export, changelog, feedback | `Features/Settings` | Porté (9bbc1e3c) |
-| 3 | Subscription wall, read-only cellar, offer; the Premium row of the settings, and the App Store named in the account deletion's copy | `Features/Subscription` | À porter |
+| 3 | Subscription wall, read-only cellar, offer; nothing to buy before Google Play (`SubscriptionStore.offers`) | `Features/Subscription` | Porté (9bbc1e3c) |
 | 4 | Bottle and label drawings | `Shared` | Porté (9bbc1e3c) |
 | 5 | Wine list, filters | `Features/Wines` (`WinesScreen`, `WineList*`) | À porter |
 | 6 | Wine page: facts, tastings, comments, prices, attachments | `Features/Wines` (`WineDetail*`, the rest) | À porter |

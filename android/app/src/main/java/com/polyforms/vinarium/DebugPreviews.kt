@@ -23,6 +23,11 @@ import com.polyforms.vinarium.features.settings.components.pages.FeedbackPage
 import com.polyforms.vinarium.features.settings.components.pages.ImportExportPage
 import com.polyforms.vinarium.features.settings.components.pages.ProfileSettingsPage
 import com.polyforms.vinarium.features.settings.components.pages.SettingsHomePage
+import com.polyforms.vinarium.features.subscription.PremiumOffer
+import com.polyforms.vinarium.features.subscription.PremiumTrigger
+import com.polyforms.vinarium.features.subscription.components.pages.PremiumPage
+import com.polyforms.vinarium.features.subscription.components.pages.SubscriptionWallPage
+import com.polyforms.vinarium.features.subscription.components.pages.WallKind
 import com.polyforms.vinarium.shared.FeedbackKind
 import com.polyforms.vinarium.shared.components.organisms.SpinningBottle
 import com.polyforms.vinarium.shared.components.styles.Vinarium
@@ -43,7 +48,7 @@ fun DebugPreviews(name: String) {
             "onboarding-preset" -> PresetChoicePage(cellarPresets, {}, {})
             "onboarding-dimensions" -> DimensionsPage(12, 6, 2, {}, {}, {}, {}, {})
             "onboarding-summary" -> SummaryPage("Camille", 12, 6, 2, isSubmitting = false, {}, {})
-            "settings" -> SettingsHomePage("Camille Martin", 3, 2, "v1.0 (1)", {}, {})
+            "settings" -> SettingsHomePage("Camille Martin", 3, 2, "v1.0 (1)", true, {}, {})
             "settings-profile" -> ProfileSettingsPage(Account("a1b2c3d4e5f6", "Camille Martin", "camille@example.com"), "Camille", false, null, false, null, {}, {}, {}, {})
             "settings-cellars" -> CellarsSettingsPage(debugCellars, null, {}, {}, {}, {})
             "settings-cellar" -> CellarSettingsPage(debugCellars[1], "Garage", {}, {}, {}, {}, {})
@@ -53,6 +58,10 @@ fun DebugPreviews(name: String) {
             "settings-feedback" -> FeedbackPage(FeedbackKind.BUG, "", false, {}, {}, {}, {})
             "settings-feedback-sent" -> FeedbackPage(FeedbackKind.BUG, "", true, {}, {}, {}, {})
             "drawnBottles", "templateBottles", "familyBottles" -> DebugBottles(name)
+            "wallTrial" -> SubscriptionWallPage(WallKind.TRIAL, PremiumOffer.preview, 0.42, onAction = {})
+            "wallLapsed" -> SubscriptionWallPage(WallKind.LAPSED, PremiumOffer.preview, 0.42, keepsCellar = true, onAction = {})
+            "wallUnavailable" -> SubscriptionWallPage(WallKind.LAPSED, emptyList(), null, onAction = {})
+            "premiumPage" -> PremiumPage(PremiumTrigger.DISCOVER, PremiumOffer.preview, 0.37, false, false, {}, {})
             "spinningBottle" -> SpinningBottle()
             "app" -> ContentView()
             else -> error("No preview named $name")

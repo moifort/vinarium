@@ -16,6 +16,7 @@ import com.polyforms.vinarium.shared.components.styles.ActionRow
 import com.polyforms.vinarium.shared.components.styles.FormSection
 import com.polyforms.vinarium.shared.components.styles.Vinarium
 import com.polyforms.vinarium.shared.platform.FormPage
+import com.polyforms.vinarium.shared.platform.PageExit
 
 @Composable
 fun ImportExportPage(
@@ -25,14 +26,17 @@ fun ImportExportPage(
     onExport: () -> Unit,
     onImport: () -> Unit,
     onBack: () -> Unit,
+    /** False behind the wall: an account without a plan only takes its data out. */
+    allowsImport: Boolean = true,
+    exit: PageExit = PageExit.BACK,
 ) {
     val colors = Vinarium.colors
-    FormPage(L("Importer / Exporter"), onBack) {
+    FormPage(if (allowsImport) L("Importer / Exporter") else L("Exporter"), onBack, exit) {
         FormSection(
             L("Exporter"),
             L("Génère un fichier JSON contenant l'ensemble de tes vins, placements en cave, dégustations, recommandations, cadeaux et historique."),
         ) { ActionRow(L("Exporter mes données"), "square.and.arrow.up", enabled = !isWorking, onClick = onExport) }
-        FormSection(
+        if (allowsImport) FormSection(
             L("Importer"),
             L("Remplace l'intégralité de tes données par celles du fichier sélectionné. Cette action est irréversible."),
         ) { ActionRow(L("Importer un fichier JSON"), "square.and.arrow.down", enabled = !isWorking, onClick = onImport) }

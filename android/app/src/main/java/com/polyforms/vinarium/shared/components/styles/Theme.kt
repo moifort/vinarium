@@ -1,6 +1,10 @@
 package com.polyforms.vinarium.shared.components.styles
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -10,17 +14,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.polyforms.vinarium.PreviewSurface
 
 /**
@@ -42,13 +43,20 @@ data class VinariumColors(
     val fill: Color,
     val secondaryFill: Color,
     val tertiaryFill: Color,
-    /** `Color.wineInk`: the links, the selected tab and the small accents. */
+    /** `.tint`: the system blue iOS draws its buttons, links and selected tab in. */
     val accent: Color,
+    /** `Color.wineInk`: the wine red of a page's own links and small accents. */
+    val wineInk: Color,
+    /** `Color.wineWash`: a veil of wine under a chosen row. */
+    val wineWash: Color,
+    /** `Color.winePlanLit` and `Color.planSlot`: a bottle and an empty place on a cellar's plan. */
+    val planLit: Color,
+    val planSlot: Color,
     /** What reads on the accent. */
     val onAccent: Color,
     /** `Color.wine`: the wine red of the shapes, the same in both appearances. */
     val wine: Color,
-    /** `Color.wineButton`: the main button's fill, white written on it. */
+    /** `Color.wineButton`: the fill of a wine page's main button, white written on it. */
     val wineButton: Color,
     val blue: Color,
     val green: Color,
@@ -79,22 +87,26 @@ val LightColors = VinariumColors(
     fill = Color(0x33787880),
     secondaryFill = Color(0x29787880),
     tertiaryFill = Color(0x1F767680),
-    accent = Color(0xFF8B2442),
+    accent = Color(0xFF0088FF),
+    wineInk = Color(0xFF8B2442),
+    wineWash = Color(0x12912344),
+    planLit = Color(0xFF8B2442),
+    planSlot = Color(0x24000000),
     onAccent = Color(0xFFFFFFFF),
     wine = Color(0xFF8B2442),
     wineButton = Color(0xFF84223E),
-    blue = Color(0xFF007AFF),
+    blue = Color(0xFF0088FF),
     green = Color(0xFF34C759),
-    red = Color(0xFFFF3B30),
-    orange = Color(0xFFFF9500),
+    red = Color(0xFFFF383C),
+    orange = Color(0xFFFF8D28),
     yellow = Color(0xFFFFCC00),
     pink = Color(0xFFFF2D55),
-    purple = Color(0xFFAF52DE),
-    indigo = Color(0xFF5856D6),
-    teal = Color(0xFF30B0C7),
-    cyan = Color(0xFF32ADE6),
-    mint = Color(0xFF00C7BE),
-    brown = Color(0xFFA2845E),
+    purple = Color(0xFFCB30E0),
+    indigo = Color(0xFF6155F5),
+    teal = Color(0xFF00C3D0),
+    cyan = Color(0xFF00C0E8),
+    mint = Color(0xFF00C8B3),
+    brown = Color(0xFFAC7F5E),
     gray = Color(0xFF8E8E93),
 )
 
@@ -112,22 +124,26 @@ val DarkColors = VinariumColors(
     fill = Color(0x5C787880),
     secondaryFill = Color(0x52787880),
     tertiaryFill = Color(0x3D767680),
-    accent = Color(0xFFD95674),
+    accent = Color(0xFF0091FF),
+    wineInk = Color(0xFFD95674),
+    wineWash = Color(0x3D8B2442),
+    planLit = Color(0xFFD2D0D5),
+    planSlot = Color(0x4DFFFFFF),
     onAccent = Color(0xFFFFFFFF),
     wine = Color(0xFF8B2442),
     wineButton = Color(0xFF84223E),
-    blue = Color(0xFF0A84FF),
+    blue = Color(0xFF0091FF),
     green = Color(0xFF30D158),
-    red = Color(0xFFFF453A),
-    orange = Color(0xFFFF9F0A),
-    yellow = Color(0xFFFFD60A),
+    red = Color(0xFFFF4245),
+    orange = Color(0xFFFF9230),
+    yellow = Color(0xFFFFD600),
     pink = Color(0xFFFF375F),
-    purple = Color(0xFFBF5AF2),
-    indigo = Color(0xFF5E5CE6),
-    teal = Color(0xFF40C8E0),
-    cyan = Color(0xFF64D2FF),
-    mint = Color(0xFF63E6E2),
-    brown = Color(0xFFAC8E68),
+    purple = Color(0xFFDB34F2),
+    indigo = Color(0xFF6D7CFF),
+    teal = Color(0xFF00D2E0),
+    cyan = Color(0xFF3CD3FE),
+    mint = Color(0xFF00DAC3),
+    brown = Color(0xFFB78A66),
     gray = Color(0xFF8E8E93),
 )
 

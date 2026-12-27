@@ -111,7 +111,6 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.ViewColumn
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.WifiOff
-import androidx.compose.material.icons.rounded.WineBar
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -147,6 +146,7 @@ private val symbols: Map<String, ImageVector> = mapOf(
     "chevron.forward" to Icons.Rounded.ChevronRight,
     "chevron.left" to Icons.Rounded.ChevronLeft,
     "chevron.right" to Icons.Rounded.ChevronRight,
+    "circle" to Icons.Rounded.RadioButtonUnchecked,
     "circle.dashed" to Icons.Rounded.RadioButtonUnchecked,
     "circle.fill" to Icons.Rounded.Circle,
     "clock.arrow.circlepath" to Icons.Rounded.History,
@@ -231,8 +231,6 @@ private val symbols: Map<String, ImageVector> = mapOf(
     "tray.full" to Icons.Outlined.Inbox,
     "viewfinder" to Icons.Rounded.CropFree,
     "wifi.slash" to Icons.Rounded.WifiOff,
-    "wineglass" to Icons.Rounded.WineBar,
-    "wineglass.fill" to Icons.Rounded.WineBar,
     "xmark" to Icons.Rounded.Close,
     "xmark.circle.fill" to Icons.Rounded.Cancel,
 )

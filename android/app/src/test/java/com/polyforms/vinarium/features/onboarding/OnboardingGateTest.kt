@@ -24,11 +24,11 @@ class OnboardingGateTest {
     private val open = LaunchState(onboardingCompleted = true, hasPlan = true)
 
     @Test
-    fun `the onboarding comes before the subscription, and the subscription before the app`() = runTest {
+    fun `the onboarding comes before the app, whatever the plan`() = runTest {
         suspend fun opened(launch: LaunchState) = OnboardingGate("u1", Server { launch }, Memory()).apply { refresh() }.state
         assertEquals(State.OnboardingRequired, opened(LaunchState(onboardingCompleted = false, hasPlan = false)))
         assertEquals(State.OnboardingRequired, opened(LaunchState(onboardingCompleted = false, hasPlan = true)))
-        assertEquals(State.Walled, opened(LaunchState(onboardingCompleted = true, hasPlan = false)))
+        assertEquals(State.Ready, opened(LaunchState(onboardingCompleted = true, hasPlan = false)))
         assertEquals(State.Ready, opened(open))
     }
 
@@ -64,23 +64,21 @@ class OnboardingGateTest {
     @Test
     fun `the server has the last word on what was remembered`() = runTest {
         val memory = Memory(mutableMapOf("u1" to open))
-        val gate = OnboardingGate("u1", Server { open.copy(hasPlan = false) }, memory)
+        val told = mutableListOf<Boolean>()
+        val gate = OnboardingGate("u1", Server { LaunchState(onboardingCompleted = true, hasPlan = false) }, memory) { told += it.hasPlan }
         gate.refresh()
-        assertEquals(State.Walled, gate.state)
+        assertEquals(listOf(true, false), told)
+        // The plan is gone, the cellar it filled is not.
         assertEquals(open.copy(hasPlan = false), memory.read("u1"))
     }
 
     @Test
-    fun `a setup just saved leads to the wall or to the app, by the plan`() = runTest {
-        suspend fun afterSetup(hasPlan: Boolean): Pair<State, LaunchState?> {
-            val memory = Memory()
-            val gate = OnboardingGate("u1", Server { LaunchState(onboardingCompleted = false, hasPlan) }, memory)
-            gate.refresh()
-            gate.markCompleted()
-            assertNull(memory.read("u2"))
-            return gate.state to memory.read("u1")
-        }
-        assertEquals(State.Ready to open, afterSetup(hasPlan = true))
-        assertEquals(State.Walled to open.copy(hasPlan = false), afterSetup(hasPlan = false))
+    fun `a setup just saved opens the app, and keeps the plan the launch read`() = runTest {
+        val memory = Memory()
+        val gate = OnboardingGate("u1", Server { LaunchState(onboardingCompleted = false, hasPlan = true) }, memory)
+        gate.refresh()
+        gate.markCompleted()
+        assertEquals(State.Ready to open, gate.state to memory.read("u1"))
+        assertNull(memory.read("u2"))
     }
 }

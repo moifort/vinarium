@@ -1,7 +1,6 @@
 package com.polyforms.vinarium.shared.platform
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,14 +9,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -27,7 +21,6 @@ import com.polyforms.vinarium.shared.L
 import com.polyforms.vinarium.shared.components.atoms.ToolbarIconButton
 import com.polyforms.vinarium.shared.components.styles.FormRow
 import com.polyforms.vinarium.shared.components.styles.FormSection
-import kotlinx.coroutines.launch
 
 /** How a page is left: back to the one under it, or closed when it opened over the app. */
 enum class PageExit(val symbol: String) {
@@ -48,7 +41,7 @@ fun FormPage(
 ) {
     Column(Modifier.fillMaxSize().imePadding()) {
         ScreenBar(title, leading = { ToolbarIconButton(exit.label, exit.symbol, onClick = onExit) })
-        Refreshable(onRefresh, Modifier.weight(1f)) {
+        PullToRefreshSurface(onRefresh, Modifier.weight(1f)) {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -56,31 +49,6 @@ fun FormPage(
             )
         }
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun Refreshable(onRefresh: (suspend () -> Unit)?, modifier: Modifier, content: @Composable () -> Unit) {
-    if (onRefresh == null) {
-        Box(modifier) { content() }
-        return
-    }
-    val scope = rememberCoroutineScope()
-    var isRefreshing by remember { mutableStateOf(false) }
-    PullToRefreshBox(
-        isRefreshing,
-        {
-            isRefreshing = true
-            scope.launch {
-                try {
-                    onRefresh()
-                } finally {
-                    isRefreshing = false
-                }
-            }
-        },
-        modifier,
-    ) { content() }
 }
 
 @Preview

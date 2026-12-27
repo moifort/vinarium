@@ -19,6 +19,8 @@ fun SettingsHomePage(
     cellarCount: Int?,
     sharedWithCount: Int?,
     version: String,
+    /** Null until the server said. */
+    isPremium: Boolean?,
     onOpen: (SettingsDestination) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -26,8 +28,7 @@ fun SettingsHomePage(
     FormPage(L("Réglages"), onClose, PageExit.CLOSE) {
         FormSection {
             SettingsRow("person.crop.circle.fill", L("Profil"), account, colors.blue) { onOpen(SettingsDestination.PROFILE) }
-            // Only an account with a plan gets past the wall, until the read-only cellar is ported.
-            SettingsRow("sparkles", "Vinarium Premium", L("Scans illimités"), colors.orange) { onOpen(SettingsDestination.PREMIUM) }
+            SettingsRow("sparkles", "Vinarium Premium", isPremium?.let { if (it) L("Scans illimités") else L("Aucun abonnement") }, colors.orange) { onOpen(SettingsDestination.PREMIUM) }
             SettingsRow("square.grid.3x3.fill", L("Caves"), cellarCount?.let { L("%lld caves", it) }, colors.brown) { onOpen(SettingsDestination.CELLARS) }
             SettingsRow("person.2.fill", L("Partage"), sharedWithCount?.let(::sharingText), colors.purple, divider = false) { onOpen(SettingsDestination.SHARING) }
         }
@@ -49,4 +50,4 @@ private fun sharingText(others: Int) = if (others == 0) L("Non partagée") else 
 
 @Preview
 @Composable
-private fun SettingsHomePagePreview() = PreviewSurface { SettingsHomePage("Camille Martin", 2, 1, "v1.0 (1)", {}, {}) }
+private fun SettingsHomePagePreview() = PreviewSurface { SettingsHomePage("Camille Martin", 2, 1, "v1.0 (1)", true, {}, {}) }

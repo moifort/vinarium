@@ -2,6 +2,7 @@ package com.polyforms.vinarium.features.onboarding
 
 import android.content.Context
 import com.polyforms.vinarium.shared.AppContext
+import kotlinx.coroutines.launch
 
 /**
  * The last launch the server answered, so the next one opens at once and without a network. It
@@ -20,7 +21,11 @@ interface LaunchMemory {
                 if (store.getString("uid", null) != uid) {
                     null
                 } else {
-                    LaunchState(store.getBoolean("onboardingCompleted", false), store.getBoolean("hasPlan", false))
+                    LaunchState(
+                        store.getBoolean("onboardingCompleted", false),
+                        store.getBoolean("hasPlan", false),
+                        store.getBoolean("hasHeldPlan", false),
+                    )
                 }
 
             override fun write(uid: String, launch: LaunchState) {
@@ -28,6 +33,7 @@ interface LaunchMemory {
                     .putString("uid", uid)
                     .putBoolean("onboardingCompleted", launch.onboardingCompleted)
                     .putBoolean("hasPlan", launch.hasPlan)
+                    .putBoolean("hasHeldPlan", launch.hasHeldPlan)
                     .apply()
             }
 

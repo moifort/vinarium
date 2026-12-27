@@ -20,6 +20,7 @@ import com.polyforms.vinarium.shared.L
 import com.polyforms.vinarium.shared.accountScope
 import com.polyforms.vinarium.shared.platform.ConfirmationAlert
 import com.polyforms.vinarium.shared.platform.LocalOnScreen
+import com.polyforms.vinarium.shared.platform.PageExit
 import com.polyforms.vinarium.shared.platform.currentNavigator
 import java.io.ByteArrayOutputStream
 import java.io.FileNotFoundException
@@ -33,7 +34,7 @@ import kotlinx.coroutines.withContext
 private val jsonTypes = arrayOf("application/json", "text/plain", "application/octet-stream")
 
 @Composable
-internal fun ImportExportScreen() {
+internal fun ImportExportScreen(allowsImport: Boolean = true, exit: PageExit = PageExit.BACK, onExit: (() -> Unit)? = null) {
     val navigator = currentNavigator
     val files = LocalContext.current.applicationContext.contentResolver
     val scope = rememberCoroutineScope()
@@ -51,7 +52,9 @@ internal fun ImportExportScreen() {
         model.error,
         onExport = { scope.launch { if (model.prepareExport()) save.launch("vinarium-${LocalDate.now()}.json") } },
         onImport = { open.launch(jsonTypes) },
-        onBack = { if (!model.isWorking) navigator.pop() },
+        onBack = { if (!model.isWorking) (onExit ?: navigator::pop)() },
+        allowsImport = allowsImport,
+        exit = exit,
     )
     picked?.let { uri ->
         ConfirmationAlert(

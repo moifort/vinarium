@@ -23,11 +23,12 @@ import com.polyforms.vinarium.shared.platform.FloatingTabBar
 import com.polyforms.vinarium.shared.platform.NavigationStack
 import com.polyforms.vinarium.shared.platform.Navigator
 import com.polyforms.vinarium.shared.platform.ScreenBar
-import com.polyforms.vinarium.shared.platform.SheetHost
+import com.polyforms.vinarium.shared.platform.Sheet
 import com.polyforms.vinarium.shared.platform.TabItem
+import kotlinx.coroutines.flow.map
 
 enum class TabSelection(val symbol: String) {
-    HOME("tab.home.fill"), CELLAR("tab.cellar.fill"), WINES("tab.wines.fill"), SCAN("tab.add.fill");
+    HOME("tab.home.fill"), CELLAR("tab.cellar.fill"), WINES("tab.drinks.fill"), SCAN("tab.add.fill");
 
     val label: String
         get() = when (this) {
@@ -49,7 +50,7 @@ fun ContentView() {
     val navigators = remember { content.associateWith { Navigator() } }
     val opened = remember { mutableStateSetOf(selected) }
     var areSettingsShown by rememberSaveable { mutableStateOf(false) }
-    SheetHost(areSettingsShown, { areSettingsShown = false }, sheet = { SettingsHomeScreen { areSettingsShown = false } }) {
+    Box(Modifier.fillMaxSize()) {
         // A tab opened once stays composed under the others, found again as it was left.
         for (tab in content.filter { it in opened }) key(tab) {
             val isSelected = tab == selected
@@ -74,4 +75,5 @@ fun ContentView() {
             modifier = Modifier.align(Alignment.BottomCenter).zIndex(2f),
         )
     }
+    Sheet(areSettingsShown, { areSettingsShown = false }) { SettingsHomeScreen { areSettingsShown = false } }
 }

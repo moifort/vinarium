@@ -14,11 +14,12 @@ import com.apollographql.apollo.network.okHttpClient
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.polyforms.vinarium.BuildConfig
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import okhttp3.OkHttpClient
-import java.util.concurrent.TimeUnit
 
 /** What a request that came back refused says: the counterpart of iOS's `APIError`. */
 sealed class ApiError(message: String) : Exception(message) {
@@ -77,7 +78,13 @@ object GraphQLClient {
     suspend fun <D : Query.Data> fetch(query: Query<D>): D = unwrap(apollo.query(query).execute())
 
     /** A mutation; `changesData` false for a write no open screen has to read again. */
-    suspend fun <D : Mutation.Data> perform(mutation: Mutation<D>, changesData: Boolean = true): D {
+    suspend fun <D : Mutation.Data> perform(
+        mutation: Mutation<D>,
+        changesData: Boolean = true,
+        /** What an account without a plan may still change: its own existence, its household. */
+        allowedWithoutPlan: Boolean = false,
+    ): D {
+        if (!allowedWithoutPlan) ReadOnlyCellar.refuseIfOn()
         val data = unwrap(apollo.mutation(mutation).execute())
         if (changesData) DataChanges.post()
         return data

@@ -23,6 +23,7 @@ import com.polyforms.vinarium.shared.components.styles.Symbol
 import com.polyforms.vinarium.shared.components.styles.Vinarium
 import com.polyforms.vinarium.shared.platform.ConfirmationAlert
 import com.polyforms.vinarium.shared.platform.FormPage
+import com.polyforms.vinarium.shared.platform.PageExit
 
 @Composable
 fun ProfileSettingsPage(
@@ -36,9 +37,10 @@ fun ProfileSettingsPage(
     onSignOut: () -> Unit,
     onDelete: () -> Unit,
     onBack: () -> Unit,
+    exit: PageExit = PageExit.BACK,
 ) {
     var isConfirming by remember { mutableStateOf(false) }
-    FormPage(L("Profil"), onBack) {
+    FormPage(L("Profil"), onBack, exit) {
         FormSection(L("Compte"), loadError, footerIsError = true) {
             if (isLoading || !firstName.isNullOrEmpty()) LabeledInfoRow(L("Prénom"), firstName, "person.fill")
             account?.name?.takeIf { it.isNotEmpty() }?.let { LabeledInfoRow(L("Nom"), it, "person.text.rectangle.fill") }
@@ -62,7 +64,7 @@ fun ProfileSettingsPage(
         }
         FormSection(
             footer = deleteError ?: L(
-                "Supprime définitivement le compte et toutes ses données. Cette action est irréversible. Un abonnement Premium n'est pas résilié : il reste à annuler dans les réglages de l'App Store.",
+                "Supprime définitivement le compte et toutes ses données. Cette action est irréversible. Un abonnement Premium n'est pas résilié : il reste à annuler là où il a été pris, sur Google Play ou l'App Store.",
             ),
             footerIsError = deleteError != null,
         ) {
@@ -72,7 +74,7 @@ fun ProfileSettingsPage(
     if (isConfirming) {
         ConfirmationAlert(
             L("Supprimer définitivement le compte ?"),
-            L("Toutes les données seront effacées sans possibilité de récupération. Un abonnement Premium éventuel n'est pas résilié et reste à annuler dans l'App Store."),
+            L("Toutes les données seront effacées sans possibilité de récupération. Un abonnement Premium éventuel n'est pas résilié et reste à annuler sur Google Play ou l'App Store."),
             confirm = L("Supprimer mon compte"),
             onConfirm = onDelete,
             onDismiss = { isConfirming = false },

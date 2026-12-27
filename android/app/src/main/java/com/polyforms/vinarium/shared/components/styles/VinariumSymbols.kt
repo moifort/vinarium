@@ -1,11 +1,17 @@
 package com.polyforms.vinarium.shared.components.styles
 
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
+
+private const val GLASS =
+    "M-20 -45C-10 -49 10 -49 20 -45C25 -30 28 -18 26 -8C23 6 12 13 3.5 14L3.5 32C14 33 21 36 21 40.5C21 46 10 48 0 48" +
+        "C-10 48 -21 46 -21 40.5C-21 36 -14 33 -3.5 32L-3.5 14C-12 13 -23 6 -26 -8C-28 -18 -25 -30 -20 -45Z"
+private const val RIM = "M-15 -43.5C-8 -46 8 -46 15 -43.5C8 -40.5 -8 -40.5 -15 -43.5Z"
 
 /** The symbols the app draws itself: the outlines of `Assets.xcassets/<name>.symbolset`, regular, medium. */
 internal val vinariumSymbols: Map<String, ImageVector> = mapOf(
@@ -35,6 +41,11 @@ internal val vinariumSymbols: Map<String, ImageVector> = mapOf(
             ".8 -22.8C-51.8 -51.4 -28.6 -74.6 0 -74.6ZM0 -51.3C-15.7 -51.3 -28.5 -38.5 -28.5 -22.8C-28.5 -7.1 -15.7 5.7 0 5" +
             ".7C15.7 5.7 28.5 -7.1 28.5 -22.8C28.5 -38.5 15.7 -51.3 0 -51.3Z",
     ),
+    // Drawn here: Material has no stemmed glass.
+    "wineglass" to symbol("wineglass", 100f, 50f, 50f, evenOdd = true, GLASS + RIM +
+        "M-16.5 -41C-6 -37.5 6 -37.5 16.5 -41C21 -29 23.5 -17 22 -9C19.5 2 9 9.5 0 9.5C-9 9.5 -19.5 2 -22 -9C-23.5 -17 -21 -29 -16.5 -41Z" +
+        "M0 36C10 36 17 38 17 40.5C17 43 9 44 0 44C-9 44 -17 43 -17 40.5C-17 38 -10 36 0 36Z"),
+    "wineglass.fill" to symbol("wineglass.fill", 100f, 50f, 50f, evenOdd = true, GLASS + RIM),
     "tab.add.fill" to symbol("tab.add.fill", 801.0f, 386.8f, 400.5f, evenOdd = false,
         "M-167.8 -293.8L-167.8 -120.5C-168.1 -120.3 -168.2 -120.1 -168.3 -120.1C-185.7 -103.2 -194.7 -93.4 -203.9 -79.3" +
             "C-217.2 -58.7 -224.5 -36 -224.5 -10.5L-224.5 349.9C-224.5 361.6 -223.1 372.5 -220.3 382.4L-292.6 382.4C-319.6 " +

@@ -1,60 +1,124 @@
 package com.polyforms.vinarium.shared.platform
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.polyforms.vinarium.PreviewSurface
 import com.polyforms.vinarium.shared.L
+import com.polyforms.vinarium.shared.components.atoms.ToolbarIconButton
 import com.polyforms.vinarium.shared.components.styles.Vinarium
 
 /**
- * `.sheet`: `sheet` rises over the whole of `content`, tab bar included, and Back closes it. Drawn in
- * the same window, so a navigation stack inside it keeps its own Back.
+ * `.sheet(item:)`: `content` rises over the whole app, rounded at the top, for as long as there is an
+ * item; Back and a swipe down ask `onDismiss` to take the item away. It is as tall as what it holds.
+ * Only the caller removes it: it slides out once the item is gone, whoever took it.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T : Any> Sheet(item: T?, onDismiss: () -> Unit, ground: Color = Vinarium.colors.groupedBackground, content: @Composable (T) -> Unit) {
+    // Kept while the sheet slides out, so it does not leave empty.
+    var shown by remember { mutableStateOf(item) }
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val focus = LocalFocusManager.current
+    LaunchedEffect(item) {
+        if (item != null) {
+            focus.clearFocus()
+            shown = item
+            state.show()
+        } else if (shown != null) {
+            try {
+                state.hide()
+            } finally {
+                shown = null
+            }
+        }
+    }
+    val kept = item ?: shown ?: return
+    ModalBottomSheet(
+        onDismiss,
+        sheetState = state,
+        containerColor = ground,
+        shape = RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp),
+        dragHandle = null,
+    ) {
+        Box(Modifier.fillMaxWidth().statusBarsPadding().blocksTouches(item == null)) { content(kept) }
+    }
+}
+
+/** `.sheet(isPresented:)`. */
+@Composable
+fun Sheet(isPresented: Boolean, onDismiss: () -> Unit, ground: Color = Vinarium.colors.groupedBackground, content: @Composable () -> Unit) =
+    Sheet(if (isPresented) Unit else null, onDismiss, ground) { content() }
+
+/** `.fullScreenCover(item:)`: the whole screen, no swipe, its own way out; Back asks for `onDismiss`. */
+@Composable
+fun <T : Any> FullScreenCover(item: T?, onDismiss: () -> Unit, content: @Composable (T) -> Unit) {
+    var shown by remember { mutableStateOf(item) }
+    val visibility = remember { MutableTransitionState(false) }
+    if (item != null) shown = item
+    visibility.targetState = item != null
+    if (item == null && visibility.isIdle && !visibility.currentState) shown = null
+    val kept = shown ?: return
+    Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        AnimatedVisibility(visibility, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+            Box(Modifier.fillMaxSize().background(Vinarium.colors.background).blocksTouches(item == null)) { content(kept) }
+        }
+    }
+}
+
+/**
+ * The bar of a sheet: its leading button, a centred title, the trailing buttons, a little lower than
+ * a page's.
  */
 @Composable
-fun SheetHost(isPresented: Boolean, onDismiss: () -> Unit, sheet: @Composable () -> Unit, content: @Composable BoxScope.() -> Unit) {
-    val isOnScreen = LocalOnScreen.current
-    val focus = LocalFocusManager.current
-    LaunchedEffect(isPresented) { if (isPresented) focus.clearFocus() }
-    Box(Modifier.fillMaxSize()) {
-        // Covered, the screen leaves the accessibility tree, as it left the eye.
-        Box(Modifier.fillMaxSize().then(if (isPresented) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier)) {
-            CompositionLocalProvider(LocalOnScreen provides (isOnScreen && !isPresented)) { content() }
+fun SheetBar(title: String? = null, subtitle: String? = null, leading: @Composable () -> Unit = {}, trailing: @Composable RowScope.() -> Unit = {}) {
+    Box(Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 16.dp)) {
+        Box(Modifier.align(Alignment.CenterStart)) { leading() }
+        Column(Modifier.align(Alignment.Center).padding(horizontal = 56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (title != null) {
+                Text(title, Modifier.semantics { heading() }, style = Vinarium.type.headline, color = Vinarium.colors.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (subtitle != null) {
+                Text(subtitle, style = Vinarium.type.caption, color = Vinarium.colors.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
-        AnimatedVisibility(isPresented, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
-            BackHandler(enabled = isPresented && isOnScreen, onBack = onDismiss)
-            Box(
-                Modifier.fillMaxSize().background(Vinarium.colors.groupedBackground)
-                    // No tap goes through to the screen below, nor to a sheet on its way out.
-                    .pointerInput(isPresented) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                if (isPresented) awaitPointerEvent() else awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-                            }
-                        }
-                    },
-            ) { CompositionLocalProvider(LocalOnScreen provides (isOnScreen && isPresented)) { sheet() } }
-        }
+        Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(8.dp), content = trailing)
     }
 }
 
@@ -88,6 +152,6 @@ fun ConfirmationAlert(title: String, message: String?, confirm: String, onConfir
 
 @Preview
 @Composable
-private fun SheetHostPreview() = PreviewSurface {
-    SheetHost(isPresented = true, onDismiss = {}, sheet = { Text("Réglages", Modifier.padding(40.dp)) }) { Text("Accueil") }
+private fun SheetBarPreview() = PreviewSurface {
+    SheetBar("Ajouter", "Cave principale", leading = { ToolbarIconButton("Fermer", "xmark") {} })
 }

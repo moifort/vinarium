@@ -64,7 +64,7 @@ interface SettingsClient {
                 }
 
             override suspend fun deleteAccount() {
-                GraphQLClient.perform(DeleteAccountMutation(), changesData = false)
+                GraphQLClient.perform(DeleteAccountMutation(), changesData = false, allowedWithoutPlan = true)
             }
         }
     }

@@ -22,7 +22,7 @@ import com.polyforms.vinarium.shared.L
 import com.polyforms.vinarium.shared.accountScope
 import com.polyforms.vinarium.shared.platform.LocalOnScreen
 import com.polyforms.vinarium.shared.platform.MessageAlert
-import com.polyforms.vinarium.shared.platform.SheetHost
+import com.polyforms.vinarium.shared.platform.Sheet
 import com.polyforms.vinarium.shared.platform.currentNavigator
 import kotlinx.coroutines.launch
 
@@ -51,34 +51,29 @@ private fun CellarSettingsScreen(cellar: CellarSummary, onChanged: () -> Unit) {
     // The app's scope: a name typed is saved even when the page is left at once.
     val rename = { accountScope.launch { if (model.rename()) onChanged() } }
     DisposableEffect(Unit) { onDispose { rename() } }
-    SheetHost(
-        isReconfiguring,
-        { isReconfiguring = false },
-        sheet = {
-            CellarReconfigureScreen(model.cellar, onClose = { isReconfiguring = false }) {
-                model.resized(it)
-                onChanged()
+    CellarSettingsPage(
+        model.cellar,
+        model.name,
+        onName = { model.name = it },
+        onNameDone = { rename() },
+        onReconfigure = { isReconfiguring = true },
+        onDelete = {
+            accountScope.launch {
+                if (model.delete()) {
+                    onChanged()
+                    // Left meanwhile, the page on top is another one.
+                    if (isOnScreen) navigator.pop()
+                }
             }
         },
-    ) {
-        CellarSettingsPage(
-            model.cellar,
-            model.name,
-            onName = { model.name = it },
-            onNameDone = { rename() },
-            onReconfigure = { isReconfiguring = true },
-            onDelete = {
-                accountScope.launch {
-                    if (model.delete()) {
-                        onChanged()
-                        // Left meanwhile, the page on top is another one.
-                        if (isOnScreen) navigator.pop()
-                    }
-                }
-            },
-            onBack = navigator::pop,
-            isDeleting = model.isDeleting,
-        )
+        onBack = navigator::pop,
+        isDeleting = model.isDeleting,
+    )
+    Sheet(isReconfiguring, { isReconfiguring = false }) {
+        CellarReconfigureScreen(model.cellar, onClose = { isReconfiguring = false }) {
+            model.resized(it)
+            onChanged()
+        }
     }
     model.error?.let { MessageAlert(L("Une erreur est survenue"), it) { model.error = null } }
 }

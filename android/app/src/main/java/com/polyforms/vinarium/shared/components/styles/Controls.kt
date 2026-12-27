@@ -29,6 +29,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,10 +46,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.polyforms.vinarium.PreviewSurface
 import kotlinx.coroutines.delay
@@ -64,6 +68,7 @@ fun ProminentButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     isBusy: Boolean = false,
+    fill: Color = Vinarium.colors.accent,
     onClick: () -> Unit,
 ) {
     Button(
@@ -72,10 +77,10 @@ fun ProminentButton(
         enabled = enabled && !isBusy,
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = Vinarium.colors.wineButton,
+            containerColor = fill,
             contentColor = Color.White,
             // Busy, it keeps its look: only a missing entry greys it.
-            disabledContainerColor = if (isBusy) Vinarium.colors.wineButton else Vinarium.colors.fill,
+            disabledContainerColor = if (isBusy) fill else Vinarium.colors.fill,
             disabledContentColor = Vinarium.colors.tertiaryLabel,
         ),
     ) {
@@ -86,6 +91,33 @@ fun ProminentButton(
         }
     }
 }
+
+/** `.bordered` at `.controlSize(.large)`: a second choice, its words in the accent over a grey fill. */
+@Composable
+fun BorderedButton(title: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    val colors = Vinarium.colors
+    Box(
+        modifier.clip(CircleShape).background(colors.tertiaryFill).clickable(enabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = 50.dp).padding(horizontal = 20.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(title, style = Vinarium.type.body, color = if (enabled) colors.accent else colors.tertiaryLabel, textAlign = TextAlign.Center) }
+}
+
+/** `.buttonStyle(.plain)`: a tap with no ripple, for what draws its own shape. */
+@Composable
+fun Modifier.plainClickable(enabled: Boolean = true, onClickLabel: String? = null, role: Role? = Role.Button, onClick: () -> Unit): Modifier =
+    clickable(null, null, enabled, onClickLabel, role, onClick = onClick)
+
+/** A link or a small button that is only its words, in the accent, with a finger's height around it. */
+@Composable
+fun TextLink(title: String, modifier: Modifier = Modifier, style: TextStyle = Vinarium.type.body, color: Color = Vinarium.colors.accent, enabled: Boolean = true, onClick: () -> Unit) =
+    Text(
+        title,
+        modifier.minimumInteractiveComponentSize().plainClickable(enabled, onClick = onClick),
+        style = style,
+        color = if (enabled) color else Vinarium.colors.tertiaryLabel,
+        textAlign = TextAlign.Center,
+    )
 
 /** `Stepper`: a minus and a plus in one grey capsule, each stopping at its end of the range. */
 @Composable
@@ -172,6 +204,8 @@ private fun ControlsPreview() = PreviewSurface {
         ProminentButton("Continuer") {}
         ProminentButton("Continuer", enabled = false) {}
         ProminentButton("Continuer", isBusy = true) {}
+        BorderedButton("Exporter") {}
+        TextLink("Mon compte") {}
         Stepper(1, 1..26, "Moins", "Plus") {}
         SegmentedControl(listOf(1, 2, 3), 2, Int::toString) {}
     }

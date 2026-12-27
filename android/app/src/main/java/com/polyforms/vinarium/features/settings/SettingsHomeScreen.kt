@@ -16,6 +16,9 @@ import com.polyforms.vinarium.features.settings.components.pages.FeedbackPage
 import com.polyforms.vinarium.features.settings.components.pages.ProfileSettingsPage
 import com.polyforms.vinarium.features.settings.components.pages.SettingsDestination
 import com.polyforms.vinarium.features.settings.components.pages.SettingsHomePage
+import com.polyforms.vinarium.features.subscription.LocalSubscriptions
+import com.polyforms.vinarium.features.subscription.PremiumScreen
+import com.polyforms.vinarium.features.subscription.PremiumTrigger
 import com.polyforms.vinarium.shared.FeedbackKind
 import com.polyforms.vinarium.shared.L
 import com.polyforms.vinarium.shared.appScope
@@ -23,8 +26,9 @@ import com.polyforms.vinarium.shared.components.atoms.ToolbarIconButton
 import com.polyforms.vinarium.shared.components.molecules.NotPortedYet
 import com.polyforms.vinarium.shared.platform.LocalOnScreen
 import com.polyforms.vinarium.shared.platform.NavigationStack
+import com.polyforms.vinarium.shared.platform.PageExit
 import com.polyforms.vinarium.shared.platform.ScreenBar
-import com.polyforms.vinarium.shared.platform.SheetHost
+import com.polyforms.vinarium.shared.platform.Sheet
 import com.polyforms.vinarium.shared.platform.currentNavigator
 import com.polyforms.vinarium.shared.sendFeedback
 import kotlinx.coroutines.delay
@@ -40,25 +44,25 @@ fun SettingsHomeScreen(onClose: () -> Unit) = NavigationStack {
     var isWriting by remember { mutableStateOf(false) }
     // On each return rather than once: Caves or Partage may have changed what the rows say.
     LaunchedEffect(isOnScreen) { if (isOnScreen) model.load() }
-    SheetHost(isWriting, { isWriting = false }, sheet = { FeedbackScreen { isWriting = false } }) {
-        SettingsHomePage(
-            account = session?.user?.let { user -> user.displayName?.takeIf { it.isNotEmpty() } ?: user.email },
-            cellarCount = model.cellars?.size,
-            sharedWithCount = model.sharing?.sharedWithCount,
-            version = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-            onOpen = { destination ->
-                when (destination) {
-                    SettingsDestination.PROFILE -> navigator.push { ProfileSettingsScreen(model.sharing?.firstName) }
-                    SettingsDestination.PREMIUM -> navigator.push { NotPortedScreen("Vinarium Premium") }
-                    SettingsDestination.CELLARS -> navigator.push { CellarsSettingsScreen(model.cellars) }
-                    SettingsDestination.SHARING -> navigator.push { NotPortedScreen(L("Partage")) }
-                    SettingsDestination.CHANGELOG -> navigator.push { ChangelogScreen() }
-                    SettingsDestination.FEEDBACK -> isWriting = true
-                }
-            },
-            onClose = onClose,
-        )
-    }
+    SettingsHomePage(
+        account = session?.user?.let { user -> user.displayName?.takeIf { it.isNotEmpty() } ?: user.email },
+        cellarCount = model.cellars?.size,
+        sharedWithCount = model.sharing?.sharedWithCount,
+        version = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+        isPremium = LocalSubscriptions.current?.hasPlan,
+        onOpen = { destination ->
+            when (destination) {
+                SettingsDestination.PROFILE -> navigator.push { ProfileSettingsScreen(model.sharing?.firstName) }
+                SettingsDestination.PREMIUM -> navigator.push { PremiumScreen(PremiumTrigger.DISCOVER, navigator::pop) }
+                SettingsDestination.CELLARS -> navigator.push { CellarsSettingsScreen(model.cellars) }
+                SettingsDestination.SHARING -> navigator.push { NotPortedScreen(L("Partage")) }
+                SettingsDestination.CHANGELOG -> navigator.push { ChangelogScreen() }
+                SettingsDestination.FEEDBACK -> isWriting = true
+            }
+        },
+        onClose = onClose,
+    )
+    Sheet(isWriting, { isWriting = false }) { FeedbackScreen { isWriting = false } }
 }
 
 /** A page whose iOS screen comes later in the parity table, and the way back from it. */
@@ -71,8 +75,9 @@ internal fun NotPortedScreen(title: String) {
     }
 }
 
+/** The wall opens it too, in a sheet, where leaving it is `onExit`. */
 @Composable
-private fun ProfileSettingsScreen(firstName: String?) {
+internal fun ProfileSettingsScreen(firstName: String?, exit: PageExit = PageExit.BACK, onExit: (() -> Unit)? = null) {
     val session = LocalAuthSession.current
     val navigator = currentNavigator
     val model = remember { ProfileSettingsViewModel(firstName, signOut = { session?.signOut() }) }
@@ -88,7 +93,8 @@ private fun ProfileSettingsScreen(firstName: String?) {
         // Both take this screen away before they are done.
         onSignOut = { appScope.launch { session?.signOut() } },
         onDelete = { appScope.launch { model.deleteAccount() } },
-        onBack = navigator::pop,
+        onBack = onExit ?: navigator::pop,
+        exit = exit,
     )
 }
 

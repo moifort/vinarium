@@ -36,7 +36,7 @@ fun EmptyState(symbol: String, title: String, message: String, action: String? =
             Button(
                 onAction,
                 Modifier.padding(top = 12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Vinarium.colors.wineButton, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = Vinarium.colors.accent, contentColor = Color.White),
             ) { Text(action, style = Vinarium.type.headline) }
         }
     }

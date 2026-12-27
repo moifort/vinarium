@@ -38,5 +38,29 @@
   "it": "Questa schermata non è ancora disponibile su Android.",
   "ja": "この画面はAndroidではまだ利用できません。",
   "pt": "Este ecrã ainda não está disponível no Android."
+ },
+ "L’abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période en cours. La gestion et la résiliation se font dans les abonnements de Google Play.": {
+  "en": "The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. It is managed and cancelled in the Google Play subscriptions.",
+  "de": "Das Abo verlängert sich automatisch, sofern es nicht mindestens 24 Stunden vor Ende des laufenden Zeitraums gekündigt wird. Verwaltung und Kündigung erfolgen in den Google Play-Abos.",
+  "es": "La suscripción se renueva automáticamente salvo cancelación al menos 24 horas antes del final del periodo en curso. La gestión y la cancelación se hacen en las suscripciones de Google Play.",
+  "it": "L’abbonamento si rinnova automaticamente salvo disdetta almeno 24 ore prima della fine del periodo in corso. La gestione e la disdetta si fanno negli abbonamenti di Google Play.",
+  "ja": "サブスクリプションは、現在の期間が終了する24時間前までに解約しない限り自動的に更新されます。管理と解約はGoogle Playの定期購入で行います。",
+  "pt": "A assinatura é renovada automaticamente, salvo cancelamento pelo menos 24 horas antes do fim do período em curso. A gestão e o cancelamento são feitos nas assinaturas do Google Play."
+ },
+ "Supprime définitivement le compte et toutes ses données. Cette action est irréversible. Un abonnement Premium n'est pas résilié : il reste à annuler là où il a été pris, sur Google Play ou l'App Store.": {
+  "en": "Permanently deletes the account and all of its data. This cannot be undone. A Premium subscription is not cancelled: it remains to be cancelled where it was taken, on Google Play or the App Store.",
+  "de": "Löscht das Konto und alle seine Daten endgültig. Dies kann nicht rückgängig gemacht werden. Ein Premium-Abo wird nicht gekündigt: Es muss dort gekündigt werden, wo es abgeschlossen wurde, bei Google Play oder im App Store.",
+  "es": "Elimina definitivamente la cuenta y todos sus datos. Esta acción es irreversible. Una suscripción Premium no se cancela: hay que cancelarla donde se contrató, en Google Play o en el App Store.",
+  "it": "Elimina definitivamente l’account e tutti i suoi dati. Questa azione è irreversibile. Un abbonamento Premium non viene disdetto: va annullato dove è stato sottoscritto, su Google Play o sull’App Store.",
+  "ja": "アカウントとすべてのデータを完全に削除します。この操作は取り消せません。Premiumのサブスクリプションは解約されません。契約したGoogle PlayまたはApp Storeで解約する必要があります。",
+  "pt": "Elimina definitivamente a conta e todos os seus dados. Esta ação é irreversível. Uma assinatura Premium não é cancelada: resta cancelá-la onde foi feita, no Google Play ou na App Store."
+ },
+ "Toutes les données seront effacées sans possibilité de récupération. Un abonnement Premium éventuel n'est pas résilié et reste à annuler sur Google Play ou l'App Store.": {
+  "en": "All data will be erased and cannot be recovered. Any Premium subscription is not cancelled and remains to be cancelled on Google Play or the App Store.",
+  "de": "Alle Daten werden unwiderruflich gelöscht. Ein eventuelles Premium-Abo wird nicht gekündigt und muss bei Google Play oder im App Store gekündigt werden.",
+  "es": "Todos los datos se borrarán sin posibilidad de recuperación. Una posible suscripción Premium no se cancela y hay que cancelarla en Google Play o en el App Store.",
+  "it": "Tutti i dati saranno cancellati senza possibilità di recupero. Un eventuale abbonamento Premium non viene disdetto e va annullato su Google Play o sull’App Store.",
+  "ja": "すべてのデータが消去され、復元できません。Premiumのサブスクリプションは解約されないため、Google PlayまたはApp Storeで解約してください。",
+  "pt": "Todos os dados serão apagados sem possibilidade de recuperação. Uma eventual assinatura Premium não é cancelada e resta cancelá-la no Google Play ou na App Store."
  }
 }
