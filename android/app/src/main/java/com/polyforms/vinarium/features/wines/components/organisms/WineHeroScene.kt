@@ -24,7 +24,6 @@ import com.polyforms.vinarium.features.wines.WineDetailFixtures
 import com.polyforms.vinarium.shared.components.organisms.BottleArtwork
 import com.polyforms.vinarium.shared.components.organisms.VineyardLayout
 import com.polyforms.vinarium.shared.components.organisms.VineyardPhoto
-import com.polyforms.vinarium.shared.platform.Sheet
 
 /** The head of a bottle's page: its landscape and the bottle standing in it. The wine's page and the page checked after a scan share it, each at its own height. */
 @Composable

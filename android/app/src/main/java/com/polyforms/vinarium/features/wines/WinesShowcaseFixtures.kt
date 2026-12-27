@@ -9,8 +9,6 @@ import com.polyforms.vinarium.features.wines.WinesShowcase.Kind
 import com.polyforms.vinarium.features.wines.WinesShowcase.Memory
 import com.polyforms.vinarium.features.wines.WinesShowcase.RatingLevel
 import com.polyforms.vinarium.features.wines.WinesShowcase.Section
-import com.polyforms.vinarium.graphql.type.Country
-import com.polyforms.vinarium.graphql.type.Region
 import com.polyforms.vinarium.shared.BeverageSubtype
 import com.polyforms.vinarium.shared.BeverageType
 import com.polyforms.vinarium.shared.Wine

@@ -6,7 +6,6 @@ import androidx.compose.ui.graphics.Color
 import com.polyforms.vinarium.features.cellar.CellarStock
 import com.polyforms.vinarium.features.cellar.CellarSummary
 import com.polyforms.vinarium.features.cellar.CuveeSlot
-import com.polyforms.vinarium.graphql.type.Plan
 import com.polyforms.vinarium.shared.BeverageType
 import com.polyforms.vinarium.shared.L
 import com.polyforms.vinarium.shared.Money

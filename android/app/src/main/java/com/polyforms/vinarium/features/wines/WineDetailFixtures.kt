@@ -2,9 +2,6 @@ package com.polyforms.vinarium.features.wines
 
 import com.polyforms.vinarium.features.cellar.CellarSummary
 import com.polyforms.vinarium.features.cellar.CuveeSlot
-import com.polyforms.vinarium.graphql.type.Consumption
-import com.polyforms.vinarium.graphql.type.Place
-import com.polyforms.vinarium.graphql.type.Recommendation
 import com.polyforms.vinarium.shared.BottlePlace
 import com.polyforms.vinarium.shared.MovementCellar
 import com.polyforms.vinarium.shared.WineColor

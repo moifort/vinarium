@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.polyforms.vinarium.PreviewSurface
 import com.polyforms.vinarium.features.cellar.CellarStock
-import com.polyforms.vinarium.graphql.type.Plan
 import com.polyforms.vinarium.shared.components.styles.Symbol
 import com.polyforms.vinarium.shared.components.styles.Vinarium
 import com.polyforms.vinarium.shared.components.styles.reduceMotion

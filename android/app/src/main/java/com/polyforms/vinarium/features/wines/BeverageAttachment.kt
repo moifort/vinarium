@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.key
-import androidx.compose.ui.graphics.Color
 import androidx.core.graphics.createBitmap
 import com.polyforms.vinarium.graphql.DeleteAttachmentMutation
 import com.polyforms.vinarium.graphql.PrepareAttachmentUploadMutation

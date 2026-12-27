@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
 import com.polyforms.vinarium.PreviewSurface
 import com.polyforms.vinarium.features.wines.WinesShowcase
-import com.polyforms.vinarium.graphql.type.Region
 import com.polyforms.vinarium.shared.bottle.ArtworkFiles
 import com.polyforms.vinarium.shared.bottle.BeverageArtwork
 import com.polyforms.vinarium.shared.components.organisms.groundColor
