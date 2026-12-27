@@ -10,6 +10,7 @@ import com.polyforms.vinarium.shared.AppContext
 interface LaunchMemory {
     fun read(uid: String): LaunchState?
     fun write(uid: String, launch: LaunchState)
+    fun clear()
 
     companion object {
         val live = object : LaunchMemory {
@@ -29,6 +30,8 @@ interface LaunchMemory {
                     .putBoolean("hasPlan", launch.hasPlan)
                     .apply()
             }
+
+            override fun clear() = store.edit().clear().apply()
         }
     }
 }

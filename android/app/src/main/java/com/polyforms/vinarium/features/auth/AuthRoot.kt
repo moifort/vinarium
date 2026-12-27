@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -49,7 +50,7 @@ fun AuthRoot() {
                 OnboardingGate.State.Loading -> LaunchCurtain()
                 OnboardingGate.State.OnboardingRequired -> OnboardingScreen(onCompleted = gate::markCompleted)
                 OnboardingGate.State.Walled -> NotPortedYet(L("Abonnement"))
-                OnboardingGate.State.Ready -> ContentView()
+                OnboardingGate.State.Ready -> CompositionLocalProvider(LocalAuthSession provides session) { ContentView() }
                 is OnboardingGate.State.Failed ->
                     EmptyState("wifi.slash", L("Connexion impossible"), state.message, action = L("Réessayer")) {
                         scope.launch { gate.refresh() }

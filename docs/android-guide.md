@@ -28,6 +28,9 @@ fix work.
 | `XAPI` | `XClient` interface with a `live` implementation |
 | `@Observable` view model | a class of `mutableStateOf` fields, suspend actions |
 | `navigationDestination` | `currentNavigator.push { Screen(…) }` |
+| `.sheet`, `.alert`, `.confirmationDialog` | `SheetHost`, `MessageAlert`, `ConfirmationAlert` (`platform/Sheets.kt`) |
+| `Form` with its bar | `FormPage`, its `FormSection`s and rows (`styles/Forms.kt`) |
+| `Task {}` that outlives its screen | `appScope.launch` |
 | SF Symbol names | the same names, through `Symbol("…")` (`styles/Symbols.kt`) |
 | `String(localized: "Cave")` | `L("Cave")`, the same French key |
 
@@ -77,14 +80,14 @@ What is ported, in the order the nights follow: a screen comes after those that 
 |---|---|---|---|
 | 0 | Shell: launch, update screen, sign-in, tabs | `ContentView`, `Shared`, `Features/Auth` | Porté (6daabeaa) |
 | 1 | Onboarding | `Features/Onboarding` | Porté (6daabeaa) |
-| 2 | Settings: profile, appearance, sign out (Firebase, and Credential Manager's `clearCredentialState`), account deletion | `Features/Settings` | À porter |
-| 3 | Subscription wall, read-only cellar, offer | `Features/Subscription` | À porter |
+| 2 | Settings: profile, sign out, account deletion, cellars, import and export, changelog, feedback | `Features/Settings` | Porté (9bbc1e3c) |
+| 3 | Subscription wall, read-only cellar, offer; the Premium row of the settings, and the App Store named in the account deletion's copy | `Features/Subscription` | À porter |
 | 4 | Bottle and label drawings | `Shared` | À porter |
 | 5 | Wine list, filters | `Features/Wines` (`WinesScreen`, `WineList*`) | À porter |
 | 6 | Wine page: facts, tastings, comments, prices, attachments | `Features/Wines` (`WineDetail*`, the rest) | À porter |
-| 7 | Cellar: grid, slots, several cellars | `Features/Cellar` (`Cellar*`, `NewCellar*`) | À porter |
+| 7 | Cellar: grid, slots, several cellars, the creation the settings open | `Features/Cellar` (`Cellar*`, `NewCellar*`) | À porter |
 | 8 | Moving bottles, journal | `Features/Cellar` (`BottleMove*`, `Move*`, `Journal*`) | À porter |
-| 9 | Home | `Features/Dashboard` | À porter |
+| 9 | Home (its bar holds the settings already) | `Features/Dashboard` | À porter |
 | 10 | Search | `Features/Search` | À porter |
 | 11 | Scan: camera, reading, review form | `Features/Scan` | À porter |
 | 12 | Household: invitation, members | `Features/Settings` (`Household*`, `Invitation*`) | À porter |

@@ -35,6 +35,7 @@ import com.polyforms.vinarium.features.onboarding.cellarPresets
 import com.polyforms.vinarium.features.onboarding.presetSections
 import com.polyforms.vinarium.shared.L
 import com.polyforms.vinarium.shared.components.atoms.ToolbarIconButton
+import com.polyforms.vinarium.shared.components.styles.Chevron
 import com.polyforms.vinarium.shared.components.styles.FormRow
 import com.polyforms.vinarium.shared.components.styles.FormSection
 import com.polyforms.vinarium.shared.components.styles.RoundedTextField
@@ -114,9 +115,6 @@ private fun RowText(title: String, subtitle: String, modifier: Modifier) {
         Text(subtitle, style = Vinarium.type.caption, color = Vinarium.colors.secondaryLabel)
     }
 }
-
-@Composable
-private fun Chevron() = Icon(Symbol("chevron.forward"), null, Modifier.size(20.dp), tint = Vinarium.colors.tertiaryLabel)
 
 @Preview
 @Composable

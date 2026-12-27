@@ -6,20 +6,33 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.polyforms.vinarium.features.auth.components.pages.LoginPage
+import com.polyforms.vinarium.features.cellar.CellarSummary
 import com.polyforms.vinarium.features.onboarding.cellarPresets
 import com.polyforms.vinarium.features.onboarding.components.pages.DimensionsPage
 import com.polyforms.vinarium.features.onboarding.components.pages.FirstNamePage
 import com.polyforms.vinarium.features.onboarding.components.pages.PresetChoicePage
 import com.polyforms.vinarium.features.onboarding.components.pages.SummaryPage
 import com.polyforms.vinarium.features.onboarding.components.pages.WelcomePage
+import com.polyforms.vinarium.features.settings.Account
+import com.polyforms.vinarium.features.settings.ChangelogVersion
+import com.polyforms.vinarium.features.settings.components.pages.CellarSettingsPage
+import com.polyforms.vinarium.features.settings.components.pages.CellarsSettingsPage
+import com.polyforms.vinarium.features.settings.components.pages.ChangelogDetailPage
+import com.polyforms.vinarium.features.settings.components.pages.ChangelogListPage
+import com.polyforms.vinarium.features.settings.components.pages.FeedbackPage
+import com.polyforms.vinarium.features.settings.components.pages.ImportExportPage
+import com.polyforms.vinarium.features.settings.components.pages.ProfileSettingsPage
+import com.polyforms.vinarium.features.settings.components.pages.SettingsHomePage
+import com.polyforms.vinarium.shared.FeedbackKind
 import com.polyforms.vinarium.shared.components.styles.Vinarium
 import com.polyforms.vinarium.shared.shell.LaunchCurtain
 import com.polyforms.vinarium.shared.shell.UpdateRequiredView
+import java.time.Instant
 
 /** The pages a debug build opens by name, drawn from fixtures: a capture never waits on a sign-in. */
 @Composable
 fun DebugPreviews(name: String) {
-    Box(Modifier.fillMaxSize().background(if (name.startsWith("onboarding")) Vinarium.colors.groupedBackground else Vinarium.colors.background)) {
+    Box(Modifier.fillMaxSize().background(if (name.startsWith("onboarding") || name.startsWith("settings")) Vinarium.colors.groupedBackground else Vinarium.colors.background)) {
         when (name) {
             "login" -> LoginPage(isSigningIn = false, error = null, onSignIn = {})
             "curtain" -> LaunchCurtain()
@@ -29,8 +42,28 @@ fun DebugPreviews(name: String) {
             "onboarding-preset" -> PresetChoicePage(cellarPresets, {}, {})
             "onboarding-dimensions" -> DimensionsPage(12, 6, 2, {}, {}, {}, {}, {})
             "onboarding-summary" -> SummaryPage("Camille", 12, 6, 2, isSubmitting = false, {}, {})
+            "settings" -> SettingsHomePage("Camille Martin", 3, 2, "v1.0 (1)", {}, {})
+            "settings-profile" -> ProfileSettingsPage(Account("a1b2c3d4e5f6", "Camille Martin", "camille@example.com"), "Camille", false, null, false, null, {}, {}, {}, {})
+            "settings-cellars" -> CellarsSettingsPage(debugCellars, null, {}, {}, {}, {})
+            "settings-cellar" -> CellarSettingsPage(debugCellars[1], "Garage", {}, {}, {}, {}, {})
+            "settings-files" -> ImportExportPage(false, "Export terminé.", null, {}, {}, {})
+            "settings-changelog" -> ChangelogListPage(debugChangelog, true, {}, {}, {})
+            "settings-changelog-detail" -> ChangelogDetailPage(debugChangelog[0]) {}
+            "settings-feedback" -> FeedbackPage(FeedbackKind.BUG, "", false, {}, {}, {}, {})
+            "settings-feedback-sent" -> FeedbackPage(FeedbackKind.BUG, "", true, {}, {}, {}, {})
             "app" -> ContentView()
             else -> error("No preview named $name")
         }
     }
 }
+
+private val debugCellars = listOf(
+    CellarSummary("1", null, isPrimary = true, rows = 12, cols = 6, capacity = 72, placedCount = 58),
+    CellarSummary("2", "Garage", isPrimary = false, rows = 6, cols = 8, capacity = 48, placedCount = 31),
+    CellarSummary("3", "Placard", isPrimary = false, isOpen = true, placedCount = 9),
+)
+
+private val debugChangelog = listOf(
+    ChangelogVersion("1.11", Instant.parse("2026-12-20T09:00:00Z"), listOf("Plusieurs bouteilles sont reconnues sur une seule photo.", "Une caisse se range en une fois.")),
+    ChangelogVersion("1.10", Instant.parse("2026-12-05T09:00:00Z"), listOf("La cave indique les places libres.")),
+)

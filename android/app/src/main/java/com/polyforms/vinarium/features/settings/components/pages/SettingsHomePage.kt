@@ -1,0 +1,52 @@
+package com.polyforms.vinarium.features.settings.components.pages
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
+import com.polyforms.vinarium.PreviewSurface
+import com.polyforms.vinarium.features.settings.components.molecules.SettingsRow
+import com.polyforms.vinarium.shared.L
+import com.polyforms.vinarium.shared.components.styles.FormSection
+import com.polyforms.vinarium.shared.components.styles.Vinarium
+import com.polyforms.vinarium.shared.platform.FormPage
+import com.polyforms.vinarium.shared.platform.PageExit
+
+enum class SettingsDestination { PROFILE, PREMIUM, CELLARS, SHARING, CHANGELOG, FEEDBACK }
+
+@Composable
+fun SettingsHomePage(
+    account: String?,
+    /** Null until loaded: no subtitle rather than a wrong count. */
+    cellarCount: Int?,
+    sharedWithCount: Int?,
+    version: String,
+    onOpen: (SettingsDestination) -> Unit,
+    onClose: () -> Unit,
+) {
+    val colors = Vinarium.colors
+    FormPage(L("Réglages"), onClose, PageExit.CLOSE) {
+        FormSection {
+            SettingsRow("person.crop.circle.fill", L("Profil"), account, colors.blue) { onOpen(SettingsDestination.PROFILE) }
+            // Only an account with a plan gets past the wall, until the read-only cellar is ported.
+            SettingsRow("sparkles", "Vinarium Premium", L("Scans illimités"), colors.orange) { onOpen(SettingsDestination.PREMIUM) }
+            SettingsRow("square.grid.3x3.fill", L("Caves"), cellarCount?.let { L("%lld caves", it) }, colors.brown) { onOpen(SettingsDestination.CELLARS) }
+            SettingsRow("person.2.fill", L("Partage"), sharedWithCount?.let(::sharingText), colors.purple, divider = false) { onOpen(SettingsDestination.SHARING) }
+        }
+        FormSection(L("Application")) {
+            SettingsRow("doc.text.fill", L("Version & changelog"), version, colors.indigo) { onOpen(SettingsDestination.CHANGELOG) }
+            SettingsRow(
+                "envelope.fill",
+                L("Nous écrire"),
+                L("Signaler un problème ou proposer une idée"),
+                colors.pink,
+                divider = false,
+                opensPage = false,
+            ) { onOpen(SettingsDestination.FEEDBACK) }
+        }
+    }
+}
+
+private fun sharingText(others: Int) = if (others == 0) L("Non partagée") else L("Partagée avec %lld personnes", others)
+
+@Preview
+@Composable
+private fun SettingsHomePagePreview() = PreviewSurface { SettingsHomePage("Camille Martin", 2, 1, "v1.0 (1)", {}, {}) }

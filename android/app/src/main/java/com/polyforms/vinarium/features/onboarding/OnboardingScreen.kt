@@ -4,9 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -20,6 +17,7 @@ import com.polyforms.vinarium.features.onboarding.components.pages.WelcomePage
 import com.polyforms.vinarium.shared.AnalyticsEvent
 import com.polyforms.vinarium.shared.L
 import com.polyforms.vinarium.shared.components.styles.Vinarium
+import com.polyforms.vinarium.shared.platform.MessageAlert
 import com.polyforms.vinarium.shared.track
 import kotlinx.coroutines.launch
 
@@ -72,12 +70,5 @@ fun OnboardingScreen(onCompleted: () -> Unit) {
             )
         }
     }
-    model.error?.let { message ->
-        AlertDialog(
-            onDismissRequest = { model.error = null },
-            confirmButton = { TextButton({ model.error = null }) { Text(L("OK")) } },
-            title = { Text(L("Une erreur est survenue")) },
-            text = { Text(message) },
-        )
-    }
+    model.error?.let { MessageAlert(L("Une erreur est survenue"), it) { model.error = null } }
 }

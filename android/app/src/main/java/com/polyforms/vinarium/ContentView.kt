@@ -1,6 +1,7 @@
 package com.polyforms.vinarium
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,11 +15,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
+import com.polyforms.vinarium.features.settings.SettingsHomeScreen
 import com.polyforms.vinarium.shared.L
+import com.polyforms.vinarium.shared.components.atoms.ToolbarIconButton
 import com.polyforms.vinarium.shared.components.molecules.NotPortedYet
 import com.polyforms.vinarium.shared.platform.FloatingTabBar
 import com.polyforms.vinarium.shared.platform.NavigationStack
 import com.polyforms.vinarium.shared.platform.Navigator
+import com.polyforms.vinarium.shared.platform.ScreenBar
+import com.polyforms.vinarium.shared.platform.SheetHost
 import com.polyforms.vinarium.shared.platform.TabItem
 
 enum class TabSelection(val symbol: String) {
@@ -43,14 +48,20 @@ fun ContentView() {
     val content = listOf(TabSelection.HOME, TabSelection.CELLAR, TabSelection.WINES)
     val navigators = remember { content.associateWith { Navigator() } }
     val opened = remember { mutableStateSetOf(selected) }
-    Box(Modifier.fillMaxSize()) {
+    var areSettingsShown by rememberSaveable { mutableStateOf(false) }
+    SheetHost(areSettingsShown, { areSettingsShown = false }, sheet = { SettingsHomeScreen { areSettingsShown = false } }) {
         // A tab opened once stays composed under the others, found again as it was left.
         for (tab in content.filter { it in opened }) key(tab) {
             val isSelected = tab == selected
             Box(Modifier.zIndex(if (isSelected) 1f else 0f).graphicsLayer { alpha = if (isSelected) 1f else 0f }) {
-                NavigationStack(navigators.getValue(tab), active = isSelected) {
+                NavigationStack(navigators.getValue(tab), active = isSelected && !areSettingsShown) {
                     // Each tab's screen replaces this one as it is ported (docs/android-guide.md#parity).
-                    NotPortedYet(tab.label)
+                    Column {
+                        ScreenBar(tab.label, trailing = {
+                            if (tab == TabSelection.HOME) ToolbarIconButton(L("Réglages"), "gearshape") { areSettingsShown = true }
+                        })
+                        NotPortedYet(tab.label)
+                    }
                 }
             }
         }

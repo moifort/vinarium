@@ -18,6 +18,7 @@ class OnboardingGateTest {
             kept.clear()
             kept[uid] = launch
         }
+        override fun clear() = kept.clear()
     }
 
     private val open = LaunchState(onboardingCompleted = true, hasPlan = true)

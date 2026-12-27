@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -28,6 +29,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -72,6 +74,43 @@ fun FormRow(modifier: Modifier = Modifier, divider: Boolean = true, onClick: (()
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             content = content,
         )
+        if (divider) VinariumDivider(Modifier.padding(start = 16.dp))
+    }
+}
+
+/** What a row that opens a page ends with. */
+@Composable
+fun Chevron() = Icon(Symbol("chevron.forward"), null, Modifier.size(20.dp), tint = Vinarium.colors.tertiaryLabel)
+
+/** A `Button` in a form: its symbol and its title in the accent, or in red when it destroys. */
+@Composable
+fun ActionRow(
+    title: String,
+    symbol: String?,
+    enabled: Boolean = true,
+    destructive: Boolean = false,
+    centered: Boolean = false,
+    isBusy: Boolean = false,
+    divider: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val colors = Vinarium.colors
+    val tint = (if (destructive) colors.red else colors.accent).copy(alpha = if (enabled) 1f else 0.4f)
+    Column {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                .clickable(enabled && !isBusy, role = Role.Button, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp, if (centered) Alignment.CenterHorizontally else Alignment.Start),
+        ) {
+            if (isBusy) {
+                CircularProgressIndicator(Modifier.size(20.dp), color = colors.secondaryLabel, strokeWidth = 2.dp)
+            } else {
+                if (symbol != null) Icon(Symbol(symbol), null, Modifier.size(22.dp), tint = tint)
+                Text(title, style = Vinarium.type.body, color = tint)
+            }
+        }
         if (divider) VinariumDivider(Modifier.padding(start = 16.dp))
     }
 }
