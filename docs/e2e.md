@@ -4,7 +4,7 @@
 
 ## Overview
 
-One scenario, replayed against the whole product before every App Store release: the real app on a simulator, the real Nitro backend, and Firebase emulators standing in for Firestore and Auth.
+One scenario, replayed against the whole product every night and before every App Store release: the real app on a simulator, the real Nitro backend, and Firebase emulators standing in for Firestore and Auth.
 
 ```
 Firebase emulators (auth :9099, firestore :8080)   ← the only storage and identity
@@ -87,11 +87,15 @@ The emulators run under the project id read from `GoogleService-Info.plist` (`vi
 
 `scripts/e2e.sh` exports `FIRESTORE_EMULATOR_HOST` and `FIREBASE_AUTH_EMULATOR_HOST`, and refuses to start the server if either is missing. Without them, `initializeApp()` connects to the real project and the run would write test bottles into production.
 
-## The release gate
+## Every night, and before a release
 
-The `e2e` job in [`release-ios.yml`](../.github/workflows/release-ios.yml) runs the scenario on `macos-26`; the build-and-upload job declares `needs: e2e`, so a red scenario stops the release.
+[`e2e.yml`](../.github/workflows/e2e.yml) plays the scenarios on a GitHub macOS runner: every night on `main`, on demand (`gh workflow run e2e.yml`), and as the first job of [`release-ios.yml`](../.github/workflows/release-ios.yml), where the build-and-upload job declares `needs: e2e`: a red scenario stops the release.
 
-The gate fires on a tag that is already pushed, so a failure means fixing and re-tagging. To avoid that, run the workflow manually with **e2e_only** checked before tagging: it runs the gate and stops there.
+A red night is a red workflow on `main`: the `ci-autofix` routine takes it at 11:00, like any other, and plays it again until green. No routine drives a simulator of its own.
+
+The release fires on a tag that is already pushed, so a failure there means fixing and re-tagging: look at the last night before tagging. **e2e_only** on the release workflow plays the scenarios and stops there.
+
+The Android app has no scenario yet: `e2e-android` is off in [`stack.config.json`](../stack.config.json) until the first ones exist.
 
 ## Debugging a failure
 
