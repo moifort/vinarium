@@ -4,9 +4,10 @@ import XCTest
 struct WineListPage {
     let app: XCUIApplication
 
+    /// The title follows the view shown: "My Wines" for the whole list, else the filter's own name.
     @discardableResult
-    func verify() throws -> Self {
-        try app.navigationBars["My Wines"].waitOrFail()
+    func verify(_ title: String = "My Wines") throws -> Self {
+        try app.navigationBars[title].waitOrFail()
         return self
     }
 
@@ -34,11 +35,6 @@ struct WineListPage {
 
     func switchToGifted() throws -> Self {
         try app.buttons["winelist-mode-gifted"].tapOrFail()
-        return self
-    }
-
-    func switchToRecommended() throws -> Self {
-        try app.buttons["winelist-mode-recommended"].tapOrFail()
         return self
     }
 
