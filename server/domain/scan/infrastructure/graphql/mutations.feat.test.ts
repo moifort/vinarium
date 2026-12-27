@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import * as Sentry from '@sentry/bun'
 import { graphql } from 'graphql'
 import type { ScanResult } from '~/domain/scan/types'
 import type { UserId } from '~/domain/shared/types'
@@ -623,5 +624,38 @@ describe('adding the wines kept from a photo', () => {
   test('refuses more than sixty bottles at once', async () => {
     expect((await addKept(`[${madiranTimes(48)}, ${madiranTimes(12)}]`)).errors).toBeUndefined()
     expect(errorCodeOf(await addKept(`[${madiranTimes(61)}]`))).toBe('BAD_USER_INPUT')
+  })
+})
+
+describe('a scan refused while the model is down', () => {
+  const answered = (status: number) => Object.assign(new Error(`${status}`), { status })
+  const reported = () => {
+    const messages = spyOn(Sentry, 'captureMessage').mockReturnValue('')
+    const errors = spyOn(Sentry, 'captureException').mockReturnValue('')
+    messages.mockClear()
+    errors.mockClear()
+    return { messages, errors }
+  }
+
+  test('raises one same alert, whatever the outage', async () => {
+    const { messages, errors } = reported()
+    scanFails = answered(503)
+    expect(errorCodeOf(await scan())).toBe('SCAN_FAILED')
+    scanFails = new Error('no response', { cause: new DOMException('timeout', 'TimeoutError') })
+    expect(errorCodeOf(await scan())).toBe('SCAN_FAILED')
+
+    const alert = '[scan] model unavailable, scan refused'
+    expect(messages.mock.calls.map(([message]) => message)).toEqual([alert, alert])
+    expect(errors).not.toHaveBeenCalled()
+  })
+
+  test('is told apart from a failure of ours, reported with its error', async () => {
+    const { messages, errors } = reported()
+    const refused = answered(429)
+    scanFails = refused
+    await scan()
+
+    expect(errors.mock.calls.map(([error]) => error)).toEqual([refused])
+    expect(messages).not.toHaveBeenCalled()
   })
 })
