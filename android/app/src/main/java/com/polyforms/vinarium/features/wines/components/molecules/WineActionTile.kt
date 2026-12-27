@@ -84,6 +84,7 @@ fun WineActionTile(
             .drawBehind { ellipticalGradient(listOf(0f to inks.start, 1f to inks.end), Offset.Zero, size.width * 0.9f, size.height * 0.9f) }
             .then(if (inks.edge != null) Modifier.border(1.dp, inks.edge, shape) else Modifier)
             .plainClickable(enabled, onClick = onClick),
+        Alignment.CenterStart,
     ) { if (people.isEmpty()) Shortcut(kind, inks, isWorking, isFilled) else People(kind, inks, people, compact) }
 }
 

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,15 +37,21 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 /** `DatePicker(displayedComponents: .date)`: the day in a grey capsule, which opens a calendar stopping at today. The time of day stays. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DateField(date: Instant, modifier: Modifier = Modifier, onChange: (Instant) -> Unit) {
-    var isPicking by remember { mutableStateOf(false) }
+fun DateField(date: Instant, modifier: Modifier = Modifier, onChange: (Instant) -> Unit) = DateChoice(date, onChange) { open ->
     val words = remember(date) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault()).format(date.day) }
     Box(
-        modifier.clip(CircleShape).background(Vinarium.colors.tertiaryFill).clickable(role = Role.Button) { isPicking = true }.heightIn(min = 36.dp).padding(horizontal = 12.dp),
+        modifier.clip(CircleShape).background(Vinarium.colors.tertiaryFill).clickable(role = Role.Button, onClick = open).heightIn(min = 36.dp).padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) { Text(words, style = Vinarium.type.body, color = Vinarium.colors.label, maxLines = 1) }
+}
+
+/** A calendar stopping at today, opened by whatever `field` draws. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DateChoice(date: Instant, onChange: (Instant) -> Unit, field: @Composable (open: () -> Unit) -> Unit) {
+    var isPicking by remember { mutableStateOf(false) }
+    field { isPicking = true }
     if (!isPicking) return
     val today = LocalDate.now()
     val state = rememberDatePickerState(

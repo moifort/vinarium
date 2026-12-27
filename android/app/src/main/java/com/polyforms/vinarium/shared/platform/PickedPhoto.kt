@@ -5,9 +5,9 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import com.polyforms.vinarium.shared.reportError
+import java.io.ByteArrayOutputStream
 
 /**
  * A photo picked in the gallery or shared from another app, upright and no larger than
@@ -33,3 +33,6 @@ internal fun sizeWithin(maxDimension: Int, width: Int, height: Int): Pair<Int, I
     fun scaled(side: Int) = maxOf(1, (side.toLong() * maxDimension / longSide).toInt())
     return scaled(width) to scaled(height)
 }
+
+/** What a photo leaves as, for the server. */
+fun Bitmap.jpeg(quality: Int = 80): ByteArray = ByteArrayOutputStream().also { compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()

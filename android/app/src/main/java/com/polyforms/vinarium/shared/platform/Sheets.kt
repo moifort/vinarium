@@ -1,5 +1,10 @@
 package com.polyforms.vinarium.shared.platform
 
+import androidx.core.view.WindowCompat
+
+import androidx.compose.ui.window.DialogWindowProvider
+
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.slideInVertically
@@ -23,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.polyforms.vinarium.PreviewSurface
+import com.polyforms.vinarium.features.scan.bottles.content
 import com.polyforms.vinarium.shared.L
 import com.polyforms.vinarium.shared.components.atoms.ToolbarIconButton
 import com.polyforms.vinarium.shared.components.styles.Vinarium
@@ -154,4 +163,32 @@ fun ConfirmationAlert(title: String, message: String?, confirm: String, onConfir
 @Composable
 private fun SheetBarPreview() = PreviewSurface {
     SheetBar("Ajouter", "Cave principale", leading = { ToolbarIconButton("Fermer", "xmark") {} })
+}
+
+/** `.alert` with something to do and a way to leave things as they are. */
+@Composable
+fun ChoiceAlert(title: String, message: String?, confirm: String, onConfirm: () -> Unit, dismiss: String = L("Annuler"), onDismiss: () -> Unit) = AlertDialog(
+    onDismissRequest = onDismiss,
+    confirmButton = {
+        TextButton({
+            onDismiss()
+            onConfirm()
+        }) { Text(confirm) }
+    },
+    dismissButton = { TextButton(onDismiss) { Text(dismiss) } },
+    title = { Text(title, style = Vinarium.type.title3) },
+    text = message?.let { { Text(it, style = Vinarium.type.subheadline) } },
+)
+
+/** White icons in the status bar for as long as a dark picture stands under it, whatever the appearance. */
+@Composable
+fun LightStatusBar() {
+    val view = LocalView.current
+    val window = (view.parent as? DialogWindowProvider)?.window ?: LocalActivity.current?.window ?: return
+    DisposableEffect(window) {
+        val bars = WindowCompat.getInsetsController(window, view)
+        val before = bars.isAppearanceLightStatusBars
+        bars.isAppearanceLightStatusBars = false
+        onDispose { bars.isAppearanceLightStatusBars = before }
+    }
 }

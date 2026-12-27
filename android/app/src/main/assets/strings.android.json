@@ -110,5 +110,37 @@
   "it": "Nessun risultato per “%@”.",
   "ja": "「%@」に一致する結果はありません。",
   "pt": "Sem resultados para “%@”."
+ },
+ "Caméra indisponible": {
+  "en": "Camera unavailable",
+  "de": "Kamera nicht verfügbar",
+  "es": "Cámara no disponible",
+  "it": "Fotocamera non disponibile",
+  "ja": "カメラを使用できません",
+  "pt": "Câmara indisponível"
+ },
+ "Autoriser l'accès à la caméra dans les réglages permet de scanner une étiquette.": {
+  "en": "Allowing camera access in the settings makes it possible to scan a label.",
+  "de": "Mit dem Kamerazugriff in den Einstellungen lässt sich ein Etikett scannen.",
+  "es": "Permitir el acceso a la cámara en los ajustes permite escanear una etiqueta.",
+  "it": "Consentire l'accesso alla fotocamera nelle impostazioni permette di scansionare un'etichetta.",
+  "ja": "設定でカメラへのアクセスを許可すると、ラベルをスキャンできます。",
+  "pt": "Permitir o acesso à câmara nas definições permite digitalizar um rótulo."
+ },
+ "Autoriser": {
+  "en": "Allow",
+  "de": "Erlauben",
+  "es": "Permitir",
+  "it": "Consenti",
+  "ja": "許可",
+  "pt": "Permitir"
+ },
+ "Qu'en as-tu pensé ?": {
+  "en": "What did you think of it?",
+  "de": "Wie war dein Eindruck?",
+  "es": "¿Qué te ha parecido?",
+  "it": "Che ne pensi?",
+  "ja": "味わいの感想は？",
+  "pt": "O que achaste?"
  }
 }

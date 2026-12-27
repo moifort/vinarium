@@ -3,7 +3,6 @@ package com.polyforms.vinarium.shared.components.styles
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -16,7 +15,6 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -60,6 +58,9 @@ data class VinariumColors(
     val wine: Color,
     /** `Color.wineButton`: the fill of a wine page's main button, white written on it. */
     val wineButton: Color,
+    /** `Color.scanWarning` and its ground: what needs the reader's eye before a bottle is added. */
+    val scanWarning: Color,
+    val scanWarningGround: Color,
     val blue: Color,
     val green: Color,
     val red: Color,
@@ -98,6 +99,8 @@ val LightColors = VinariumColors(
     onAccent = Color(0xFFFFFFFF),
     wine = Color(0xFF8B2442),
     wineButton = Color(0xFF84223E),
+    scanWarning = Color(0xFF995011),
+    scanWarningGround = Color(0xFFFFF4E5),
     blue = Color(0xFF0088FF),
     green = Color(0xFF34C759),
     red = Color(0xFFFF383C),
@@ -136,6 +139,8 @@ val DarkColors = VinariumColors(
     onAccent = Color(0xFFFFFFFF),
     wine = Color(0xFF8B2442),
     wineButton = Color(0xFF84223E),
+    scanWarning = Color(0xFFFFB96F),
+    scanWarningGround = Color(0xFF372617),
     blue = Color(0xFF0091FF),
     green = Color(0xFF30D158),
     red = Color(0xFFFF4245),

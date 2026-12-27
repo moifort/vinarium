@@ -3,11 +3,15 @@ package com.polyforms.vinarium
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.group
 import androidx.compose.ui.unit.dp
 import com.polyforms.vinarium.features.auth.components.pages.LoginPage
@@ -36,6 +40,28 @@ import com.polyforms.vinarium.features.onboarding.components.pages.FirstNamePage
 import com.polyforms.vinarium.features.onboarding.components.pages.PresetChoicePage
 import com.polyforms.vinarium.features.onboarding.components.pages.SummaryPage
 import com.polyforms.vinarium.features.onboarding.components.pages.WelcomePage
+import com.polyforms.vinarium.features.scan.CameraBar
+import com.polyforms.vinarium.features.scan.CameraGuidance
+import com.polyforms.vinarium.features.scan.CameraState
+import com.polyforms.vinarium.features.scan.ScanFixtures
+import com.polyforms.vinarium.features.scan.ScanResult
+import com.polyforms.vinarium.features.scan.ScanReviewDraft
+import com.polyforms.vinarium.features.scan.bottles.BottleScanFixtures
+import com.polyforms.vinarium.features.scan.bottles.components.pages.BottleChecklistPage
+import com.polyforms.vinarium.features.scan.bottles.components.pages.BottleCorrectionPage
+import com.polyforms.vinarium.features.scan.bottles.components.pages.BottlePlacementPage
+import com.polyforms.vinarium.features.scan.bottles.components.pages.BottleScanDonePage
+import com.polyforms.vinarium.features.scan.bottles.components.pages.BottleScanFailurePage
+import com.polyforms.vinarium.features.scan.bottles.components.pages.BottleScanWaitPage
+import com.polyforms.vinarium.features.scan.bottles.components.pages.PlacementContent
+import com.polyforms.vinarium.features.scan.components.organisms.AddWineSheet
+import com.polyforms.vinarium.features.scan.components.organisms.ScanDetailsSheet
+import com.polyforms.vinarium.features.scan.components.organisms.Shutter
+import com.polyforms.vinarium.features.scan.components.organisms.ViewfinderOverlay
+import com.polyforms.vinarium.features.scan.components.pages.ScanAnalyzingPage
+import com.polyforms.vinarium.features.scan.components.pages.ScanConfirmationPage
+import com.polyforms.vinarium.features.scan.components.pages.ScanNoResultPage
+import com.polyforms.vinarium.features.scan.components.pages.ScanReviewPage
 import com.polyforms.vinarium.features.search.SearchFilters
 import com.polyforms.vinarium.features.search.SearchHit
 import com.polyforms.vinarium.features.search.SearchResults
@@ -82,6 +108,8 @@ import com.polyforms.vinarium.features.wines.components.organisms.WineTimeline
 import com.polyforms.vinarium.features.wines.components.pages.WineDetailPage
 import com.polyforms.vinarium.features.wines.components.pages.WineListPage
 import com.polyforms.vinarium.features.wines.components.pages.WinesPage
+import com.polyforms.vinarium.shared.BeverageType
+import com.polyforms.vinarium.shared.BottlePlace
 import com.polyforms.vinarium.shared.FeedbackKind
 import com.polyforms.vinarium.shared.L
 import com.polyforms.vinarium.shared.WineColor
@@ -181,10 +209,48 @@ fun DebugPreviews(name: String) {
             "cellarName" -> CellarNamePage("", {}, {}, {})
             "cellarLayout" -> CellarLayoutPage("Garage", false, {}, {}, {})
             "placement" -> CellarFixtures.moveGrid("bas").let { CellarPlacementPage(PlacedWine("1", "Pavillon Rouge", color = WineColor.RED, vintage = 2015), it.shownRows(freeOnly = true), it.cellars, it.cellar, "A3", false, {}, {}) {} }
+            "addWineSheet" -> AddWineSheet("", true, {}, {}) {}
+            "scanCamera" -> DebugCamera()
+            "scanAnalyzing" -> ScanAnalyzingPage()
+            "scanNoResult" -> ScanNoResultPage(false) {}
+            "scanConfirmation" -> ScanConfirmationPage("La Grange des Pères", BeverageType.WINE, WineColor.RED, BottlePlace.Slot("A2")) {}
+            "scanReview" -> DebugReview(ScanFixtures.wine)
+            "scanReviewBeer" -> DebugReview(ScanFixtures.beer)
+            "scanReviewCase" -> DebugReview(ScanFixtures.case)
+            "scanReviewCaseUnknown" -> DebugReview(ScanFixtures.caseUnknown)
+            "scanReviewTasted" -> DebugReview(ScanFixtures.wine, ScanFixtures.tasted)
+            "scanDetails" -> ScanDetailsSheet(ScanReviewDraft.Field.entries.toSet(), ScanFixtures.tasted, ScanFixtures.tasted, {}) {}
+            "bottleScan" -> BottleChecklistPage(BottleScanFixtures.shelf, setOf(0, 1, 2, 3), 60) {}
+            "bottleScanMixed" -> BottleChecklistPage(BottleScanFixtures.mixed, setOf(0, 1, 2, 3, 4), 60) {}
+            "bottleScanCases" -> BottleChecklistPage(BottleScanFixtures.withCases, setOf(0, 1, 2, 3), 60) {}
+            "bottleScanDropped" -> BottleChecklistPage(BottleScanFixtures.shelf, setOf(1, 2), 60) {}
+            "bottleScanUnreadable" -> BottleChecklistPage(BottleScanFixtures.unreadable, emptySet(), 60) {}
+            "bottleScanCorrect" -> BottleCorrectionPage(BottleScanFixtures.shelf[0], true, {}, {}) {}
+            "bottleScanReading" -> BottleScanWaitPage(L("Lecture des étiquettes"), emptyList()) {}
+            "bottleScanAdding" -> BottleScanWaitPage(L("Ajout en cours"), BottleScanFixtures.mixed.map { it.look })
+            "bottleScanNoLabel" -> BottleScanFailurePage(false, {}, {}) {}
+            "bottleScanUnread" -> BottleScanFailurePage(true, {}, {}) {}
+            "bottleScanPlace" -> BottlePlacementPage(BottleScanFixtures.placing()) {}
+            "bottleScanPlaceLarge" -> BottlePlacementPage(BottleScanFixtures.placing(plan = BottleScanFixtures.largePlan)) {}
+            "bottleScanPlaceOpen" -> BottlePlacementPage(BottleScanFixtures.placing(open = true)) {}
+            "bottleScanPlaceCase" -> BottlePlacementPage(BottleScanFixtures.placing(BottleScanFixtures.caseBottle, count = 6, packing = PlacementContent.Packing.Whole(true))) {}
+            "bottleScanDone" -> BottleScanDonePage(BottleScanFixtures.placed) {}
+            "bottleScanDoneCases" -> BottleScanDonePage(BottleScanFixtures.placedCases) {}
             "app" -> ContentView()
             else -> error("No preview named $name")
         }
     }
+}
+
+@Composable
+private fun DebugReview(result: ScanResult, draft: ScanReviewDraft? = null) = WithPeople { ScanReviewPage(result, null, null, false, null, null, { emptyList() }, 60, {}, {}, draft) }
+
+/** The controls over a grey scene: a preview has no camera. */
+@Composable
+private fun DebugCamera() = Box(Modifier.fillMaxSize().background(Color.Gray)) {
+    ViewfinderOverlay(CameraGuidance.READY)
+    CameraBar(remember { CameraState().apply { hasTorch = true } }) {}
+    Shutter(isReady = true, isShooting = false, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 32.dp)) {}
 }
 
 @Composable

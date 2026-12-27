@@ -66,8 +66,8 @@ import com.polyforms.vinarium.shared.accountScope
 import com.polyforms.vinarium.shared.components.atoms.ToolbarGroup
 import com.polyforms.vinarium.shared.components.atoms.ToolbarGroupButton
 import com.polyforms.vinarium.shared.components.atoms.ToolbarIconButton
-import com.polyforms.vinarium.shared.components.molecules.NotPortedYet
 import com.polyforms.vinarium.shared.components.styles.Vinarium
+import com.polyforms.vinarium.shared.platform.jpeg
 import com.polyforms.vinarium.shared.platform.ConfirmationAlert
 import com.polyforms.vinarium.shared.platform.LoadingState
 import com.polyforms.vinarium.shared.platform.MenuEntries
@@ -80,7 +80,6 @@ import com.polyforms.vinarium.shared.platform.blocksTouches
 import com.polyforms.vinarium.shared.platform.currentNavigator
 import com.polyforms.vinarium.shared.platform.pickedPhoto
 import com.polyforms.vinarium.shared.platform.rememberPhotoCapture
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.time.Instant
@@ -270,7 +269,7 @@ private fun rememberAttachmentPickers(onFile: (suspend () -> WineDetailModel.Upl
         withContext(Dispatchers.IO) {
             // Recompressed before it leaves: a full capture is megabytes of detail nobody looks at on a wine page.
             pickedPhoto(context, uri, 2048)?.let { bitmap ->
-                val bytes = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
+                val bytes = bitmap.jpeg()
                 WineDetailModel.Upload(bytes, "photo-${Instant.now().epochSecond}.jpg", "image/jpeg")
             }
         }
@@ -332,13 +331,4 @@ internal suspend fun Context.places(query: String): List<PlaceSuggestion> = with
         val subtitle = if (name != null) line else line.substringAfter(",", "").trim()
         PlaceSuggestion(title, subtitle, TastingPlace(address.latitude, address.longitude, listOf(title, subtitle).filter(String::isNotEmpty).joinToString(", ")))
     }.distinctBy { it.title to it.subtitle }
-}
-
-@Composable
-internal fun NotPortedScreen(title: String) {
-    val navigator = currentNavigator
-    Column {
-        ScreenBar("", leading = { ToolbarIconButton(L("Retour"), "chevron.left", onClick = navigator::pop) })
-        NotPortedYet(title)
-    }
 }

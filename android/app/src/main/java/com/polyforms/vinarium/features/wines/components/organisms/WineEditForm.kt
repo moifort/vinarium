@@ -1,6 +1,5 @@
 package com.polyforms.vinarium.features.wines.components.organisms
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.polyforms.vinarium.PreviewSurface
+import com.polyforms.vinarium.features.cellar.components.molecules.symbol
 import com.polyforms.vinarium.features.wines.LocalKnownPeople
 import com.polyforms.vinarium.features.wines.PersonRole
 import com.polyforms.vinarium.features.wines.TastingCompanion
@@ -110,22 +111,22 @@ fun WineEditForm(
         SheetBar(leading = { ToolbarIconButton(L("Annuler"), "xmark", onClick = onClose) }) { ConfirmButton(L("Enregistrer"), fields.name.isNotBlank()) { save() } }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(top = 4.dp, bottom = 32.dp), Arrangement.spacedBy(26.dp)) {
             FormSection(L("Informations principales")) {
-                TextRow(L("Nom"), "wineglass", fields.name) { fields = fields.copy(name = it) }
-                ChoiceRow(L("Type"), "square.grid.2x2", fields.beverageType, BeverageType.entries, { it.label }) {
+                FormTextRow(L("Nom"), "wineglass", fields.name) { fields = fields.copy(name = it) }
+                FormChoiceRow(L("Type"), "square.grid.2x2", fields.beverageType, BeverageType.entries, { it.label }) {
                     // A subtype inherited from another kind of drink no longer makes sense.
                     fields = fields.copy(beverageType = it, subtype = fields.subtype?.takeIf { own -> own in BeverageSubtype.allowed(it) })
                 }
-                if (isWine) ChoiceRow(L("Couleur"), "paintpalette", fields.color, WineColor.entries, { it.label }) { fields = fields.copy(color = it) }
-                ChoiceRow(L("Sous-type"), "tag", fields.subtype, listOf(null) + BeverageSubtype.allowed(fields.beverageType), { it?.label(fields.beverageType) ?: L("Aucun") }) { fields = fields.copy(subtype = it) }
-                TextRow(fields.beverageType.producerLabel, "building.2", fields.producer) { fields = fields.copy(producer = it) }
-                if (isWine) TextRow(L("Cuvée"), "signature", fields.cuvee) { fields = fields.copy(cuvee = it) }
-                TextRow(L("Millésime"), "calendar", fields.vintage, L("Année"), KeyboardType.Number, divider = false) { fields = fields.copy(vintage = it) }
+                if (isWine) FormChoiceRow(L("Couleur"), "paintpalette", fields.color, WineColor.entries, { it.label }) { fields = fields.copy(color = it) }
+                FormChoiceRow(L("Sous-type"), "tag", fields.subtype, listOf(null) + BeverageSubtype.allowed(fields.beverageType), { it?.label(fields.beverageType) ?: L("Aucun") }) { fields = fields.copy(subtype = it) }
+                FormTextRow(fields.beverageType.producerLabel, "building.2", fields.producer) { fields = fields.copy(producer = it) }
+                if (isWine) FormTextRow(L("Cuvée"), "signature", fields.cuvee) { fields = fields.copy(cuvee = it) }
+                FormTextRow(L("Millésime"), "calendar", fields.vintage, L("Année"), KeyboardType.Number, divider = false) { fields = fields.copy(vintage = it) }
             }
             FormSection(L("Origine")) {
-                if (isWine) TextRow(L("Appellation"), "seal", fields.appellation) { fields = fields.copy(appellation = it) }
-                TextRow(L("Région"), "map", fields.region) { fields = fields.copy(region = it) }
-                TextRow(L("Pays"), "globe.europe.africa", fields.country) { fields = fields.copy(country = it) }
-                if (isWine) TextRow(L("Classification"), "rosette", fields.classification) { fields = fields.copy(classification = it) }
+                if (isWine) FormTextRow(L("Appellation"), "seal", fields.appellation) { fields = fields.copy(appellation = it) }
+                FormTextRow(L("Région"), "map", fields.region) { fields = fields.copy(region = it) }
+                FormTextRow(L("Pays"), "globe.europe.africa", fields.country) { fields = fields.copy(country = it) }
+                if (isWine) FormTextRow(L("Classification"), "rosette", fields.classification) { fields = fields.copy(classification = it) }
                 // Picked on a map rather than typed; nothing is written until the form is saved.
                 FormRow(divider = false, onClick = { isPickingPlace = true }) {
                     Title(L("Lieu de dégustation"), "place.fill")
@@ -137,14 +138,14 @@ fun WineEditForm(
                 }
             }
             FormSection(L("Détails")) {
-                if (isWine) TextRow(L("Cépages"), "leaf", fields.grapeVarieties) { fields = fields.copy(grapeVarieties = it) }
-                TextRow(L("Degré"), "drop", fields.alcoholContent, "0", KeyboardType.Decimal, L("% vol")) { fields = fields.copy(alcoholContent = it) }
-                if (fields.beverageType.showsPrice) TextRow(L("Prix"), "eurosign.circle", fields.purchasePrice, "0", KeyboardType.Decimal, Money.symbol) { fields = fields.copy(purchasePrice = it) }
+                if (isWine) FormTextRow(L("Cépages"), "leaf", fields.grapeVarieties) { fields = fields.copy(grapeVarieties = it) }
+                FormTextRow(L("Degré"), "drop", fields.alcoholContent, "0", KeyboardType.Decimal, L("% vol")) { fields = fields.copy(alcoholContent = it) }
+                if (fields.beverageType.showsPrice) FormTextRow(L("Prix"), "eurosign.circle", fields.purchasePrice, "0", KeyboardType.Decimal, Money.symbol) { fields = fields.copy(purchasePrice = it) }
                 DateRow(L("Date d'achat"), "cart", fields.purchaseDate, { fields.suggestedPurchaseDate }, divider = false, canClear = true) { fields = fields.copy(purchaseDate = it) }
             }
             if (isWine) FormSection(L("Garde")) {
-                TextRow(L("À partir de"), "hourglass.bottomhalf.filled", fields.drinkFrom, L("Année"), KeyboardType.Number) { fields = fields.copy(drinkFrom = it) }
-                TextRow(L("Jusqu'à"), "hourglass.tophalf.filled", fields.drinkUntil, L("Année"), KeyboardType.Number, divider = false) { fields = fields.copy(drinkUntil = it) }
+                FormTextRow(L("À partir de"), "hourglass.bottomhalf.filled", fields.drinkFrom, L("Année"), KeyboardType.Number) { fields = fields.copy(drinkFrom = it) }
+                FormTextRow(L("Jusqu'à"), "hourglass.tophalf.filled", fields.drinkUntil, L("Année"), KeyboardType.Number, divider = false) { fields = fields.copy(drinkUntil = it) }
             }
             FormSection(L("Dégustation")) {
                 val tasting = fields.tasting
@@ -192,17 +193,17 @@ fun WineEditForm(
 private fun Title(title: String, symbol: String) = FormLabel(title, symbol, ink = Vinarium.colors.label, tint = Vinarium.colors.accent)
 
 @Composable
-private fun TextRow(title: String, symbol: String, value: String, placeholder: String = title, keyboard: KeyboardType = KeyboardType.Text, unit: String? = null, divider: Boolean = true, onChange: (String) -> Unit) = FormRow(divider = divider) {
+internal fun FormTextRow(title: String, symbol: String, value: String, placeholder: String = title, keyboard: KeyboardType = KeyboardType.Text, unit: String? = null, divider: Boolean = true, focus: FocusRequester? = null, onChange: (String) -> Unit) = FormRow(divider = divider) {
     Title(title, symbol)
-    PlainTextField(value, onChange, placeholder, Modifier.weight(1f).semantics { contentDescription = title }, keyboardType = keyboard, textAlign = TextAlign.End)
+    PlainTextField(value, onChange, placeholder, Modifier.weight(1f).semantics { contentDescription = title }, keyboardType = keyboard, textAlign = TextAlign.End, focusRequester = focus)
     if (unit != null) Text(unit, style = Vinarium.type.body, color = Vinarium.colors.secondaryLabel)
 }
 
 /** A `Picker` of a form: its value at the end, which opens the choices. */
 @Composable
-private fun <T> ChoiceRow(title: String, symbol: String, value: T, choices: List<T>, label: (T) -> String, onChange: (T) -> Unit) {
+internal fun <T> FormChoiceRow(title: String, symbol: String, value: T, choices: List<T>, label: (T) -> String, divider: Boolean = true, onChange: (T) -> Unit) {
     var isOpen by remember { mutableStateOf(false) }
-    FormRow(onClick = { isOpen = true }) {
+    FormRow(divider = divider, onClick = { isOpen = true }) {
         Title(title, symbol)
         Spacer(Modifier.weight(1f))
         Box {
