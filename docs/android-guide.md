@@ -87,7 +87,7 @@ What is ported, in the order the nights follow: a screen comes after those that 
 | 6 | Wine page: facts, tastings, comments, prices, attachments | `Features/Wines` (`WineDetail*`, the rest) | Porté (9bbc1e3c) |
 | 7 | Cellar: grid, slots, several cellars, the creation the settings open | `Features/Cellar` (`Cellar*`, `NewCellar*`) | Porté (9bbc1e3c) |
 | 8 | Moving bottles, journal | `Features/Cellar` (`BottleMove*`, `Move*`, `Journal*`) | Porté (9bbc1e3c) |
-| 9 | Home (its bar holds the settings already) | `Features/Dashboard` | À porter |
+| 9 | Home (its bar holds the settings already) | `Features/Dashboard` | Porté (9bbc1e3c) |
 | 10 | Search | `Features/Search` | À porter |
 | 11 | Scan: camera, reading, review form | `Features/Scan` | À porter |
 | 12 | Household: invitation, members | `Features/Settings` (`Household*`, `Invitation*`) | À porter |

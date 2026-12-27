@@ -96,7 +96,7 @@ private fun CellarSettingsScreen(cellar: CellarSummary, onChanged: () -> Unit) {
 
 /** The onboarding's two steps again, for a cellar that already has its size. */
 @Composable
-private fun CellarReconfigureScreen(cellar: CellarSummary, onClose: () -> Unit, onSaved: (CellarSettingsInfo) -> Unit) {
+internal fun CellarReconfigureScreen(cellar: CellarSummary, onClose: () -> Unit, onSaved: (CellarSettingsInfo) -> Unit) {
     val model = remember { CellarReconfigureViewModel(cellar) }
     val isOnScreen = LocalOnScreen.current
     // Being saved, the grid cannot be left: what it says would be lost.

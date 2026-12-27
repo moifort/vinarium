@@ -1,7 +1,6 @@
 package com.polyforms.vinarium
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,16 +18,15 @@ import androidx.compose.ui.zIndex
 import com.polyforms.vinarium.features.cellar.CellarScreen
 import com.polyforms.vinarium.features.cellar.CellarSummary
 import com.polyforms.vinarium.features.cellar.components.molecules.symbol
+import com.polyforms.vinarium.features.dashboard.DashboardScreen
 import com.polyforms.vinarium.features.settings.SettingsHomeScreen
 import com.polyforms.vinarium.features.wines.WineListOpening
 import com.polyforms.vinarium.features.wines.WinesScreen
 import com.polyforms.vinarium.shared.L
-import com.polyforms.vinarium.shared.components.atoms.ToolbarIconButton
 import com.polyforms.vinarium.shared.components.molecules.NotPortedYet
 import com.polyforms.vinarium.shared.platform.FloatingTabBar
 import com.polyforms.vinarium.shared.platform.NavigationStack
 import com.polyforms.vinarium.shared.platform.Navigator
-import com.polyforms.vinarium.shared.platform.ScreenBar
 import com.polyforms.vinarium.shared.platform.Sheet
 import com.polyforms.vinarium.shared.platform.TabItem
 
@@ -59,23 +57,28 @@ fun ContentView() {
     var caveVisit by remember { mutableIntStateOf(0) }
     var listOpening by remember { mutableStateOf<WineListOpening?>(null) }
     val isAdding = { navigators.getValue(selected).push { NotPortedYet(TabSelection.SCAN.label) } }
+    val select = { tab: TabSelection ->
+        if (tab == TabSelection.CELLAR) caveVisit += 1
+        opened += tab
+        selected = tab
+    }
     Box(Modifier.fillMaxSize()) {
         // A tab opened once stays composed under the others, found again as it was left.
         for (tab in content.filter { it in opened }) key(tab) {
             val isSelected = tab == selected
             Box(Modifier.zIndex(if (isSelected) 1f else 0f).graphicsLayer { alpha = if (isSelected) 1f else 0f }) {
                 NavigationStack(navigators.getValue(tab), active = isSelected && !areSettingsShown) {
-                    // Each tab's screen replaces this one as it is ported (docs/android-guide.md#parity).
                     when (tab) {
-                        TabSelection.WINES -> return@NavigationStack WinesScreen(listOpening) { listOpening = null }
-                        TabSelection.CELLAR -> return@NavigationStack CellarScreen(caveVisit, { cellarShown = it }, onScan = { isAdding() }, onScanFor = { isAdding() })
-                        else -> Unit
-                    }
-                    Column {
-                        ScreenBar(tab.label, trailing = {
-                            if (tab == TabSelection.HOME) ToolbarIconButton(L("Réglages"), "gearshape") { areSettingsShown = true }
-                        })
-                        NotPortedYet(tab.label)
+                        TabSelection.WINES -> WinesScreen(listOpening) { listOpening = null }
+                        TabSelection.CELLAR -> CellarScreen(caveVisit, { cellarShown = it }, onScan = { isAdding() }, onScanFor = { isAdding() })
+                        else -> DashboardScreen(
+                            onOpenCellar = { select(TabSelection.CELLAR) },
+                            onOpenWines = {
+                                listOpening = it
+                                select(TabSelection.WINES)
+                            },
+                            onScan = { isAdding() }, onOpenSettings = { areSettingsShown = true },
+                        )
                     }
                 }
             }
@@ -83,11 +86,7 @@ fun ContentView() {
         if (!navigators.getValue(selected).hidesTabBar) FloatingTabBar(
             tabs = content.map { TabItem(it, it.label, it.symbol) },
             selected = selected,
-            onSelect = { if (it == selected) navigators.getValue(it).popToRoot() else {
-                    if (it == TabSelection.CELLAR) caveVisit += 1
-                    opened += it
-                    selected = it
-                } },
+            onSelect = { if (it == selected) navigators.getValue(it).popToRoot() else select(it) },
             trailing = TabItem(TabSelection.SCAN, TabSelection.SCAN.label, TabSelection.SCAN.symbol),
             onTrailing = { navigators.getValue(selected).push { NotPortedYet(TabSelection.SCAN.label) } },
             modifier = Modifier.align(Alignment.BottomCenter).zIndex(2f),

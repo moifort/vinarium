@@ -1,6 +1,7 @@
 package com.polyforms.vinarium.features.wines
 
 import com.polyforms.vinarium.features.cellar.CuveeSlot
+import com.polyforms.vinarium.features.dashboard.DashboardWine
 import com.polyforms.vinarium.features.dashboard.HistoryEvent
 import com.polyforms.vinarium.graphql.fragment.WineDetailFields
 import com.polyforms.vinarium.graphql.fragment.WineOpinionFields
@@ -185,6 +186,20 @@ class WinePreview(
                 consumption = WineDetail.Consumption(w.consumedDate, w.rating, null, w.contacts.orEmpty(), w.isFavorite),
                 recommendation = if (w.recommendedBy == null && w.recommendationComment == null) null else WineDetail.Recommendation(w.recommendedBy, w.recommendationComment),
                 latitude = w.latitude, longitude = w.longitude, placeName = w.placeName, isMine = w.ownerName == null, ownerName = w.ownerName,
+                labelFamily = w.labelFamily, labelTraits = w.labelTraits,
+            ),
+            hasFacts = true,
+        )
+
+        /** A card of the home: its slot too, as long as a bottle stands in it. */
+        fun of(w: DashboardWine) = WinePreview(
+            WineDetail(
+                id = w.id, name = w.name, beverageType = w.beverageType, color = w.color, subtype = w.subtype, domain = w.producer, vintage = w.vintage,
+                appellation = w.appellation, region = w.region, country = w.country, classification = w.classification, purchasePrice = w.estimatedPrice,
+                drinkUntil = w.drinkUntil,
+                cellar = if (w.position == null || (w.stock ?: 0) == 0) null
+                else WineDetail.Place(w.position.take(1), (w.slot?.second ?: -1) + 1, null, w.cellarID, w.slot?.first, w.slot?.second, w.hasSlot),
+                consumption = WineDetail.Consumption(w.tastingDate, w.rating, null, emptyList(), w.isFavorite),
                 labelFamily = w.labelFamily, labelTraits = w.labelTraits,
             ),
             hasFacts = true,

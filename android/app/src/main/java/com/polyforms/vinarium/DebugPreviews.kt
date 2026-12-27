@@ -26,6 +26,10 @@ import com.polyforms.vinarium.features.cellar.components.pages.CellarPlacementPa
 import com.polyforms.vinarium.features.cellar.components.pages.JournalContent
 import com.polyforms.vinarium.features.cellar.components.pages.JournalPage
 import com.polyforms.vinarium.features.cellar.components.pages.PlacedWine
+import com.polyforms.vinarium.features.dashboard.DashboardFixtures
+import com.polyforms.vinarium.features.dashboard.components.organisms.FavoriteConfirmationSheet
+import com.polyforms.vinarium.features.dashboard.components.pages.DashboardPage
+import com.polyforms.vinarium.features.dashboard.home
 import com.polyforms.vinarium.features.onboarding.cellarPresets
 import com.polyforms.vinarium.features.onboarding.components.pages.DimensionsPage
 import com.polyforms.vinarium.features.onboarding.components.pages.FirstNamePage
@@ -143,6 +147,15 @@ fun DebugPreviews(name: String) {
             "attachmentSheet" -> AttachmentSourceSheet(true, {}) {}
             "wineEdit" -> WithPeople { WineEditForm(WineDetailFixtures.fields, WineContactPhotos(), { emptyList() }, {}) { true } }
             "spinningBottle" -> SpinningBottle()
+            "dashboard" -> DashboardPage(DashboardFixtures.home) {}
+            "dashboardSingle" -> DashboardPage(DashboardFixtures.singleCellar) {}
+            "dashboardLarge" -> DashboardPage(DashboardFixtures.large) {}
+            "dashboardUnconfigured" -> DashboardPage(DashboardFixtures.unconfigured) {}
+            "dashboardCellars" -> DashboardPage(DashboardFixtures.mixed) {}
+            "dashboardCupboard" -> DashboardPage(DashboardFixtures.cupboard) {}
+            "dashboardShelves" -> DashboardPage(DashboardFixtures.home.copy(featured = emptyList(), cellars = emptyList())) {}
+            "dashboardEmpty" -> DashboardPage(DashboardFixtures.empty) {}
+            "favoriteSheet" -> FavoriteConfirmationSheet(DashboardFixtures.home.featured[2], false, {}) {}
             "cellar" -> CellarPage(CellarFixtures.cave(), onAction = {})
             "cellarOne" -> CellarPage(CellarFixtures.cave("bas"), onAction = {})
             "cellarFree" -> CellarPage(CellarFixtures.cave("garage", freeOnly = true), onAction = {})
