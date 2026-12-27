@@ -79,7 +79,6 @@ import com.polyforms.vinarium.shared.components.styles.glass
 import com.polyforms.vinarium.shared.components.styles.plainClickable
 import com.polyforms.vinarium.shared.platform.PullToRefreshSurface
 import com.polyforms.vinarium.shared.platform.ScreenBar
-import java.time.Month
 import kotlinx.coroutines.delay
 
 /**
@@ -98,6 +97,7 @@ fun WineDetailPage(
     /** Sends the viewer's comment; null erases it. True once the server took it. */
     onSaveComment: suspend (String?) -> Boolean,
     startsScrolled: Dp = 0.dp,
+    title: String = "",
     bar: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = Vinarium.colors
@@ -164,7 +164,7 @@ fun WineDetailPage(
         val covered by remember { derivedStateOf { scroll.value > with(density) { (HERO - 78.dp).toPx() } } }
         val ground by animateFloatAsState(if (covered) 1f else 0f, label = "bar")
         Box(Modifier.fillMaxWidth().graphicsLayer { alpha = ground }.background(Brush.verticalGradient(0.75f to colors.background.copy(alpha = 0.96f), 1f to colors.background.copy(alpha = 0f))).statusBarsPadding().height(64.dp))
-        ScreenBar("", leading = { ToolbarIconButton(L("Retour"), "chevron.left", onClick = onBack) }, trailing = bar)
+        ScreenBar(title, leading = { ToolbarIconButton(L("Retour"), "chevron.left", onClick = onBack) }, trailing = bar)
     }
 }
 

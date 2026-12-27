@@ -8,9 +8,24 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.group
 import androidx.compose.ui.unit.dp
 import com.polyforms.vinarium.features.auth.components.pages.LoginPage
+import com.polyforms.vinarium.features.cellar.CaveSearch
+import com.polyforms.vinarium.features.cellar.CaveSearchTag
+import com.polyforms.vinarium.features.cellar.CellarFixtures
 import com.polyforms.vinarium.features.cellar.CellarSummary
+import com.polyforms.vinarium.features.cellar.DrinkKind
+import com.polyforms.vinarium.features.cellar.JournalDay
+import com.polyforms.vinarium.features.cellar.JournalFilter
+import com.polyforms.vinarium.features.cellar.components.pages.BottleMovePage
+import com.polyforms.vinarium.features.cellar.components.pages.CellarLayoutPage
+import com.polyforms.vinarium.features.cellar.components.pages.CellarNamePage
+import com.polyforms.vinarium.features.cellar.components.pages.CellarPage
+import com.polyforms.vinarium.features.cellar.components.pages.CellarPlacementPage
+import com.polyforms.vinarium.features.cellar.components.pages.JournalContent
+import com.polyforms.vinarium.features.cellar.components.pages.JournalPage
+import com.polyforms.vinarium.features.cellar.components.pages.PlacedWine
 import com.polyforms.vinarium.features.onboarding.cellarPresets
 import com.polyforms.vinarium.features.onboarding.components.pages.DimensionsPage
 import com.polyforms.vinarium.features.onboarding.components.pages.FirstNamePage
@@ -60,6 +75,8 @@ import com.polyforms.vinarium.features.wines.components.pages.WineDetailPage
 import com.polyforms.vinarium.features.wines.components.pages.WineListPage
 import com.polyforms.vinarium.features.wines.components.pages.WinesPage
 import com.polyforms.vinarium.shared.FeedbackKind
+import com.polyforms.vinarium.shared.L
+import com.polyforms.vinarium.shared.WineColor
 import com.polyforms.vinarium.shared.components.atoms.ToolbarGroup
 import com.polyforms.vinarium.shared.components.atoms.ToolbarGroupButton
 import com.polyforms.vinarium.shared.components.organisms.SpinningBottle
@@ -126,6 +143,25 @@ fun DebugPreviews(name: String) {
             "attachmentSheet" -> AttachmentSourceSheet(true, {}) {}
             "wineEdit" -> WithPeople { WineEditForm(WineDetailFixtures.fields, WineContactPhotos(), { emptyList() }, {}) { true } }
             "spinningBottle" -> SpinningBottle()
+            "cellar" -> CellarPage(CellarFixtures.cave(), onAction = {})
+            "cellarOne" -> CellarPage(CellarFixtures.cave("bas"), onAction = {})
+            "cellarFree" -> CellarPage(CellarFixtures.cave("garage", freeOnly = true), onAction = {})
+            "cellarReserve" -> CellarPage(CellarFixtures.cave("reserve"), onAction = {})
+            "cellarSearch" -> CellarPage(CellarFixtures.cave("bas", CaveSearch(listOf(CaveSearchTag.Drink(DrinkKind.RED)))), startsSearching = true, onAction = {})
+            "cellarFound" -> CellarPage(CellarFixtures.cave(search = CaveSearch(text = "ch")), onAction = {})
+            "cellarCases" -> CellarPage(CellarFixtures.cave("bas", cuvees = CellarFixtures.withCases), onAction = {})
+            "cupboard" -> CellarPage(CellarFixtures.cave("placard"), onAction = {})
+            "cellarEmpty" -> CellarPage(CellarFixtures.cave("garage", cuvees = emptyList()), onAction = {})
+            "bottleMove" -> BottleMovePage(CellarFixtures.move("bas", cellars = CellarFixtures.cellars.take(1))) {}
+            "bottleMoveMulti" -> BottleMovePage(CellarFixtures.move("bas")) {}
+            "bottleMoveReserve" -> BottleMovePage(CellarFixtures.move("reserve", cellars = CellarFixtures.cellars.takeLast(1))) {}
+            "bottleMoveOpen" -> BottleMovePage(CellarFixtures.move("placard")) {}
+            "bottleFill" -> BottleMovePage(CellarFixtures.move("bas", isFilling = true)) {}
+            "journal" -> JournalPage(JournalContent(L("Toutes les caves"), JournalDay.group(CellarFixtures.history().events))) {}
+            "journalEmpty" -> JournalPage(JournalContent("Garage", emptyList(), JournalFilter.EXITS)) {}
+            "cellarName" -> CellarNamePage("", {}, {}, {})
+            "cellarLayout" -> CellarLayoutPage("Garage", false, {}, {}, {})
+            "placement" -> CellarFixtures.moveGrid("bas").let { CellarPlacementPage(PlacedWine("1", "Pavillon Rouge", color = WineColor.RED, vintage = 2015), it.shownRows(freeOnly = true), it.cellars, it.cellar, "A3", false, {}, {}) {} }
             "app" -> ContentView()
             else -> error("No preview named $name")
         }

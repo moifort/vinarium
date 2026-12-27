@@ -1,9 +1,9 @@
 package com.polyforms.vinarium.features.wines
 
 import com.polyforms.vinarium.features.cellar.CuveeSlot
+import com.polyforms.vinarium.features.dashboard.HistoryEvent
 import com.polyforms.vinarium.graphql.fragment.WineDetailFields
 import com.polyforms.vinarium.graphql.fragment.WineOpinionFields
-import com.polyforms.vinarium.graphql.type.Cellar
 import com.polyforms.vinarium.graphql.type.JournalEventType
 import com.polyforms.vinarium.shared.BeverageSubtype
 import com.polyforms.vinarium.shared.BeverageType
@@ -188,6 +188,15 @@ class WinePreview(
                 labelFamily = w.labelFamily, labelTraits = w.labelTraits,
             ),
             hasFacts = true,
+        )
+
+        /** A movement of the journal: the bottle, not where it came from. */
+        fun of(event: HistoryEvent) = WinePreview(
+            WineDetail(
+                id = event.wineID, name = event.name, beverageType = event.beverageType, color = event.color, subtype = event.subtype, domain = event.producer, vintage = event.vintage,
+                labelFamily = event.labelFamily, labelTraits = event.labelTraits,
+            ),
+            hasFacts = false,
         )
 
         /** A wine of the wines tab's first page. */

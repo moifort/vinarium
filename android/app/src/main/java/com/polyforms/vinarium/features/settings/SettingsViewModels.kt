@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.coerceAtMost
 import com.polyforms.vinarium.features.cellar.CellarClient
 import com.polyforms.vinarium.features.cellar.CellarSummary
 import com.polyforms.vinarium.features.onboarding.OnboardingLimits
@@ -114,6 +115,10 @@ class CellarsSettingsViewModel(initial: List<CellarSummary>?, private val client
         private set
     var error by mutableStateOf<String?>(null)
         private set
+
+    fun add(cellar: CellarSummary) {
+        cellars = cellars.orEmpty() + cellar
+    }
 
     /** A failed refresh keeps the list already there. */
     suspend fun load() {

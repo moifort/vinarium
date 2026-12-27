@@ -1,6 +1,6 @@
 package com.polyforms.vinarium.features.settings
 
-import com.polyforms.vinarium.features.cellar.CellarClient
+import com.polyforms.vinarium.features.cellar.CellarClientStub
 import com.polyforms.vinarium.features.cellar.CellarSummary
 import com.polyforms.vinarium.features.onboarding.CellarPreset
 import com.polyforms.vinarium.features.onboarding.PresetChoice
@@ -22,7 +22,7 @@ import java.time.format.FormatStyle
 class SettingsViewModelsTest {
     private val garage = CellarSummary("c2", "Garage", isPrimary = false, rows = 6, cols = 8, capacity = 48, placedCount = 31)
 
-    private class Cellars(var list: () -> List<CellarSummary> = { emptyList() }) : CellarClient {
+    private class Cellars(var list: () -> List<CellarSummary> = { emptyList() }) : CellarClientStub() {
         val calls = mutableListOf<String>()
         var refusal: Exception? = null
         var gate: CompletableDeferred<Unit>? = null

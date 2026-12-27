@@ -12,16 +12,20 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.polyforms.vinarium.features.cellar.CellarSummary
+import com.polyforms.vinarium.features.cellar.NewCellarScreen
 import com.polyforms.vinarium.features.onboarding.cellarPresets
 import com.polyforms.vinarium.features.onboarding.components.pages.DimensionsPage
 import com.polyforms.vinarium.features.onboarding.components.pages.PresetChoicePage
 import com.polyforms.vinarium.features.settings.CellarReconfigureViewModel.Step
 import com.polyforms.vinarium.features.settings.components.pages.CellarSettingsPage
 import com.polyforms.vinarium.features.settings.components.pages.CellarsSettingsPage
+import com.polyforms.vinarium.features.subscription.PremiumScreen
+import com.polyforms.vinarium.features.subscription.PremiumTrigger
 import com.polyforms.vinarium.shared.L
 import com.polyforms.vinarium.shared.accountScope
 import com.polyforms.vinarium.shared.platform.LocalOnScreen
 import com.polyforms.vinarium.shared.platform.MessageAlert
+import com.polyforms.vinarium.shared.platform.PageExit
 import com.polyforms.vinarium.shared.platform.Sheet
 import com.polyforms.vinarium.shared.platform.currentNavigator
 import kotlinx.coroutines.launch
@@ -32,14 +36,26 @@ internal fun CellarsSettingsScreen(initial: List<CellarSummary>?) {
     val scope = rememberCoroutineScope()
     val model = remember { CellarsSettingsViewModel(initial) }
     LaunchedEffect(Unit) { model.load() }
+    var isAdding by remember { mutableStateOf(false) }
+    var isPremiumShown by remember { mutableStateOf(false) }
     CellarsSettingsPage(
         model.cellars,
         model.error,
         onOpen = { cellar -> navigator.push { CellarSettingsScreen(cellar, onChanged = { scope.launch { model.load() } }) } },
-        onAdd = { navigator.push { NotPortedScreen(L("Nouvelle cave")) } },
+        onAdd = { isAdding = true },
         onRefresh = model::load,
         onBack = navigator::pop,
     )
+    Sheet(isAdding, { isAdding = false }) {
+        NewCellarScreen({ isAdding = false }, onPremiumRequired = {
+            isAdding = false
+            isPremiumShown = true
+        }) {
+            isAdding = false
+            model.add(it)
+        }
+    }
+    Sheet(isPremiumShown, { isPremiumShown = false }) { PremiumScreen(PremiumTrigger.MORE_CELLARS, { isPremiumShown = false }, PageExit.CLOSE) }
 }
 
 @Composable

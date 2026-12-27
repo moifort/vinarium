@@ -102,5 +102,13 @@
   "it": "Nessuno",
   "ja": "なし",
   "pt": "Nenhum"
+ },
+ "Aucun résultat pour « %@ ».": {
+  "en": "No results for “%@”.",
+  "de": "Keine Ergebnisse für „%@“.",
+  "es": "Sin resultados para «%@».",
+  "it": "Nessun risultato per “%@”.",
+  "ja": "「%@」に一致する結果はありません。",
+  "pt": "Sem resultados para “%@”."
  }
 }

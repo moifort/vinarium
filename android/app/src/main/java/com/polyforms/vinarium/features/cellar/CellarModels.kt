@@ -1,10 +1,13 @@
 package com.polyforms.vinarium.features.cellar
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.layout.layout
+import android.content.Context
+import androidx.core.content.edit
 import com.polyforms.vinarium.graphql.fragment.CellarFields
 import com.polyforms.vinarium.graphql.type.CellarLayout
+import com.polyforms.vinarium.shared.AppContext
 import com.polyforms.vinarium.shared.L
+import com.polyforms.vinarium.shared.SnapshotCaches
+import com.polyforms.vinarium.shared.Wine
 import kotlinx.serialization.Serializable
 
 /** One cellar of the household: a named grid, or a place that keeps its bottles without slots. */
@@ -23,6 +26,9 @@ data class CellarSummary(
     val placedCount: Int = 0,
 ) {
     val displayName: String get() = name ?: L("Cave principale")
+
+    /** Stands for the cellar in a menu or a list. */
+    val symbol: String get() = if (isOpen) "bottle.pile" else "cabinet"
     val filledSymbol: String get() = if (isOpen) "bottle.pile" else "cabinet.fill"
 
     companion object {
@@ -42,4 +48,83 @@ data class CellarSummary(
             placedCount = fields.placedCount,
         )
     }
+}
+
+/** A slot of a cellar, named as it is read on it. */
+data class SlotTarget(val cellarID: String, val cellarName: String, val rowLabel: String, val colLabel: Int) {
+    /** "A2", as the server and the journal write it. */
+    val position: String get() = "$rowLabel$colLabel"
+
+    /** "A02", as the cave's tags read it. */
+    val label: String get() = label(rowLabel, colLabel)
+
+    companion object {
+        fun label(row: String, col: Int): String = "$row${if (col < 10) "0" else ""}$col"
+    }
+}
+
+/** The letter of a row, "A" for the first one. */
+fun rowLetter(row: Int): String = ('A' + row).toString()
+
+/** A cellar is read by letters: past them, its rows are not shown. */
+const val LETTERED_ROWS = 26
+
+/** One wine of the cave and where each of its bottles stands, in the cellars read. `wine` is its first bottle, the one its card opens. */
+@Serializable
+data class CellarCuvee(val key: String, val wine: Wine, val slots: List<CuveeSlot>)
+
+/** One page of the cave's wines. */
+data class CuveesPage(val cuvees: List<CellarCuvee>, val hasMore: Boolean)
+
+/** What the cave shows as it opens: the household's cellars and the first page of its wines. */
+data class CellarOverview(val cellars: List<CellarSummary>, val cuvees: CuveesPage)
+
+/** The first page of wines kept on disk so a relaunch opens on it. */
+@Serializable
+data class CellarSnapshot(
+    val cuvees: List<CellarCuvee>,
+    val cellars: List<CellarSummary> = emptyList(),
+    /** The cellar the wines were read in, null for every cellar. */
+    val cellarID: String? = null,
+    /** Every wine of the cellar is here: what is not filled is free. */
+    val isComplete: Boolean = false,
+)
+
+data class CellarBottle(
+    val wine: Wine,
+    /** The cellar the bottle stands in. */
+    val cellarID: String?,
+    val rowLabel: String,
+    val colLabel: Int,
+    /** False in a cellar without slots: the labels are then never shown. */
+    val hasSlot: Boolean = true,
+) {
+    val position: String get() = "$rowLabel$colLabel"
+}
+
+/** The whole grid of one cellar, as the placement and move screens draw it. */
+class CellarGrid(
+    /** Every cellar of the household, to switch the grid to another one. */
+    val cellars: List<CellarSummary>,
+    val bottles: List<CellarBottle>,
+    val rows: Int,
+    val cols: Int,
+    /** The suggested free slot ("A2"), when it was asked for and the cellar is not full. */
+    val suggestion: String? = null,
+    /** The cellar keeps no slots: its size means nothing. */
+    val isOpen: Boolean = false,
+)
+
+/** The cellar the cave tab was left on, forgotten when the session ends. Null shows every cellar, or the only one. */
+object CellarSelection {
+    private const val KEY = "selected"
+    private val store by lazy { AppContext.get().getSharedPreferences("cellar-selection", Context.MODE_PRIVATE) }
+
+    init {
+        SnapshotCaches.alsoClear { store.edit { clear() } }
+    }
+
+    fun stored(): String? = store.getString(KEY, null)
+
+    fun save(cellarID: String?) = store.edit { if (cellarID == null) remove(KEY) else putString(KEY, cellarID) }
 }

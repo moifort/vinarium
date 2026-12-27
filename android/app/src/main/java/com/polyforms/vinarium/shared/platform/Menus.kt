@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.polyforms.vinarium.PreviewSurface
+import com.polyforms.vinarium.features.cellar.components.molecules.symbol
+import com.polyforms.vinarium.features.wines.tint
 import com.polyforms.vinarium.shared.components.atoms.ToolbarIconButton
 import com.polyforms.vinarium.shared.components.styles.Symbol
 import com.polyforms.vinarium.shared.components.styles.Vinarium
@@ -34,6 +36,8 @@ sealed interface MenuEntry {
         val subtitle: String? = null,
         /** Drawn but idle: a choice already made, as a SwiftUI button `.disabled`. */
         val enabled: Boolean = true,
+        /** The symbol's own colour. */
+        val tint: Color? = null,
         /** False keeps the menu open for a second tap, as SwiftUI's `.menuActionDismissBehavior(.disabled)`. */
         val dismisses: Boolean = true,
         val action: () -> Unit,
@@ -76,7 +80,7 @@ fun MenuEntries(entries: List<MenuEntry>, expanded: Boolean, onDismiss: () -> Un
                         null
                     },
                     trailingIcon = entry.symbol?.let { symbol ->
-                        { Icon(Symbol(symbol), null, Modifier.size(20.dp), tint = if (entry.destructive) Vinarium.colors.red else Vinarium.colors.label) }
+                        { Icon(Symbol(symbol), null, Modifier.size(20.dp), tint = entry.tint ?: if (entry.destructive) Vinarium.colors.red else Vinarium.colors.label) }
                     },
                     enabled = entry.enabled,
                     onClick = {

@@ -11,7 +11,6 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +39,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import com.polyforms.vinarium.features.cellar.BottleMoveModel
+import com.polyforms.vinarium.features.cellar.BottleMoveScreen
+import com.polyforms.vinarium.features.cellar.CellarPlacementScreen
+import com.polyforms.vinarium.features.cellar.GridSlot
+import com.polyforms.vinarium.features.cellar.MoveBottle
+import com.polyforms.vinarium.features.cellar.MovePlace
+import com.polyforms.vinarium.features.cellar.components.pages.PlacedWine
+import com.polyforms.vinarium.features.cellar.components.pages.moveSheetGround
 import com.polyforms.vinarium.features.wines.components.molecules.WineFavoriteButton
 import com.polyforms.vinarium.features.wines.components.organisms.AttachmentSource
 import com.polyforms.vinarium.features.wines.components.organisms.AttachmentSourceSheet
@@ -96,13 +103,15 @@ private sealed interface WineSheet {
 
 /** The bottle's page, its sheets and its menu. What the tapped row knew is drawn at once. */
 @Composable
-fun WineDetailScreen(wineID: String, preview: WinePreview? = null) {
+fun WineDetailScreen(wineID: String, preview: WinePreview? = null, /** Said in the bar, for a bottle opened from one of its movements. */ title: String = "") {
     val navigator = currentNavigator
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val model = remember { WineDetailModel(wineID, preview) }
     var sheet by remember { mutableStateOf<WineSheet?>(null) }
     var isLeavingCellar by remember { mutableStateOf(false) }
+    var isMoving by remember { mutableStateOf(false) }
+    var isPlacing by remember { mutableStateOf(false) }
     var isDeleting by remember { mutableStateOf(false) }
     var isAdjusting by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { model.open() }
@@ -114,7 +123,7 @@ fun WineDetailScreen(wineID: String, preview: WinePreview? = null) {
         when (action) {
             WineAction.RemoveFromCellar -> isLeavingCellar = true
             is WineAction.Rate -> accountScope.launch { model.rate(action.stars) }
-            WineAction.Move -> navigator.push(hidesTabBar = true) { NotPortedScreen(L("Déplacer")) }
+            WineAction.Move -> isMoving = true
             WineAction.ShowPrice -> sheet = WineSheet.Price
             WineAction.Edit -> sheet = WineSheet.Edit
             WineAction.ShowLocation -> sheet = WineSheet.LocationMap
@@ -130,13 +139,13 @@ fun WineDetailScreen(wineID: String, preview: WinePreview? = null) {
     Box(Modifier.fillMaxSize()) {
         val content = model.content
         when {
-            content != null -> WineDetailPage(content, navigator::pop, ::onAction, { model.load(isForced = true) }, model::comment) {
-                model.detail?.let { Bar(it, model, { sheet = it }, { isDeleting = true }) { navigator.push(hidesTabBar = true) { NotPortedScreen(L("Ajouter à la cave")) } } }
+            content != null -> WineDetailPage(content, navigator::pop, ::onAction, { model.load(isForced = true) }, model::comment, title = title) {
+                model.detail?.let { Bar(it, model, { sheet = it }, { isDeleting = true }) { isPlacing = true } }
             }
             // Nothing is known: a wait, then a page that a pull asks again.
             else -> {
                 if (model.isLoading) LoadingState() else PullToRefreshSurface({ model.load(isForced = true) }) { Spacer(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) }
-                ScreenBar("", leading = { ToolbarIconButton(L("Retour"), "chevron.left", onClick = navigator::pop) })
+                ScreenBar(title, leading = { ToolbarIconButton(L("Retour"), "chevron.left", onClick = navigator::pop) })
             }
         }
         if (model.showsScrim) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.1f)).blocksTouches(true), contentAlignment = Alignment.Center) {
@@ -144,7 +153,7 @@ fun WineDetailScreen(wineID: String, preview: WinePreview? = null) {
         }
     }
 
-    if (isLeavingCellar) LeaveCellarDialog({ isLeavingCellar = false }) { sheet = it }
+    if (isLeavingCellar) LeaveCellarDialog(L("Comment souhaitez-vous sortir ce vin ?"), { isLeavingCellar = false }, onGift = { sheet = WineSheet.Gift }) { sheet = WineSheet.Consumption }
     if (isDeleting) ConfirmationAlert(
         L("Supprimer ce vin ?"), L("Cette action est irréversible. Le vin sera supprimé de votre collection, de la cave et de toutes les données associées."), L("Supprimer"),
         onConfirm = { accountScope.launch { if (model.delete()) navigator.pop() } }, onDismiss = { isDeleting = false },
@@ -169,6 +178,25 @@ fun WineDetailScreen(wineID: String, preview: WinePreview? = null) {
                 files(it)
             }
             is WineSheet.People -> WinePeopleSheet(shown.target, model.content?.people(shown.target).orEmpty(), close) { closing(model.setPeople(shown.target, it)) { sheet = null } }
+        }
+    }
+    Sheet(isMoving, { isMoving = false }, ground = moveSheetGround) {
+        val wine = model.detail ?: return@Sheet
+        val place = wine.cellar ?: return@Sheet
+        val cellars = WineDetailCache.latestCellars
+        val from = MovePlace(place.cellarID ?: cellars.firstOrNull { it.isPrimary }?.id.orEmpty(), if (place.hasSlot) GridSlot.of(place.row, place.col) else null)
+        BottleMoveScreen(BottleMoveModel.Purpose.Place(MoveBottle.of(wine), from), cellars, onClose = { isMoving = false }) { _, _ ->
+            isMoving = false
+            // The bottle may have changed cellar as well as slot: the page reads it back rather than guess.
+            accountScope.launch { model.load(isForced = true) }
+        }
+    }
+    Sheet(isPlacing, { isPlacing = false }) {
+        val wine = model.detail ?: return@Sheet
+        CellarPlacementScreen(PlacedWine(wine.id, wine.name, wine.beverageType, wine.color, wine.vintage), onCancel = { isPlacing = false }) {
+            WineDetailCache.remove(wine.id)
+            isPlacing = false
+            navigator.pop()
         }
     }
     // The editor opens over the map, which then shows the new place.
@@ -213,23 +241,24 @@ private fun RowScope.Bar(wine: WineDetail, model: WineDetailModel, onSheet: (Win
     }
 }
 
+/** How a bottle leaves: drunk, or given. */
 @Composable
-private fun LeaveCellarDialog(onDismiss: () -> Unit, onSheet: (WineSheet) -> Unit) {
-    fun choose(sheet: WineSheet) {
+internal fun LeaveCellarDialog(message: String, onDismiss: () -> Unit, onGift: () -> Unit, onConsume: () -> Unit) {
+    fun choose(way: () -> Unit) {
         onDismiss()
-        onSheet(sheet)
+        way()
     }
     AlertDialog(
         onDismiss,
         confirmButton = {
             Row {
-                TextButton({ choose(WineSheet.Gift) }) { Text(L("Offrir")) }
-                TextButton({ choose(WineSheet.Consumption) }) { Text(L("Consommer")) }
+                TextButton({ choose(onGift) }) { Text(L("Offrir")) }
+                TextButton({ choose(onConsume) }) { Text(L("Consommer")) }
             }
         },
         dismissButton = { TextButton(onDismiss) { Text(L("Annuler")) } },
         title = { Text(L("Sortir de la cave"), style = Vinarium.type.title3) },
-        text = { Text(L("Comment souhaitez-vous sortir ce vin ?"), style = Vinarium.type.subheadline) },
+        text = { Text(message, style = Vinarium.type.subheadline) },
     )
 }
 

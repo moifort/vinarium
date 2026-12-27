@@ -3,26 +3,34 @@ package com.polyforms.vinarium.shared.bottle
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import com.polyforms.vinarium.shared.AppContext
 import com.polyforms.vinarium.shared.reportError
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import java.io.IOException
+import java.io.InputStream
 import kotlin.math.roundToInt
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
 
 /** The files the iOS app ships too: photographs, sheets of glass, landscapes, catalogues. */
 object ArtworkFiles {
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** A unit test, which has no Android, reads them from the project. */
+    internal var open: (String) -> InputStream = { AppContext.get().assets.open(it) }
+
     fun text(name: String): String? = try {
-        AppContext.get().assets.open(name).bufferedReader().use { it.readText() }
+        open(name).bufferedReader().use { it.readText() }
     } catch (error: IOException) {
         reportError(error)
         null
     }
 
     fun bitmap(name: String): Bitmap? = try {
-        AppContext.get().assets.open("${name.removeSuffix(".webp")}.webp").use {
+        open("${name.removeSuffix(".webp")}.webp").use {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inScaled = false })
         }
     } catch (error: IOException) {
