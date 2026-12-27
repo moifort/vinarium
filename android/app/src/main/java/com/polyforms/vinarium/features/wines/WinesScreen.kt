@@ -30,10 +30,10 @@ fun WinesScreen(
     WinesPage(
         model.showcase, model.portraits, model.loadFailed, onRefresh = { model.load() },
         onOpenList = { navigator.push { WineListScreen(WineListOpening.ALL) } },
-        onOpenWine = { bottle -> 
+        onOpenWine = { bottle ->
             WineDetailCache.prefetch(bottle.id)
             navigator.push(hidesTabBar = true) { WineDetailScreen(bottle.id, WinePreview.of(bottle)) }
-         },
+        },
     )
 }
 

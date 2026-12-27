@@ -3,6 +3,7 @@ package com.polyforms.vinarium
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -19,12 +20,15 @@ import com.polyforms.vinarium.features.cellar.CellarScreen
 import com.polyforms.vinarium.features.cellar.CellarSummary
 import com.polyforms.vinarium.features.cellar.components.molecules.symbol
 import com.polyforms.vinarium.features.dashboard.DashboardScreen
+import com.polyforms.vinarium.features.search.LocalSearch
+import com.polyforms.vinarium.features.search.SearchScreen
 import com.polyforms.vinarium.features.settings.SettingsHomeScreen
 import com.polyforms.vinarium.features.wines.WineListOpening
 import com.polyforms.vinarium.features.wines.WinesScreen
 import com.polyforms.vinarium.shared.L
 import com.polyforms.vinarium.shared.components.molecules.NotPortedYet
 import com.polyforms.vinarium.shared.platform.FloatingTabBar
+import com.polyforms.vinarium.shared.platform.FullScreenCover
 import com.polyforms.vinarium.shared.platform.NavigationStack
 import com.polyforms.vinarium.shared.platform.Navigator
 import com.polyforms.vinarium.shared.platform.Sheet
@@ -48,6 +52,13 @@ enum class TabSelection(val symbol: String) {
  */
 @Composable
 fun ContentView() {
+    var isSearching by rememberSaveable { mutableStateOf(false) }
+    CompositionLocalProvider(LocalSearch provides { isSearching = true }) { Tabs(isSearching) }
+    FullScreenCover(if (isSearching) Unit else null, { isSearching = false }) { SearchScreen { isSearching = false } }
+}
+
+@Composable
+private fun Tabs(isSearching: Boolean) {
     var selected by rememberSaveable { mutableStateOf(TabSelection.HOME) }
     val content = listOf(TabSelection.HOME, TabSelection.CELLAR, TabSelection.WINES)
     val navigators = remember { content.associateWith { Navigator() } }
@@ -67,7 +78,7 @@ fun ContentView() {
         for (tab in content.filter { it in opened }) key(tab) {
             val isSelected = tab == selected
             Box(Modifier.zIndex(if (isSelected) 1f else 0f).graphicsLayer { alpha = if (isSelected) 1f else 0f }) {
-                NavigationStack(navigators.getValue(tab), active = isSelected && !areSettingsShown) {
+                NavigationStack(navigators.getValue(tab), active = isSelected && !areSettingsShown && !isSearching) {
                     when (tab) {
                         TabSelection.WINES -> WinesScreen(listOpening) { listOpening = null }
                         TabSelection.CELLAR -> CellarScreen(caveVisit, { cellarShown = it }, onScan = { isAdding() }, onScanFor = { isAdding() })

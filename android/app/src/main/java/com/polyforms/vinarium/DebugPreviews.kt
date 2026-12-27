@@ -36,6 +36,10 @@ import com.polyforms.vinarium.features.onboarding.components.pages.FirstNamePage
 import com.polyforms.vinarium.features.onboarding.components.pages.PresetChoicePage
 import com.polyforms.vinarium.features.onboarding.components.pages.SummaryPage
 import com.polyforms.vinarium.features.onboarding.components.pages.WelcomePage
+import com.polyforms.vinarium.features.search.SearchFilters
+import com.polyforms.vinarium.features.search.SearchHit
+import com.polyforms.vinarium.features.search.SearchResults
+import com.polyforms.vinarium.features.search.components.pages.SearchPage
 import com.polyforms.vinarium.features.settings.Account
 import com.polyforms.vinarium.features.settings.ChangelogVersion
 import com.polyforms.vinarium.features.settings.components.pages.CellarSettingsPage
@@ -156,6 +160,8 @@ fun DebugPreviews(name: String) {
             "dashboardShelves" -> DashboardPage(DashboardFixtures.home.copy(featured = emptyList(), cellars = emptyList())) {}
             "dashboardEmpty" -> DashboardPage(DashboardFixtures.empty) {}
             "favoriteSheet" -> FavoriteConfirmationSheet(DashboardFixtures.home.featured[2], false, {}) {}
+            "search" -> SearchPage("margaux", SearchFilters(colors = setOf(WineColor.RED)), SearchResults(WinesShowcaseFixtures.list.map { SearchHit(it, emptyList()) }, 80), true, false, {}, {}, {}) {}
+            "searchStart" -> SearchPage("", SearchFilters(), SearchResults(), false, false, {}, {}, {}) {}
             "cellar" -> CellarPage(CellarFixtures.cave(), onAction = {})
             "cellarOne" -> CellarPage(CellarFixtures.cave("bas"), onAction = {})
             "cellarFree" -> CellarPage(CellarFixtures.cave("garage", freeOnly = true), onAction = {})

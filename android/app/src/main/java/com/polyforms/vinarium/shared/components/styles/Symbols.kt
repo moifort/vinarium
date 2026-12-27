@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Kitchen
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.LocationOff
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MoveToInbox
 import androidx.compose.material.icons.outlined.Outbox
@@ -41,6 +42,7 @@ import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.SportsBar
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material.icons.rounded.AccountCircle
@@ -120,6 +122,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 
 /** The iOS symbol names, in the closest Material drawing. The app's own are in `VinariumSymbols.kt`. */
 private val symbols: Map<String, ImageVector> = mapOf(
+    "applelogo" to Icons.Outlined.Eco,
     "arrow.down.app" to Icons.Rounded.InstallMobile,
     "arrow.down.circle.fill" to Icons.Rounded.ArrowCircleDown,
     "arrow.left.arrow.right" to Icons.Rounded.SwapHoriz,
@@ -168,6 +171,7 @@ private val symbols: Map<String, ImageVector> = mapOf(
     "envelope" to Icons.Outlined.Email,
     "envelope.fill" to Icons.Rounded.Email,
     "eurosign.circle" to Icons.Outlined.Euro,
+    "flame" to Icons.Outlined.LocalFireDepartment,
     "gearshape" to Icons.Rounded.Settings,
     "gift" to Icons.Outlined.CardGiftcard,
     "globe.europe.africa" to Icons.Rounded.Public,
@@ -188,6 +192,7 @@ private val symbols: Map<String, ImageVector> = mapOf(
     "map" to Icons.Outlined.Map,
     "mappin" to Icons.Outlined.Place,
     "mappin.slash" to Icons.Outlined.LocationOff,
+    "mug" to Icons.Outlined.SportsBar,
     "minus" to Icons.Rounded.Remove,
     "minus.circle" to Icons.Rounded.RemoveCircleOutline,
     "paintpalette" to Icons.Outlined.Palette,

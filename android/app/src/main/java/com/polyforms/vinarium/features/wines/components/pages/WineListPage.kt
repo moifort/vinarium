@@ -1,27 +1,13 @@
 package com.polyforms.vinarium.features.wines.components.pages
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.group
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.polyforms.vinarium.PreviewSurface
 import com.polyforms.vinarium.features.search.LocalSearch
 import com.polyforms.vinarium.features.wines.WineGroup
@@ -30,7 +16,7 @@ import com.polyforms.vinarium.features.wines.WineListMode
 import com.polyforms.vinarium.features.wines.WineSort
 import com.polyforms.vinarium.features.wines.WineStatusFilter
 import com.polyforms.vinarium.features.wines.WinesShowcaseFixtures
-import com.polyforms.vinarium.features.wines.components.molecules.WineListRow
+import com.polyforms.vinarium.features.wines.components.organisms.wineGroups
 import com.polyforms.vinarium.shared.BeverageType
 import com.polyforms.vinarium.shared.L
 import com.polyforms.vinarium.shared.Wine
@@ -40,7 +26,6 @@ import com.polyforms.vinarium.shared.components.atoms.ToolbarGroupButton
 import com.polyforms.vinarium.shared.components.atoms.ToolbarIconButton
 import com.polyforms.vinarium.shared.components.molecules.EmptyState
 import com.polyforms.vinarium.shared.components.styles.Vinarium
-import com.polyforms.vinarium.shared.components.styles.VinariumDivider
 import com.polyforms.vinarium.shared.platform.LargeTitlePage
 import com.polyforms.vinarium.shared.platform.LoadMoreRow
 import com.polyforms.vinarium.shared.platform.LoadingState
@@ -92,25 +77,7 @@ fun WineListPage(
             }
             return@LargeTitlePage
         }
-        for (group in groups) {
-            item(key = "group-${group.label}") {
-                Text(
-                    group.label, Modifier.padding(horizontal = 36.dp).padding(top = 18.dp, bottom = 9.dp).semantics { heading() },
-                    style = Vinarium.type.headline, color = colors.secondaryLabel,
-                )
-            }
-            itemsIndexed(group.wines, key = { _, wine -> wine.id }) { index, wine ->
-                LaunchedEffect(wine.id) { onPrefetch(wine.id) }
-                val (top, bottom) = (if (index == 0) 26.dp else 0.dp) to (if (index == group.wines.lastIndex) 26.dp else 0.dp)
-                Column(
-                    Modifier.animateItem().padding(horizontal = 16.dp).clip(RoundedCornerShape(top, top, bottom, bottom)).background(colors.secondaryGroupedBackground)
-                        .clickable { onWine(wine) },
-                ) {
-                    WineListRow(wine, Modifier.padding(horizontal = 20.dp, vertical = 14.dp))
-                    if (index < group.wines.lastIndex) VinariumDivider(Modifier.padding(start = 42.dp, end = 20.dp))
-                }
-            }
-        }
+        wineGroups(groups, onPrefetch, onWine)
         if (hasMore && !loadMoreFailed) item(key = "more-${groups.sumOf { it.wines.size }}") { LoadMoreRow(L("Chargement de plus de vins"), onLoadMore) }
     }
 }
