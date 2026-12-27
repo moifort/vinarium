@@ -26,6 +26,17 @@ import { stripNulls } from '~/utils/input'
 
 const logger = createLogger('scan')
 
+// The caller is told nothing of the cause: a fetch error quotes the model URL, and a
+// deliberate GraphQLError is never captured by Sentry, so it is logged here.
+//
+// The model's outage is a warning although nothing here can fix it: the reader was
+// refused their scan, after a retry, and nobody would know scanning is down. Logged as
+// a message, whatever its status or timeout, so one outage is one Sentry issue.
+const logRefusedScan = (message: string, error: unknown) =>
+  modelUnavailable(error)
+    ? logger.warn('model unavailable, scan refused', { during: message, reason: String(error) })
+    : logger.error(message, { error })
+
 builder.mutationField('scanBeverage', (t) =>
   t.field({
     type: ScanResultType,
@@ -129,9 +140,7 @@ const meteredScan = async (
     ])
     return result
   } catch (error) {
-    // The cause stays on the server: a fetch error quotes the model URL, and a
-    // deliberate GraphQLError is never captured by Sentry, so log it here.
-    logger[modelUnavailable(error) ? 'info' : 'error']('scan failed', { error })
+    logRefusedScan('scan failed', error)
     return domainError('SCAN_FAILED', 'The model could not read this beverage')
   }
 }
@@ -176,7 +185,7 @@ builder.mutationField('detectBottles', (t) =>
       try {
         return await ScanUseCase.detect(userId, Buffer.from(imageBase64, 'base64'), language)
       } catch (error) {
-        logger[modelUnavailable(error) ? 'info' : 'error']('bottle detection failed', { error })
+        logRefusedScan('bottle detection failed', error)
         return domainError('SCAN_FAILED', 'The model could not read this photo')
       }
     },

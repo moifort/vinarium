@@ -205,9 +205,10 @@ export const beverageDataOf = (label: ScanResult): BeverageData => {
 
 const UNAVAILABLE_STATUSES = new Set([500, 502, 503, 504])
 
-/** The model's own outage, or an answer that took too long: nothing here can fix it,
- *  so it is counted in the logs and raises no alert. A 429 or a 4xx is ours (a spent
- *  quota, a request the model refuses) and does. ofetch wraps a timeout in an error
+/** The model's own outage, or an answer that took too long: nothing here can fix it.
+ *  An enrichment that does without is only counted in the logs; a refused scan warns,
+ *  since the reader is stopped. A 429 or a 4xx is ours (a spent
+ *  quota, a request the model refuses) and always alerts. ofetch wraps a timeout in an error
  *  of its own, hence the cause. */
 export const modelUnavailable = (error: unknown): boolean => {
   if (!(error instanceof Error)) return false

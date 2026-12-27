@@ -183,7 +183,8 @@ Because there is no read-model layer, composite views are assembled in two ways:
   ```
 
   The factory is in `server/system/logger.ts`. Never use raw `console.log`.
-  Every `warn` and `error` also goes to Sentry, `info` never does: an expected failure (a model
-  outage, a forged webhook call) is an `info`. Text a person typed goes under `typed`, which stays
+  Every `warn` and `error` also goes to Sentry, `info` never does: an expected failure (an
+  enrichment the model could not make, a forged webhook call) is an `info`. A scan refused because
+  the model is down is a `warn`, all under one Sentry issue. Text a person typed goes under `typed`, which stays
   in our logs: `log.warn('enrichment failed', { error, typed: { name } })`.
 - **Sentry** — initialised in `server/plugins/00-sentry.ts` with the instrumentation in `server/system/sentry/`. Unexpected errors (thrown from resolvers/commands) are captured automatically.
