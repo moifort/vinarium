@@ -101,7 +101,11 @@ Sign-in needs settings only the owner can create:
    secret become the repository secrets `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`.
 2. The repository variable `ANDROID_CERT_SHA1`: a JSON list of the SHA-1 of the signing keys, the
    debug key first (`./gradlew :app:signingReport`, without its colons).
-3. A Deploy started by hand (`gh workflow run deploy.yml`), since a push only applies Terraform when
+3. In the same console, an **Android** OAuth client per signing key: the package
+   `com.polyforms.vinarium.app` and that key's SHA-1. Nothing in the app names it, but Google only
+   answers an app it recognises by this pair. One exists for the debug key; the upload and Play
+   signing keys need theirs. While the consent screen is in testing, only its listed testers sign in.
+4. A Deploy started by hand (`gh workflow run deploy.yml`), since a push only applies Terraform when
    `infra/` changed: [`infra/android.tf`](../infra/android.tf) registers the app in Firebase and turns the
    Google provider on. While the secrets are blank it registers the app alone.
 
