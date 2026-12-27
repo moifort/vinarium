@@ -30,10 +30,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Gate: replays four user journeys against the whole product — Firebase
-  # emulators, the real Nitro backend and the real app on a simulator — before
-  # anything is built for the App Store. Nothing here touches production: the
-  # emulators start empty and are thrown away (see scripts/e2e.sh).
+  # Gate: replays all user journeys against the whole product — Firebase
+  # emulators, the real Nitro backend and the real app on a simulator. Nothing
+  # here touches production: the emulators start empty and are thrown away
+  # (see scripts/e2e.sh).
   e2e:
     name: 🧪 End-to-end
     uses: ./.github/workflows/e2e.yml
@@ -47,24 +47,24 @@ jobs:
     uses: ./.github/workflows/build-ios.yml
     secrets: inherit
 
-  release:
-    name: 📱 iOS build & upload
-    needs: [e2e, ios-checks]
-    # A manual run can stop after the gate, which is how the scenario gets
-    # checked before a tag is pushed.
+  # Builds and exports the signed .ipa in parallel with e2e and ios-checks.
+  # Zero external side effects: nothing reaches Sentry, App Store Connect, or
+  # GitHub Releases until both gates and this archive succeed.
+  archive:
+    name: 📦 iOS archive
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.e2e_only != true }}
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 35
+    outputs:
+      marketing: ${{ steps.version.outputs.marketing }}
+      build: ${{ steps.version.outputs.build }}
     env:
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       # Secrets cannot appear in a step's `if`: the job says whether one is set.
       HAS_GCP_WIF: ${{ secrets.GCP_WIF_PROVIDER != '' }}
     steps:
       - uses: actions/checkout@v7
         with:
-          # The build number is the commit count, and sentry-cli set-commits --local
-          # reads the history: no shallow and no partial clone.
+          # The build number is the commit count: no shallow clone.
           fetch-depth: 0
 
       - name: Select the latest final Xcode
@@ -96,13 +96,6 @@ jobs:
           }
           SWIFT
 
-      - name: Install the App Store Connect API key
-        run: |
-          set -euo pipefail
-          mkdir -p "$HOME/.appstoreconnect/private_keys"
-          printf '%s' "${{ secrets.ASC_KEY_P8 }}" \
-            > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
-
       - name: Import the distribution signing certificate
         env:
           IOS_DIST_CERT_P12: ${{ secrets.IOS_DIST_CERT_P12 }}
@@ -131,6 +124,7 @@ jobs:
           security find-identity -v -p codesigning "$KEYCHAIN"
 
       - name: Compute version numbers
+        id: version
         run: |
           set -euo pipefail
           BUILD=$(git rev-list --count HEAD)
@@ -142,6 +136,8 @@ jobs:
           fi
           echo "BUILD=$BUILD" >> "$GITHUB_ENV"
           echo "MARKETING=$MARKETING" >> "$GITHUB_ENV"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "marketing=$MARKETING" >> "$GITHUB_OUTPUT"
           echo "Releasing Vinarium $MARKETING ($BUILD)"
 
       - name: Compute cache keys
@@ -256,6 +252,67 @@ jobs:
             scripts/ci-cache.sh save "$CI_CACHE_BUCKET" "$CAS_KEY" "$RUNNER_TEMP/CompilationCache" 2500
           fi
 
+      - name: Export a signed .ipa (manual signing)
+        run: |
+          set -euo pipefail
+          mkdir -p build/logs
+          xcodebuild -exportArchive \
+            -archivePath build/Vinarium.xcarchive \
+            -exportOptionsPlist ios/ExportOptions.plist \
+            -exportPath build/export 2>&1 | tee build/logs/export.log || {
+            scripts/xcode-errors.sh build/logs/export.log --annotate
+            exit 1
+          }
+
+      - name: Archive the .ipa as a run artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: Vinarium-ipa
+          path: |
+            build/export/*.ipa
+          retention-days: 14
+
+      - name: Upload dSYMs for the release job
+        uses: actions/upload-artifact@v7
+        with:
+          name: Vinarium-dsyms
+          path: build/Vinarium.xcarchive/dSYMs
+          retention-days: 1
+
+  # Publishes debug symbols to Sentry and uploads the signed .ipa to App Store
+  # Connect only after e2e, ios-checks, and archive are all green.
+  release:
+    name: 📱 iOS upload
+    needs: [e2e, ios-checks, archive]
+    # A manual run can stop after the gate, which is how the scenario gets
+    # checked before a tag is pushed.
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.e2e_only != true }}
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      MARKETING: ${{ needs.archive.outputs.marketing }}
+      BUILD: ${{ needs.archive.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # sentry-cli --include-sources reads the repo files at their runner paths,
+          # and set-commits --local reads the full git history: no shallow/partial clone.
+          fetch-depth: 0
+
+      - name: Download the signed .ipa
+        uses: actions/download-artifact@v8
+        with:
+          name: Vinarium-ipa
+          path: build/export
+
+      - name: Download the debug symbols
+        uses: actions/download-artifact@v8
+        with:
+          name: Vinarium-dsyms
+          path: build/Vinarium.xcarchive/dSYMs
+
       - name: Cache sentry-cli
         uses: actions/cache@v6
         with:
@@ -296,17 +353,13 @@ jobs:
           "$SENTRY_BIN" releases set-commits "$RELEASE" --local --ignore-missing
           "$SENTRY_BIN" releases finalize "$RELEASE"
 
-      - name: Export a signed .ipa (manual signing)
+      - name: Install the App Store Connect API key
+        if: ${{ inputs.skip_upload != true }}
         run: |
           set -euo pipefail
-          mkdir -p build/logs
-          xcodebuild -exportArchive \
-            -archivePath build/Vinarium.xcarchive \
-            -exportOptionsPlist ios/ExportOptions.plist \
-            -exportPath build/export 2>&1 | tee build/logs/export.log || {
-            scripts/xcode-errors.sh build/logs/export.log --annotate
-            exit 1
-          }
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          printf '%s' "${{ secrets.ASC_KEY_P8 }}" \
+            > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
 
       # Lets a manual run prove the archive and the Sentry symbol upload without
       # spending a build number on App Store Connect. A tag push never sets this.
@@ -319,21 +372,11 @@ jobs:
             --apiKey "$ASC_KEY_ID" \
             --apiIssuer "$ASC_ISSUER_ID"
 
-      - name: Archive the .ipa as a run artifact
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: Vinarium-ipa
-          path: |
-            build/export/*.ipa
-          if-no-files-found: ignore
-          retention-days: 14
-
   # The marketing panels of screenshots/appstore/, pushed to the version while it is
-  # still editable. A version already submitted refuses new screenshots, so this sits
-  # between the upload and the submission rather than after it.
+  # still editable. A version already submitted refuses new screenshots, so this runs
+  # alongside the binary upload (after all gates and archive pass) and before submit.
   screenshots:
-    needs: release
+    needs: [e2e, ios-checks, archive]
     if: github.ref_type == 'tag'
     uses: ./.github/workflows/appstore-screenshots.yml
     secrets: inherit
