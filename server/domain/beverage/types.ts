@@ -1,4 +1,8 @@
 import type { Brand } from 'ts-brand'
+import type { Cellar, CellarBottle } from '~/domain/cellar/types'
+import type { Comment } from '~/domain/comment/types'
+import type { Gift } from '~/domain/gift/types'
+import type { Recommendation } from '~/domain/recommendation/types'
 import type {
   Country,
   Eur,
@@ -10,6 +14,7 @@ import type {
   UserId,
   Year,
 } from '~/domain/shared/types'
+import type { TastingNote } from '~/domain/tasting/types'
 
 // What an update may erase. The names are the ones the API speaks, flat, because
 // that is how the caller designates a field it wants emptied — the nesting of the
@@ -274,4 +279,31 @@ export type BeverageData = {
   labelTraits?: LabelTraits
   subtype?: BeverageSubtype
   wine?: WineDetails
+}
+
+// Read model for the unpaginated WineList subset views (`in-cellar`, `consumed`,
+// `favorites`, `gifted`, `recommended`) that WinesScreen opens in parallel:
+// gzipped snapshot of the union of those subsets plus their satellites,
+// validated against a per-scope stamp.
+export type LibraryProjection = {
+  userId: UserId
+  scopeKey: string
+  builtAt: Date
+  shape?: number
+  payload: string
+}
+
+export type LibraryStamp = {
+  scopeKey: string
+  changedAt: Date
+}
+
+export type LibrarySnapshot = {
+  beverages: Beverage[]
+  cellars: Cellar[]
+  placements: CellarBottle[]
+  tastings: TastingNote[]
+  gifts: Gift[]
+  recommendations: Recommendation[]
+  comments: Comment[]
 }

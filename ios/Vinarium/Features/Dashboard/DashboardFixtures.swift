@@ -122,7 +122,11 @@ extension DashboardPage.Content {
                 id: "in-nikka", wineId: "nikka", beverageType: .spirit, subtype: .whisky, color: nil,
                 producer: "Nikka", name: "Nikka From The Barrel", vintage: nil, position: .cellar("Placard"), date: .now
             ),
-        ] + sample.recent.prefix(2),
+        ] + zip(sample.recent, [-9, -34]).map { move, days in
+            var move = move
+            move.date = Calendar.current.date(byAdding: .day, value: days, to: .now)
+            return move
+        },
         favorites: sample.favorites
     )
 

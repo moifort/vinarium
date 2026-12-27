@@ -300,6 +300,22 @@ describe('CellarCommand.reconfigure', () => {
       expect(fake.snapshot('cellar-configs').get(id)).toMatchObject({ rows: 12, name: 'Sous-sol' })
     }))
 
+  test('a resize and a rename show in the reads that follow them in the same request', () =>
+    withRequestCacheScope(async () => {
+      const id = `usr_${userId}` as CellarId
+      fake.seed('cellar-configs', id, { rows: 6, cols: 8, zones: 1 })
+      await CellarQuery.cellars(userId)
+      await CellarCommand.reconfigure(userId, rows(10), cols(5), zones(2))
+      expect(await CellarQuery.config(userId)).toEqual({
+        rows: rows(10),
+        cols: cols(5),
+        zones: zones(2),
+      })
+      await CellarCommand.rename(userId, id, 'Sous-sol' as CellarName)
+      const [primary] = await CellarQuery.cellars(userId)
+      expect(primary.name).toBe('Sous-sol' as CellarName)
+    }))
+
   test('shrinks when every placed bottle still fits the new grid', async () => {
     fake.seed('cellar-configs', `usr_${userId}`, { rows: 10, cols: 10, zones: 1 })
     fake.seed('cellar', `${userId}~w1`, bottle('w1', 3, 4))

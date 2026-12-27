@@ -120,12 +120,20 @@ struct CaveRailCard: View {
     }
 }
 
+extension Color {
+    /// The ground of the move's sheet, the elevated one in the dark: what is flattened away
+    /// from the sheet cannot read it from there.
+    static let moveSheet = Color(light: 0xF2F2F7, dark: 0x1C1C1E)
+}
+
 /// The row index tab perched on the leading edge of a rail (variant B): flush with
 /// the screen's left border, rounded on the right, and echoing the bordered column tags.
 /// Flattened once per label/appearance so scrolling rails never pay a live `.shadow`
 /// offscreen pass per row.
 struct CaveRowTab: View {
     let label: String
+    /// Over a sheet, whose ground is not the screen's.
+    var onSheet = false
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
@@ -137,18 +145,19 @@ struct CaveRowTab: View {
 
     var body: some View {
         Group {
-            if let image = Self.cachedImage(label: label, colorScheme: colorScheme, displayScale: displayScale) {
+            if let image = Self.cachedImage(label: label, onSheet: onSheet, colorScheme: colorScheme, displayScale: displayScale) {
                 Image(uiImage: image)
                     .padding(.top, -Self.shadowPadTop)
             } else {
-                Self.liveTab(label: label, colorScheme: colorScheme)
+                Self.liveTab(label: label, onSheet: onSheet, colorScheme: colorScheme)
             }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
-    private static func liveTab(label: String, colorScheme: ColorScheme) -> some View {
+    private static func liveTab(label: String, onSheet: Bool, colorScheme: ColorScheme) -> some View {
+        let ground = onSheet ? Color.moveSheet : Color(.systemBackground)
         let tint = Color(light: 0x68182F, dark: 0xFFFFFF)
         let shape = UnevenRoundedRectangle(
             topLeadingRadius: 0, bottomLeadingRadius: 0,
@@ -160,7 +169,7 @@ struct CaveRowTab: View {
             .foregroundStyle(tint)
             .padding(.horizontal, 7)
             .frame(minWidth: 25, minHeight: 20)
-            .background(Color(.systemBackground).opacity(colorScheme == .dark ? 0.90 : 0.94), in: shape)
+            .background(ground.opacity(colorScheme == .dark ? 0.90 : 0.94), in: shape)
             .overlay {
                 // Keep the left edge open so the tab sits flush against the screen border.
                 shape
@@ -173,6 +182,7 @@ struct CaveRowTab: View {
 
     private struct CacheKey: Hashable {
         let label: String
+        let onSheet: Bool
         let dark: Bool
         let scale: Int
     }
@@ -180,12 +190,12 @@ struct CaveRowTab: View {
     @MainActor private static var imageCache: [CacheKey: UIImage] = [:]
 
     @MainActor
-    private static func cachedImage(label: String, colorScheme: ColorScheme, displayScale: CGFloat) -> UIImage? {
+    private static func cachedImage(label: String, onSheet: Bool, colorScheme: ColorScheme, displayScale: CGFloat) -> UIImage? {
         let scale = max(1, Int(displayScale.rounded()))
-        let key = CacheKey(label: label, dark: colorScheme == .dark, scale: scale)
+        let key = CacheKey(label: label, onSheet: onSheet, dark: colorScheme == .dark, scale: scale)
         if let hit = imageCache[key] { return hit }
         let renderer = ImageRenderer(
-            content: liveTab(label: label, colorScheme: colorScheme)
+            content: liveTab(label: label, onSheet: onSheet, colorScheme: colorScheme)
                 .padding(.leading, shadowPadLeading)
                 .padding(.top, shadowPadTop)
                 .padding(.trailing, shadowPadTrailing)

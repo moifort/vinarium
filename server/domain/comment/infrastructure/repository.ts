@@ -4,12 +4,27 @@ import { commentIdOf } from '~/domain/comment/primitives'
 import type { Comment } from '~/domain/comment/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
+import { evictFromRequestCache, memoizedPerRequest } from '~/system/request-cache'
 import {
   deleteAllOwnedBy,
   deleteInBatches,
   findUnderIdOrLegacy,
   genericDataConverter,
 } from '~/utils/firestore'
+
+const BY_BEVERAGE_CACHE_KEY = 'comments:byBeverage'
+const byBeverageMap = () =>
+  memoizedPerRequest(BY_BEVERAGE_CACHE_KEY, () => new Map<BeverageId, Comment[]>())
+
+export const rememberKnownByBeverageIds = (
+  beverageIds: readonly BeverageId[],
+  items: readonly Comment[],
+) => {
+  const map = byBeverageMap()
+  const grouped = new Map<BeverageId, Comment[]>(beverageIds.map((id) => [id, []]))
+  for (const item of items) grouped.get(item.beverageId)?.push(item)
+  for (const [id, list] of grouped) map.set(id, list)
+}
 
 // One document per person and per bottle, keyed by its id, `commentIdOf`.
 const comments = () => db().collection('comments').withConverter(genericDataConverter<Comment>())
@@ -49,13 +64,18 @@ export const findOwn = async (
 // bottle at all was settled upstream.
 export const findManyByBeverageIds = async (beverageIds: BeverageId[]): Promise<Comment[]> => {
   if (beverageIds.length === 0) return []
-  const chunks: BeverageId[][] = []
-  for (let i = 0; i < beverageIds.length; i += IN_CHUNK)
-    chunks.push(beverageIds.slice(i, i + IN_CHUNK))
-  const snaps = await Promise.all(
-    chunks.map((chunk) => comments().where('beverageId', 'in', chunk).get()),
-  )
-  return latestPerAuthor(snaps.flatMap((snap) => snap.docs))
+  const map = byBeverageMap()
+  const missing = [...new Set(beverageIds)].filter((id) => !map.has(id))
+  if (missing.length > 0) {
+    const chunks: BeverageId[][] = []
+    for (let i = 0; i < missing.length; i += IN_CHUNK) chunks.push(missing.slice(i, i + IN_CHUNK))
+    const snaps = await Promise.all(
+      chunks.map((chunk) => comments().where('beverageId', 'in', chunk).get()),
+    )
+    const fetched = latestPerAuthor(snaps.flatMap((snap) => snap.docs))
+    rememberKnownByBeverageIds(missing, fetched)
+  }
+  return [...new Set(beverageIds)].flatMap((id) => map.get(id) ?? [])
 }
 
 export const findAllByUser = async (userId: UserId): Promise<Comment[]> => {
@@ -67,6 +87,7 @@ export const save = async (comment: Comment, batch?: WriteBatch): Promise<Commen
   const ref = comments().doc(comment.id)
   if (batch) batch.set(ref, comment)
   else await ref.set(comment)
+  byBeverageMap().delete(comment.beverageId)
   return comment
 }
 
@@ -84,6 +105,7 @@ export const remove = async (
     if (batch) batch.delete(ref)
     else await ref.delete()
   }
+  byBeverageMap().delete(beverageId)
 }
 
 export const removeAllByBeverage = async (
@@ -93,8 +115,10 @@ export const removeAllByBeverage = async (
   const snap = await comments().where('beverageId', '==', beverageId).select().get()
   if (batch) for (const doc of snap.docs) batch.delete(doc.ref)
   else await deleteInBatches(snap.docs.map((doc) => doc.ref))
+  byBeverageMap().delete(beverageId)
 }
 
 export const removeAllByUser = async (userId: UserId): Promise<void> => {
   await deleteAllOwnedBy(comments(), userId)
+  evictFromRequestCache(BY_BEVERAGE_CACHE_KEY)
 }

@@ -1,6 +1,7 @@
 import type { Brand } from 'ts-brand'
 import type { Beverage, BeverageId } from '~/domain/beverage/types'
 import type { Eur, PersonName, UserId } from '~/domain/shared/types'
+import type { TastingNote } from '~/domain/tasting/types'
 
 export type CellarRows = Brand<number, 'CellarRows'>
 export type CellarCols = Brand<number, 'CellarCols'>
@@ -119,3 +120,25 @@ export type Cellar = CellarConfig & {
 export const MAX_CELLARS = 10
 
 export const DEFAULT_CELLAR_SIZE = { rows: 6, cols: 8, zones: 1 } as const
+
+// Read model for the cellar screens (CellarOverview, CellarCuvees, CellarGrid):
+// gzipped snapshot of the household's cellars, placed bottles with their wines,
+// and the viewer's tasting notes for those bottles, validated against a scope stamp.
+export type CellarProjection = {
+  userId: UserId
+  scopeKey: string
+  builtAt: Date
+  shape?: number
+  payload: string
+}
+
+export type CellarStamp = {
+  scopeKey: string
+  changedAt: Date
+}
+
+export type CellarViewSnapshot = {
+  cellars: Cellar[]
+  bottles: PlacedBottleWithWine[]
+  tastings: TastingNote[]
+}

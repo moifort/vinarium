@@ -1,7 +1,14 @@
 import type { QueryDocumentSnapshot, WriteBatch } from 'firebase-admin/firestore'
 import { uniqBy } from 'lodash-es'
 import type { BeverageId } from '~/domain/beverage/types'
-import type { CellarBottle, CellarId, OwnedBeverage, StoredCellar } from '~/domain/cellar/types'
+import type {
+  CellarBottle,
+  CellarId,
+  CellarProjection,
+  CellarStamp,
+  OwnedBeverage,
+  StoredCellar,
+} from '~/domain/cellar/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
 import {
@@ -25,6 +32,45 @@ const cellar = () => db().collection('cellar').withConverter(genericDataConverte
 // others live beside it under random ids (see StoredCellar).
 const configs = () =>
   db().collection('cellar-configs').withConverter(genericDataConverter<StoredCellar>())
+
+const projections = () =>
+  db().collection('cellar-projections').withConverter(genericDataConverter<CellarProjection>())
+
+const stamps = () =>
+  db().collection('cellar-stamps').withConverter(genericDataConverter<CellarStamp>())
+
+export const projectionId = (scopeKey: string, userId: UserId) => compositeId(scopeKey, userId)
+
+// Read the viewer's cached cellar view and its scope's change stamp in one
+// round trip (two keyed doc reads).
+export const findProjectionAndStamp = async (
+  scopeKey: string,
+  userId: UserId,
+): Promise<{ projection?: CellarProjection; stamp?: CellarStamp }> => {
+  const [projSnap, stampSnap] = await db().getAll(
+    projections().doc(projectionId(scopeKey, userId)),
+    stamps().doc(scopeKey),
+  )
+  return {
+    projection: projSnap.data() as CellarProjection | undefined,
+    stamp: stampSnap.data() as CellarStamp | undefined,
+  }
+}
+
+export const saveProjection = async (projection: CellarProjection): Promise<void> => {
+  await projections().doc(projectionId(projection.scopeKey, projection.userId)).set(projection)
+}
+
+export const saveStamp = async (stamp: CellarStamp): Promise<void> => {
+  await stamps().doc(stamp.scopeKey).set(stamp)
+}
+
+export const removeProjectionsForUser = async (
+  userId: UserId,
+  soloScopeKey: string,
+): Promise<void> => {
+  await deleteAllOwnedBy(projections(), userId, [stamps().doc(soloScopeKey)])
+}
 
 const configCacheKey = (id: string) => `cellar:config:${id}`
 const secondaryCacheKey = (scopeKey: string) => `cellar:secondary:${scopeKey}`
@@ -55,6 +101,8 @@ export const saveConfig = async (
   // Drop the memoized cellars so a read later in the same request sees the write
   // rather than a pre-write miss cached by configureFor's existence check.
   evictFromRequestCache(configCacheKey(id))
+  evictPrefixFromRequestCache('cellar:projected:')
+  evictPrefixFromRequestCache('cellar:list:')
   if (cellar.scopeKey) evictFromRequestCache(secondaryCacheKey(cellar.scopeKey))
   return cellar
 }
@@ -72,6 +120,8 @@ export const reviseConfig = async (
     return changed
   })
   evictFromRequestCache(configCacheKey(id))
+  evictPrefixFromRequestCache('cellar:projected:')
+  evictPrefixFromRequestCache('cellar:list:')
   if (revised.scopeKey) evictFromRequestCache(secondaryCacheKey(revised.scopeKey))
   return revised
 }
@@ -80,6 +130,8 @@ export const reviseConfig = async (
 export const removeConfig = async (id: string, scopeKey?: string): Promise<void> => {
   await configs().doc(id).delete()
   evictFromRequestCache(configCacheKey(id))
+  evictPrefixFromRequestCache('cellar:projected:')
+  evictPrefixFromRequestCache('cellar:list:')
   if (scopeKey) evictFromRequestCache(secondaryCacheKey(scopeKey))
 }
 
@@ -123,6 +175,26 @@ const rememberBottles = (bottles: CellarBottle[]) => {
   const map = docMap()
   for (const bottle of bottles)
     map.set(docId(bottle.userId, bottle.beverageId), Promise.resolve(bottle))
+}
+
+/** Hydrate the per-request bottle doc map from a fresh cellar projection so
+ *  nested `Beverage.cellar` lookups on projected bottles cost 0 extra reads. */
+export const rememberProjectedBottles = (bottles: CellarBottle[]) => {
+  rememberBottles(bottles)
+}
+
+/** Hydrate the per-request bottle doc map for an explicit set of wines,
+ *  marking unplaced ones as `undefined` so `loaders.cellar` costs 0 reads. */
+export const rememberKnownPlacements = (
+  wines: readonly OwnedBeverage[],
+  bottles: readonly CellarBottle[],
+) => {
+  const byKey = new Map(bottles.map((b) => [docId(b.userId, b.beverageId), b]))
+  const map = docMap()
+  for (const wine of wines) {
+    const key = docId(wine.userId, wine.id)
+    map.set(key, Promise.resolve(byKey.get(key)))
+  }
 }
 
 export const isAllLoadedForUsers = (memberIds: UserId[]): boolean =>
@@ -313,6 +385,7 @@ export const findManyByExactIds = async (wines: OwnedBeverage[]): Promise<Cellar
 const evictBottleCaches = (key?: string) => {
   evictPrefixFromRequestCache('cellar:all:')
   evictPrefixFromRequestCache('cellar:counts:')
+  evictPrefixFromRequestCache('cellar:projected:')
   evictFromRequestCache(ALL_LOADED_USERS_KEY)
   if (key) docMap().delete(key)
   else evictFromRequestCache(DOC_MAP_KEY)

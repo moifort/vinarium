@@ -3,12 +3,12 @@ import XCTest
 /// A cellar without slots on its preview data, through the debug gallery.
 @MainActor
 final class CupboardGalleryTest: XCTestCase {
-    private func open(_ screen: String, cellar: String? = nil) -> XCUIApplication {
+    private func open(_ screen: String, cellar: String? = nil, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-debugGallery", "-debugScreen", screen, "-debugAppearance", "light",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
-        ] + (cellar.map { ["-debugCellar", $0] } ?? [])
+        ] + (cellar.map { ["-debugCellar", $0] } ?? []) + extra
         app.launch()
         return app
     }
@@ -73,13 +73,15 @@ final class CupboardGalleryTest: XCTestCase {
     }
 
     func testABottleLeavesTheCupboardForAFreeSlot() throws {
-        let app = open("cupboardMoveOut")
+        let app = open("cupboardMoveOut", extra: ["-debugHoldUndo"])
+        try app.buttons["slot-search-open"].tapOrFail()
         let field = try app.textFields["slot-search"].waitOrFail()
-        field.tap()
         field.typeText("nikka")
-        try app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'move--'")).firstMatch.tapOrFail()
-        XCTAssertTrue(app.buttons["move-confirm"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["Nikka From The Barrel · Placard → A03"].exists)
+        try app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'move-loose-'")).firstMatch.tapOrFail()
+        XCTAssertTrue(app.buttons["move-undo"].waitForExistence(timeout: 3))
+        let route = app.descendants(matching: .any)["move-route"].label
+        XCTAssertTrue(route.contains("Placard"), route)
+        XCTAssertTrue(route.contains("A03"), route)
     }
 
     func testTheWineSheetNamesTheCupboardAlone() throws {

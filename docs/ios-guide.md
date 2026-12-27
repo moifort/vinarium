@@ -282,6 +282,11 @@ name. The `hasSlot` flag determines whether to show a position. Older grid recor
 have no cellar ID. Keep their slots and leave those exits separate, even when only
 one grid exists today. Never infer the source from the currently selected chip.
 
+Home groups its last movements by `MovementPeriod`, written once above the first row of each
+period, in calendar weeks. The rows show no date: VoiceOver reads the exact day. The journal
+keeps its cards by day. Both draw their rows with `CellarActivityRow`, in its `compact` style
+on Home and its `regular` one in the journal.
+
 The journal, Home, wine timeline and scan results use the same `CellarTag`. Its
 colour is a local visual aid. Keep the cellar's spelling and use the ID for grouping.
 The palette cache remembers a colour per ID on this device. A name-only location

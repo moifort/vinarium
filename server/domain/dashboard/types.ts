@@ -83,6 +83,26 @@ export type RebuyOffer = {
   checkedAt: Date
 }
 
+// Public merchant catalog snapshot cached per normalized producer in Firestore
+// so RebuyOffers survives Cloud Run scale-to-zero without repeating external
+// HTTP calls. Contains only public retail listings, never user or bottle IDs.
+export type MerchantCatalogListing = {
+  producer: string
+  vintage: string
+  color: string
+  region: string
+  cuvee: string
+  euroCents: number
+  url: string
+}
+
+export type MerchantCatalogRecord = {
+  key: string
+  products: MerchantCatalogListing[]
+  checkedAt: Date
+  expiresAt: Date
+}
+
 export type DashboardView = {
   rebuy: RebuyWine[]
   cellarStatistics: CellarStatistics[]

@@ -1,18 +1,48 @@
 import SwiftUI
 
 /// The top of a cave card: the bottle framed close on its label, tilted, over the wine's
-/// ground. Shared by the rails, the wines a search finds and the unfolded reserve.
+/// ground. Shared by the rails, the wines a search finds, the unfolded reserve and the
+/// thumbnails of a move.
 struct CaveCardArt: View {
     let artwork: HomeWineList.Item
     let style: BottleArtwork.Style
     let size: CGSize
+    var framing = Framing.card
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.displayScale) private var displayScale
 
-    /// The bottle's drawn height, cropped by the card to its label.
-    private static let bottleHeight: CGFloat = 204
+    /// How the bottle stands in its card.
+    enum Framing: Hashable {
+        /// Leaning to the right on the left of the card, fading out above the caption.
+        case card
+        /// Leaning to the left, whole down to the edge: the slot's tag has the top right corner.
+        case thumbnail
+
+        /// The bottle's drawn height, cropped by the card to its label.
+        func bottleHeight(in size: CGSize) -> CGFloat {
+            switch self {
+            case .card: 204
+            case .thumbnail: min(size.height * 2.2, size.width * 3.1)
+            }
+        }
+
+        /// Where the middle of the label lands.
+        func labelCenter(in size: CGSize) -> CGPoint {
+            switch self {
+            case .card: CGPoint(x: min(size.width * 0.23, 42), y: size.height * 0.40)
+            case .thumbnail: CGPoint(x: size.width * 0.45, y: size.height * 0.72)
+            }
+        }
+
+        var lean: Angle {
+            switch self {
+            case .card: .degrees(12)
+            case .thumbnail: .degrees(-20)
+            }
+        }
+    }
 
     @State private var flattened: UIImage?
 
@@ -22,9 +52,11 @@ struct CaveCardArt: View {
     @ViewBuilder
     var body: some View {
         if typeSize.isAccessibilitySize {
-            Self.art(artwork, style: style)
+            Self.art(artwork, style: style, framing: framing)
         } else {
-            let card = Card(artwork, style: style, size: size, colorScheme: colorScheme, displayScale: displayScale)
+            let card = Card(
+                artwork, style: style, size: size, framing: framing, colorScheme: colorScheme, displayScale: displayScale
+            )
             ZStack {
                 if let image = Self.artCache.object(forKey: ArtKeyBox(card.key)) ?? flattened {
                     Image(uiImage: image)
@@ -45,10 +77,12 @@ struct CaveCardArt: View {
         }
     }
 
-    private static func art(_ artwork: HomeWineList.Item, style: BottleArtwork.Style, developed: UIImage? = nil) -> some View {
+    private static func art(
+        _ artwork: HomeWineList.Item, style: BottleArtwork.Style, framing: Framing, developed: UIImage? = nil
+    ) -> some View {
         ZStack {
             HomeWineBackdrop(tint: artwork.tint, square: true)
-            illustration(artwork, style: style, developed: developed)
+            illustration(artwork, style: style, framing: framing, developed: developed)
         }
     }
 
@@ -63,6 +97,7 @@ struct CaveCardArt: View {
         let tint: String
         let width: Int
         let height: Int
+        let framing: Framing
         let dark: Bool
         let scale: Int
     }
@@ -89,19 +124,24 @@ struct CaveCardArt: View {
         let artwork: HomeWineList.Item
         let style: BottleArtwork.Style
         let size: CGSize
+        let framing: Framing
         let colorScheme: ColorScheme
         let key: ArtKey
 
-        init(_ artwork: HomeWineList.Item, style: BottleArtwork.Style, size: CGSize, colorScheme: ColorScheme, displayScale: CGFloat) {
+        init(
+            _ artwork: HomeWineList.Item, style: BottleArtwork.Style, size: CGSize, framing: Framing,
+            colorScheme: ColorScheme, displayScale: CGFloat
+        ) {
             self.artwork = artwork
             self.style = style
             self.size = size
+            self.framing = framing
             self.colorScheme = colorScheme
             key = ArtKey(
                 style: style, producer: artwork.producer, name: artwork.name,
                 vintage: artwork.vintage, appellation: artwork.appellation,
                 tint: String(describing: artwork.tint), width: Int(size.width), height: Int(size.height),
-                dark: colorScheme == .dark, scale: max(1, Int(displayScale.rounded()))
+                framing: framing, dark: colorScheme == .dark, scale: max(1, Int(displayScale.rounded()))
             )
         }
     }
@@ -120,13 +160,13 @@ struct CaveCardArt: View {
                 producer: artwork.producer, name: artwork.name, vintage: artwork.vintage,
                 appellation: artwork.appellation, classification: nil, kind: card.style.kind
             ),
-            legible: true, height: bottleHeight, displayScale: scale
+            legible: true, height: card.framing.bottleHeight(in: card.size), displayScale: scale
         )
         let bottle = await BottleDarkroom.develop(order, keep: false) { artCache.object(forKey: key) != nil }
         if let made = artCache.object(forKey: key) { return made }
         guard let bottle, !Task.isCancelled else { return nil }
         let renderer = ImageRenderer(
-            content: art(artwork, style: card.style, developed: bottle)
+            content: art(artwork, style: card.style, framing: card.framing, developed: bottle)
                 .frame(width: card.size.width, height: card.size.height)
                 .clipped()
                 .environment(\.colorScheme, card.colorScheme)
@@ -152,7 +192,9 @@ struct CaveCardArt: View {
     ) async {
         for item in cards.prefix(limit) {
             if Task.isCancelled { return }
-            let card = Card(item.artwork, style: item.style, size: size, colorScheme: colorScheme, displayScale: displayScale)
+            let card = Card(
+                item.artwork, style: item.style, size: size, framing: .card, colorScheme: colorScheme, displayScale: displayScale
+            )
             if artCache.object(forKey: ArtKeyBox(card.key)) != nil { continue }
             _ = await flatten(card)
             // Yield a real frame (~20 ms) rather than `Task.yield()`, which immediately
@@ -162,11 +204,11 @@ struct CaveCardArt: View {
     }
 
     private static func illustration(
-        _ item: HomeWineList.Item, style: BottleArtwork.Style, developed: UIImage?
+        _ item: HomeWineList.Item, style: BottleArtwork.Style, framing: Framing, developed: UIImage?
     ) -> some View {
         GeometryReader { geometry in
-            let size = geometry.size
-            let height = bottleHeight
+            let height = framing.bottleHeight(in: geometry.size)
+            let center = framing.labelCenter(in: geometry.size)
             let scale = height / 300
             let label = style.labelCenter
             BottleArtwork(
@@ -175,18 +217,22 @@ struct CaveCardArt: View {
                 height: height, legible: true, developed: developed
             )
             .rotationEffect(
-                .degrees(12),
+                framing.lean,
                 anchor: UnitPoint(x: label.x / style.canvasWidth, y: label.y / 300)
             )
             .position(
-                x: min(size.width * 0.23, 42) + style.canvasWidth * scale / 2 - label.x * scale,
-                y: size.height * 0.40 + height / 2 - label.y * scale
+                x: center.x + style.canvasWidth * scale / 2 - label.x * scale,
+                y: center.y + height / 2 - label.y * scale
             )
             .mask {
-                LinearGradient(
-                    stops: [.init(color: .black, location: 0.44), .init(color: .clear, location: 0.74)],
-                    startPoint: .top, endPoint: .bottom
-                )
+                if framing == .card {
+                    LinearGradient(
+                        stops: [.init(color: .black, location: 0.44), .init(color: .clear, location: 0.74)],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                } else {
+                    Rectangle()
+                }
             }
         }
         .clipped()
@@ -199,5 +245,6 @@ struct CaveCardArt: View {
     VStack {
         CaveCardArt(artwork: item.artwork, style: item.style, size: CGSize(width: 166, height: 110))
         CaveCardArt(artwork: item.artwork, style: item.style, size: CGSize(width: 353, height: 114))
+        CaveCardArt(artwork: item.artwork, style: item.style, size: CGSize(width: 56, height: 72), framing: .thumbnail)
     }
 }

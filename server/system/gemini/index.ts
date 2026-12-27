@@ -5,8 +5,7 @@ const TRANSIENT_STATUSES = new Set([429, 500, 502, 503, 504])
 
 // What Gemini says the call cost. Thinking tokens bill at the output rate, so
 // they are kept apart: the free allowance and the price are sized on these
-// numbers (docs/freemium-economics.md), and the admin metrics recalibrate them
-// against what is captured here.
+// numbers (docs/freemium-economics.md), which the logs carry for each call.
 export type GeminiUsage = {
   promptTokenCount?: number
   candidatesTokenCount?: number

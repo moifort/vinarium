@@ -1,10 +1,14 @@
 import SwiftUI
 
-/// The search capsule of the sheets that look for a slot, drawn as the cave's own.
+/// The search capsule of the move's sheet, drawn as the cave's own. It opens with the
+/// keyboard, and its cross puts it away.
 struct CaveSearchField: View {
     let prompt: LocalizedStringKey
     @Binding var text: String
     let identifier: String
+    let onClose: () -> Void
+
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         HStack(spacing: 8) {
@@ -14,16 +18,23 @@ struct CaveSearchField: View {
             TextField(prompt, text: $text)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
+                .focused($isFocused)
                 .accessibilityIdentifier(identifier)
-            if !text.isEmpty {
-                Button("Effacer", systemImage: "xmark.circle.fill") { text = "" }
-                    .labelStyle(.iconOnly)
+            Button(action: onClose) {
+                Image(systemName: "xmark.circle.fill")
                     .foregroundStyle(.secondary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
             }
+            .buttonStyle(.plain)
+            .padding(.trailing, -13)
+            .accessibilityLabel(Text("Fermer la recherche"))
+            .accessibilityIdentifier("\(identifier)-close")
         }
         .padding(.horizontal, 13)
         .frame(minHeight: 44)
         .background(Color(.secondarySystemFill), in: .capsule)
+        .onAppear { isFocused = true }
     }
 }
 
@@ -31,8 +42,8 @@ struct CaveSearchField: View {
     @Previewable @State var empty = ""
     @Previewable @State var typed = "A1"
     VStack {
-        CaveSearchField(prompt: "Vin, domaine ou place (A1)", text: $empty, identifier: "empty")
-        CaveSearchField(prompt: "Vin, domaine ou place (A1)", text: $typed, identifier: "typed")
+        CaveSearchField(prompt: "Vin, domaine ou place (A1)", text: $empty, identifier: "empty", onClose: {})
+        CaveSearchField(prompt: "Vin, domaine ou place (A1)", text: $typed, identifier: "typed", onClose: {})
     }
     .padding()
 }

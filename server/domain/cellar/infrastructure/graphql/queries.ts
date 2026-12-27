@@ -1,3 +1,4 @@
+import type { GraphQLResolveInfo } from 'graphql'
 import {
   CellarBottlesType,
   CellarCuveesType,
@@ -12,11 +13,26 @@ import { pageSizeOf } from '~/domain/shared/graphql/pagination'
 
 const cellarNotFound = () => notFound('Cellar not found')
 
+// True when the same GraphQL operation also selects a projected cellar list
+// (`cellarCuvees` or `cellarBottles`), so `cellars`, `cellarInfo` and
+// `suggestCellarPosition` share that single projection read instead of firing
+// extra config/count queries — while standalone `cellars` (e.g. WineDetail)
+// never triggers a cellar projection build.
+const sharesCellarProjection = (info: GraphQLResolveInfo) =>
+  info.operation.selectionSet.selections.some(
+    (selection) =>
+      selection.kind === 'Field' &&
+      (selection.name.value === 'cellarCuvees' || selection.name.value === 'cellarBottles'),
+  )
+
 builder.queryField('cellars', (t) =>
   t.field({
     type: [CellarType],
     description: "The household's cellars with their usage, the primary first",
-    resolve: (_root, _args, { userId }) => CellarQuery.cellars(userId),
+    resolve: (_root, _args, { userId }, info) =>
+      sharesCellarProjection(info)
+        ? CellarQuery.projectedCellars(userId)
+        : CellarQuery.cellars(userId),
   }),
 )
 
@@ -27,9 +43,11 @@ builder.queryField('cellarInfo', (t) =>
     args: {
       cellarId: t.arg({ type: 'CellarId', description: 'Cellar to describe; primary if absent' }),
     },
-    resolve: async (_root, { cellarId }, { userId }) => {
-      const info = await CellarQuery.info(userId, cellarId ?? undefined)
-      return info === 'not-found' ? cellarNotFound() : info
+    resolve: async (_root, { cellarId }, { userId }, info) => {
+      const infoResult = sharesCellarProjection(info)
+        ? await CellarQuery.projectedInfo(userId, cellarId ?? undefined)
+        : await CellarQuery.info(userId, cellarId ?? undefined)
+      return infoResult === 'not-found' ? cellarNotFound() : infoResult
     },
   }),
 )
@@ -52,7 +70,7 @@ builder.queryField('cellarBottles', (t) =>
       }),
     },
     resolve: async (_root, args, { userId }) => {
-      const page = await CellarQuery.bottlesPage(userId, {
+      const page = await CellarQuery.projectedBottlesPage(userId, {
         // The full grid is read in one page to place or move a bottle.
         limit: pageSizeOf(args.limit, { fallback: 15, ceiling: 1000 }),
         after: args.after ?? undefined,
@@ -73,8 +91,10 @@ builder.queryField('suggestCellarPosition', (t) =>
     args: {
       cellarId: t.arg({ type: 'CellarId', description: 'Cellar to look in; primary if absent' }),
     },
-    resolve: async (_root, { cellarId }, { userId }) => {
-      const result = await CellarQuery.suggestPosition(userId, cellarId ?? undefined)
+    resolve: async (_root, { cellarId }, { userId }, info) => {
+      const result = sharesCellarProjection(info)
+        ? await CellarQuery.projectedSuggestPosition(userId, cellarId ?? undefined)
+        : await CellarQuery.suggestPosition(userId, cellarId ?? undefined)
       if (result === 'not-found') return cellarNotFound()
       return typeof result === 'string' ? null : result
     },
@@ -103,7 +123,7 @@ builder.queryField('cellarCuvees', (t) =>
       after: t.arg.string({ description: 'Cursor: the `key` of the last cuvée already shown' }),
     },
     resolve: async (_root, args, { userId }) => {
-      const page = await CellarQuery.cuvees(userId, {
+      const page = await CellarQuery.projectedCuvees(userId, {
         cellarId: args.cellarId ?? undefined,
         search: args.search?.trim() || undefined,
         limit: pageSizeOf(args.limit, { fallback: 30, ceiling: 200 }),

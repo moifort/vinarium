@@ -59,21 +59,29 @@ struct DebugCupboard: View {
             }
         case .cupboardMove:
             sheet {
-                BottleMovePage(
-                    purpose: .place(wine: SlotChoice.previews[0].bottle!, position: "Cave principale · A01", isHere: false),
-                    choices: [], cellarName: "Placard", cellars: CellarSummary.withCupboard,
-                    selectedCellarId: .constant("placard"), isOpenCellar: true,
-                    mover: ErrorPresenter(), onClose: {}, onConfirm: { _ in }
+                let grids = [
+                    MoveGrid.sample(cellar: CellarSummary.withCupboard[0], cellars: CellarSummary.withCupboard, cuvees: CellarCuvee.previews),
+                    MoveGrid.sample(cellar: CellarSummary.cupboard, cellars: CellarSummary.withCupboard, cuvees: CellarCuvee.cupboard),
+                ]
+                BottleMoveScreen(
+                    purpose: .place(MoveGrid.previewBottle, from: MovePlace(cellarId: "bas", slot: GridSlot(row: 0, col: 0))),
+                    cellars: CellarSummary.withCupboard,
+                    initialCellarId: "placard",
+                    client: .serving(grids)
                 )
             }
         case .cupboardMoveOut:
             sheet {
-                BottleMovePage(
-                    purpose: .fill(label: "A03"),
-                    choices: SlotChoice.movable(in: DebugCupboardCave.cupboardGrid, cellarName: "Placard"),
-                    cellarName: "Placard", cellars: CellarSummary.withCupboard,
-                    selectedCellarId: .constant("placard"), isOpenCellar: true,
-                    mover: ErrorPresenter(), onClose: {}, onConfirm: { _ in }
+                let grids = [
+                    MoveGrid.sample(cellar: CellarSummary.withCupboard[0], cellars: CellarSummary.withCupboard, cuvees: CellarCuvee.previews),
+                    MoveGrid.sample(cellar: CellarSummary.cupboard, cellars: CellarSummary.withCupboard, cuvees: CellarCuvee.cupboard),
+                ]
+                BottleMoveScreen(
+                    purpose: .fill(SlotTarget(cellarId: "bas", cellarName: "Cave principale", rowLabel: "A", colLabel: 3)),
+                    cellars: CellarSummary.withCupboard,
+                    initialCellarId: "placard",
+                    client: .serving(grids),
+                    undoDelay: ProcessInfo.processInfo.arguments.contains("-debugHoldUndo") ? .seconds(60) : .milliseconds(1800)
                 )
             }
         case .cupboardSettings:
@@ -109,19 +117,6 @@ private struct DebugCupboardCave: View {
         CellarSummary(id: "vide", name: "Placard", isPrimary: false, isOpen: true, rows: 1, cols: 1),
         CellarSummary(id: "grilleVide", name: "Garage", isPrimary: false, rows: 6, cols: 6, capacity: 36),
     ].filter { ProcessInfo.processInfo.arguments.contains($0.id) }
-
-    static let cupboardGrid = CellarGrid(
-        cellars: CellarSummary.withCupboard,
-        bottles: CellarCuvee.cupboard.flatMap { cuvee in
-            cuvee.slots.map {
-                CellarBottle(
-                    wineId: $0.beverageId, cellarId: $0.cellarId, wine: cuvee.wine,
-                    rowLabel: $0.rowLabel, colLabel: $0.colLabel, hasSlot: false, createdAt: .now
-                )
-            }
-        },
-        rows: 1, cols: 1, suggestion: nil, isOpen: true
-    )
 
     var body: some View {
         let cards = (CellarCuvee.previews + cupboard).compactMap { cuvee -> CaveCuveeCard.Item? in

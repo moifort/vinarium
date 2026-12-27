@@ -79,7 +79,7 @@ builder.queryField('beverages', (t) =>
       }),
     },
     resolve: async (_root, args, { userId }) =>
-      BeverageQuery.list(userId, {
+      BeverageQuery.projectedList(userId, {
         mode: args.mode ?? 'all',
         status: args.status ?? 'all',
         sort: args.sort ?? 'updatedAt',

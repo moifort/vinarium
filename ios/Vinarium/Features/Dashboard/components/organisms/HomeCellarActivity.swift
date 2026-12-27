@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The latest placements and removals share a timeline. Direction stays in the
-/// accessibility label even though only the arrow is visible.
+/// The latest placements and removals share a timeline, grouped by period: a period is
+/// written once, above its first move. Direction and the exact day stay in the
+/// accessibility text even though only the arrow and the period are visible.
 struct HomeCellarActivity: View {
     let items: [HomeWineList.Item]
     let onSeeAll: () -> Void
@@ -11,15 +12,17 @@ struct HomeCellarActivity: View {
     private let ground = Color(light: 0xF6F5F6, dark: 0x1C1C1E)
 
     var body: some View {
+        let openings = Self.openings(items)
         VStack(alignment: .leading, spacing: 8) {
             HomeSectionHeader(title: "Activité récente de la cave", onTapped: onSeeAll)
             VStack(spacing: 0) {
                 ForEach(items) { item in
                     Button { onOpen(item.wineId) } label: {
-                        row(item)
+                        row(item, period: openings[item.id])
                     }
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .combine)
+                    .accessibilityValue(Text(verbatim: item.spokenDate ?? ""))
                     .accessibilityIdentifier(item.hasLeftCellar ? "recent-move-exit" : "recent-move-entry")
                     .overlay(alignment: .top) {
                         if item.id != items.first?.id { Divider().padding(.leading, 48) }
@@ -32,9 +35,25 @@ struct HomeCellarActivity: View {
         }
     }
 
-    private func row(_ item: HomeWineList.Item) -> some View {
+    /// The period each row opens, by row: only the first move of a period has one.
+    static func openings(
+        _ items: [HomeWineList.Item], now: Date = .now, calendar: Calendar = .autoupdatingCurrent
+    ) -> [String: MovementPeriod] {
+        var openings: [String: MovementPeriod] = [:]
+        var current: MovementPeriod?
+        for item in items {
+            guard let date = item.date else { continue }
+            let period = MovementPeriod(of: date, now: now, calendar: calendar)
+            if period != current { openings[item.id] = period }
+            current = period
+        }
+        return openings
+    }
+
+    private func row(_ item: HomeWineList.Item, period: MovementPeriod?) -> some View {
         CellarActivityRow(
-            item: item, ground: ground, first: item.id == items.first?.id, last: item.id == items.last?.id
+            item: item, ground: ground, first: item.id == items.first?.id, last: item.id == items.last?.id,
+            style: .compact(period: period?.title)
         ) {
             caption(item)
                 .font(.footnote)
@@ -52,7 +71,6 @@ struct HomeCellarActivity: View {
                     Text(verbatim: position.text)
                         .accessibilityLabel(Text(verbatim: position.spoken))
                 }
-                date(item)
             }
         } else if item.memberName == nil {
             place(item)
@@ -73,7 +91,7 @@ struct HomeCellarActivity: View {
         }
     }
 
-    /// Only the names give way: the slot and the date stay whole.
+    /// Only the names give way: the slot stays whole.
     private func place(_ item: HomeWineList.Item) -> some View {
         HStack(spacing: Self.spacing(item)) {
             cellar(item)
@@ -85,12 +103,7 @@ struct HomeCellarActivity: View {
                 case let .cellar(name):
                     CellarTag(name: name, cellarID: item.cellar?.id)
                 }
-                if item.date != nil, Self.namedCellar(item) == nil {
-                    Text(verbatim: "·").accessibilityHidden(true)
-                        .layoutPriority(1)
-                }
             }
-            date(item)
         }
     }
 
@@ -106,15 +119,6 @@ struct HomeCellarActivity: View {
         }
     }
 
-    @ViewBuilder private func date(_ item: HomeWineList.Item) -> some View {
-        if let date = item.dateLabel {
-            Text(verbatim: date)
-                .lineLimit(1)
-                .accessibilityLabel(Text(verbatim: item.spokenDate ?? date))
-                .layoutPriority(1)
-        }
-    }
-
     /// A cellar without slots already reads as its name.
     private static func namedCellar(_ item: HomeWineList.Item) -> MovementCellar? {
         if case .slot = item.position { item.cellar } else { nil }
@@ -125,52 +129,56 @@ struct HomeCellarActivity: View {
     }
 }
 
+private extension VerticalAlignment {
+    /// The height of the arrow on a movement's row: the name's line when the row sets it,
+    /// the middle of the row otherwise.
+    private enum MovementArrow: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat { context[VerticalAlignment.center] }
+    }
+
+    static let movementArrow = VerticalAlignment(MovementArrow.self)
+}
+
 /// The same direction, timeline and bottle artwork on Home and in the full journal.
 struct CellarActivityRow<Caption: View>: View {
+    enum Style: Equatable {
+        /// The journal: every row as high, the arrow in its middle.
+        case regular
+        /// Home: as low as its text, the arrow on the name's line, below the period the
+        /// row opens. The bottle runs behind both.
+        case compact(period: String?)
+    }
+
     let item: HomeWineList.Item
     let ground: Color
     let first: Bool
     let last: Bool
+    var style: Style = .regular
     var singleLine = false
     var exitCount = 1
     @ViewBuilder let caption: () -> Caption
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(alignment: .movementArrow, spacing: 12) {
             marker.frame(width: 22)
-            VStack(alignment: .leading, spacing: 4) {
-                let title = Text(verbatim: item.name + (item.vintage.map { " \($0)" } ?? ""))
-                    .font(.callout.weight(.semibold))
-                    .tracking(-0.4)
-                    .lineLimit(!singleLine && typeSize.isAccessibilitySize ? nil : 1)
-                if item.hasLeftCellar && exitCount > 1 {
-                    HStack(alignment: .center, spacing: 6) {
-                        title.truncationMode(.tail)
-                        CellarCountTag(count: exitCount)
-                            .accessibilityLabel(Text("\(exitCount) bouteilles sorties"))
-                            .fixedSize()
-                    }
-                } else {
-                    title
-                }
-                caption()
-            }
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            text
         }
         .padding(.leading, 14)
         .padding(.trailing, typeSize.isAccessibilitySize ? 14 : 94)
-        .frame(minHeight: 79)
+        .frame(minHeight: style == .regular ? 79 : nil)
+        // From one arrow to the next: middle rows span top to bottom; the first and last
+        // start or end at their own arrow, and what runs past the row is clipped.
         .background(alignment: .leading) {
-            GeometryReader { proxy in
-                let half = proxy.size.height / 2
-                Rectangle()
-                    .fill(.quaternary)
-                    .frame(width: 1.5)
-                    .padding(.top, first ? half : 0)
-                    .padding(.bottom, last ? half : 0)
-                    .padding(.leading, 24)
+            if !first && !last { thread }
+        }
+        .background(alignment: Alignment(horizontal: .leading, vertical: .movementArrow)) {
+            if first != last {
+                if first {
+                    thread.alignmentGuide(.movementArrow) { $0[.top] }
+                } else {
+                    thread.alignmentGuide(.movementArrow) { $0[.bottom] }
+                }
             }
         }
         .background(alignment: .trailing) {
@@ -178,7 +186,60 @@ struct CellarActivityRow<Caption: View>: View {
                 portrait(item).frame(width: 130)
             }
         }
+        .clipped()
         .contentShape(.rect)
+    }
+
+    @ViewBuilder private var text: some View {
+        switch style {
+        case .regular:
+            VStack(alignment: .leading, spacing: 4) {
+                name
+                caption()
+            }
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        case let .compact(period):
+            VStack(alignment: .leading, spacing: 3) {
+                if let period {
+                    Text(verbatim: period)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                        // The row says its exact day.
+                        .accessibilityHidden(true)
+                }
+                name.alignmentGuide(.movementArrow) { $0[VerticalAlignment.center] }
+                caption()
+            }
+            .padding(.top, 9)
+            .padding(.bottom, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder private var name: some View {
+        let title = Text(verbatim: item.name + (item.vintage.map { " \($0)" } ?? ""))
+            .font(.callout.weight(.semibold))
+            .tracking(-0.4)
+            .lineLimit(!singleLine && typeSize.isAccessibilitySize ? nil : 1)
+        if item.hasLeftCellar && exitCount > 1 {
+            HStack(alignment: .center, spacing: 6) {
+                title.truncationMode(.tail)
+                CellarCountTag(count: exitCount)
+                    .accessibilityLabel(Text("\(exitCount) bouteilles sorties"))
+                    .fixedSize()
+            }
+        } else {
+            title
+        }
+    }
+
+    private var thread: some View {
+        Rectangle()
+            .fill(.quaternary)
+            .frame(width: 1.5)
+            .padding(.leading, 24)
     }
 
     private var marker: some View {
@@ -225,3 +286,9 @@ struct CellarActivityRow<Caption: View>: View {
 #Preview {
     HomeCellarActivity(items: DashboardPage.Content.sample.recent, onSeeAll: {}, onOpen: { _ in })
 }
+
+#if DEBUG
+#Preview("Trois périodes") {
+    HomeCellarActivity(items: DashboardPage.Content.withCupboard.recent, onSeeAll: {}, onOpen: { _ in })
+}
+#endif

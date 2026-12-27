@@ -204,6 +204,20 @@ export const userBeverageRecordRepository = <T extends { userId: UserId; beverag
     for (const item of items) map.set(docId(item.userId, item.beverageId), Promise.resolve(item))
   }
 
+  // Record the exact result for a set of beverages, including absent entries as
+  // `undefined`, so follow-up loaders in the same request resolve at 0 reads.
+  const rememberKnown = (
+    userId: UserId,
+    beverageIds: readonly BeverageId[],
+    items: readonly T[],
+  ) => {
+    const byBeverage = new Map(items.map((item) => [item.beverageId, item]))
+    const map = docMap()
+    for (const beverageId of beverageIds) {
+      map.set(docId(userId, beverageId), Promise.resolve(byBeverage.get(beverageId)))
+    }
+  }
+
   const findAllByUser = (userId: UserId): Promise<T[]> =>
     memoizedPerRequest(allCacheKey(userId), async () => {
       const snap = await records().where('userId', '==', userId).get()
@@ -223,6 +237,7 @@ export const userBeverageRecordRepository = <T extends { userId: UserId; beverag
   return {
     findAllByUser,
     remember,
+    rememberKnown,
     findBy: (userId: UserId, beverageId: BeverageId): Promise<T | undefined> => {
       const key = docId(userId, beverageId)
       const map = docMap()

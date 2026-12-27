@@ -1,5 +1,6 @@
 import type { BeverageId } from '~/domain/beverage/types'
 import * as repository from '~/domain/gift/infrastructure/repository'
+import type { Gift } from '~/domain/gift/types'
 import type { UserId } from '~/domain/shared/types'
 
 export namespace GiftQuery {
@@ -13,4 +14,10 @@ export namespace GiftQuery {
   // the whole collection).
   export const byBeverageIds = async (userId: UserId, beverageIds: BeverageId[]) =>
     repository.findManyByBeverageIds(userId, beverageIds)
+
+  export const rememberForRequest = (
+    userId: UserId,
+    beverageIds: readonly BeverageId[],
+    gifts: readonly Gift[],
+  ) => repository.rememberKnown(userId, beverageIds, gifts)
 }

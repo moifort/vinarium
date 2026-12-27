@@ -8,6 +8,13 @@ import type { UserId } from '~/domain/shared/types'
 export const byBeverageIds = async (beverageIds: BeverageId[]) =>
   oldestFirst(await repository.findManyByBeverageIds(beverageIds))
 
+/** Hydrate the per-request comment cache from a fresh read model so nested
+ *  `Beverage.notes` resolvers cost 0 extra Firestore reads. */
+export const rememberForRequest = (
+  beverageIds: readonly BeverageId[],
+  comments: readonly Comment[],
+) => repository.rememberKnownByBeverageIds(beverageIds, comments)
+
 /** What the user wrote, wherever: the account export. */
 export const allByAuthor = async (userId: UserId) => repository.findAllByUser(userId)
 

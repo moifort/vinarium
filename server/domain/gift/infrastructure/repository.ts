@@ -5,6 +5,7 @@ export const {
   findAllByUser,
   findBy,
   findManyByBeverageIds,
+  rememberKnown,
   revise,
   save,
   remove,

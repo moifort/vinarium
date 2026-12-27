@@ -3,12 +3,12 @@ import XCTest
 /// The cave on its preview cellars, through the debug gallery: no account needed.
 @MainActor
 final class CaveGalleryTest: XCTestCase {
-    private func open(cellar: String? = nil, screen: String = "cellar") -> XCUIApplication {
+    private func open(cellar: String? = nil, screen: String = "cellar", extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-debugGallery", "-debugScreen", screen, "-debugAppearance", "light",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
-        ] + (cellar.map { ["-debugCellar", $0] } ?? [])
+        ] + (cellar.map { ["-debugCellar", $0] } ?? []) + extra
         app.launch()
         return app
     }
@@ -167,20 +167,42 @@ final class CaveGalleryTest: XCTestCase {
         XCTAssertEqual(app.staticTexts["cellar-title"].label, "Caves")
     }
 
-    func testAFreeSlotOffersToScanOrToMoveABottleIntoIt() throws {
-        let app = open(cellar: "bas")
+    func testAFreeSlotOpensTheMoveSheetDirectlyWithScanAndUndo() throws {
+        let app = open(cellar: "bas", extra: ["-debugHoldUndo"])
         try app.buttons["cave-free-slot-C1"].tapOrFail()
         XCTAssertTrue(app.buttons["free-slot-scan"].waitForExistence(timeout: 3))
-        try app.buttons["free-slot-move"].tapOrFail()
-        XCTAssertTrue(app.staticTexts["Déplacer vers C01"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.buttons["move-C1"].exists)
         // "a01" names the slot the way its tag reads it.
+        try app.buttons["slot-search-open"].tapOrFail()
         let field = try app.textFields["slot-search"].waitOrFail()
-        field.tap()
         field.typeText("a01")
         XCTAssertTrue(app.buttons["move-A2"].waitForNonExistence(timeout: 3))
         try app.buttons["move-A1"].tapOrFail()
-        XCTAssertTrue(app.buttons["move-confirm"].waitForExistence(timeout: 3))
+        let undo = try app.buttons["move-undo"].waitOrFail()
+        let route = app.descendants(matching: .any)["move-route"]
+        XCTAssertTrue(route.label.contains("A01"), route.label)
+        XCTAssertTrue(route.label.contains("C01"), route.label)
+        undo.tap()
+        XCTAssertTrue(app.buttons["move-close"].waitForExistence(timeout: 3))
+    }
+
+    func testMovingABottleFiltersFreeSlotsAndExchangesInOneTap() throws {
+        let app = open(screen: "bottleMove", extra: ["-debugHoldUndo"])
+        let route = app.descendants(matching: .any)["move-route"]
+        XCTAssertTrue(route.waitForExistence(timeout: 5))
+        // Single cellar leaves its name out of the route.
+        XCTAssertEqual(route.label, "De A01")
+        try app.buttons["cave-free-only"].tapOrFail()
+        XCTAssertTrue(app.buttons["move-A1"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["move-C1"].exists)
+        try app.buttons["cave-free-only"].tapOrFail()
+        XCTAssertTrue(app.buttons["move-A2"].waitForExistence(timeout: 3))
+        try app.buttons["move-A2"].tapOrFail()
+        let undo = try app.buttons["move-undo"].waitOrFail()
+        XCTAssertTrue(route.label.contains("A01"), route.label)
+        XCTAssertTrue(route.label.contains("A02"), route.label)
+        undo.tap()
+        XCTAssertTrue(app.buttons["move-close"].waitForExistence(timeout: 3))
     }
 
     func testFreeSlotsStepAsideWhileSearchingAndComeBack() throws {
