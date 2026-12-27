@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.polyforms.vinarium.features.auth.AuthRoot
+import com.polyforms.vinarium.features.settings.InvitationLink
 import com.polyforms.vinarium.shared.components.styles.VinariumTheme
 
 /**
@@ -23,15 +24,19 @@ import com.polyforms.vinarium.shared.components.styles.VinariumTheme
 class MainActivity : ComponentActivity() {
     private var preview by mutableStateOf<String?>(null)
     private var appearance by mutableStateOf<String?>(null)
+    private var joinCode by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The system splash is the curtain's bare charcoal: removed at once, so the opening is one piece.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) splashScreen.setOnExitAnimationListener { it.remove() }
+        joinCode = savedInstanceState?.getString(JOIN_CODE)
+        // Restored, the app was already opened by this intent.
+        if (savedInstanceState == null) readInvitation(intent)
         read(intent)
         setContent {
             VinariumTheme(dark = appearance?.let { it == "dark" } ?: isSystemInDarkTheme()) {
-                preview?.let { DebugPreviews(it) } ?: AuthRoot()
+                preview?.let { DebugPreviews(it) } ?: AuthRoot(joinCode) { joinCode = null }
             }
         }
     }
@@ -39,7 +44,19 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        readInvitation(intent)
         read(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(JOIN_CODE, joinCode)
+    }
+
+    private fun readInvitation(intent: Intent) {
+        // Reopened from the recent apps, the task hands its first intent over again.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        intent.dataString?.let(InvitationLink::code)?.let { joinCode = it }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -67,5 +84,9 @@ class MainActivity : ComponentActivity() {
             else -> SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
         }
         enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+    }
+
+    private companion object {
+        const val JOIN_CODE = "joinCode"
     }
 }

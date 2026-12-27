@@ -24,5 +24,8 @@ sealed interface ReconfigureOutcome {
     data class Blocked(val outOfBounds: Int) : ReconfigureOutcome
 }
 
-/** What the sharing row says: the viewer's first name, and how many others share the cellar. */
-data class SharingSummary(val firstName: String?, val sharedWithCount: Int)
+/** The viewer's first name and their household, null outside of one. */
+data class SharingSummary(val firstName: String?, val household: Household? = null) {
+    /** How many others share the cellar, as the sharing row says. */
+    val sharedWithCount: Int get() = household?.members.orEmpty().count { !it.isMe }
+}

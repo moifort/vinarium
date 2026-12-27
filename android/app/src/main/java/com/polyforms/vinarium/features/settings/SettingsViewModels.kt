@@ -20,7 +20,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 
 /** Runs `operation`; what it failed with, reported and said to the person, or null. */
-private suspend fun failureOf(operation: suspend () -> Unit): String? = try {
+internal suspend fun failureOf(operation: suspend () -> Unit): String? = try {
     operation()
     null
 } catch (cancelled: CancellationException) {
@@ -32,7 +32,7 @@ private suspend fun failureOf(operation: suspend () -> Unit): String? = try {
 /** The counts under the rows, handed on to the pages behind them so they open at once. */
 class SettingsHomeViewModel(
     private val cellarClient: CellarClient = CellarClient.live,
-    private val client: SettingsClient = SettingsClient.live,
+    private val client: HouseholdClient = HouseholdClient.live,
 ) {
     var cellars by mutableStateOf<List<CellarSummary>?>(null)
         private set

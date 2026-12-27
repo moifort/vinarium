@@ -37,6 +37,7 @@ import com.polyforms.vinarium.features.scan.components.organisms.AddWineSheet
 import com.polyforms.vinarium.features.scan.components.organisms.AddWineSource
 import com.polyforms.vinarium.features.search.LocalSearch
 import com.polyforms.vinarium.features.search.SearchScreen
+import com.polyforms.vinarium.features.settings.JoinHouseholdSheet
 import com.polyforms.vinarium.features.settings.SettingsHomeScreen
 import com.polyforms.vinarium.features.subscription.LocalSubscriptions
 import com.polyforms.vinarium.features.wines.WineListOpening
@@ -71,10 +72,12 @@ enum class TabSelection(val symbol: String) {
  * at the bar's end, which opens a sheet rather than a tab.
  */
 @Composable
-fun ContentView() {
+fun ContentView(/** An invitation opened from its link. */ joinCode: String? = null, onJoinClosed: () -> Unit = {}) {
     var isSearching by rememberSaveable { mutableStateOf(false) }
     CompositionLocalProvider(LocalSearch provides { isSearching = true }) { Tabs(isSearching) }
     FullScreenCover(if (isSearching) Unit else null, { isSearching = false }) { SearchScreen { isSearching = false } }
+    // Every screen reads itself again once the household is joined: its bottles are now the reader's too.
+    JoinHouseholdSheet(joinCode, onJoinClosed)
 }
 
 @Composable

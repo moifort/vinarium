@@ -4,12 +4,10 @@ import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.outlined.Event
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -47,7 +45,7 @@ private enum class Curtain { HOLDING, REVEALING, LIFTED }
 
 /** The root: the update gate, the sign-in, the launch query, then the onboarding, the wall or the app. */
 @Composable
-fun AuthRoot() {
+fun AuthRoot(/** An invitation opened from its link, kept until the app is ready for it. */ joinCode: String? = null, onJoinClosed: () -> Unit = {}) {
     val session = remember { AuthSession() }
     // One gate and one subscription per account: another one signing in never sees a frame of the previous one's app.
     val account = session.user?.uid
@@ -80,7 +78,7 @@ fun AuthRoot() {
                     OnboardingGate.State.Loading -> Box(Modifier.fillMaxSize().background(colorResource(R.color.launch_background)))
                     OnboardingGate.State.OnboardingRequired -> OnboardingScreen(onCompleted = gate::markCompleted)
                     OnboardingGate.State.Ready ->
-                        if (subscriptions.isWalled) SubscriptionWallScreen(subscriptions, isRevealed = curtain != Curtain.HOLDING) else ContentView()
+                        if (subscriptions.isWalled) SubscriptionWallScreen(subscriptions, isRevealed = curtain != Curtain.HOLDING, joinCode, onJoinClosed) else ContentView(joinCode, onJoinClosed)
                     is OnboardingGate.State.Failed ->
                         EmptyState("wifi.slash", L("Connexion impossible"), state.message, action = L("Réessayer")) { attempt++ }
                 }

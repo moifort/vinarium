@@ -53,7 +53,6 @@ class SettingsViewModelsTest {
         }
 
         override suspend fun firstName() = answer("firstName", "Camille")
-        override suspend fun sharing() = answer("sharing", SharingSummary("Camille", 2))
         override suspend fun changelog() = answer("changelog", emptyList<ChangelogVersion>())
         override suspend fun reconfigure(rows: Int, cols: Int, zones: Int, cellarId: String?) =
             answer("reconfigure $rows $cols $zones $cellarId", reconfigured)
@@ -65,13 +64,12 @@ class SettingsViewModelsTest {
     @Test
     fun `one count that fails leaves the other, and what was known`() = runTest {
         val cellars = Cellars { listOf(garage) }
-        val server = Server()
-        val model = SettingsHomeViewModel(cellars, server)
+        val model = SettingsHomeViewModel(cellars, Sharing())
         model.load()
         cellars.list = { error("panne") }
         model.load()
         assertEquals(1, model.cellars?.size)
-        assertEquals(2, model.sharing?.sharedWithCount)
+        assertEquals(1, model.sharing?.sharedWithCount)
     }
 
     @Test

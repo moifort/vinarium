@@ -74,8 +74,11 @@ import com.polyforms.vinarium.features.settings.components.pages.ChangelogDetail
 import com.polyforms.vinarium.features.settings.components.pages.ChangelogListPage
 import com.polyforms.vinarium.features.settings.components.pages.FeedbackPage
 import com.polyforms.vinarium.features.settings.components.pages.ImportExportPage
+import com.polyforms.vinarium.features.settings.components.pages.JoinHouseholdPage
 import com.polyforms.vinarium.features.settings.components.pages.ProfileSettingsPage
 import com.polyforms.vinarium.features.settings.components.pages.SettingsHomePage
+import com.polyforms.vinarium.features.settings.components.pages.SharingSettingsPage
+import com.polyforms.vinarium.features.settings.components.pages.householdPreview
 import com.polyforms.vinarium.features.subscription.PremiumOffer
 import com.polyforms.vinarium.features.subscription.PremiumTrigger
 import com.polyforms.vinarium.features.subscription.components.pages.PremiumPage
@@ -236,6 +239,10 @@ fun DebugPreviews(name: String) {
             "bottleScanPlaceCase" -> BottlePlacementPage(BottleScanFixtures.placing(BottleScanFixtures.caseBottle, count = 6, packing = PlacementContent.Packing.Whole(true))) {}
             "bottleScanDone" -> BottleScanDonePage(BottleScanFixtures.placed) {}
             "bottleScanDoneCases" -> BottleScanDonePage(BottleScanFixtures.placedCases) {}
+            "sharing" -> SharingSettingsPage(householdPreview, false, null, false, {}, {}) {}
+            "sharingNone" -> SharingSettingsPage(null, false, null, false, {}, {}) {}
+            "joinHousehold" -> JoinHouseholdPage("K7M2QX", false, false, null, {}) {}
+            "joinedHousehold" -> JoinHouseholdPage("K7M2QX", false, true, null, {}) {}
             "app" -> ContentView()
             else -> error("No preview named $name")
         }

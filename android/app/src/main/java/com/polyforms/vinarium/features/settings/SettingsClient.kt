@@ -6,7 +6,6 @@ import com.polyforms.vinarium.graphql.ExportDataQuery
 import com.polyforms.vinarium.graphql.ImportDataMutation
 import com.polyforms.vinarium.graphql.MeQuery
 import com.polyforms.vinarium.graphql.ReconfigureCellarMutation
-import com.polyforms.vinarium.graphql.SharingSettingsQuery
 import com.polyforms.vinarium.shared.ApiError
 import com.polyforms.vinarium.shared.GraphQLClient
 import com.polyforms.vinarium.shared.asOptional
@@ -14,7 +13,6 @@ import java.time.OffsetDateTime
 
 interface SettingsClient {
     suspend fun firstName(): String?
-    suspend fun sharing(): SharingSummary
     suspend fun changelog(): List<ChangelogVersion>
 
     /** Resizes a cellar, the primary one when `cellarId` is null. */
@@ -30,11 +28,6 @@ interface SettingsClient {
     companion object {
         val live = object : SettingsClient {
             override suspend fun firstName() = GraphQLClient.fetch(MeQuery()).me.meFields.firstName
-
-            override suspend fun sharing(): SharingSummary {
-                val data = GraphQLClient.fetch(SharingSettingsQuery())
-                return SharingSummary(data.me.firstName, data.myHousehold?.householdFields?.members.orEmpty().count { !it.isMe })
-            }
 
             override suspend fun changelog() = GraphQLClient.fetch(ChangelogQuery()).changelog.map { entry ->
                 ChangelogVersion(

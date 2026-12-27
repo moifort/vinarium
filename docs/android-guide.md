@@ -90,7 +90,7 @@ What is ported, in the order the nights follow: a screen comes after those that 
 | 9 | Home (its bar holds the settings already) | `Features/Dashboard` | Porté (9bbc1e3c) |
 | 10 | Search | `Features/Search` | Porté (9bbc1e3c) |
 | 11 | Scan: camera, reading, review form | `Features/Scan` | Porté (9bbc1e3c) |
-| 12 | Household: invitation, members | `Features/Settings` (`Household*`, `Invitation*`) | À porter |
+| 12 | Household: invitation, members | `Features/Settings` (`Household*`, `Invitation*`) | Porté (9bbc1e3c) |
 
 ## Before anyone can sign in
 

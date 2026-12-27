@@ -1,7 +1,5 @@
 package com.polyforms.vinarium.features.settings
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,14 +18,10 @@ import com.polyforms.vinarium.features.subscription.LocalSubscriptions
 import com.polyforms.vinarium.features.subscription.PremiumScreen
 import com.polyforms.vinarium.features.subscription.PremiumTrigger
 import com.polyforms.vinarium.shared.FeedbackKind
-import com.polyforms.vinarium.shared.L
 import com.polyforms.vinarium.shared.appScope
-import com.polyforms.vinarium.shared.components.atoms.ToolbarIconButton
-import com.polyforms.vinarium.shared.components.molecules.NotPortedYet
 import com.polyforms.vinarium.shared.platform.LocalOnScreen
 import com.polyforms.vinarium.shared.platform.NavigationStack
 import com.polyforms.vinarium.shared.platform.PageExit
-import com.polyforms.vinarium.shared.platform.ScreenBar
 import com.polyforms.vinarium.shared.platform.Sheet
 import com.polyforms.vinarium.shared.platform.currentNavigator
 import com.polyforms.vinarium.shared.sendFeedback
@@ -55,7 +49,7 @@ fun SettingsHomeScreen(onClose: () -> Unit) = NavigationStack {
                 SettingsDestination.PROFILE -> navigator.push { ProfileSettingsScreen(model.sharing?.firstName) }
                 SettingsDestination.PREMIUM -> navigator.push { PremiumScreen(PremiumTrigger.DISCOVER, navigator::pop) }
                 SettingsDestination.CELLARS -> navigator.push { CellarsSettingsScreen(model.cellars) }
-                SettingsDestination.SHARING -> navigator.push { NotPortedScreen(L("Partage")) }
+                SettingsDestination.SHARING -> navigator.push { SharingSettingsScreen(model.sharing) }
                 SettingsDestination.CHANGELOG -> navigator.push { ChangelogScreen() }
                 SettingsDestination.FEEDBACK -> isWriting = true
             }
@@ -63,16 +57,6 @@ fun SettingsHomeScreen(onClose: () -> Unit) = NavigationStack {
         onClose = onClose,
     )
     Sheet(isWriting, { isWriting = false }) { FeedbackScreen { isWriting = false } }
-}
-
-/** A page whose iOS screen comes later in the parity table, and the way back from it. */
-@Composable
-internal fun NotPortedScreen(title: String) {
-    val navigator = currentNavigator
-    Column {
-        ScreenBar(title, leading = { ToolbarIconButton(L("Retour"), "chevron.left", onClick = navigator::pop) })
-        NotPortedYet(title)
-    }
 }
 
 /** The wall opens it too, in a sheet, where leaving it is `onExit`. */

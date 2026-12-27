@@ -31,14 +31,6 @@
   "ja": "このバージョンのVinariumはサーバーに対応していません。最新バージョンはGoogle Playで入手できます。",
   "pt": "Esta versão do Vinarium já não é compatível com o servidor. A versão mais recente está disponível no Google Play."
  },
- "Cet écran n'est pas encore disponible sur Android.": {
-  "en": "This screen is not available on Android yet.",
-  "de": "Dieser Bildschirm ist auf Android noch nicht verfügbar.",
-  "es": "Esta pantalla aún no está disponible en Android.",
-  "it": "Questa schermata non è ancora disponibile su Android.",
-  "ja": "この画面はAndroidではまだ利用できません。",
-  "pt": "Este ecrã ainda não está disponível no Android."
- },
  "L’abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période en cours. La gestion et la résiliation se font dans les abonnements de Google Play.": {
   "en": "The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. It is managed and cancelled in the Google Play subscriptions.",
   "de": "Das Abo verlängert sich automatisch, sofern es nicht mindestens 24 Stunden vor Ende des laufenden Zeitraums gekündigt wird. Verwaltung und Kündigung erfolgen in den Google Play-Abos.",
@@ -142,5 +134,21 @@
   "it": "Che ne pensi?",
   "ja": "味わいの感想は？",
   "pt": "O que achaste?"
+ },
+ "Rejoins ma cave sur Vinarium.\n\nOuvre ce lien depuis ton téléphone :\n%@\n\nOu saisis ce code dans l'app : %@": {
+  "en": "Join my cellar on Vinarium.\n\nOpen this link on your phone:\n%@\n\nOr enter this code in the app: %@",
+  "de": "Tritt meinem Weinkeller auf Vinarium bei.\n\nÖffne diesen Link auf deinem Smartphone:\n%@\n\nOder gib diesen Code in der App ein: %@",
+  "es": "Únete a mi bodega en Vinarium.\n\nAbre este enlace desde tu teléfono:\n%@\n\nO introduce este código en la app: %@",
+  "it": "Unisciti alla mia cantina su Vinarium.\n\nApri questo link dal tuo telefono:\n%@\n\nOppure inserisci questo codice nell’app: %@",
+  "ja": "Vinarium で私のセラーに参加しよう。\n\nスマートフォンでこのリンクを開いてください：\n%@\n\nまたはアプリにこのコードを入力してください：%@",
+  "pt": "Junta-te à minha adega no Vinarium.\n\nAbre esta ligação no teu telemóvel:\n%@\n\nOu introduz este código na app: %@"
+ },
+ "Moi": {
+  "en": "Me",
+  "de": "Ich",
+  "es": "Yo",
+  "it": "Io",
+  "ja": "自分",
+  "pt": "Eu"
  }
 }

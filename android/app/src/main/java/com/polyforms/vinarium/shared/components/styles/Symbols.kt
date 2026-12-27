@@ -5,6 +5,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.NoteAdd
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material.icons.rounded.Schedule
@@ -194,6 +195,7 @@ private val symbols: Map<String, ImageVector> = mapOf(
     "mappin.slash" to Icons.Outlined.LocationOff,
     "mug" to Icons.Outlined.SportsBar,
     "minus" to Icons.Rounded.Remove,
+    "link" to Icons.Rounded.Link,
     "minus.circle" to Icons.Rounded.RemoveCircleOutline,
     "paintpalette" to Icons.Outlined.Palette,
     "paperclip" to Icons.Rounded.AttachFile,
