@@ -15,6 +15,7 @@ fix work.
 - **Apollo Kotlin** reads the iOS operation documents (`ios/Vinarium/Features/*/GraphQL/*.graphql`)
   and `shared/schema.graphql`: an operation moved or renamed on iOS changes the Kotlin classes.
 - **Firebase Auth** with Google sign-in through Credential Manager, the only way in.
+- **Firebase Analytics**, the same events as iOS, off in debug and without an advertising id.
 - **Sentry** in a release build that was given its DSN and installed by Google Play, never otherwise.
 
 ## The mirror
@@ -60,7 +61,7 @@ A debug build opens a page from its fixtures, without signing in:
 adb shell am start -n com.polyforms.vinarium.app/com.polyforms.vinarium.MainActivity --es preview login
 ```
 
-`preview` takes the names listed in `DebugPreviews.kt` (`login`, `curtain`, `update`, `app`);
+`preview` takes the names listed in `DebugPreviews.kt` (`login`, `onboarding-name`, `app`…);
 `--es appearance dark` forces the theme.
 
 ## Oldest supported version
@@ -75,7 +76,7 @@ What is ported, in the order the nights follow: a screen comes after those that 
 | # | Part | iOS | State |
 |---|---|---|---|
 | 0 | Shell: launch, update screen, sign-in, tabs | `ContentView`, `Shared`, `Features/Auth` | Porté (6daabeaa) |
-| 1 | Onboarding | `Features/Onboarding` | À porter |
+| 1 | Onboarding | `Features/Onboarding` | Porté (6daabeaa) |
 | 2 | Settings: profile, appearance, sign out (Firebase, and Credential Manager's `clearCredentialState`), account deletion | `Features/Settings` | À porter |
 | 3 | Subscription wall, read-only cellar, offer | `Features/Subscription` | À porter |
 | 4 | Bottle and label drawings | `Shared` | À porter |

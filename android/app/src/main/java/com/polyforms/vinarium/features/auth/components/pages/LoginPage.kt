@@ -1,6 +1,5 @@
 package com.polyforms.vinarium.features.auth.components.pages
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -19,13 +18,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.polyforms.vinarium.PreviewSurface
-import com.polyforms.vinarium.R
 import com.polyforms.vinarium.shared.L
+import com.polyforms.vinarium.shared.components.atoms.BrandLogo
 import com.polyforms.vinarium.shared.components.styles.Vinarium
 
 /** The sign-in as `LoginView.swift` lays it out, with Google's button where iOS has Apple's. */
@@ -37,11 +35,7 @@ fun LoginPage(isSigningIn: Boolean, error: String?, onSignIn: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.weight(1f))
-        Image(
-            painterResource(if (colors.isDark) R.drawable.brand_glass_dark else R.drawable.brand_glass),
-            null,
-            Modifier.padding(bottom = 16.dp).height(100.dp),
-        )
+        BrandLogo(Modifier.padding(bottom = 16.dp))
         Text("Vinarium", style = Vinarium.type.largeTitle, color = colors.label)
         Text(
             L("Connecte-toi pour accéder à ta cave."),

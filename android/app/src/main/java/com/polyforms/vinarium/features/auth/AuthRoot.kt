@@ -13,6 +13,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.polyforms.vinarium.ContentView
 import com.polyforms.vinarium.features.onboarding.OnboardingGate
+import com.polyforms.vinarium.features.onboarding.OnboardingScreen
 import com.polyforms.vinarium.shared.L
 import com.polyforms.vinarium.shared.components.molecules.EmptyState
 import com.polyforms.vinarium.shared.components.molecules.NotPortedYet
@@ -28,7 +29,7 @@ fun AuthRoot() {
     val session = remember { AuthSession() }
     // One gate per account: another one signing in never sees a frame of the previous one's app.
     val account = session.user?.uid
-    val gate = remember(account) { OnboardingGate() }
+    val gate = remember(account) { account?.let { OnboardingGate(it) } }
     val support = remember { AppSupportGate() }
     val scope = rememberCoroutineScope()
 
@@ -37,16 +38,16 @@ fun AuthRoot() {
         onDispose { session.stop() }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { support.check() } }
-    LaunchedEffect(gate) { if (account != null) gate.refresh() }
+    LaunchedEffect(gate) { gate?.refresh() }
 
     Box(Modifier.fillMaxSize().background(Vinarium.colors.background)) {
         val update = support.state as? AppSupportGate.State.UpdateRequired
         when {
             update != null -> UpdateRequiredView(update.storeURL)
-            account == null -> LoginScreen()
+            gate == null -> LoginScreen()
             else -> when (val state = gate.state) {
                 OnboardingGate.State.Loading -> LaunchCurtain()
-                OnboardingGate.State.OnboardingRequired -> NotPortedYet(L("Bienvenue dans Vinarium"))
+                OnboardingGate.State.OnboardingRequired -> OnboardingScreen(onCompleted = gate::markCompleted)
                 OnboardingGate.State.Walled -> NotPortedYet(L("Abonnement"))
                 OnboardingGate.State.Ready -> ContentView()
                 is OnboardingGate.State.Failed ->

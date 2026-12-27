@@ -3,31 +3,15 @@ package com.polyforms.vinarium.features.onboarding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.polyforms.vinarium.graphql.LaunchQuery
-import com.polyforms.vinarium.graphql.type.Plan
-import com.polyforms.vinarium.shared.GraphQLClient
 import com.polyforms.vinarium.shared.reportError
 import kotlinx.coroutines.CancellationException
 
-/** Everything the opening of the app needs, read in one round trip. */
-data class LaunchState(val onboardingCompleted: Boolean, val hasPlan: Boolean)
-
-fun interface OnboardingClient {
-    suspend fun launch(): LaunchState
-
-    companion object {
-        val live = OnboardingClient {
-            val data = GraphQLClient.fetch(LaunchQuery())
-            LaunchState(
-                onboardingCompleted = data.me.meFields.onboardingCompleted,
-                hasPlan = data.entitlement.entitlementFields.plan != Plan.NONE,
-            )
-        }
-    }
-}
-
-/** Where a signed-in account opens, from the launch query. */
-class OnboardingGate(private val client: OnboardingClient = OnboardingClient.live) {
+/** Where a signed-in account opens, from the launch query. One gate per account. */
+class OnboardingGate(
+    private val uid: String,
+    private val client: OnboardingClient = OnboardingClient.live,
+    private val memory: LaunchMemory = LaunchMemory.live,
+) {
     sealed interface State {
         data object Loading : State
         data object OnboardingRequired : State
@@ -36,22 +20,40 @@ class OnboardingGate(private val client: OnboardingClient = OnboardingClient.liv
         data class Failed(val message: String) : State
     }
 
+    private var launch: LaunchState? = null
+
     var state by mutableStateOf<State>(State.Loading)
         private set
 
+    /** An account set up before opens at once on what the last launch said, and stays there offline. */
     suspend fun refresh() {
-        state = State.Loading
-        state = try {
-            val launch = client.launch()
-            when {
-                !launch.onboardingCompleted -> State.OnboardingRequired
-                !launch.hasPlan -> State.Walled
-                else -> State.Ready
-            }
+        val remembered = memory.read(uid)?.takeIf { it.onboardingCompleted }
+        if (remembered != null) open(remembered) else state = State.Loading
+        try {
+            val answer = client.launch()
+            memory.write(uid, answer)
+            open(answer)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            State.Failed(reportError(failure))
+            val message = reportError(failure)
+            if (remembered == null) state = State.Failed(message)
+        }
+    }
+
+    /** The setup was saved: on to the app, or to the wall, without asking the server again. */
+    fun markCompleted() {
+        val completed = LaunchState(onboardingCompleted = true, hasPlan = launch?.hasPlan ?: false)
+        memory.write(uid, completed)
+        open(completed)
+    }
+
+    private fun open(launch: LaunchState) {
+        this.launch = launch
+        state = when {
+            !launch.onboardingCompleted -> State.OnboardingRequired
+            !launch.hasPlan -> State.Walled
+            else -> State.Ready
         }
     }
 }

@@ -5,6 +5,7 @@ import com.google.firebase.FirebaseApp
 import com.polyforms.vinarium.shared.AppContext
 import com.polyforms.vinarium.shared.DistributionChannel
 import com.polyforms.vinarium.shared.Strings
+import com.polyforms.vinarium.shared.startAnalytics
 import io.sentry.android.core.SentryAndroid
 
 class VinariumApplication : Application() {
@@ -14,6 +15,7 @@ class VinariumApplication : Application() {
         Strings.load(this)
         // Null without google-services.json: the app then opens on a sign-in that cannot complete.
         FirebaseApp.initializeApp(this)
+        startAnalytics()
         startSentry()
     }
 
