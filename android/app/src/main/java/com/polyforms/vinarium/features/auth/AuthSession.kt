@@ -13,6 +13,7 @@ import com.google.firebase.auth.FirebaseUser
 import com.polyforms.vinarium.features.onboarding.LaunchMemory
 import com.polyforms.vinarium.shared.AccountScope
 import com.polyforms.vinarium.shared.AppContext
+import com.polyforms.vinarium.shared.SnapshotCaches
 import com.polyforms.vinarium.shared.reportError
 import io.sentry.Sentry
 import io.sentry.protocol.User
@@ -32,6 +33,7 @@ class AuthSession {
         if (previous != null && previous != user?.uid) {
             LaunchMemory.live.clear()
             AccountScope.renew()
+            SnapshotCaches.clear()
         }
         report(user)
     }

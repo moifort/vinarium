@@ -11,7 +11,6 @@ import com.polyforms.vinarium.shared.ApiError
 import com.polyforms.vinarium.shared.GraphQLClient
 import com.polyforms.vinarium.shared.asOptional
 import java.time.OffsetDateTime
-import kotlinx.coroutines.flow.map
 
 interface SettingsClient {
     suspend fun firstName(): String?

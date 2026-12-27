@@ -28,6 +28,12 @@ import com.polyforms.vinarium.features.subscription.PremiumTrigger
 import com.polyforms.vinarium.features.subscription.components.pages.PremiumPage
 import com.polyforms.vinarium.features.subscription.components.pages.SubscriptionWallPage
 import com.polyforms.vinarium.features.subscription.components.pages.WallKind
+import com.polyforms.vinarium.features.wines.WineGroup
+import com.polyforms.vinarium.features.wines.WineListFilters
+import com.polyforms.vinarium.features.wines.WinesShowcase
+import com.polyforms.vinarium.features.wines.WinesShowcaseFixtures
+import com.polyforms.vinarium.features.wines.components.pages.WineListPage
+import com.polyforms.vinarium.features.wines.components.pages.WinesPage
 import com.polyforms.vinarium.shared.FeedbackKind
 import com.polyforms.vinarium.shared.components.organisms.SpinningBottle
 import com.polyforms.vinarium.shared.components.styles.Vinarium
@@ -62,12 +68,23 @@ fun DebugPreviews(name: String) {
             "wallLapsed" -> SubscriptionWallPage(WallKind.LAPSED, PremiumOffer.preview, 0.42, keepsCellar = true, onAction = {})
             "wallUnavailable" -> SubscriptionWallPage(WallKind.LAPSED, emptyList(), null, onAction = {})
             "premiumPage" -> PremiumPage(PremiumTrigger.DISCOVER, PremiumOffer.preview, 0.37, false, false, {}, {})
+            "wines" -> DebugWines(WinesShowcaseFixtures.wine)
+            "winesBeer" -> DebugWines(WinesShowcaseFixtures.beer)
+            "winesSpirits" -> DebugWines(WinesShowcaseFixtures.spirit)
+            "winesEverything" -> DebugWines(WinesShowcaseFixtures.everything)
+            "winesStyles" -> DebugWines(WinesShowcaseFixtures.styles)
+            "winesEmpty" -> DebugWines(WinesShowcase())
+            "winesShelves" -> DebugWines(WinesShowcaseFixtures.wine.copy(gifts = emptyList(), ratings = emptyList(), kinds = emptyList()))
+            "wineList" -> WineListPage(WineListFilters(), WineGroup.of(WinesShowcaseFixtures.list, WineListFilters()), {}, {}, {}, {})
             "spinningBottle" -> SpinningBottle()
             "app" -> ContentView()
             else -> error("No preview named $name")
         }
     }
 }
+
+@Composable
+private fun DebugWines(showcase: WinesShowcase) = WinesPage(showcase, emptyMap(), false, {}, {}, {})
 
 private val debugCellars = listOf(
     CellarSummary("1", null, isPrimary = true, rows = 12, cols = 6, capacity = 72, placedCount = 58),

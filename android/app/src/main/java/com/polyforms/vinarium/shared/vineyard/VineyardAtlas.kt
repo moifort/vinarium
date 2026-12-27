@@ -8,7 +8,6 @@ import com.polyforms.vinarium.shared.bottle.ArtworkFiles
 import com.polyforms.vinarium.shared.bottle.BeverageArtwork
 import com.polyforms.vinarium.shared.folded
 import java.util.Locale
-import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
@@ -39,7 +38,7 @@ class VineyardAtlas private constructor(catalogue: Catalogue) {
     private data class Catalogue(val fallback: String, val assets: List<Entry>)
 
     val entries: List<Entry> = catalogue.assets
-    private val neutral = catalogue.assets.first { it.id == catalogue.fallback }
+    val neutral = catalogue.assets.first { it.id == catalogue.fallback }
     private val exact: Map<String, Entry> = buildMap {
         for (entry in catalogue.assets) for (alias in entry.aliases) folded(alias).ifEmpty { null }?.let { putIfAbsent(it, entry) }
     }
@@ -56,6 +55,9 @@ class VineyardAtlas private constructor(catalogue: Catalogue) {
         }
         return neutral
     }
+
+    /** The ISO code of a country as a label writes it, among those the atlas knows. */
+    fun countryCode(name: String): String? = countries[folded(name)]
 
     /** The entry a free text names, if any. */
     fun place(text: String): Entry? {

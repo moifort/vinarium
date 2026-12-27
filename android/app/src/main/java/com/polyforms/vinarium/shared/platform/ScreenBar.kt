@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -23,12 +24,12 @@ import com.polyforms.vinarium.shared.components.styles.Vinarium
 
 /** An inline navigation bar: its leading button, the title centred, the trailing buttons. */
 @Composable
-fun ScreenBar(title: String, leading: @Composable () -> Unit = {}, trailing: @Composable RowScope.() -> Unit = {}) {
+fun ScreenBar(title: String, titleAlpha: () -> Float = { 1f }, leading: @Composable () -> Unit = {}, trailing: @Composable RowScope.() -> Unit = {}) {
     Box(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 16.dp)) {
         Box(Modifier.align(Alignment.CenterStart)) { leading() }
         Text(
             title,
-            Modifier.align(Alignment.Center).padding(horizontal = 56.dp).semantics { heading() },
+            Modifier.align(Alignment.Center).padding(horizontal = 56.dp).graphicsLayer { alpha = titleAlpha() }.semantics { heading() },
             style = Vinarium.type.headline,
             color = Vinarium.colors.label,
             maxLines = 1,

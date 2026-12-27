@@ -60,9 +60,9 @@ fun BeverageBadge(type: BeverageType, color: WineColor?, modifier: Modifier = Mo
 
 /** A rating read, never set: five small stars. */
 @Composable
-fun StarRatingView(rating: Int, modifier: Modifier = Modifier, total: Int = 5, size: Dp = 12.dp) {
+fun StarRatingView(rating: Int, modifier: Modifier = Modifier, total: Int = 5, size: Dp = 15.dp) {
     val label = L("Note : %lld sur %lld", rating, total)
-    Row(modifier.clearAndSetSemantics { contentDescription = label }, horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+    Row(modifier.clearAndSetSemantics { contentDescription = label }, horizontalArrangement = Arrangement.spacedBy((-1).dp)) {
         for (star in 1..total) {
             Icon(
                 Symbol(if (star <= rating) "star.fill" else "star"), null, Modifier.size(size),

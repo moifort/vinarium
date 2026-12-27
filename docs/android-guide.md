@@ -83,7 +83,7 @@ What is ported, in the order the nights follow: a screen comes after those that 
 | 2 | Settings: profile, sign out, account deletion, cellars, import and export, changelog, feedback | `Features/Settings` | Porté (9bbc1e3c) |
 | 3 | Subscription wall, read-only cellar, offer; nothing to buy before Google Play (`SubscriptionStore.offers`) | `Features/Subscription` | Porté (9bbc1e3c) |
 | 4 | Bottle and label drawings | `Shared` | Porté (9bbc1e3c) |
-| 5 | Wine list, filters | `Features/Wines` (`WinesScreen`, `WineList*`) | À porter |
+| 5 | Wine list, filters | `Features/Wines` (`WinesScreen`, `WineList*`) | Porté (9bbc1e3c) |
 | 6 | Wine page: facts, tastings, comments, prices, attachments | `Features/Wines` (`WineDetail*`, the rest) | À porter |
 | 7 | Cellar: grid, slots, several cellars, the creation the settings open | `Features/Cellar` (`Cellar*`, `NewCellar*`) | À porter |
 | 8 | Moving bottles, journal | `Features/Cellar` (`BottleMove*`, `Move*`, `Journal*`) | À porter |

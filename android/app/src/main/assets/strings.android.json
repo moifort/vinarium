@@ -62,5 +62,13 @@
   "it": "Tutti i dati saranno cancellati senza possibilità di recupero. Un eventuale abbonamento Premium non viene disdetto e va annullato su Google Play o sull’App Store.",
   "ja": "すべてのデータが消去され、復元できません。Premiumのサブスクリプションは解約されないため、Google PlayまたはApp Storeで解約してください。",
   "pt": "Todos os dados serão apagados sem possibilidade de recuperação. Uma eventual assinatura Premium não é cancelada e resta cancelá-la no Google Play ou na App Store."
+ },
+ "Filtrer": {
+  "en": "Filter",
+  "de": "Filtern",
+  "es": "Filtrar",
+  "it": "Filtra",
+  "ja": "絞り込む",
+  "pt": "Filtrar"
  }
 }

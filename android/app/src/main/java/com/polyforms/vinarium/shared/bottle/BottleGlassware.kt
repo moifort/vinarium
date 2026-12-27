@@ -22,7 +22,7 @@ object ArtworkFiles {
     }
 
     fun bitmap(name: String): Bitmap? = try {
-        AppContext.get().assets.open("$name.webp").use {
+        AppContext.get().assets.open("${name.removeSuffix(".webp")}.webp").use {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inScaled = false })
         }
     } catch (error: IOException) {

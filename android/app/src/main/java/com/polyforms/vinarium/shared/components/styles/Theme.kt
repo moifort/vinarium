@@ -32,6 +32,8 @@ import com.polyforms.vinarium.PreviewSurface
 data class VinariumColors(
     val isDark: Boolean,
     val background: Color,
+    /** `.secondarySystemBackground`: a tile on a plain page. */
+    val secondaryBackground: Color,
     val groupedBackground: Color,
     val secondaryGroupedBackground: Color,
     val tertiaryGroupedBackground: Color,
@@ -76,6 +78,7 @@ data class VinariumColors(
 val LightColors = VinariumColors(
     isDark = false,
     background = Color(0xFFFFFFFF),
+    secondaryBackground = Color(0xFFF2F2F7),
     groupedBackground = Color(0xFFF2F2F7),
     secondaryGroupedBackground = Color(0xFFFFFFFF),
     tertiaryGroupedBackground = Color(0xFFF2F2F7),
@@ -113,6 +116,7 @@ val LightColors = VinariumColors(
 val DarkColors = VinariumColors(
     isDark = true,
     background = Color(0xFF000000),
+    secondaryBackground = Color(0xFF1C1C1E),
     groupedBackground = Color(0xFF000000),
     secondaryGroupedBackground = Color(0xFF1C1C1E),
     tertiaryGroupedBackground = Color(0xFF2C2C2E),

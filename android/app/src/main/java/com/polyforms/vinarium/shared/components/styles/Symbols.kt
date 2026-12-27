@@ -5,6 +5,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.NoteAdd
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.ArrowCircleUp
 import androidx.compose.material.icons.outlined.Business
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Kitchen
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.LocationOff
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MoveToInbox
 import androidx.compose.material.icons.outlined.Outbox
@@ -149,6 +151,7 @@ private val symbols: Map<String, ImageVector> = mapOf(
     "circle" to Icons.Rounded.RadioButtonUnchecked,
     "circle.dashed" to Icons.Rounded.RadioButtonUnchecked,
     "circle.fill" to Icons.Rounded.Circle,
+    "clock" to Icons.Rounded.Schedule,
     "clock.arrow.circlepath" to Icons.Rounded.History,
     "crown.fill" to Icons.Rounded.WorkspacePremium,
     "cup.and.saucer" to Icons.Outlined.Coffee,
@@ -173,6 +176,7 @@ private val symbols: Map<String, ImageVector> = mapOf(
     "iphone" to Icons.Rounded.PhoneAndroid,
     "key.fill" to Icons.Rounded.Key,
     "leaf" to Icons.Outlined.Eco,
+    "lightbulb" to Icons.Outlined.Lightbulb,
     "line.3.horizontal.decrease" to Icons.Rounded.FilterList,
     "location.fill" to Icons.Rounded.NearMe,
     "lock.fill" to Icons.Rounded.Lock,

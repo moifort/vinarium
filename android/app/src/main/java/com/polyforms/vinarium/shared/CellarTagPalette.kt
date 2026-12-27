@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.Color
-import kotlinx.coroutines.flow.map
-import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.serializer
 
 /**
@@ -13,6 +11,10 @@ import kotlinx.serialization.serializer
  * ids are assigned one, and the snapshot never holds a name (`CellarTag.swift`).
  */
 object CellarTagPalette {
+    init {
+        SnapshotCaches.alsoClear(::clear)
+    }
+
     // The four core colours come first. A household counts up to ten cellars.
     private val palette = listOf(
         0xFFA75416, 0xFF087567, 0xFF7952AD, 0xFF2666A3, 0xFF9E4467, 0xFF506D2E, 0xFF55539C, 0xFF98513A, 0xFF336C7B, 0xFF725F28,

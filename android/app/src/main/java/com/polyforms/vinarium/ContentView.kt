@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import com.polyforms.vinarium.features.settings.SettingsHomeScreen
+import com.polyforms.vinarium.features.wines.WineListOpening
+import com.polyforms.vinarium.features.wines.WinesScreen
 import com.polyforms.vinarium.shared.L
 import com.polyforms.vinarium.shared.components.atoms.ToolbarIconButton
 import com.polyforms.vinarium.shared.components.molecules.NotPortedYet
@@ -25,7 +27,6 @@ import com.polyforms.vinarium.shared.platform.Navigator
 import com.polyforms.vinarium.shared.platform.ScreenBar
 import com.polyforms.vinarium.shared.platform.Sheet
 import com.polyforms.vinarium.shared.platform.TabItem
-import kotlinx.coroutines.flow.map
 
 enum class TabSelection(val symbol: String) {
     HOME("tab.home.fill"), CELLAR("tab.cellar.fill"), WINES("tab.drinks.fill"), SCAN("tab.add.fill");
@@ -50,6 +51,7 @@ fun ContentView() {
     val navigators = remember { content.associateWith { Navigator() } }
     val opened = remember { mutableStateSetOf(selected) }
     var areSettingsShown by rememberSaveable { mutableStateOf(false) }
+    var listOpening by remember { mutableStateOf<WineListOpening?>(null) }
     Box(Modifier.fillMaxSize()) {
         // A tab opened once stays composed under the others, found again as it was left.
         for (tab in content.filter { it in opened }) key(tab) {
@@ -57,7 +59,7 @@ fun ContentView() {
             Box(Modifier.zIndex(if (isSelected) 1f else 0f).graphicsLayer { alpha = if (isSelected) 1f else 0f }) {
                 NavigationStack(navigators.getValue(tab), active = isSelected && !areSettingsShown) {
                     // Each tab's screen replaces this one as it is ported (docs/android-guide.md#parity).
-                    Column {
+                    if (tab == TabSelection.WINES) WinesScreen(listOpening) { listOpening = null } else Column {
                         ScreenBar(tab.label, trailing = {
                             if (tab == TabSelection.HOME) ToolbarIconButton(L("Réglages"), "gearshape") { areSettingsShown = true }
                         })

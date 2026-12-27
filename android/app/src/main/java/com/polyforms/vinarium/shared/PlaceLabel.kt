@@ -3,7 +3,6 @@ package com.polyforms.vinarium.shared
 import androidx.compose.foundation.layout.size
 import java.text.Normalizer
 import java.util.Locale
-import kotlinx.coroutines.flow.map
 
 /** The short forms of a place, for a tile too narrow for a full address. */
 object PlaceLabel {
