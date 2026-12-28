@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,6 +26,7 @@ import com.polyforms.vinarium.features.cellar.DrinkKind
 import com.polyforms.vinarium.features.cellar.JournalDay
 import com.polyforms.vinarium.features.cellar.JournalFilter
 import com.polyforms.vinarium.features.cellar.components.pages.BottleMovePage
+import com.polyforms.vinarium.features.cellar.components.pages.CaveAction
 import com.polyforms.vinarium.features.cellar.components.pages.CellarLayoutPage
 import com.polyforms.vinarium.features.cellar.components.pages.CellarNamePage
 import com.polyforms.vinarium.features.cellar.components.pages.CellarPage
@@ -193,7 +197,7 @@ fun DebugPreviews(name: String) {
             "favoriteSheet" -> FavoriteConfirmationSheet(DashboardFixtures.home.featured[2], false, {}) {}
             "search" -> SearchPage("margaux", SearchFilters(colors = setOf(WineColor.RED)), SearchResults(WinesShowcaseFixtures.list.map { SearchHit(it, emptyList()) }, 80), true, false, false, {}, {}, {}) {}
             "searchStart" -> SearchPage("", SearchFilters(), SearchResults(), false, false, false, {}, {}, {}) {}
-            "cellar" -> CellarPage(CellarFixtures.cave(), onAction = {})
+            "cellar" -> DebugCave()
             "cellarOne" -> CellarPage(CellarFixtures.cave("bas"), onAction = {})
             "cellarFree" -> CellarPage(CellarFixtures.cave("garage", freeOnly = true), onAction = {})
             "cellarReserve" -> CellarPage(CellarFixtures.cave("reserve"), onAction = {})
@@ -251,6 +255,13 @@ fun DebugPreviews(name: String) {
 
 @Composable
 private fun DebugReview(result: ScanResult, draft: ScanReviewDraft? = null) = WithPeople { ScanReviewPage(result, null, null, false, null, null, { emptyList() }, 60, {}, {}, draft) }
+
+/** The strip changes the cellar, as in the app. */
+@Composable
+private fun DebugCave() {
+    var selected by remember { mutableStateOf<String?>(null) }
+    CellarPage(CellarFixtures.cave(selected)) { if (it is CaveAction.Select) selected = it.cellarID }
+}
 
 /** The controls over a grey scene: a preview has no camera. */
 @Composable

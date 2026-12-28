@@ -171,14 +171,12 @@ fun CellarPage(content: CaveContent, modifier: Modifier = Modifier, onRefresh: (
     val isStill = LocalInspectionMode.current || reduceMotion()
 
     // Each cellar is a page of its own: its rails come in together, from the side the strip has it on.
-    val arrival = remember { Animatable(1f) }
-    var last by remember { mutableStateOf(content.selectedID) }
-    if (last != content.selectedID) {
-        last = content.selectedID
-        if (!isStill) LaunchedEffect(content.selectedID) {
-            arrival.snapTo(0f)
-            arrival.animateTo(1f, Motion.smooth())
-        }
+    // The effect is never behind a condition: one that leaves mid-way would leave the rails invisible.
+    val seen = remember { arrayOf(content.selectedID) }
+    val arrival = remember(content.selectedID) { Animatable(if (isStill || seen[0] == content.selectedID) 1f else 0f) }
+    LaunchedEffect(arrival) {
+        seen[0] = content.selectedID
+        arrival.animateTo(1f, Motion.smooth())
     }
     val slides = Modifier.graphicsLayer {
         val left = 1 - arrival.value
