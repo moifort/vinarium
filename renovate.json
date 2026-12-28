@@ -45,6 +45,13 @@
       "description": "Pin ruby to 3.x: the release-ios submit job runs fastlane, which supports Ruby 3.0+ (3.3+ recommended) and has announced no Ruby 4 support; it also caps bundler at <3.0.0, which Ruby 4's bundled version breaks. infra/ has no Gemfile.lock, so gems resolve on the runner and a bad bump would only surface while submitting a build to the App Store — no CI job runs fastlane. Revisit once fastlane declares Ruby 4 support.",
       "matchPackageNames": ["ruby"],
       "allowedVersions": "<4"
+    },
+    {
+      "description": "Keep the Android build on JDK 21: it is the JDK of jvmToolchain(21), of docs/android-guide.md and of stack/rules/19-android.md. Moving this file alone would run Gradle on 25 and still compile with 21, which setup-java would no longer install: it would only be found because the runner image happens to ship it. Revisit when the stack rule moves to 25, and change every place at once. The JDK of e2e.yml only runs the Firestore emulator and is not concerned.",
+      "matchManagers": ["github-actions"],
+      "matchFileNames": [".github/workflows/build-android.yml"],
+      "matchDepNames": ["java-jdk"],
+      "allowedVersions": "/^21(\\.|\\+|$)/"
     }
   ],
   "vulnerabilityAlerts": {
