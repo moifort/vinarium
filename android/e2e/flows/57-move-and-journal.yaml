@@ -1,0 +1,137 @@
+# The cave as a place where bottles move: one to a free slot, two exchanged, a free slot filled, the
+# search and the free slots, a bottle taken out from its card, and the journal that tells it all.
+appId: ${APP_ID}
+name: Déplacer, chercher, sortir, et le journal
+---
+- runFlow: common/start.yaml
+- runFlow: common/scan.yaml
+- runFlow:
+    file: common/place.yaml
+    env:
+      SLOT: "A1"
+- extendedWaitUntil:
+    visible: "Château Vinarium, .*"
+    timeout: 30000
+# Another wine: two bottles of the same one would not trade places.
+- runFlow: common/scan.yaml
+- runFlow:
+    file: common/rename.yaml
+    env:
+      NAME: "Vin Test Nominal"
+- runFlow:
+    file: common/place.yaml
+    env:
+      SLOT: "B1"
+- extendedWaitUntil:
+    visible: "Vin Test Nominal, .*"
+    timeout: 30000
+
+# To a free slot.
+- tapOn: "Vin Test Nominal, .*"
+- extendedWaitUntil:
+    visible: "Déplacer"
+    timeout: 20000
+- tapOn: "Déplacer"
+- extendedWaitUntil:
+    visible: "Emplacement libre B02"
+    timeout: 20000
+- tapOn: "Emplacement libre B02"
+- extendedWaitUntil:
+    notVisible: "Emplacement libre .*"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Cave, 1 bouteille, B2.*"
+    timeout: 20000
+
+# To a taken one: the two trade places.
+- tapOn: "Déplacer"
+- extendedWaitUntil:
+    visible: "A01, Château Vinarium.*"
+    timeout: 20000
+- tapOn: "A01, Château Vinarium.*"
+- extendedWaitUntil:
+    notVisible: "Emplacement libre .*"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Cave, 1 bouteille, A1.*"
+    timeout: 20000
+- tapOn: "Retour"
+
+# A free slot tapped in the cave asks for its bottle.
+- extendedWaitUntil:
+    visible: "Emplacement libre A02.*"
+    timeout: 20000
+- tapOn: "Emplacement libre A02.*"
+- extendedWaitUntil:
+    visible: "B02, Château Vinarium.*"
+    timeout: 20000
+- tapOn: "B02, Château Vinarium.*"
+- extendedWaitUntil:
+    visible: "Château Vinarium, .*, 02, .*"
+    timeout: 20000
+
+# The free slots alone, then every bottle again.
+- tapOn: "46 places libres"
+- extendedWaitUntil:
+    notVisible: "Château Vinarium, .*"
+    timeout: 10000
+- tapOn: "46 places libres"
+# The row stays on the slot it showed: its bottles are back on its left.
+- swipe:
+    from: "Emplacement libre A03"
+    direction: RIGHT
+- extendedWaitUntil:
+    visible: "Château Vinarium, .*"
+    timeout: 10000
+
+# The cave's own search.
+- tapOn: "Vin, domaine ou place .*"
+- inputText: "Nominal"
+- extendedWaitUntil:
+    notVisible: "Château Vinarium, .*"
+    timeout: 15000
+- assertVisible: "Vin Test Nominal, .*"
+- eraseText: 10
+- inputText: "Placard"
+- extendedWaitUntil:
+    visible: "Aucune bouteille"
+    timeout: 15000
+- tapOn: "Effacer"
+
+# Taken out from its card, without opening it.
+- extendedWaitUntil:
+    visible: "Vin Test Nominal, .*"
+    timeout: 15000
+- longPressOn: "Vin Test Nominal, .*"
+- tapOn: "Sortir de la cave"
+- tapOn: "Consommer"
+- extendedWaitUntil:
+    visible: "Consommation"
+    timeout: 10000
+- tapOn: "Confirmer"
+- extendedWaitUntil:
+    notVisible: "Vin Test Nominal, .*"
+    timeout: 30000
+
+# The journal: a move is written as an exit and an entry, so two moves and a bottle drunk make three
+# exits, and two moves make two. A line opens its bottle.
+- tapOn: "Journal de la cave"
+- extendedWaitUntil:
+    visible: "Aujourd’hui"
+    timeout: 20000
+- tapOn: "Sorties"
+- extendedWaitUntil:
+    visible: "3 bouteilles sorties"
+    timeout: 15000
+- assertVisible: "Vin Test Nominal 2020"
+- assertVisible: "2 bouteilles sorties"
+- tapOn: "Entrées"
+- extendedWaitUntil:
+    notVisible: "3 bouteilles sorties"
+    timeout: 15000
+- tapOn: "Château Vinarium 2020"
+- extendedWaitUntil:
+    visible: "Déplacer"
+    timeout: 20000
+- tapOn: "Retour"
+- tapOn: "Fermer"

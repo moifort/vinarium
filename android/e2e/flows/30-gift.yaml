@@ -5,7 +5,10 @@ name: Une bouteille offerte
 ---
 - runFlow: common/start.yaml
 - runFlow: common/scan.yaml
-- runFlow: common/place-a1.yaml
+- runFlow:
+    file: common/place.yaml
+    env:
+      SLOT: "A1"
 - extendedWaitUntil:
     visible: "Château Vinarium, .*"
     timeout: 30000

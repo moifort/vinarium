@@ -1,0 +1,111 @@
+# The settings page by page: Premium, the release notes, a message to the team (this build sends it
+# nowhere), the account written to a file, a bottle deleted then brought back from it, signed out.
+appId: ${APP_ID}
+name: Les réglages, de l'abonnement à la déconnexion
+---
+- runFlow: common/start.yaml
+- runFlow: common/scan.yaml
+- runFlow: common/save.yaml
+- runFlow: common/settings.yaml
+
+- tapOn: "Vinarium Premium"
+- extendedWaitUntil:
+    visible: "Restaurer mes achats"
+    timeout: 20000
+- assertVisible: "Scans illimités"
+- tapOn: "Retour"
+
+- tapOn: "Version & changelog"
+- extendedWaitUntil:
+    visible: "[0-9]+[.][0-9]+"
+    timeout: 20000
+- tapOn: "[0-9]+[.][0-9]+"
+- extendedWaitUntil:
+    visible: "Notes"
+    timeout: 10000
+- tapOn: "Retour"
+- tapOn: "Retour"
+
+- tapOn: "Nous écrire"
+- extendedWaitUntil:
+    visible: "Votre message"
+    timeout: 10000
+- tapOn: "Suggestion"
+- assertVisible: "Dites-nous ce qui manque .*"
+- tapOn: "Votre message"
+- inputText: "Excellent"
+- hideKeyboard
+- tapOn: "Envoyer"
+- extendedWaitUntil:
+    visible: "Message envoyé"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Profil"
+    timeout: 10000
+
+# The account, out to a file. The two fields are the system's own page.
+- tapOn: "Profil"
+- extendedWaitUntil:
+    visible: "Camille"
+    timeout: 20000
+- assertVisible: "${ACCOUNT}"
+- tapOn: "Importer / Exporter"
+- tapOn: "Exporter mes données"
+- extendedWaitUntil:
+    visible:
+      id: "android:id/title"
+    timeout: 20000
+- tapOn:
+    id: "android:id/title"
+- eraseText: 60
+- inputText: "vinarium-e2e.json"
+- tapOn:
+    id: "android:id/button1"
+- extendedWaitUntil:
+    visible: "Export terminé."
+    timeout: 30000
+- tapOn: "Retour"
+- tapOn: "Retour"
+- tapOn: "Fermer"
+
+# The bottle deleted, the file read back: the bottle is there again.
+- runFlow: common/full-list.yaml
+- tapOn: "Château Vinarium"
+- tapOn: "Plus"
+- tapOn: "Supprimer"
+- extendedWaitUntil:
+    visible: "Supprimer ce vin .*"
+    timeout: 10000
+- tapOn: "Supprimer"
+- extendedWaitUntil:
+    visible: "Aucun vin"
+    timeout: 30000
+- runFlow: common/settings.yaml
+- tapOn: "Profil"
+- tapOn: "Importer / Exporter"
+- tapOn: "Importer un fichier JSON"
+- extendedWaitUntil:
+    visible: "vinarium-e2e.json"
+    timeout: 20000
+- tapOn: "vinarium-e2e.json"
+- extendedWaitUntil:
+    visible: "Confirmer l'import"
+    timeout: 20000
+- tapOn: "Remplacer"
+- extendedWaitUntil:
+    visible: "Import terminé : .*"
+    timeout: 60000
+- tapOn: "Retour"
+- tapOn: "Retour"
+- tapOn: "Fermer"
+- runFlow: common/full-list.yaml
+- extendedWaitUntil:
+    visible: "Château Vinarium"
+    timeout: 20000
+
+- runFlow: common/settings.yaml
+- tapOn: "Profil"
+- tapOn: "Se déconnecter"
+- extendedWaitUntil:
+    visible: "Continuer avec Google"
+    timeout: 30000

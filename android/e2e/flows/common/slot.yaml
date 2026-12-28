@@ -1,18 +1,18 @@
-# From the placement page to the cave: A1 chosen, confirmed, and the bottle said to be there.
+# From the placement page to the cave: the slot chosen, confirmed, and the bottle said to be there.
 appId: ${APP_ID}
 ---
 - extendedWaitUntil:
     visible: "Placement"
     timeout: 30000
 - extendedWaitUntil:
-    visible: "A1"
+    visible: "${SLOT}"
     timeout: 30000
-- tapOn: "A1"
+- tapOn: "${SLOT}"
 - extendedWaitUntil:
-    visible: "Placer en A1 .*"
+    visible: "Placer en ${SLOT} .*"
     timeout: 10000
 - tapOn: "Confirmer"
 - extendedWaitUntil:
-    visible: "Position : A1"
+    visible: "Position : ${SLOT}"
     timeout: 30000
 - tapOn: "Terminé"

@@ -17,27 +17,16 @@ name: Scanner depuis une cave
 - tapOn: "Scanner une étiquette"
 - runFlow: common/capture.yaml
 - tapOn: "Ajouter la bouteille"
-- runFlow: common/slot-a1.yaml
+- runFlow:
+    file: common/slot.yaml
+    env:
+      SLOT: "A1"
 - extendedWaitUntil:
     visible: "Emplacement libre .*"
     timeout: 30000
 
 # 2. A cupboard just created, without slots: nothing is asked, the bottle stands there.
-- runFlow:
-    file: common/tab.yaml
-    env:
-      TAB: "Accueil"
-# The home opens just under its bar: a short pull down brings it back, too short to refresh the page.
-- swipe:
-    start: "50%,40%"
-    end: "50%,55%"
-- extendedWaitUntil:
-    visible: "Réglages"
-    timeout: 10000
-- tapOn: "Réglages"
-- extendedWaitUntil:
-    visible: "Caves"
-    timeout: 10000
+- runFlow: common/settings.yaml
 - tapOn: "Caves"
 - extendedWaitUntil:
     visible: "Ajouter une cave"

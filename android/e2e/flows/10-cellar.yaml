@@ -6,26 +6,14 @@ name: Une bouteille, du scan à la suppression
 - runFlow: common/start.yaml
 - runFlow: common/scan.yaml
 
-# The name read on the label is corrected on the sheet its title opens. The caret goes to the end of
-# the field, or the erasing would leave what follows it.
-- tapOn:
-    text: "Château Vinarium"
-    above: "Informations"
-- extendedWaitUntil:
-    visible: "Modifier la fiche"
-    timeout: 10000
-- tapOn:
-    text: "Château Vinarium"
-    below: "Informations principales"
-    point: "98%,50%"
-- eraseText: 40
-- inputText: "Vin Test Nominal"
-- tapOn: "Confirmer"
-- extendedWaitUntil:
-    notVisible: "Modifier la fiche"
-    timeout: 10000
-- assertVisible: "Vin Test Nominal"
-- runFlow: common/place-a1.yaml
+- runFlow:
+    file: common/rename.yaml
+    env:
+      NAME: "Vin Test Nominal"
+- runFlow:
+    file: common/place.yaml
+    env:
+      SLOT: "A1"
 
 # The cave opens on the bottle.
 - extendedWaitUntil:

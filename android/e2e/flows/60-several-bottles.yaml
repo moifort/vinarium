@@ -1,0 +1,111 @@
+# Several bottles on one photo: two of one label and one nobody can read. Corrected, set aside and
+# taken back, added at once, then put away one by one: one slot chosen, the others left for later.
+appId: ${APP_ID}
+name: Plusieurs bouteilles sur une photo
+---
+- runFlow: common/start.yaml
+- tapOn: "Ajouter"
+- extendedWaitUntil:
+    visible: "Ajouter un vin"
+    timeout: 10000
+- tapOn: "Plusieurs bouteilles"
+- extendedWaitUntil:
+    visible: "Prendre la photo"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn:
+    text: "Prendre la photo"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: "Vérifier les bouteilles"
+    timeout: 60000
+
+# The unreadable one, named by hand.
+- tapOn: "1 étiquette illisible"
+- extendedWaitUntil:
+    visible: "Identifier la bouteille"
+    timeout: 10000
+- tapOn: "Nom"
+- inputText: "Vin Test Nominal"
+- tapOn: "Enregistrer"
+- extendedWaitUntil:
+    visible: "Vérifier les bouteilles"
+    timeout: 10000
+- assertNotVisible: "1 étiquette illisible"
+- assertVisible: "Ajouter 3 bouteilles"
+
+# The other two set aside, then taken back.
+- scrollUntilVisible:
+    element: "Château Vinarium"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Château Vinarium"
+- extendedWaitUntil:
+    visible: "Corriger la bouteille"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Écarter ce lot"
+    direction: DOWN
+- tapOn: "Écarter ce lot"
+- extendedWaitUntil:
+    visible: "Ajouter 1 bouteille"
+    timeout: 10000
+- tapOn: "Rétablir .*"
+- extendedWaitUntil:
+    visible: "Ajouter 3 bouteilles"
+    timeout: 10000
+- tapOn: "Ajouter 3 bouteilles"
+
+# Put away: the first in the slot picked, seen again, then the rest for later.
+- extendedWaitUntil:
+    visible: "Bouteille 1 sur 3"
+    timeout: 60000
+- scrollUntilVisible:
+    element: "Position B1"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Position B1"
+- tapOn: "Placer en B01"
+- extendedWaitUntil:
+    visible: "Bouteille 2 sur 3"
+    timeout: 30000
+- tapOn: "Bouteille précédente"
+- extendedWaitUntil:
+    visible: "Garder cette place"
+    timeout: 10000
+- tapOn: "Garder cette place"
+- extendedWaitUntil:
+    visible: "Bouteille 2 sur 3"
+    timeout: 10000
+- tapOn: "Plus tard"
+- extendedWaitUntil:
+    visible: "Bouteille 3 sur 3"
+    timeout: 10000
+- tapOn: "Terminer le rangement"
+- extendedWaitUntil:
+    visible: "Terminer le rangement .*"
+    timeout: 10000
+- tapOn: "Continuer le rangement"
+- assertVisible: "Bouteille 3 sur 3"
+- tapOn: "Terminer le rangement"
+- tapOn: "Terminer"
+- extendedWaitUntil:
+    visible: "3 bouteilles ajoutées"
+    timeout: 20000
+- assertVisible: "1 en cave · 2 hors cave"
+- tapOn: "Terminé"
+
+# The cave has the one put away, the list has them all.
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Cave"
+- extendedWaitUntil:
+    visible: "Château Vinarium, .*|Vin Test Nominal, .*"
+    timeout: 20000
+- runFlow: common/full-list.yaml
+- extendedWaitUntil:
+    visible: "Vin Test Nominal"
+    timeout: 15000
+- assertVisible: "Château Vinarium"

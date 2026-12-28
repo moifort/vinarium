@@ -1,0 +1,134 @@
+# Finding a bottle again: from the home's figures and its first card, the search of the whole app, the
+# list's modes and filters.
+appId: ${APP_ID}
+name: L'accueil, les listes et la recherche
+---
+- runFlow: common/start.yaml
+- runFlow: common/scan.yaml
+- runFlow:
+    file: common/place.yaml
+    env:
+      SLOT: "A1"
+
+# The home: the figures open what they count, the card opens its bottle.
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Accueil"
+- extendedWaitUntil:
+    visible: "Voir la fiche"
+    timeout: 20000
+- assertVisible: "Valeur"
+- tapOn: "Voir la fiche"
+- extendedWaitUntil:
+    visible: "Déplacer"
+    timeout: 20000
+- tapOn: "Retour"
+- tapOn: "Ajouter aux favoris"
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: "Ajouter aux favoris"
+    below: "Fermer"
+- extendedWaitUntil:
+    visible: "Retirer des favoris"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Répartition"
+    direction: DOWN
+- assertVisible: "Millésimes|Dernier ajout"
+- scrollUntilVisible:
+    element: "Mes favoris"
+    direction: DOWN
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Accueil"
+- scrollUntilVisible:
+    element: "Valeur"
+    direction: UP
+- tapOn:
+    text: "Favoris"
+    leftOf: "Valeur"
+- extendedWaitUntil:
+    visible: "Vos coups de cœur"
+    timeout: 20000
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Accueil"
+- tapOn: "À boire"
+- extendedWaitUntil:
+    visible: "Château Vinarium, .*"
+    timeout: 20000
+
+# The search of the whole app.
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Alcools"
+- tapOn: "Rechercher"
+- extendedWaitUntil:
+    visible: "Recherche"
+    timeout: 10000
+- inputText: "Vinarium"
+- extendedWaitUntil:
+    visible: "Château Vinarium"
+    timeout: 20000
+# The chips run past the screen, and the results have a title that reads like one of them, below it.
+- swipe:
+    from: "J'aime"
+    direction: LEFT
+- tapOn:
+    text: "En cave"
+    index: 0
+- extendedWaitUntil:
+    visible: "Château Vinarium"
+    timeout: 20000
+- tapOn: "Bu"
+- extendedWaitUntil:
+    visible: "Aucun résultat"
+    timeout: 20000
+- tapOn: "Bu"
+- extendedWaitUntil:
+    visible: "Château Vinarium"
+    timeout: 20000
+- tapOn: "Château Vinarium"
+- extendedWaitUntil:
+    visible: "Déplacer"
+    timeout: 20000
+- tapOn: "Retour"
+- tapOn: "Fermer"
+
+# The drinks tab, then the list: its modes and its menu.
+- scrollUntilVisible:
+    element: "Régions"
+    direction: DOWN
+- runFlow: common/full-list.yaml
+- tapOn: "Offerts"
+- extendedWaitUntil:
+    visible: "Aucun vin offert"
+    timeout: 15000
+- tapOn: "Conseillés"
+- extendedWaitUntil:
+    visible: "Aucun vin conseillé"
+    timeout: 15000
+- tapOn: "Tous"
+- extendedWaitUntil:
+    visible: "Château Vinarium"
+    timeout: 15000
+- tapOn: "Filtrer"
+- tapOn: "Consommés"
+- extendedWaitUntil:
+    visible: "Aucun vin"
+    timeout: 15000
+- tapOn: "Filtrer"
+- tapOn: "En cave"
+- extendedWaitUntil:
+    visible: "Château Vinarium"
+    timeout: 15000
+- tapOn: "Filtrer"
+- tapOn: "Région"
+- extendedWaitUntil:
+    visible: "Bordeaux"
+    timeout: 15000
