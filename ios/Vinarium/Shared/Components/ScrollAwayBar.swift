@@ -48,6 +48,16 @@ struct ScrollBarItem<Content: View>: View {
     }
 }
 
+/// Out of sight, the bar leaves its taps to what it covers. A view of its own, so that calling
+/// the bar does not rebuild the page.
+struct ScrollBarTouches: View {
+    let bar: ScrollBarState
+
+    var body: some View {
+        Color.clear.navigationBarTouches(bar.isCalled)
+    }
+}
+
 /// A round bar button carrying its own glass, 44 points across.
 struct ScrollBarButton: View {
     let title: LocalizedStringKey

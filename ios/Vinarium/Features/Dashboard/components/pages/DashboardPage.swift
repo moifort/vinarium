@@ -77,6 +77,7 @@ struct DashboardPage: View {
                 callingBackPast: Self.openingOffset + Self.figuresClearance
             )
         }
+        .background { ScrollBarTouches(bar: bar) }
         .background(Color(.systemBackground))
         // The bar keeps the title for VoiceOver and the Back button, and draws its own on
         // the left, in Shiori's size.

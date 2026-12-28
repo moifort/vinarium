@@ -83,6 +83,33 @@ final class DashboardGalleryTest: XCTestCase {
         XCTAssertTrue(app.scrollTo(app.links["rebuy-search"]))
     }
 
+    /// The home opens under its bar, out of sight: a tap there is for the figures, and not for
+    /// the bar, which answered by scrolling the page to its top.
+    func testTheHiddenBarLeavesItsTapsToTheFigures() throws {
+        let app = open("dashboard")
+        let figure = try app.buttons["stat-bottles"].waitOrFail()
+        let settings = app.buttons["dashboard-settings-button"]
+        XCTAssertFalse(settings.exists && settings.isHittable)
+        let opened = figure.frame
+        figure.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(figure.frame.minY, opened.minY, accuracy: 1)
+        // A page pushed gets the bar back whole, and the home hides it again on the return.
+        try app.buttons.matching(identifier: "featured-wine").firstMatch.tapOrFail()
+        try app.staticTexts["Fiche"].waitOrFail()
+        try app.navigationBars.buttons.firstMatch.tapOrFail()
+        try figure.waitOrFail()
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(figure.frame.minY, opened.minY, accuracy: 1)
+        figure.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(figure.frame.minY, opened.minY, accuracy: 1)
+        // Called back, the bar answers again.
+        app.swipeDown()
+        try settings.waitOrFail()
+        XCTAssertTrue(settings.isHittable)
+    }
+
     func testFilterChangesOnlyCellarTilesAndResetsVintage() throws {
         let app = open("dashboard")
         let hero = try app.buttons.matching(identifier: "featured-wine").firstMatch.waitOrFail()
