@@ -33,8 +33,10 @@ The `bootstrap.sh` driver:
 1. validates prerequisites,
 2. runs `bun install + bun run generate:graphql + bun run build`,
 3. runs `terraform init && terraform apply -auto-approve`,
-4. POSTs `/admin/migrate` with the generated admin token,
-5. prints the Cloud Run URL and the iOS plist path.
+4. prints the Cloud Run URL and the iOS plist path.
+
+The Firestore migrations run with the first Deploy: only the deploy and scheduler accounts may
+call `/admin/*`.
 
 End state after a fresh bootstrap: backend operational, Firestore ready,
 Apple Sign-In configured, `ios/Vinarium/GoogleService-Info.plist` written.

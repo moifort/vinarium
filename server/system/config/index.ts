@@ -1,6 +1,5 @@
 import {
   AdminCallers,
-  AdminToken,
   ApiToken,
   AppleEnvironment,
   AttachmentsBucket,
@@ -16,7 +15,6 @@ export const config = () => {
   const runtimeConfig = useRuntimeConfig()
   return {
     apiToken: runtimeConfig.apiToken ? ApiToken(runtimeConfig.apiToken) : undefined,
-    adminToken: runtimeConfig.adminToken ? AdminToken(runtimeConfig.adminToken) : undefined,
     adminCallers: AdminCallers(runtimeConfig.adminCallers),
     selfUrl: runtimeConfig.selfUrl ? SelfUrl(runtimeConfig.selfUrl) : undefined,
     googleApiKey: GoogleApiKey(runtimeConfig.googleApiKey),

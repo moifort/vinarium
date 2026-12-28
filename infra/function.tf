@@ -90,7 +90,9 @@ resource "google_cloud_run_v2_service" "server" {
       }
 
       dynamic "env" {
-        for_each = google_secret_manager_secret.this
+        # admin-token is no longer read: it leaves the service first, then its
+        # secret can go without a revision still pointing at it.
+        for_each = { for id, secret in google_secret_manager_secret.this : id => secret if id != "admin-token" }
         content {
           name = "NITRO_${replace(upper(env.key), "-", "_")}"
           value_source {

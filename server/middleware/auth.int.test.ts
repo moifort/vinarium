@@ -8,9 +8,7 @@ const audience = 'https://app-server-1.europe-west3.run.app'
 const scheduler = 'app-scheduler@app-polyforms.iam.gserviceaccount.com'
 const deploy = 'app-deploy@app-polyforms.iam.gserviceaccount.com'
 
-let settings: { adminCallers: string[]; selfUrl?: string; adminToken?: string } = {
-  adminCallers: [],
-}
+let settings: { adminCallers: string[]; selfUrl?: string } = { adminCallers: [] }
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
 mock.module('~/system/config/index', () => ({ config: () => settings }))
 
@@ -81,14 +79,8 @@ describe('the /admin/* gate', () => {
     expect((await call('/admin/migrate', `Bearer ${anIdToken(google)}`)).status).toBe(401)
   })
 
-  // Removed with the static token, once every caller mints ID tokens.
-  test('still takes the static admin token while it is configured', async () => {
-    settings = { ...settings, adminToken: 'static-admin-token' }
-    expect((await call('/admin/migrate', 'Bearer static-admin-token')).status).toBe(200)
-    expect((await call('/admin/migrate', 'Bearer another-token')).status).toBe(401)
-  })
-
-  test('refuses what was the static admin token', async () => {
+  test('refuses a bearer that is not an ID token, even one named in its settings', async () => {
+    settings = { ...settings, adminToken: 'static-admin-token' } as typeof settings
     expect((await call('/admin/migrate', 'Bearer static-admin-token')).status).toBe(401)
   })
 })
