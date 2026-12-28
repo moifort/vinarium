@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -161,7 +162,9 @@ fun ScanReviewPage(
     BackHandler(onBack = ::leave)
     val hero = remember(draft, result.labelTraits) { WineDetailContent.Hero.of(draft.look(result.labelTraits)) }
 
-    Box(Modifier.fillMaxSize().background(colors.background)) {
+    // Read by TalkBack; on screen the bottle takes its place.
+    val title = L("Vérifier la bouteille")
+    Box(Modifier.fillMaxSize().background(colors.background).semantics { paneTitle = title }) {
         Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
             Box {
                 WineHeroScene(hero, HERO, bottleHeight = 250.dp, bottleTop = 16.dp)
