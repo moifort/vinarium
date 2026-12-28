@@ -25,4 +25,3 @@ premium_user_ids = ""                          # optional; comma-separated Fireb
 # Backend secrets
 google_api_key = "..."
 sentry_dsn     = ""                            # optional
-# admin_token     = "..."                      # optional, auto-generated if omitted

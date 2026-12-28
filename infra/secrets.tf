@@ -1,15 +1,6 @@
-resource "random_password" "admin_token" {
-  count   = var.admin_token == null ? 1 : 0
-  length  = 48
-  special = false
-}
-
 locals {
-  admin_token_value = var.admin_token != null ? var.admin_token : random_password.admin_token[0].result
-
   secret_values = {
     google-api-key = var.google_api_key
-    admin-token    = local.admin_token_value
     sentry-dsn     = var.sentry_dsn
   }
 
@@ -19,7 +10,6 @@ locals {
   # sensitivity into for_each keys, which Terraform forbids, hence nonsensitive().
   secret_ids = toset(compact([
     "google-api-key",
-    "admin-token",
     nonsensitive(var.sentry_dsn) != "" ? "sentry-dsn" : "",
   ]))
 }

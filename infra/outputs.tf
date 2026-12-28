@@ -8,12 +8,6 @@ output "function_url" {
   description = "HTTPS URL of the Cloud Run service"
 }
 
-output "admin_token" {
-  value       = local.admin_token_value
-  sensitive   = true
-  description = "Bearer token for /admin/* routes (used by the post-deploy migration step)"
-}
-
 output "ios_app_id" {
   value       = google_firebase_apple_app.ios.app_id
   description = "Firebase iOS app id"
