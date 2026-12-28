@@ -1,20 +1,27 @@
-# API Evolution — Force-Update Strategy
+# API Evolution
 
 > The portable rules live in [stack/rules/11-ops.md](../stack/rules/11-ops.md). This guide keeps the project-specific detail.
 
-The GraphQL schema is **not** versioned and carries no deprecation cycle. Old iOS builds
-in the wild are handled by a single mechanism: a **force-update gate**. The backend
-publishes a minimum supported iOS build; any older build is blocked at launch (and on
-return to foreground) by an "update required" screen pointing to the App Store.
+The GraphQL schema is **not** versioned: installed builds keep asking for what they were built
+against. Two mechanisms protect them:
 
-This is a deliberate trade-off: maximum codebase simplicity (no `@deprecated` fields, no
-schema-diff CI, no client-version telemetry) in exchange for a blocking window during App
-Store review whenever a breaking change ships. Acceptable for the current small user base.
+- **The schema check.** A field or an argument leaves the schema only after it was deprecated.
+  `bun run schema:check` compares `shared/schema.graphql` with `origin/main` and fails on any
+  other breaking change. [`schema.yml`](../.github/workflows/schema.yml) runs it on a pull request
+  and on a push that touch the schema, `scripts/pre-push.sh` before a push.
+- **The force-update gate.** The backend publishes a minimum supported build; an older one is
+  blocked at launch, and on return to foreground, by an "update required" screen pointing to the
+  store.
+
+The check reads the exported file: `bun run generate:graphql` comes first after a change of the
+schema. It does not know which build is on sale, so it lets a deprecated element go at any time:
+the wait before a removal is checked by hand, below.
 
 ## Moving parts
 
 | Piece                                   | File                                                                                  |
 | --------------------------------------- | ------------------------------------------------------------------------------------- |
+| Schema check                            | `schema:check` in `package.json`, `scripts/deprecations/inspector-rule.ts`            |
 | Build floor + App Store URL             | `server/system/app-support.ts`                                                        |
 | Public config route (`GET /app-config`) | `server/routes/app-config.get.ts` (whitelisted in `server/middleware/auth.ts`)        |
 | Android floor + Play Store URL          | `server/system/app-support.ts`, compared with the Android app's `versionCode`         |
@@ -29,18 +36,16 @@ The comparison key is the integer build number (`CFBundleVersion`, set by CI to
 Adding a field, a query, a mutation, an optional input, a new enum handled leniently:
 **do nothing**. Do not touch the floor. Old builds keep working.
 
-## Breaking change (removal, rename, stricter input, changed enum values)
+## Breaking change (removal, rename, type change, stricter input)
 
-1. Implement the backend and iOS sides together, in the same commit series on `main`.
-2. Bump `MINIMUM_SUPPORTED_IOS_BUILD` to the build number of the iOS release about to
-   ship. The build equals `git rev-list --count HEAD` at the tagged commit; since the
-   bump commit itself increments the count, target `git rev-list --count HEAD` **+ 1**
-   (adjust if more commits land before the tag).
-3. Follow the normal release flow: push `main` (deploys the backend and the new floor),
-   then push the `v<version>` tag immediately.
-4. Users on older builds see the update screen until the release clears App Store review
-   (auto-submitted and auto-released; usually under a day). This window is accepted. To
-   avoid it entirely, hold the breaking `main` push until the new version is approved.
+1. **Deprecate**, in the commit where the apps stop asking: a `deprecationReason` that names the
+   version, the date and what replaces the element. The resolver keeps working. A rename or a type
+   change is a new element next to the deprecated one.
+2. **Remove**, in a later push, once a build that no longer asks for the element has been on sale
+   for fourteen days on each store the app is on. The same commit raises
+   `MINIMUM_SUPPORTED_IOS_BUILD` (and the Android floor when its app asked for the element) to the
+   first build that no longer asks, `git rev-list --count <commit>`. Never above the build on
+   sale: readers would be blocked with no update to install.
 
 ## Fail-open
 

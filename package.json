@@ -16,6 +16,7 @@
     "lint:fix": "bun lint --no-script --fix && bun fmt -u --no-script",
     "generate:assets": "bun scripts/generate-changelog-asset.ts",
     "generate:graphql": "bun scripts/export-graphql-schema.ts",
+    "schema:check": "bun --bun graphql-inspector diff \"git:${SCHEMA_BASE:-origin/main}:shared/schema.graphql\" shared/schema.graphql --rule suppressRemovalOfDeprecatedField --rule ./scripts/deprecations/inspector-rule.ts",
     "generate": "bun run generate:assets && bun run generate:graphql",
     "bootstrap": "./scripts/bootstrap.sh",
     "destroy": "./scripts/teardown.sh",
@@ -28,6 +29,7 @@
     "ios:release-check": "scripts/check-ios-release.sh"
   },
   "devDependencies": {
+    "@graphql-inspector/cli": "8.0.1",
     "@moifort/stack": "1.6.0",
     "@types/bun": "1.5.0",
     "@types/lodash-es": "4.17.12",
