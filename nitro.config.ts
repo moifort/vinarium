@@ -40,7 +40,6 @@ export default defineNitroConfig({
   },
   runtimeConfig: {
     googleApiKey: '',
-    adminToken: '',
     // Who may call /admin/* (Google ID tokens of these accounts, for selfUrl),
     // set by Terraform. Blank on a dev server: its admin routes refuse everybody.
     adminCallers: '',

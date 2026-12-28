@@ -4,7 +4,6 @@ import { z } from 'zod'
 import { UserId } from '~/domain/shared/primitives'
 import type { UserId as UserIdType } from '~/domain/shared/types'
 import type {
-  AdminToken as AdminTokenType,
   ApiToken as ApiTokenType,
   AttachmentsBucket as AttachmentsBucketType,
   GoogleApiKey as GoogleApiKeyType,
@@ -17,11 +16,6 @@ import type {
 export const ApiToken = (value: unknown) => {
   const v = z.string().min(1).parse(value)
   return make<ApiTokenType>()(v)
-}
-
-export const AdminToken = (value: unknown) => {
-  const v = z.string().min(1).parse(value)
-  return make<AdminTokenType>()(v)
 }
 
 // The service accounts whose Google ID tokens open `/admin/*`, comma-separated and

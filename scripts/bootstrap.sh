@@ -93,20 +93,9 @@ else
 fi
 
 # --------------------------------------------------------------------------- 5
-step "Running Firestore migrations against the freshly deployed function"
-
-FN_URL=$("$TF" output -raw function_url)
-ADMIN_TOKEN=$("$TF" output -raw admin_token)
-
-curl -fsS -X POST \
-  -H "Authorization: Bearer ${ADMIN_TOKEN}" \
-  "${FN_URL}/admin/migrate" \
-  | bunx node-jq .
-ok "Migrations applied"
-
-# --------------------------------------------------------------------------- 6
 step "Summary"
 
+FN_URL=$("$TF" output -raw function_url)
 PROJECT_ID=$("$TF" output -raw project_id)
 IOS_PLIST=$("$TF" output -raw ios_plist_path)
 
@@ -116,8 +105,6 @@ cat <<EOF
   Cloud Function URL   : ${FN_URL}
   iOS GoogleService    : ${IOS_PLIST}
   Terraform state      : gs://${TFSTATE_BUCKET}/vinarium
-  Admin token (sensitive, store in GitHub secret ADMIN_TOKEN):
-                         ${ADMIN_TOKEN}
 
   Next steps
   ----------
@@ -127,12 +114,12 @@ cat <<EOF
        Secrets : GCP_BILLING_ACCOUNT, GCP_WIF_PROVIDER, GCP_DEPLOY_SA,
                  APPLE_TEAM_ID, APPLE_SERVICES_ID, APPLE_KEY_ID,
                  APPLE_PRIVATE_KEY_P8, GEMINI_API_KEY,
-                 FIXME_DSN, ADMIN_TOKEN
+                 FIXME_DSN
        Vars    : GCP_PROJECT_ID (= ${PROJECT_ID}), GCP_ORG_ID
   3. In Xcode, follow ios/FIREBASE_SETUP.md to add the SPM packages
      (Apollo iOS, Firebase iOS), enable the Sign in with Apple capability,
      and run apollo-ios-cli generate.
-  4. Push to main — the deploy workflow will redeploy the Cloud Function on
-     every commit.
+  4. Push to main: the deploy workflow redeploys the server on every commit and
+     runs the Firestore migrations, the first ones included.
 
 EOF

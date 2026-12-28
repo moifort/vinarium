@@ -4,7 +4,7 @@
 
 ## Overview
 
-Forward-only sequential migrations for the Firestore database. The current version is tracked in the Firestore collection `migration-meta`, document `state`. Migrations are **not** run at boot — there is no boot-time plugin. They run only when `POST /admin/migrate` is called, which `scripts/bootstrap.sh` invokes during provisioning (and CI invokes on deploy).
+Forward-only sequential migrations for the Firestore database. The current version is tracked in the Firestore collection `migration-meta`, document `state`. Migrations are **not** run at boot — there is no boot-time plugin. They run only when `POST /admin/migrate` is called, which the Deploy workflow does with a Google ID token of the deploy account, the first deploy of a new project included.
 
 ## When to Migrate
 
@@ -117,5 +117,5 @@ test('renames foo to bar', async () => {
 
 - Migration `version` uses branded `MigrationVersion` (starts at 1; version 0 is the reserved sentinel for "no migrations applied yet").
 - Migrations are forward-only — there is no rollback mechanism.
-- Never run migrations locally against production data; they run through `POST /admin/migrate` during provisioning/deploy.
+- Never run migrations locally against production data; they run through `POST /admin/migrate` during the deploy.
 - Firestore rejects `undefined` values — when restructuring a document, only copy fields that are actually present (`if (value != null) …`).
