@@ -131,7 +131,7 @@ if [ "${1:-}" = "--inner" ]; then
   # signalled at once. `bun run dev` spawns nitro, which spawns a worker: killing
   # the parent alone leaves a listener holding :3000 for the next run.
   set -m
-  bun run dev >"$SERVER_LOG" 2>&1 &
+  NODE_OPTIONS="--require $PWD/scripts/e2e-keep-alive.cjs" bun run dev >"$SERVER_LOG" 2>&1 &
   SERVER_PID=$!
   set +m
   # shellcheck disable=SC2317  # called through the trap
