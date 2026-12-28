@@ -12,6 +12,7 @@ import { migration0010 } from './0010-notes-to-comments'
 import { migration0011 } from './0011-composite-ids'
 import { migration0012 } from './0012-journal-grid-cellar'
 import { migration0013 } from './0013-admin-metrics'
+import { migration0014 } from './0014-wine-facts'
 
 export const migrations: Migration[] = [
   migration0001,
@@ -27,4 +28,5 @@ export const migrations: Migration[] = [
   migration0011,
   migration0012,
   migration0013,
+  migration0014,
 ]
