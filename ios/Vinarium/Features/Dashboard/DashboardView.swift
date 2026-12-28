@@ -34,7 +34,8 @@ struct DashboardView: View {
                         onFigureTapped: { figure in
                             switch figure {
                             case .bottles, .ready, .value:
-                                selectedTab = .cellar
+                                // They count the whole household: every cellar, its bottles shown.
+                                openCave(CaveOpening())
                             case .favorites: openFavorites()
                             }
                         },
@@ -51,10 +52,7 @@ struct DashboardView: View {
                         onFavoritesTapped: { openFavorites() },
                         onSettingsTapped: { showSettings = true },
                         onConfigureCellar: { cellarSetup = $0 },
-                        onCapacityTapped: {
-                            caveOpening.wrappedValue = $0
-                            selectedTab = .cellar
-                        },
+                        onCapacityTapped: { openCave($0) },
                         // The scan tab opens the add sheet and hands the selection back.
                         onScanTapped: { selectedTab = .scan }
                     )
@@ -147,6 +145,11 @@ struct DashboardView: View {
     private func reloadHome() {
         needsReload = false
         Task { await viewModel.load() }
+    }
+
+    private func openCave(_ opening: CaveOpening) {
+        caveOpening.wrappedValue = opening
+        selectedTab = .cellar
     }
 
     private func openFavorites() {
