@@ -2,6 +2,7 @@ package com.polyforms.vinarium
 
 import android.app.Activity
 import android.app.Application
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import com.google.firebase.FirebaseApp
@@ -36,6 +37,9 @@ class E2eApplication : VinariumApplication() {
     private object SignIn : ActivityLifecycleCallbacks {
         override fun onActivityPreCreated(activity: Activity, savedInstanceState: Bundle?) {
             if (savedInstanceState != null) return
+            // The owner's own app answers the same links: opened by the system, an invitation could go to
+            // it. Handed to this launch, it can only come here.
+            activity.intent.getStringExtra("e2eLink")?.let { activity.intent.data = Uri.parse(it) }
             val account = activity.intent.getStringExtra("e2eAccount") ?: return
             val auth = FirebaseAuth.getInstance()
             // Launched again in the middle of a journey: its account is still signed in.
