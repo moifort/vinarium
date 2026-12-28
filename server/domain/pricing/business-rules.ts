@@ -22,17 +22,41 @@ const MAX_READINGS = 120
  *  (a magnum, a case, another cuvée), never a month of market. */
 const LARGEST_MONTHLY_FACTOR = 3
 
-/** The same bottling whoever wrote it down: accents, case and spacing set aside. */
+/** The same bottling whoever wrote it down: accents, case and spacing set aside.
+ *  Every detail the price is looked up with is in the key, so a history is only
+ *  shared between bottles described the same way. */
 export const wineKeyOf = (beverage: Beverage) => {
   const wine = wineDetails(beverage)
-  const parts = [
+  return keyOf([
+    ...identityOf(beverage),
+    beverage.subtype,
+    wine?.appellation,
+    wine?.classification,
+    beverage.region,
+    beverage.country,
+    beverage.alcoholContent,
+  ])
+}
+
+/** The key a history was written under before 2026-12-28. Read where the current
+ *  one holds nothing, so a wine keeps its curve; removable once every followed wine
+ *  has been looked up again, a month later. */
+export const legacyWineKeyOf = (beverage: Beverage) => keyOf(identityOf(beverage))
+
+const identityOf = (beverage: Beverage) => {
+  const wine = wineDetails(beverage)
+  return [
     beverage.beverageType,
     beverage.name,
     beverage.producer,
     wine?.cuvee,
     wine?.color,
     wine?.vintage,
-  ].map((part) => foldedText(String(part ?? '')).replace(/\s+/g, ' '))
+  ]
+}
+
+const keyOf = (details: (string | number | undefined)[]) => {
+  const parts = details.map((part) => foldedText(String(part ?? '')).replace(/\s+/g, ' '))
   return WineKey(createHash('sha256').update(parts.join('\u0000')).digest('hex'))
 }
 

@@ -7,11 +7,21 @@ import { findDocuments, genericDataConverter } from '~/utils/firestore'
 const histories = () =>
   db().collection('price-histories').withConverter(genericDataConverter<PriceHistory>())
 
-export const findAllOf = (keys: WineKey[]): Promise<PriceHistory[]> =>
-  findDocuments(histories(), keys)
-
-export const findBy = async (key: WineKey): Promise<PriceHistory | undefined> =>
-  (await histories().doc(key).get()).data()
+// Under each wine's key or, where it holds nothing yet, under its legacy one,
+// which several wines may share: each answers as its own, and is saved so.
+export const findAllOf = async (
+  wines: { key: WineKey; legacyKey: WineKey }[],
+): Promise<PriceHistory[]> => {
+  const read = async (keys: WineKey[]) =>
+    new Map((await findDocuments(histories(), keys)).map((history) => [history.key, history]))
+  const current = await read(wines.map(({ key }) => key))
+  const missing = wines.filter(({ key }) => !current.has(key))
+  const legacy = await read(missing.map(({ legacyKey }) => legacyKey))
+  return wines.flatMap(({ key, legacyKey }) => {
+    const history = current.get(key) ?? legacy.get(legacyKey)
+    return history ? [{ ...history, key }] : []
+  })
+}
 
 export const save = async (history: PriceHistory): Promise<PriceHistory> => {
   await histories().doc(history.key).set(history)
