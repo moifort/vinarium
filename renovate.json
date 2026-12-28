@@ -51,7 +51,7 @@
       "matchManagers": ["github-actions"],
       "matchFileNames": [".github/workflows/build-android.yml"],
       "matchDepNames": ["java-jdk"],
-      "allowedVersions": "<22"
+      "allowedVersions": "/^21(\\.|\\+|$)/"
     }
   ],
   "vulnerabilityAlerts": {
