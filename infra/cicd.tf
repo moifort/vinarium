@@ -56,8 +56,16 @@ resource "google_iam_workload_identity_pool_provider" "github" {
   }
 }
 
+# Deployments run from main only (deploy.yml, on a push or by hand). The provider
+# above already limits the repository.
 resource "google_service_account_iam_member" "deploy_wif_user" {
   service_account_id = google_service_account.deploy.name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository/${var.github_repo}"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.ref/refs/heads/main"
+
+  # The new binding exists before the former one goes: the workflow applying this
+  # change signs in through it.
+  lifecycle {
+    create_before_destroy = true
+  }
 }
