@@ -28,7 +28,7 @@ fun SettingsHomePage(
     FormPage(L("Réglages"), onClose, PageExit.CLOSE) {
         FormSection {
             SettingsRow("person.crop.circle.fill", L("Profil"), account, colors.blue) { onOpen(SettingsDestination.PROFILE) }
-            SettingsRow("sparkles", "Vinarium Premium", isPremium?.let { if (it) L("Scans illimités") else L("Aucun abonnement") }, colors.orange) { onOpen(SettingsDestination.PREMIUM) }
+            SettingsRow("sparkles", if (isPremium == true) "Vinarium Premium" else L("Découvrir Premium"), subscriptionText(isPremium), colors.orange) { onOpen(SettingsDestination.PREMIUM) }
             SettingsRow("square.grid.3x3.fill", L("Caves"), cellarCount?.let { L("%lld caves", it) }, colors.brown) { onOpen(SettingsDestination.CELLARS) }
             SettingsRow("person.2.fill", L("Partage"), sharedWithCount?.let(::sharingText), colors.purple, divider = false) { onOpen(SettingsDestination.SHARING) }
         }
@@ -44,6 +44,13 @@ fun SettingsHomePage(
             ) { onOpen(SettingsDestination.FEEDBACK) }
         }
     }
+}
+
+/** What the subscription gives. Before the server said, the offer itself, so the row is never bare next to the others. */
+private fun subscriptionText(isPremium: Boolean?) = when (isPremium) {
+    true -> L("Scans illimités")
+    false -> L("Aucun abonnement")
+    null -> L("Scans illimités et plusieurs caves")
 }
 
 private fun sharingText(others: Int) = if (others == 0) L("Non partagée") else L("Partagée avec %lld personnes", others)

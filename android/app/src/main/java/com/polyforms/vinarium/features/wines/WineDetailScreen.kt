@@ -273,10 +273,8 @@ private fun rememberAttachmentPickers(onFile: (suspend () -> WineDetailModel.Upl
     fun photo(uri: Uri): suspend () -> WineDetailModel.Upload? = {
         withContext(Dispatchers.IO) {
             // Recompressed before it leaves: a full capture is megabytes of detail nobody looks at on a wine page.
-            pickedPhoto(context, uri, 2048)?.let { bitmap ->
-                val bytes = bitmap.jpeg()
-                WineDetailModel.Upload(bytes, "photo-${Instant.now().epochSecond}.jpg", "image/jpeg")
-            }
+            val bitmap = pickedPhoto(context, uri, 2048) ?: throw ApiError.GraphQL(listOf(L("Photo illisible")))
+            WineDetailModel.Upload(bitmap.jpeg(), "photo-${Instant.now().epochSecond}.jpg", "image/jpeg")
         }
     }
     val camera = rememberPhotoCapture { onFile(photo(it)) }
