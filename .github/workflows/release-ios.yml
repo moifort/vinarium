@@ -23,7 +23,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write # Workload Identity Federation, for the CI cache account alone
+  id-token: write # asked by build-ios.yml, called below, for its cache
 
 concurrency:
   group: release-ios
@@ -58,8 +58,6 @@ jobs:
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      # Secrets cannot appear in a step's `if`: the job says whether one is set.
-      HAS_GCP_WIF: ${{ secrets.GCP_WIF_PROVIDER != '' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -144,66 +142,24 @@ jobs:
           echo "MARKETING=$MARKETING" >> "$GITHUB_ENV"
           echo "Releasing Vinarium $MARKETING ($BUILD)"
 
-      - name: Compute cache keys
-        run: |
-          set -euo pipefail
-          resolved=ios/Vinarium.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
-          spm_hash=$(shasum -a 256 "$resolved" | cut -c1-16)
-          xcode=$(basename "$MD_APPLE_SDK_ROOT" .app)
-          echo "SPM_KEY=spm-device-v2-${spm_hash}" >> "$GITHUB_ENV"
-          echo "CAS_KEY=cas-ios-arc-v1-${xcode}-${spm_hash}" >> "$GITHUB_ENV"
-          echo "CI_CACHE_BUCKET=${{ vars.GCP_PROJECT_ID }}-ci-cache" >> "$GITHUB_ENV"
-
-      - name: Authenticate to the CI cache
-        id: gcs-auth
-        if: ${{ vars.GCP_PROJECT_ID != '' && env.HAS_GCP_WIF == 'true' }}
-        continue-on-error: true
-        uses: google-github-actions/auth@v3
-        with:
-          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
-          service_account: vinarium-ci-cache@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
-          token_format: access_token
-          access_token_lifetime: 3600s
-
-      # The archive links every slice and validates every signature: this cache keeps
-      # the xcframeworks whole and drops only the bare git repositories.
-      - name: Restore the Swift packages & generate the Apollo code
-        env:
-          GCS_ACCESS_TOKEN: ${{ steps.gcs-auth.outputs.access_token }}
+      # What reaches the store is built from its sources: the packages come from their
+      # own repositories, at the versions of Package.resolved, and nothing compiled by
+      # another run is reused. Slower than the cached builds of build-ios.yml, on purpose.
+      - name: Resolve the Swift packages & generate the Apollo code
         run: |
           set -euo pipefail
           CLI_DIR="$RUNNER_TEMP/SourcePackages/checkouts/apollo-ios/CLI"
-          if scripts/ci-cache.sh restore "$CI_CACHE_BUCKET" "$SPM_KEY" "" "$RUNNER_TEMP/SourcePackages" \
-            && [ -f "$RUNNER_TEMP/SourcePackages/workspace-state.json" ] && [ -d "$CLI_DIR" ]; then
-            echo "Swift packages restored ($SPM_KEY)"
-          else
-            xcodebuild -resolvePackageDependencies \
-              -project ios/Vinarium.xcodeproj -scheme Vinarium \
-              -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-              -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
-              -onlyUsePackageVersionsFromResolvedFile
-            rm -rf "$RUNNER_TEMP/SourcePackages/repositories"
-            scripts/ci-cache.sh save "$CI_CACHE_BUCKET" "$SPM_KEY" "$RUNNER_TEMP/SourcePackages" 3000
-          fi
+          xcodebuild -resolvePackageDependencies \
+            -project ios/Vinarium.xcodeproj -scheme Vinarium \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+            -onlyUsePackageVersionsFromResolvedFile
           # Apollo 2.x ships the CLI as a tarball inside the checkout: extract it.
           if [ ! -x "$CLI_DIR/apollo-ios-cli" ]; then
             tar -xzf "$CLI_DIR/apollo-ios-cli.tar.gz" -C "$CLI_DIR"
             chmod +x "$CLI_DIR/apollo-ios-cli"
           fi
           (cd ios && "$CLI_DIR/apollo-ios-cli" generate)
-
-      - name: Restore the compilation cache
-        id: cas-restore
-        if: steps.gcs-auth.outputs.access_token != ''
-        env:
-          GCS_ACCESS_TOKEN: ${{ steps.gcs-auth.outputs.access_token }}
-        run: |
-          set -euo pipefail
-          if scripts/ci-cache.sh restore "$CI_CACHE_BUCKET" "$CAS_KEY" "" "$RUNNER_TEMP/CompilationCache"; then
-            echo "before_kb=$(du -sk "$RUNNER_TEMP/CompilationCache" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
-          else
-            echo "before_kb=0" >> "$GITHUB_OUTPUT"
-          fi
 
       - name: Install the App Store provisioning profile
         env:
@@ -221,10 +177,8 @@ jobs:
           # The Release configuration signs manually with the imported distribution
           # certificate and the installed App Store profile, so the archive never talks
           # to App Store Connect (its provisioning endpoint intermittently answers 401).
-          # The compilation cache replays what an earlier archive compiled. No prefix
-          # mapping here: the runner's paths are the same from one run to the next, and
-          # the dSYMs keep the real source paths sentry-cli --include-sources reads.
-          mkdir -p build/logs "$RUNNER_TEMP/CompilationCache"
+          # The dSYMs keep the real source paths sentry-cli --include-sources reads.
+          mkdir -p build/logs
           xcodebuild -project ios/Vinarium.xcodeproj -scheme Vinarium \
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
@@ -235,26 +189,10 @@ jobs:
             MARKETING_VERSION="$MARKETING" \
             CURRENT_PROJECT_VERSION="$BUILD" \
             COMPILER_INDEX_STORE_ENABLE=NO \
-            COMPILATION_CACHE_ENABLE_CACHING=YES \
-            "COMPILATION_CACHE_CAS_PATH=$RUNNER_TEMP/CompilationCache" \
             archive 2>&1 | tee build/logs/archive.log || {
             scripts/xcode-errors.sh build/logs/archive.log --annotate
             exit 1
           }
-
-      - name: Save the compilation cache
-        if: steps.gcs-auth.outputs.access_token != ''
-        env:
-          GCS_ACCESS_TOKEN: ${{ steps.gcs-auth.outputs.access_token }}
-          BEFORE_KB: ${{ steps.cas-restore.outputs.before_kb || '0' }}
-        run: |
-          set -euo pipefail
-          after_kb=$(du -sk "$RUNNER_TEMP/CompilationCache" | awk '{print $1}')
-          delta_kb=$((after_kb - BEFORE_KB))
-          echo "Compilation cache: $((after_kb / 1024)) MB (+$((delta_kb / 1024)) MB)"
-          if [ "$BEFORE_KB" -eq 0 ] || [ "$delta_kb" -gt 5120 ]; then
-            scripts/ci-cache.sh save "$CI_CACHE_BUCKET" "$CAS_KEY" "$RUNNER_TEMP/CompilationCache" 2500
-          fi
 
       - name: Cache sentry-cli
         uses: actions/cache@v6
