@@ -26,7 +26,7 @@ struct OnboardingPage {
 
         let nameField = try app.textFields["onboarding-firstname-field"].waitOrFail()
         nameField.tap()
-        nameField.typeText(firstName)
+        try nameField.typeOrFail(firstName)
         try app.buttons["onboarding-firstname-next"].tapOrFail()
 
         // "Sur mesure" keeps the default dimensions rather than depending on a

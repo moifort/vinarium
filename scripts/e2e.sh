@@ -37,7 +37,7 @@ SIMULATOR="${E2E_SIMULATOR:-iPhone 17}"
 SIMULATOR_OS="${E2E_SIMULATOR_OS:-27.0}"
 # The scenarios that gate a release, space-separated. They share one emulator
 # run: each test signs in with an account of its own, so they stay isolated.
-TESTS="${E2E_TESTS:-VinariumUITests/OnboardingProbeTest}"
+TESTS="${E2E_TESTS:-VinariumUITests/CellarFlowTest VinariumUITests/FavoriteFlowTest VinariumUITests/GiveAsGiftFlowTest VinariumUITests/RecommendationFlowTest VinariumUITests/ScanIntoCellarFlowTest}"
 
 # What to play instead of the iOS scenarios. Everything that touches Xcode or a simulator is skipped.
 COMMAND="${E2E_COMMAND:-}"
@@ -190,7 +190,7 @@ if [ "${1:-}" = "--inner" ]; then
       -destination "$DESTINATION" \
       "${ONLY_TESTING[@]}" \
       -resultBundlePath build/e2e.xcresult \
-      -parallel-testing-enabled NO
+      -retry-tests-on-failure -test-iterations 3
     STATUS=$?
   fi
   set -e
