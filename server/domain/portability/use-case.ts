@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import { AttachmentCommand } from '~/domain/attachment/command'
 import { BeverageCommand } from '~/domain/beverage/command'
+import { BeverageId, randomBeverageId } from '~/domain/beverage/primitives'
 import { BeverageQuery } from '~/domain/beverage/query'
-import type { Beverage } from '~/domain/beverage/types'
+import type { Beverage, BeverageId as BeverageIdType } from '~/domain/beverage/types'
 import { CellarCommand } from '~/domain/cellar/command'
 import { bottleView, CellarQuery } from '~/domain/cellar/query'
 import type { CellarBottle } from '~/domain/cellar/types'
@@ -64,7 +65,7 @@ export namespace PortabilityUseCase {
   ): Promise<ImportResult | { error: string }> => {
     let parsed: unknown
     try {
-      parsed = JSON.parse(rawJson)
+      parsed = JSON.parse(rawJson, revivedDate)
     } catch {
       return { error: 'invalid-json' }
     }
@@ -82,14 +83,31 @@ export namespace PortabilityUseCase {
     const stamp = <T extends { userId: string }>(rows: T[]) =>
       rows.map((row) => ({ ...row, userId }))
 
-    const wines = stamp(envelope.wines) as Beverage[]
-    const cellar = stamp(envelope.cellar) as CellarBottle[]
-    const tasting = stamp(envelope.tasting) as TastingNote[]
-    const recommendation = stamp(envelope.recommendation) as Recommendation[]
-    const gift = stamp(envelope.gift) as Gift[]
-    const journal = stamp(envelope.journal) as JournalEntry[]
+    const { ownId, attached } = await bottleIdsFor(userId, envelope)
+
+    const wines = stamp(envelope.wines).map((wine) => ({
+      ...wine,
+      id: ownId(wine.id),
+      createdAt: dateOf(wine.createdAt),
+      updatedAt: dateOf(wine.updatedAt),
+    })) as unknown as Beverage[]
+    const cellar = attached(stamp(envelope.cellar)).map((bottle) => ({
+      ...bottle,
+      createdAt: dateOf(bottle.createdAt),
+      updatedAt: dateOf(bottle.updatedAt),
+    })) as unknown as CellarBottle[]
+    const tasting = attached(stamp(envelope.tasting)) as unknown as TastingNote[]
+    const recommendation = attached(stamp(envelope.recommendation)) as unknown as Recommendation[]
+    const gift = attached(stamp(envelope.gift)) as unknown as Gift[]
+    const journal = attached(stamp(envelope.journal)).map((entry) => ({
+      ...entry,
+      date: dateOf(entry.date),
+    })) as unknown as JournalEntry[]
     const comments = [
-      ...restampedComments(userId, stamp(envelope.comments ?? []) as Comment[]),
+      ...restampedComments(
+        userId,
+        attached(stamp(envelope.comments ?? [])) as unknown as Comment[],
+      ),
       ...legacyNotesOf(
         userId,
         wines as unknown as Record<string, unknown>[],
@@ -128,6 +146,57 @@ export namespace PortabilityUseCase {
       comments: comments.length,
     }
   }
+}
+
+// Under which id each bottle of an export comes back. It keeps its own, so an export
+// restored where it was taken finds everything in place, unless another account
+// holds that id: the export was taken there, and the bottle becomes a new one here,
+// with every record that names it. A record naming a bottle the export does not
+// carry stays when it is a housemate's, and is left out when it is one the account
+// does not see.
+const bottleIdsFor = async (userId: UserId, envelope: z.infer<typeof envelopeSchema>) => {
+  const { wines, cellar, tasting, recommendation, gift, journal, comments = [] } = envelope
+  const named = [
+    ...wines.map(({ id }) => id),
+    ...[cellar, tasting, recommendation, gift, journal, comments].flatMap((rows) =>
+      rows.map(({ beverageId }) => beverageId),
+    ),
+  ]
+  const held = await BeverageQuery.heldByOthers(userId, named.filter(isBeverageId))
+  const restored = new Map(
+    wines.map(({ id }) => [id, isBeverageId(id) && !held.has(id) ? id : randomBeverageId()]),
+  )
+  const idOf = (beverageId: unknown) => {
+    const own = restored.get(beverageId)
+    if (own) return own
+    if (!isBeverageId(beverageId)) return undefined
+    return held.get(beverageId)?.visible === false ? undefined : beverageId
+  }
+  return {
+    ownId: (id: unknown) => restored.get(id) ?? randomBeverageId(),
+    attached: <T extends Record<string, unknown>>(rows: T[]) =>
+      rows.flatMap((row) => {
+        const beverageId = idOf(row.beverageId)
+        return beverageId ? [{ ...row, beverageId }] : []
+      }),
+  }
+}
+
+const isBeverageId = (value: unknown): value is BeverageIdType => {
+  try {
+    BeverageId(value)
+    return true
+  } catch {
+    return false
+  }
+}
+
+// Dates travel as the strings JSON makes of them and are stored back as dates.
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
+const revivedDate = (_key: string, value: unknown) => {
+  if (typeof value !== 'string' || !ISO_DATE.test(value)) return value
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date
 }
 
 // A comment is keyed by its author: restored under another account, it takes
