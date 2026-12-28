@@ -190,7 +190,7 @@ if [ "${1:-}" = "--inner" ]; then
       -destination "$DESTINATION" \
       "${ONLY_TESTING[@]}" \
       -resultBundlePath build/e2e.xcresult \
-      -retry-tests-on-failure -test-iterations 1
+      -parallel-testing-enabled NO
     STATUS=$?
   fi
   set -e
