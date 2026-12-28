@@ -12,6 +12,9 @@
 # The owner's own Vinarium is on the same phone, signed in to their real cellar: this run names
 # com.polyforms.vinarium.app.e2e everywhere, and never the other one.
 set -uo pipefail
+# `adb shell` reads the standard input to its end. Called from a script itself fed on stdin (the
+# runbook's `bash -s`), it would swallow the lines after this run, its verdict first: a red exits 0.
+exec </dev/null
 
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 APP_ID=com.polyforms.vinarium.app.e2e
