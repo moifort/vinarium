@@ -7,13 +7,13 @@ on:
   pull_request:
     paths:
       - '.github/workflows/deploy.yml'
-      - '.github/workflows/docker-actions.yml'
+      - '.github/workflows/image-actions.yml'
 
 permissions:
   contents: read
 
 concurrency:
-  group: docker-actions-${{ github.ref }}
+  group: image-actions-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
