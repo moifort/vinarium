@@ -23,6 +23,15 @@ mock.module('~/system/config/index', () => ({
   config: () => ({ premiumUserIds: compedUserIds }),
 }))
 
+const logged: unknown[] = []
+mock.module('~/system/logger', () => ({
+  createLogger: () => ({
+    info: (_message: string, context: unknown) => logged.push(context),
+    warn: () => {},
+    error: () => {},
+  }),
+}))
+
 const { EntitlementUseCase } = await import('~/domain/entitlement/use-case')
 const { EntitlementQuery } = await import('~/domain/entitlement/query')
 
@@ -47,6 +56,7 @@ beforeEach(() => {
   verifiedTransaction = 'invalid-signature'
   verifiedNotification = 'invalid-signature'
   compedUserIds = []
+  logged.length = 0
 })
 
 describe('syncing a purchase the app hands over', () => {
@@ -159,6 +169,40 @@ describe('applying what Apple pushed to the webhook', () => {
     verifiedNotification = 'invalid-signature'
 
     expect(await EntitlementUseCase.applyNotification('forged')).toBe('invalid-notification')
+  })
+})
+
+describe('what the logs say of a notification', () => {
+  test('that it was applied, without naming the account', async () => {
+    verifiedTransaction = aTransaction()
+    await EntitlementUseCase.sync(user('u1'), 'signed-jws')
+    verifiedNotification = {
+      type: 'DID_CHANGE_RENEWAL_STATUS',
+      subtype: 'AUTO_RENEW_DISABLED',
+      transaction: aTransaction(),
+    }
+
+    await EntitlementUseCase.applyNotification('signed-payload')
+
+    expect(logged).toEqual([
+      { type: 'DID_CHANGE_RENEWAL_STATUS', subtype: 'AUTO_RENEW_DISABLED', outcome: 'applied' },
+    ])
+  })
+
+  test('that no account is known for it', async () => {
+    verifiedNotification = { type: 'DID_RENEW', transaction: aTransaction() }
+
+    await EntitlementUseCase.applyNotification('signed-payload')
+
+    expect(logged).toEqual([{ type: 'DID_RENEW', outcome: 'unknown-account' }])
+  })
+
+  test('that it carried no subscription', async () => {
+    verifiedNotification = { type: 'TEST' }
+
+    await EntitlementUseCase.applyNotification('signed-payload')
+
+    expect(logged).toEqual([{ type: 'TEST', outcome: 'no-subscription' }])
   })
 })
 

@@ -7,6 +7,9 @@ import { QuotaCommand } from '~/domain/quota/command'
 import type { UserId } from '~/domain/shared/types'
 import { Apple } from '~/system/apple'
 import type { AppleTransaction } from '~/system/apple/types'
+import { createLogger } from '~/system/logger'
+
+const logger = createLogger('entitlement')
 
 // A transaction we can act on: signed by Apple, naming an account, and granting
 // time (a one-off purchase would carry no expiry — there is none in this app, but
@@ -57,19 +60,28 @@ export namespace EntitlementUseCase {
   // A notification for an account we have never recorded is acknowledged and
   // dropped: the token is a one-way derivation, so there is nobody to attach it
   // to until the app syncs the purchase itself, which it does on the next launch.
+  //
+  // Apple reads a 200 either way, so what became of it is said in the logs, never whose it is.
   export const applyNotification = async (
     signedPayload: string,
   ): Promise<'applied' | 'ignored' | 'invalid-notification'> => {
     const notification = await Apple.verifyNotification(signedPayload)
     if (notification === 'invalid-signature') return 'invalid-notification'
 
-    const transaction = notification.transaction
-    if (!transaction || !grantsTime(transaction)) return 'ignored'
+    const { type, subtype, transaction } = notification
+    if (!transaction || !grantsTime(transaction)) {
+      logger.info('App Store notification', { type, subtype, outcome: 'no-subscription' })
+      return 'ignored'
+    }
 
     const known = await EntitlementQuery.byToken(AppAccountToken(transaction.appAccountToken))
-    if (!known) return 'ignored'
+    if (!known) {
+      logger.info('App Store notification', { type, subtype, outcome: 'unknown-account' })
+      return 'ignored'
+    }
 
     await recordAndWelcome(known.userId, transaction)
+    logger.info('App Store notification', { type, subtype, outcome: 'applied' })
     return 'applied'
   }
 }
