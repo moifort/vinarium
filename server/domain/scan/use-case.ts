@@ -3,9 +3,7 @@ import { BeverageQuery } from '~/domain/beverage/query'
 import type { Beverage } from '~/domain/beverage/types'
 import { BeverageUseCase } from '~/domain/beverage/use-case'
 import { EntitlementQuery } from '~/domain/entitlement/query'
-import { webSearchesFor } from '~/domain/quota/business-rules'
 import { QuotaCommand } from '~/domain/quota/command'
-import { QuotaQuery } from '~/domain/quota/query'
 import { Scan } from '~/domain/scan'
 import { beverageDataOf, bottlesInCellar, gatheredWines } from '~/domain/scan/business-rules'
 import type { DetectedWine, KeptWine, ScanLanguage, ScanResult } from '~/domain/scan/types'
@@ -18,30 +16,17 @@ const logger = createLogger('scan')
 // Firestore takes at most thirty terms in one `array-contains-any`.
 const MAX_SEARCH_TERMS = 30
 
-/** The web lookups this reader's request may make, and how one made is written
- *  down. Google's free searches of the month cost nobody anything; past them
- *  each lookup comes out of the reader's own allowance, and with none left the
- *  bottle is read without its price and drinking window, never refused. */
-export const webSearchesOf = async (userId: UserId) => {
-  const [plan, quota, credit, free] = await Promise.all([
-    EntitlementQuery.planOf(userId),
-    QuotaQuery.ofCurrentMonth(userId),
-    QuotaQuery.creditOf(userId),
-    QuotaQuery.freeSearchesLeft(),
-  ])
-  const { left, metered } = webSearchesFor(plan, quota, credit, free)
+/** The web lookups this reader's request may make, set aside before any is made,
+ *  and how the request closes: `made` says how many reached Google and gives the
+ *  others back. Google's free searches of the month cost nobody anything; past
+ *  them each lookup comes out of the reader's own allowance, and with none left
+ *  the bottle is read without its price and drinking window, never refused. */
+export const webSearchesOf = async (userId: UserId, wanted = 1) => {
+  const plan = await EntitlementQuery.planOf(userId)
+  const reservation = await QuotaCommand.reserveLookups(userId, plan, wanted)
   return {
-    left,
-    // The lookups that reached Google, counted for the project and, once they are
-    // billed, for the account.
-    made: async (lookups: number) => {
-      if (lookups === 0) return
-      await QuotaCommand.recordLookups(lookups)
-      // One after the other: each picks its counter from what the last one left.
-      if (metered)
-        for (let lookup = 0; lookup < lookups; lookup++)
-          await QuotaCommand.recordPaidSearch(userId, plan)
-    },
+    left: reservation.granted,
+    made: (lookups: number) => QuotaCommand.settleLookups(userId, reservation, lookups),
   }
 }
 
@@ -90,7 +75,7 @@ export const addKept = async (
   if (kept.some(({ label }) => label.beverageType === 'wine' && !label.color))
     return 'color-required'
 
-  const searches = await webSearchesOf(userId)
+  const searches = await webSearchesOf(userId, kept.length)
   const enriched = await Promise.all(
     kept.map(({ label }, index) => enrichedLabel(label, language, index < searches.left)),
   )

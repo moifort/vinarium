@@ -5,6 +5,7 @@ import { EntitlementQuery } from '~/domain/entitlement/query'
 import { exhausted, totalRemaining } from '~/domain/quota/business-rules'
 import { QuotaCommand } from '~/domain/quota/command'
 import { QuotaQuery } from '~/domain/quota/query'
+import type { Reservation } from '~/domain/quota/types'
 import { Scan } from '~/domain/scan'
 import {
   MAX_BOTTLES_PER_ADD,
@@ -21,6 +22,7 @@ import * as ScanUseCase from '~/domain/scan/use-case'
 import type { GraphQLContext } from '~/domain/shared/graphql/builder'
 import { builder } from '~/domain/shared/graphql/builder'
 import { badUserInput, domainError } from '~/domain/shared/graphql/errors'
+import type { UserId } from '~/domain/shared/types'
 import { createLogger } from '~/system/logger'
 import { stripNulls } from '~/utils/input'
 
@@ -129,18 +131,25 @@ const meteredScan = async (
   // also partitions the scan cache so languages never cross-contaminate.
   const language = scanLanguageFrom(event && getHeader(event, 'accept-language'))
 
+  // Set aside before the model is called, so scans sent together share what is
+  // left, and given back when it turns out to cost nothing.
+  const scan = await QuotaCommand.reserveScans(userId, plan, 1)
+  if (scan === 'exhausted') return domainError('QUOTA_EXHAUSTED', 'Scan allowance is used up')
+
+  let searches: Awaited<ReturnType<typeof ScanUseCase.webSearchesOf>> | undefined
   try {
-    const searches = searchesWeb ? await ScanUseCase.webSearchesOf(userId) : undefined
+    searches = searchesWeb ? await ScanUseCase.webSearchesOf(userId) : undefined
     const { result, cacheHit, searched } = await run(language, (searches?.left ?? 0) > 0)
-    // Metered after the fact, and only on a real model call: a Gemini failure
-    // must not cost the caller a scan, and a cache hit costs us nothing.
     await Promise.all([
-      cacheHit ? Promise.resolve() : QuotaCommand.record(userId, plan),
+      cacheHit ? QuotaCommand.releaseScans(userId, scan) : Promise.resolve(),
       searches?.made(searched ? 1 : 0),
     ])
     return result
   } catch (error) {
     logRefusedScan('scan failed', error)
+    // Past the refunds of the month, the call that failed counts as made.
+    const refunded = await QuotaCommand.refundScans(userId, scan)
+    await searches?.made(refunded ? 0 : searches.left)
     return domainError('SCAN_FAILED', 'The model could not read this beverage')
   }
 }
@@ -229,17 +238,32 @@ builder.mutationField('addDetectedBeverages', (t) =>
         return domainError('QUOTA_EXHAUSTED', 'Scan allowance is used up')
 
       const language = scanLanguageFrom(event && getHeader(event, 'accept-language'))
-      const result = await ScanUseCase.addKept(userId, wines.map(keptWineOf), language)
+      // One scan per wine, set aside before the first lookup and given back when
+      // nothing is added.
+      const scans = await QuotaCommand.reserveScans(userId, plan, wines.length)
+      if (scans === 'exhausted') return domainError('QUOTA_EXHAUSTED', 'Scan allowance is used up')
+      const result = await addKeptOrRefund(userId, scans, wines.map(keptWineOf), language)
+      if (typeof result !== 'string') return result
+      await QuotaCommand.releaseScans(userId, scans)
       if (result === 'color-required') return badUserInput('A wine requires a color')
-      if (result === 'name-required') return badUserInput('Every wine needs a name')
-
-      // One scan per wine kept, after the wines are written: a failure before
-      // this point costs the reader nothing.
-      for (const _wine of wines) await QuotaCommand.record(userId, plan)
-      return result
+      return badUserInput('Every wine needs a name')
     },
   }),
 )
+
+const addKeptOrRefund = async (
+  userId: UserId,
+  scans: Reservation,
+  kept: KeptWine[],
+  language: ScanLanguage,
+) => {
+  try {
+    return await ScanUseCase.addKept(userId, kept, language)
+  } catch (error) {
+    await QuotaCommand.refundScans(userId, scans)
+    throw error
+  }
+}
 
 const keptWineOf = ({
   count,

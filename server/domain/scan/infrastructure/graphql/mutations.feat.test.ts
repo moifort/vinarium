@@ -17,6 +17,7 @@ const scanned = {
   enrich: undefined as boolean | undefined,
   webSearch: undefined as boolean | undefined,
   enrichCalls: 0,
+  webLookups: 0,
   detections: 0,
 }
 
@@ -87,6 +88,7 @@ mock.module('~/domain/scan', () => ({
       options?: { webSearch?: boolean },
     ) => {
       scanned.enrichCalls += 1
+      if (options?.webSearch) scanned.webLookups += 1
       if (scanFails) throw scanFails
       return {
         result: anEnrichment,
@@ -114,7 +116,6 @@ mock.module('~/system/config/index', () => ({
 const { schema } = await import('~/domain/shared/graphql/schema')
 const { beverageSatelliteLoaders } = await import('~/domain/shared/graphql/loaders')
 const { PREMIUM_MONTHLY_SCANS, monthOf } = await import('~/domain/quota/business-rules')
-const { QuotaCommand } = await import('~/domain/quota/command')
 const { EntitlementQuery } = await import('~/domain/entitlement/query')
 
 const userId = 'user-1' as UserId
@@ -128,6 +129,7 @@ beforeEach(() => {
   scanned.description = undefined
   scanned.enrich = undefined
   scanned.enrichCalls = 0
+  scanned.webLookups = 0
   scanned.detections = 0
   compedUserIds = []
   // There is no free plan: a caller is a subscriber unless a test says otherwise.
@@ -263,7 +265,7 @@ describe('while Google s searches are free', () => {
 
     await scan()
 
-    expect(fake.snapshot('ai-usage').size).toBe(0)
+    expect(lookupsOfMonth() ?? 0).toBe(0)
   })
 
   test('a typed bottle and one completed after its scan each count their lookup', async () => {
@@ -320,6 +322,69 @@ describe('once Google bills its searches', () => {
   })
 })
 
+describe('requests that land together', () => {
+  const month = monthOf(new Date())
+  const quota = () => fake.snapshot('ai-quotas').get(`${userId}~${month}`)
+  const used = () => quota()?.scans ?? 0
+  const enrichTimes = (times: number) =>
+    execute(
+      `query { ${Array.from(
+        { length: times },
+        (_, i) => `e${i}: enrichBeverage(input: { name: "W${i}", beverageType: WINE }) { region }`,
+      ).join(' ')} }`,
+    )
+
+  test('share the last scan of the month: one goes through', async () => {
+    spentThisMonth(PREMIUM_MONTHLY_SCANS - 1)
+
+    const results = await Promise.all([scan(), scan(), identify(), scan()])
+
+    expect(results.filter(({ errors }) => !errors)).toHaveLength(1)
+    expect(scanned.calls).toBe(1)
+    expect(used()).toBe(PREMIUM_MONTHLY_SCANS)
+  })
+
+  test('share the last granted scan too', async () => {
+    granted(1)
+    spentThisMonth(PREMIUM_MONTHLY_SCANS)
+
+    await Promise.all([scan(), scan(), scan()])
+
+    expect(scanned.calls).toBe(1)
+  })
+
+  test('add wines only while each has its scan', async () => {
+    spentThisMonth(PREMIUM_MONTHLY_SCANS - 3)
+    const wines = `[${madiranTimes(1)}, ${tempier}]`
+
+    const results = await Promise.all([addKept(wines), addKept(wines)])
+
+    expect(results.map(errorCodeOf).filter(Boolean)).toEqual(['QUOTA_EXHAUSTED'])
+    expect(fake.snapshot('beverages').size).toBe(2)
+    expect(used()).toBe(PREMIUM_MONTHLY_SCANS - 1)
+  })
+
+  test('share the web lookups of the account once they are billed', async () => {
+    fake.seed('ai-usage', month, { month, webLookups: 900 })
+    fake.seed('ai-quotas', `${userId}~${month}`, { userId, month, scans: 0, paidSearches: 28 })
+
+    expect((await enrichTimes(6)).errors).toBeUndefined()
+
+    expect(scanned.webLookups).toBe(2)
+    expect(quota()).toMatchObject({ paidSearches: 30 })
+    expect(lookupsOfMonth()).toBe(902)
+  })
+
+  test('share the last free lookups of the month, then take from the account', async () => {
+    fake.seed('ai-usage', month, { month, webLookups: 898 })
+
+    await enrichTimes(6)
+
+    expect(quota()).toMatchObject({ paidSearches: 4 })
+    expect(lookupsOfMonth()).toBe(904)
+  })
+})
+
 describe('what a scan actually costs the caller', () => {
   test('a cached label spends nothing', async () => {
     cacheHit = true
@@ -336,6 +401,17 @@ describe('what a scan actually costs the caller', () => {
 
     expect(errorCodeOf(result)).toBe('SCAN_FAILED')
     expect((await execute(`query { quota { used } }`)).data?.quota).toMatchObject({ used: 0 })
+  })
+
+  test('failed calls are given back up to thirty times a month', async () => {
+    scanFails = new Error('Gemini is down')
+
+    for (let i = 0; i < 32; i++) expect(errorCodeOf(await scan())).toBe('SCAN_FAILED')
+
+    expect(fake.snapshot('ai-quotas').get(`${userId}~${monthOf(new Date())}`)).toMatchObject({
+      scans: 2,
+      refunds: 30,
+    })
   })
 
   // What ofetch says when Google answers 4xx: the method, the full URL and the
@@ -609,10 +685,16 @@ describe('adding the wines kept from a photo', () => {
   })
 
   test('adds nothing when fewer scans are left than wines', async () => {
-    for (let i = 0; i < PREMIUM_MONTHLY_SCANS - 1; i++) await QuotaCommand.record(userId, 'premium')
+    spentThisMonth(PREMIUM_MONTHLY_SCANS - 1)
 
     expect(errorCodeOf(await addKept(`[${madiranTimes(2)}, ${tempier}]`))).toBe('QUOTA_EXHAUSTED')
     expect(fake.snapshot('beverages').size).toBe(0)
+  })
+
+  test('a refused list spends nothing', async () => {
+    await addKept(`[{ name: "Madiran", beverageType: WINE, count: 1 }]`)
+
+    expect((await execute(`query { quota { used } }`)).data?.quota).toMatchObject({ used: 0 })
   })
 
   test('refuses a wine without its color', async () => {

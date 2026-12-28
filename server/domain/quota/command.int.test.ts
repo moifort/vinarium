@@ -16,8 +16,10 @@ beforeEach(() => {
   fake = resetFakeFirestore()
 })
 
+const reserve = (userId: UserId) => QuotaCommand.reserveScans(userId, 'premium', 1)
+
 const spend = (userId: UserId, times: number) =>
-  Promise.all(Array.from({ length: times }, () => QuotaCommand.record(userId, 'premium')))
+  Promise.all(Array.from({ length: times }, () => reserve(userId)))
 
 // A balance as onboarding granted it until 2026-12-22; the accounts that hold one keep it.
 const GRANTED = 20
@@ -27,7 +29,7 @@ describe('recording a scan', () => {
   test('starts a never-touched month at zero and counts the first scan', async () => {
     expect((await QuotaQuery.ofCurrentMonth(user('u1'))).scans as number).toBe(0)
 
-    await QuotaCommand.record(user('u1'), 'premium')
+    await reserve(user('u1'))
 
     expect((await QuotaQuery.ofCurrentMonth(user('u1'))).scans as number).toBe(1)
   })
@@ -39,16 +41,16 @@ describe('recording a scan', () => {
   })
 
   test('reads and writes the counter in one transaction, never as a bare set', async () => {
-    await QuotaCommand.record(user('u1'), 'premium')
+    await reserve(user('u1'))
 
     expect(fake.transactions).toHaveLength(1)
     expect(fake.directWrites).toHaveLength(0)
   })
 
   test('keeps one account out of another account s counter', async () => {
-    await QuotaCommand.record(user('u1'), 'premium')
-    await QuotaCommand.record(user('u2'), 'premium')
-    await QuotaCommand.record(user('u2'), 'premium')
+    await reserve(user('u1'))
+    await reserve(user('u2'))
+    await reserve(user('u2'))
 
     expect((await QuotaQuery.ofCurrentMonth(user('u1'))).scans as number).toBe(1)
     expect((await QuotaQuery.ofCurrentMonth(user('u2'))).scans as number).toBe(2)
@@ -59,7 +61,7 @@ describe('which counter a scan is taken from', () => {
   test('spends the month first, leaving the granted scans untouched', async () => {
     grant(user('u1'))
 
-    expect(await QuotaCommand.record(user('u1'), 'premium')).toEqual({ on: 'monthly' })
+    expect(await reserve(user('u1'))).toMatchObject({ monthly: 1, credit: 0 })
     expect((await QuotaQuery.creditOf(user('u1'))).scans as number).toBe(GRANTED)
   })
 
@@ -67,7 +69,7 @@ describe('which counter a scan is taken from', () => {
     grant(user('u1'))
     await spend(user('u1'), PREMIUM_MONTHLY_SCANS)
 
-    expect(await QuotaCommand.record(user('u1'), 'premium')).toEqual({ on: 'credit' })
+    expect(await reserve(user('u1'))).toMatchObject({ monthly: 0, credit: 1 })
     expect((await QuotaQuery.creditOf(user('u1'))).scans as number).toBe(GRANTED - 1)
     // The month stops where its limit is: the grant absorbs the overflow.
     expect((await QuotaQuery.ofCurrentMonth(user('u1'))).scans as number).toBe(
@@ -78,7 +80,7 @@ describe('which counter a scan is taken from', () => {
   test('debits nothing once both are empty', async () => {
     await spend(user('u1'), PREMIUM_MONTHLY_SCANS)
 
-    expect(await QuotaCommand.record(user('u1'), 'premium')).toEqual({ on: 'nothing' })
+    expect(await reserve(user('u1'))).toBe('exhausted')
     expect((await QuotaQuery.ofCurrentMonth(user('u1'))).scans as number).toBe(
       PREMIUM_MONTHLY_SCANS,
     )
@@ -115,7 +117,7 @@ describe('reading the allowance', () => {
 
   test('sees a scan recorded earlier in the same request', async () => {
     await QuotaQuery.ofCurrentMonth(user('u1'))
-    await QuotaCommand.record(user('u1'), 'premium')
+    await reserve(user('u1'))
 
     expect((await QuotaQuery.ofCurrentMonth(user('u1'))).scans as number).toBe(1)
   })
@@ -125,29 +127,71 @@ describe('reading the allowance', () => {
     await spend(user('u1'), PREMIUM_MONTHLY_SCANS)
     await QuotaQuery.creditOf(user('u1'))
 
-    await QuotaCommand.record(user('u1'), 'premium')
+    await reserve(user('u1'))
 
     expect((await QuotaQuery.creditOf(user('u1'))).scans as number).toBe(GRANTED - 1)
   })
 })
 
-describe('recording a web lookup Google billed', () => {
+describe('giving scans back', () => {
+  test('returns each to the counter it came from', async () => {
+    grant(user('u1'))
+    await spend(user('u1'), PREMIUM_MONTHLY_SCANS - 1)
+    const scans = await QuotaCommand.reserveScans(user('u1'), 'premium', 3)
+    if (scans === 'exhausted') throw new Error('expected a reservation')
+    expect(scans).toMatchObject({ monthly: 1, credit: 2 })
+
+    await QuotaCommand.releaseScans(user('u1'), scans)
+
+    expect((await QuotaQuery.creditOf(user('u1'))).scans as number).toBe(GRANTED)
+    expect((await QuotaQuery.ofCurrentMonth(user('u1'))).scans as number).toBe(
+      PREMIUM_MONTHLY_SCANS - 1,
+    )
+  })
+
+  test('takes none when fewer are left than asked', async () => {
+    await spend(user('u1'), PREMIUM_MONTHLY_SCANS - 1)
+
+    expect(await QuotaCommand.reserveScans(user('u1'), 'premium', 2)).toBe('exhausted')
+    expect((await QuotaQuery.ofCurrentMonth(user('u1'))).scans as number).toBe(
+      PREMIUM_MONTHLY_SCANS - 1,
+    )
+  })
+})
+
+describe('setting aside web lookups Google bills', () => {
+  const lookUp = (lookups: number) => QuotaCommand.reserveLookups(user('u1'), 'premium', lookups)
+
+  beforeEach(() => {
+    const month = monthOf(new Date())
+    fake.seed('ai-usage', month, { month, webLookups: 900 })
+  })
+
   test('spends the month, then the yearly welcome, then nothing', async () => {
     await QuotaCommand.grantYearlyWelcome(user('u1'))
-    for (let i = 0; i < 30; i++)
-      expect(await QuotaCommand.recordPaidSearch(user('u1'), 'premium')).toEqual({ on: 'monthly' })
 
-    expect(await QuotaCommand.recordPaidSearch(user('u1'), 'premium')).toEqual({ on: 'credit' })
+    expect(await lookUp(30)).toMatchObject({ granted: 30, monthly: 30, credit: 0 })
+    expect(await lookUp(1)).toMatchObject({ granted: 1, monthly: 0, credit: 1 })
     expect((await QuotaQuery.ofCurrentMonth(user('u1'))).paidSearches as number).toBe(30)
     expect((await QuotaQuery.creditOf(user('u1'))).searches as number).toBe(99)
+    expect(await lookUp(100)).toMatchObject({ granted: 99 })
+    expect(await lookUp(1)).toMatchObject({ granted: 0 })
   })
 
   test('leaves the scans of the month and the granted ones alone', async () => {
     grant(user('u1'))
-    await QuotaCommand.recordPaidSearch(user('u1'), 'premium')
+    await lookUp(1)
 
     expect((await QuotaQuery.ofCurrentMonth(user('u1'))).scans as number).toBe(0)
     expect((await QuotaQuery.creditOf(user('u1'))).scans as number).toBe(GRANTED)
+  })
+
+  test('gives back those that were not made, to the project and to the account', async () => {
+    const lookups = await lookUp(5)
+    await QuotaCommand.settleLookups(user('u1'), lookups, 2)
+
+    expect((await QuotaQuery.ofCurrentMonth(user('u1'))).paidSearches as number).toBe(2)
+    expect(fake.snapshot('ai-usage').get(monthOf(new Date()) as string)?.webLookups).toBe(902)
   })
 })
 
@@ -201,7 +245,7 @@ describe('the yearly welcome', () => {
 describe('erasing an account', () => {
   test('takes the monthly counters and the granted balance with it', async () => {
     grant(user('u1'))
-    await QuotaCommand.record(user('u1'), 'premium')
+    await reserve(user('u1'))
 
     await QuotaCommand.deleteAllForUser(user('u1'))
 

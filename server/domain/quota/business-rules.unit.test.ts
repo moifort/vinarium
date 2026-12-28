@@ -1,19 +1,24 @@
 import { describe, expect, it } from 'bun:test'
 import {
-  consumed,
-  consumedCredit,
-  debitFor,
   exhausted,
+  freeLookupsLeft,
   freshQuota,
   googleStillFree,
   limitOf,
+  lookupsFromMonth,
+  MONTHLY_REFUNDS,
   monthlyRemaining,
   monthOf,
   noCredit,
   PREMIUM_MONTHLY_SCANS,
+  refundable,
+  refunded,
   renewsOn,
+  scansFromMonth,
   totalRemaining,
-  webSearchesFor,
+  unusedLookups,
+  withGrantedScans,
+  withScans,
 } from '~/domain/quota/business-rules'
 import { QuotaMonth } from '~/domain/quota/primitives'
 import { Count, UserId } from '~/domain/shared/primitives'
@@ -88,22 +93,14 @@ describe('everything that can still be scanned', () => {
   })
 })
 
-describe('which counter the next scan comes out of', () => {
+describe('which counter the next scans come out of', () => {
   it('is the month while it still has room, so the one-off grant is not burned', () => {
-    expect(debitFor('premium', quotaOf(0), creditOf(20))).toEqual({ on: 'monthly' })
-    expect(debitFor('premium', quotaOf(PREMIUM_MONTHLY_SCANS - 1), creditOf(20))).toEqual({
-      on: 'monthly',
-    })
+    expect(scansFromMonth('premium', quotaOf(0), Count(2))).toBe(Count(2))
   })
 
-  it('is the grant once the month is spent', () => {
-    expect(debitFor('premium', quotaOf(PREMIUM_MONTHLY_SCANS), creditOf(20))).toEqual({
-      on: 'credit',
-    })
-  })
-
-  it('is nothing when both are empty', () => {
-    expect(debitFor('premium', quotaOf(PREMIUM_MONTHLY_SCANS), empty)).toEqual({ on: 'nothing' })
+  it('is the month for what it still holds only', () => {
+    expect(scansFromMonth('premium', quotaOf(PREMIUM_MONTHLY_SCANS - 1), Count(3))).toBe(Count(1))
+    expect(scansFromMonth('premium', quotaOf(PREMIUM_MONTHLY_SCANS), Count(1))).toBe(Count(0))
   })
 })
 
@@ -126,21 +123,26 @@ describe('whether a scan is refused', () => {
   })
 })
 
-describe('spending a scan', () => {
-  it('adds one to the counter and leaves the rest alone', () => {
-    expect(consumed(quotaOf(2))).toEqual({
-      userId: UserId('u1'),
-      month: QuotaMonth('2026-07'),
-      scans: Count(3),
-    })
+describe('spending scans and giving them back', () => {
+  it('moves the counter and leaves the rest alone', () => {
+    expect(withScans(quotaOf(2), 1)).toEqual(quotaOf(3))
+    expect(withScans(quotaOf(2), -1)).toEqual(quotaOf(1))
   })
 
-  it('takes one off the granted balance', () => {
-    expect(consumedCredit(creditOf(20))).toEqual({ userId: UserId('u1'), scans: Count(19) })
+  it('moves the granted balance', () => {
+    expect(withGrantedScans(creditOf(20), -1)).toEqual(creditOf(19))
+    expect(withGrantedScans(creditOf(19), 1)).toEqual(creditOf(20))
   })
 
-  it('never draws the granted balance below zero', () => {
-    expect(consumedCredit(creditOf(0))).toEqual({ userId: UserId('u1'), scans: Count(0) })
+  it('never draws a counter below zero', () => {
+    expect(withScans(quotaOf(0), -1)).toEqual(quotaOf(0))
+    expect(withGrantedScans(creditOf(0), -1)).toEqual(creditOf(0))
+  })
+
+  it('counts a refund, and stops at the refunds of a month', () => {
+    expect(refunded(quotaOf(2), 1)).toEqual({ ...quotaOf(1), refunds: Count(1) })
+    expect(refundable(quotaOf(2))).toBe(true)
+    expect(refundable({ ...quotaOf(2), refunds: MONTHLY_REFUNDS })).toBe(false)
   })
 })
 
@@ -149,28 +151,36 @@ describe('the free searches Google gives the project each month', () => {
     expect(googleStillFree(Count(0))).toBe(true)
     expect(googleStillFree(Count(899))).toBe(true)
     expect(googleStillFree(Count(900))).toBe(false)
+    expect(freeLookupsLeft(Count(898))).toBe(2)
+    expect(freeLookupsLeft(Count(950))).toBe(0)
   })
 })
 
-describe('the web lookups a request may make', () => {
-  const spent = { ...quotaOf(0), paidSearches: Count(30) }
-
-  it('are not counted while Google bills none', () => {
-    expect(webSearchesFor('premium', spent, empty, true)).toEqual({
-      left: Number.POSITIVE_INFINITY,
-      metered: false,
-    })
-  })
-
-  it('are what the month and the yearly welcome hold once they are billed', () => {
-    expect(webSearchesFor('premium', quotaOf(0), empty, false)).toEqual({ left: 30, metered: true })
-    expect(webSearchesFor('premium', spent, { ...empty, searches: Count(100) }, false).left).toBe(
-      100,
+describe('the billed web lookups', () => {
+  it('come out of the thirty of the month, for what is left of them', () => {
+    expect(lookupsFromMonth('premium', quotaOf(0), Count(31))).toBe(Count(30))
+    expect(lookupsFromMonth('premium', { ...quotaOf(0), paidSearches: Count(28) }, Count(5))).toBe(
+      Count(2),
     )
-    expect(webSearchesFor('premium', spent, empty, false).left).toBe(0)
   })
 
-  it('are none without a plan, free searches or not', () => {
-    expect(webSearchesFor('none', quotaOf(0), empty, true).left).toBe(0)
+  it('are none without a plan', () => {
+    expect(lookupsFromMonth('none', quotaOf(0), Count(1))).toBe(Count(0))
+  })
+
+  it('go back to the balance, then to the month, when they were not made', () => {
+    const reservation = {
+      month: QuotaMonth('2026-07'),
+      asked: Count(6),
+      granted: Count(6),
+      free: Count(1),
+      monthly: Count(3),
+      credit: Count(2),
+      counted: true,
+    }
+    expect(unusedLookups(reservation, 6)).toEqual({ monthly: 0, credit: 0 })
+    expect(unusedLookups(reservation, 5)).toEqual({ monthly: 0, credit: 1 })
+    expect(unusedLookups(reservation, 2)).toEqual({ monthly: 2, credit: 2 })
+    expect(unusedLookups(reservation, 0)).toEqual({ monthly: 3, credit: 2 })
   })
 })
