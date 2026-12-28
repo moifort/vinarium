@@ -24,7 +24,7 @@ final class ScanIntoCellarFlowTest: BaseUITest {
         try app.buttons["add-cellar-button"].tapOrFail()
         let name = try app.textFields["new-cellar-name"].waitOrFail()
         name.tap()
-        name.typeText("Cupboard")
+        try name.typeOrFail("Cupboard")
         try app.buttons["new-cellar-name-next"].tapOrFail()
         try app.buttons["cellar-layout-open"].tapOrFail()
         try app.buttons["cellar-row-Cupboard"].waitOrFail()

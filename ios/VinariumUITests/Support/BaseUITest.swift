@@ -26,6 +26,21 @@ extension XCUIElement {
         try waitOrFail(timeout: timeout, file: file, line: line)
         self.tap()
     }
+
+    /// Types into the field that has the focus, then leaves the screen still for the button that
+    /// comes next. XCTest types as a hardware keyboard does, which can fold the keyboard on screen;
+    /// the next touch brings it back and lifts whatever stands above it, so a button leaves from
+    /// under its own tap and nothing happens. The field takes that touch instead.
+    func typeOrFail(_ text: String, file: StaticString = #file, line: UInt = #line) throws {
+        typeText(text)
+        let held = value as? String
+        guard held == text else {
+            let msg = "Field \(self) holds '\(held ?? "<nil>")' instead of '\(text)'"
+            XCTFail(msg, file: file, line: line)
+            throw UITestFailure(message: msg)
+        }
+        tap()
+    }
 }
 
 extension XCUIApplication {

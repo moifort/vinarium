@@ -31,6 +31,8 @@ struct ScanReviewPage {
             }
             nameField.typeText(name)
             if (nameField.value as? String) == name {
+                // Brings the keyboard back before the button: see `typeOrFail`.
+                nameField.tap()
                 try app.buttons["review-details-confirm"].tapOrFail()
                 return self
             }
@@ -50,7 +52,7 @@ struct ScanReviewPage {
         try tile.tapOrFail()
         let field = try app.textFields["recommendation-name-field"].waitOrFail()
         field.tap()
-        field.typeText(name)
+        try field.typeOrFail(name)
         try app.buttons["confirm-recommendation-button"].tapOrFail()
         return self
     }
