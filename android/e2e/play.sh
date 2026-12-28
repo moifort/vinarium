@@ -19,13 +19,17 @@ open_app() { # <account>
 
 play() { # <flow> <folder>
   local flow=$1 out=$2
+  local account
+  account=e2e-$(basename "$flow" .yaml)-$(date +%s)@vinarium.test
   mkdir -p "$out"
   adb logcat -b crash -c
-  open_app "e2e-$(basename "$flow" .yaml)-$(date +%s)@vinarium.test" >"$out/launch.log" 2>&1 || {
+  # The file a flow exports, under a name no reader's own export bears.
+  adb shell rm -f '/sdcard/Download/vinarium-e2e*.json'
+  open_app "$account" >"$out/launch.log" 2>&1 || {
     echo "the app does not open (launch.log)" >"$out/failure.txt"
     return 1
   }
-  maestro --device "$ANDROID_SERIAL" test "$flow" -e APP_ID="$APP_ID" \
+  maestro --device "$ANDROID_SERIAL" test "$flow" -e APP_ID="$APP_ID" -e ACCOUNT="$account" \
     --format junit --output "$out/junit.xml" --test-output-dir "$out/artifacts" >"$out/maestro.log" 2>&1
   local status=$?
   # A crash the flow walked over is a failure all the same.

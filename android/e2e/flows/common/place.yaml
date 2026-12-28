@@ -1,4 +1,4 @@
-# From the review page to the cave: the bottle put away in A1.
+# From the review page to the cave: the bottle put away in the slot asked for.
 appId: ${APP_ID}
 ---
 - tapOn: "Ajouter la bouteille"
@@ -6,4 +6,7 @@ appId: ${APP_ID}
     visible: "Ajouter cette bouteille"
     timeout: 10000
 - tapOn: "Ranger en cave"
-- runFlow: slot-a1.yaml
+- runFlow:
+    file: slot.yaml
+    env:
+      SLOT: "${SLOT}"

@@ -10,11 +10,43 @@ const ASSETS = join(import.meta.dir, '../app/src/main/assets')
 
 // What the flows type, what the stubbed scan reads (`STUBBED_LABEL`) and the figures they expect: the
 // values that fill the holes of the app's sentences.
-const TYPED = ['Vin Test Nominal', 'Placard', 'Marie Dupont', 'Jean']
-// A wine's name is read alone, but on a card of the cave, before its place and price
-// (CaveRailCard.kt), and in the home's activity, before its year (CellarActivityRow.kt).
-const CARDS = ['Château Vinarium, 01, €42', 'Vin Test Nominal, 01, €42', 'Vin Test Nominal 2020']
-const DATA = [...TYPED, ...CARDS, 'Château Vinarium', 'A1', '0', '1', '5']
+const TYPED = ['Vin Test Nominal', 'Placard', 'Garage', 'Marie Dupont', 'Jean', 'Camille', 'Excellent', '2040']
+// A wine's name is read alone, but on a card of the cave, before its year, place and price
+// (CaveRailCard.kt), in a slot of the move sheet, after it (BottleMovePage.kt), in the home's
+// activity, before its year (CellarActivityRow.kt). The place of a bottle is spoken on its page
+// (CellarStockTile.kt).
+const CARDS = [
+  'Château Vinarium, 2020, 01, €42',
+  'Château Vinarium, 2020, 02, €42',
+  'Vin Test Nominal, 2020, 01, €42',
+  'A01, Château Vinarium',
+  'B02, Château Vinarium',
+  'Château Vinarium 2020',
+  'Vin Test Nominal 2020',
+  'Cave, 1 bouteille, A1',
+  'Cave, 1 bouteille, B2',
+]
+const SLOTS = ['A1', 'B1', 'A01', 'A02', 'B01', 'B02']
+const FIGURES = ['0', '1', '2', '3', '4', '5', '46']
+// Read beside the app's copy: the stubbed label, a model of the catalogue of coolers, a stepper's two
+// ends, a line that joins two sentences, a version of the release notes, an invitation code, the
+// exported file.
+const READ = [
+  'Château Vinarium',
+  'Cuvée du Cellier',
+  'Cuvée du Domaine',
+  'Bordeaux',
+  'Candy CCVB 15/1',
+  ...['1', '2', '3', '4', '5'].map((rows) => `Rangées, ${rows}`),
+  'Supprimer, Marie Dupont',
+  '2025 à 2040',
+  'Garde, 2025 – 2040',
+  '1 en cave · 2 hors cave',
+  '1.10',
+  'K7M2QX',
+  'vinarium-e2e.json',
+]
+const DATA = [...TYPED, ...CARDS, ...SLOTS, ...FIGURES, ...READ]
 
 const files = readdirSync(FLOWS, { recursive: true, encoding: 'utf8' })
   .filter((file) => file.endsWith('.yaml'))

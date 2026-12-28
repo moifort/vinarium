@@ -1,0 +1,14 @@
+# From the review page to the list the bottle lands on, without a place in the cave.
+appId: ${APP_ID}
+---
+- tapOn: "Ajouter la bouteille"
+- extendedWaitUntil:
+    visible: "Ajouter cette bouteille"
+    timeout: 10000
+- tapOn: "Juste enregistrer"
+- extendedWaitUntil:
+    visible: "Tous"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "Château Vinarium"
+    timeout: 15000

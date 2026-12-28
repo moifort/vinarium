@@ -1,0 +1,21 @@
+# On the review page: the name read on the label is corrected on the sheet its title opens. The caret
+# goes to the end of the field, or the erasing would leave what follows it.
+appId: ${APP_ID}
+---
+- tapOn:
+    text: "Château Vinarium"
+    above: "Informations"
+- extendedWaitUntil:
+    visible: "Modifier la fiche"
+    timeout: 10000
+- tapOn:
+    text: "Château Vinarium"
+    below: "Informations principales"
+    point: "99%,50%"
+- eraseText: 40
+- inputText: "${NAME}"
+- tapOn: "Confirmer"
+- extendedWaitUntil:
+    notVisible: "Modifier la fiche"
+    timeout: 10000
+- assertVisible: "${NAME}"

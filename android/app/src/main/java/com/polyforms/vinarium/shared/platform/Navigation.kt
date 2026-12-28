@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
 import com.polyforms.vinarium.shared.components.styles.Vinarium
@@ -92,6 +93,7 @@ private const val PARALLAX = 0.3f
 /** The screens of one tab: the root, then everything pushed over it. */
 @Composable
 fun NavigationStack(navigator: Navigator = remember { Navigator() }, active: Boolean = true, root: @Composable () -> Unit) {
+    val focus = LocalFocusManager.current
     CompositionLocalProvider(LocalNavigator provides navigator) {
         BackHandler(enabled = active && LocalOnScreen.current && navigator.depth > 0) { navigator.pop() }
         Box(Modifier.fillMaxSize()) {
@@ -103,6 +105,8 @@ fun NavigationStack(navigator: Navigator = remember { Navigator() }, active: Boo
                             entry.slide.animateTo(1f, slideSpring)
                             navigator.remove(entry)
                         } else {
+                            // The screen below stays composed: its field would keep the keyboard over this one.
+                            focus.clearFocus()
                             entry.slide.animateTo(0f, slideSpring)
                         }
                     }
