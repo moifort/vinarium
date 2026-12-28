@@ -48,11 +48,12 @@ import com.polyforms.vinarium.features.cellar.CellarFixtures
 import com.polyforms.vinarium.features.dashboard.components.molecules.HomeWineBackdrop
 import com.polyforms.vinarium.features.wines.tint
 import com.polyforms.vinarium.shared.SnapshotCaches
+import com.polyforms.vinarium.shared.accountScope
 import com.polyforms.vinarium.shared.bottle.BottleDarkroom
 import com.polyforms.vinarium.shared.bottle.BottleOrder
+import com.polyforms.vinarium.shared.bottle.BottlePrints
 import kotlin.math.roundToInt
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.isActive
 
 /** How the bottle stands in its card. */
 enum class CaveFraming {
@@ -113,9 +114,17 @@ internal object CavePictures {
 
     fun picture(order: CavePicture): Bitmap? = pictures.get(order)
 
-    /** The bottle's own picture is not kept: the card is. */
-    suspend fun make(order: CavePicture): Bitmap? = picture(order) ?: BottleDarkroom.develop(order.order, keep = false)?.let { bottle ->
-        withContext(Dispatchers.Default) { flatten(order, bottle) }.also { pictures.put(order, it) }
+    /** The bottle's own picture is not kept: the card is, on disk too. A wine has a card per bottle: the first one made serves the others. */
+    suspend fun make(order: CavePicture): Bitmap? {
+        picture(order)?.let { return it }
+        val account = accountScope
+        BottlePrints.find(order)?.let { print -> return print.also { if (account.isActive) pictures.put(order, it) } }
+        return BottleDarkroom.developInto(order.order, done = { picture(order) }) { bottle ->
+            flatten(order, bottle).also {
+                if (account.isActive) pictures.put(order, it)
+                BottlePrints.keep(order, it, account)
+            }
+        }
     }
 
     /** Without waiting, for a preview that draws a single frame. */
