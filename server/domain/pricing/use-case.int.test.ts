@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import type { Beverage } from '~/domain/beverage/types'
-import { MAX_LOOKUPS_PER_DAY, wineKeyOf } from '~/domain/pricing/business-rules'
+import { legacyWineKeyOf, MAX_LOOKUPS_PER_DAY, wineKeyOf } from '~/domain/pricing/business-rules'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
@@ -76,6 +76,27 @@ describe('refreshPrices', () => {
     expect(prompts).toHaveLength(2)
     expect(prompts[1]).toContain('30 €')
     expect(fake.snapshot('price-histories').get(key)?.readings).toHaveLength(2)
+  })
+
+  test('a history written under the former key goes on under the current one', async () => {
+    const region = { region: 'Bordeaux' }
+    const key = bottle('a', region)
+    const former = legacyWineKeyOf(fake.snapshot('beverages').get('a') as unknown as Beverage)
+    const at = new Date('2026-03-01')
+    fake.seed('price-histories', former, {
+      key: former,
+      readings: [{ price: 28, at }],
+      lookedUpAt: at,
+    })
+
+    await PricingUseCase.refreshPrices(now)
+
+    expect(prompts[0]).toContain('28 €')
+    expect(fake.snapshot('price-histories').get(key)).toMatchObject({
+      key,
+      readings: [{ price: 28 }, { price: 30 }],
+    })
+    expect(fake.snapshot('price-histories').get(former)?.readings).toHaveLength(1)
   })
 
   test('leaves out beers, unpriced and recent bottles, those gone, and accounts without a plan', async () => {

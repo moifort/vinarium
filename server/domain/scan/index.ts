@@ -1041,6 +1041,8 @@ ${LABEL_STEP}`
     appellation: enriched.appellation ?? scanResult.appellation,
   })
 
+  // Every detail the lookup is asked with, so an answer is only shared between
+  // bottles described the same way.
   export const enrichmentCacheKey = (input: EnrichBeverageInput): ImageHashType =>
     hashInput([
       ENRICH_KEY_PREFIX,
@@ -1051,6 +1053,12 @@ ${LABEL_STEP}`
       normalizeSegment(input.color),
       normalizeSegment(input.vintage),
       normalizeSegment(input.appellation),
+      normalizeSegment(input.subtype),
+      normalizeSegment(input.classification),
+      normalizeSegment(input.region),
+      normalizeSegment(input.country),
+      normalizeSegment(input.alcoholContent),
+      normalizeSegment(input.grapeVarieties?.join(', ')),
     ])
 
   // An image alone hashes exactly as it always has, so the entries cached

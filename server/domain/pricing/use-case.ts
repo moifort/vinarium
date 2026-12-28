@@ -35,7 +35,7 @@ export const refreshPrices = async (now: Date = new Date()) => {
   }
   const wines = await followedWines(now)
   const histories = new Map(
-    (await PricingQuery.histories([...wines.keys()])).map((history) => [history.key, history]),
+    (await PricingQuery.histories([...wines.values()])).map((history) => [history.key, history]),
   )
   const due = sortBy(
     [...wines].filter(([key]) => isDue(histories.get(key), now)),

@@ -458,6 +458,38 @@ describe('enrichBeverage', () => {
     })
   })
 
+  test.each([
+    ['subtype', { subtype: 'sweet' }],
+    ['classification', { classification: 'Grand Cru' }],
+    ['region', { region: 'Bordeaux' }],
+    ['country', { country: 'France' }],
+    ['alcohol content', { alcoholContent: 13.5 }],
+    ['grape varieties', { grapeVarieties: ['Merlot'] }],
+  ])('an answer asked with another %s is not shared', async (_what, detail) => {
+    const realFetch = globalThis.$fetch
+    const prompts: string[] = []
+    globalThis.$fetch = (async (
+      _url: string,
+      { body }: { body: { contents: { parts: { text: string }[] }[] } },
+    ) => {
+      prompts.push(body.contents[0].parts[0].text)
+      const text = JSON.stringify({ estimatedPrice: prompts.length * 10 })
+      return { candidates: [{ content: { parts: [{ text }] } }] }
+    }) as unknown as typeof $fetch
+    try {
+      const petrus = { name: 'Pétrus', beverageType: 'wine' as const, color: 'red' as const }
+      await Scan.enrichBeverage({ ...petrus, ...detail } as typeof petrus, 'fr')
+      const plain = await Scan.enrichBeverage(petrus, 'fr')
+      const again = await Scan.enrichBeverage(petrus, 'fr')
+
+      expect(prompts[0]).not.toBe(prompts[1])
+      expect(plain).toMatchObject({ cacheHit: false, result: { estimatedPrice: 20 } })
+      expect(again).toMatchObject({ cacheHit: true, result: { estimatedPrice: 20 } })
+    } finally {
+      globalThis.$fetch = realFetch
+    }
+  })
+
   test('keys red and white wines of the same estate apart in the enrichment cache', () => {
     const redKey = Scan.enrichmentCacheKey({
       name: 'Châteauneuf-du-Pape',
