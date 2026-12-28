@@ -45,6 +45,14 @@ extension CellarSummary {
     }
 }
 
+/// What the cave tab must open on, asked by the home.
+struct CaveOpening: Equatable, Sendable {
+    /// Nil for every cellar.
+    var cellarId: String?
+    /// The bottles step aside and only the free slots stay.
+    var freeOnly = false
+}
+
 /// The cellar the cave tab was left on, kept like the wine list's filters and
 /// forgotten with them when the session ends. Nil shows every cellar, or the
 /// only one when there is just one.

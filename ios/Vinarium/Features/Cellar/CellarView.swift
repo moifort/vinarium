@@ -2,6 +2,8 @@ import SwiftUI
 
 struct CellarView: View {
     var refreshTrigger: UUID? = UUID()
+    /// What the home asked the cave to open on, taken once.
+    var opening: Binding<CaveOpening?> = .constant(nil)
     /// The cellar on screen, nil across them all: what the add button scans for.
     var onCellarShown: (CellarSummary?) -> Void = { _ in }
     /// The empty cellar's button.
@@ -80,6 +82,12 @@ struct CellarView: View {
                 }
             }
             .onChange(of: viewModel.shownCellar, initial: true) { _, cellar in onCellarShown(cellar) }
+            .onChange(of: opening.wrappedValue, initial: true) {
+                guard let asked = opening.wrappedValue else { return }
+                selectedWineId = nil
+                viewModel.open(asked)
+                opening.wrappedValue = nil
+            }
             // Over last session's snapshot when the disk had one: the bottles show at
             // once and move into place when the server answers.
             .task(id: refreshTrigger) {

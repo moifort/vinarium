@@ -39,6 +39,8 @@ struct ContentView: View {
     @State private var wineListRefreshTrigger = UUID()
     /// The list the wines tab must open, asked by the home or by a scan.
     @State private var wineListOpening: WineListOpening?
+    /// The cellar and filter the cave tab must open on, asked by the home.
+    @State private var caveOpening: CaveOpening?
     @State private var searchPresenter = SearchPresenter()
 
     /// The trailing "Scanner" entry must stay detached from the content tabs.
@@ -77,7 +79,7 @@ struct ContentView: View {
         TabView(selection: $selectedTab) {
             Tab(value: .home) {
                 DashboardView(
-                    selectedTab: $selectedTab, wineListOpening: $wineListOpening
+                    selectedTab: $selectedTab, wineListOpening: $wineListOpening, caveOpening: $caveOpening
                 )
             } label: {
                 tabLabel(for: .home)
@@ -86,6 +88,7 @@ struct ContentView: View {
             Tab(value: .cellar) {
                 CellarView(
                     refreshTrigger: cellarRefreshTrigger,
+                    opening: $caveOpening,
                     onCellarShown: { shownCellar = $0 },
                     onScan: { openAddSheet(for: ScanCellar(cellar: $0, isMeantForIt: true)) }
                 )
