@@ -1,0 +1,154 @@
+{
+ "Continuer avec Google": {
+  "en": "Continue with Google",
+  "de": "Weiter mit Google",
+  "es": "Continuar con Google",
+  "it": "Continua con Google",
+  "ja": "Googleで続ける",
+  "pt": "Continuar com o Google"
+ },
+ "Google n'a pas renvoyé de jeton.": {
+  "en": "Google returned no token.",
+  "de": "Google hat kein Token zurückgegeben.",
+  "es": "Google no devolvió ningún token.",
+  "it": "Google non ha restituito alcun token.",
+  "ja": "Googleからトークンが返されませんでした。",
+  "pt": "O Google não devolveu nenhum token."
+ },
+ "Pas de connexion internet. Réessayez une fois en ligne.": {
+  "en": "No internet connection. Try again once online.",
+  "de": "Keine Internetverbindung. Sobald eine Verbindung besteht, erneut versuchen.",
+  "es": "Sin conexión a internet. Vuelva a intentarlo cuando haya conexión.",
+  "it": "Nessuna connessione a internet. Riprovare una volta online.",
+  "ja": "インターネットに接続されていません。オンラインになってからもう一度お試しください。",
+  "pt": "Sem ligação à internet. Tente novamente quando estiver online."
+ },
+ "Cette version de Vinarium n'est plus compatible avec le serveur. La dernière version est disponible sur Google Play.": {
+  "en": "This version of Vinarium no longer works with the server. The latest version is available on Google Play.",
+  "de": "Diese Version von Vinarium ist nicht mehr mit dem Server kompatibel. Die neueste Version ist bei Google Play verfügbar.",
+  "es": "Esta versión de Vinarium ya no es compatible con el servidor. La última versión está disponible en Google Play.",
+  "it": "Questa versione di Vinarium non è più compatibile con il server. L'ultima versione è disponibile su Google Play.",
+  "ja": "このバージョンのVinariumはサーバーに対応していません。最新バージョンはGoogle Playで入手できます。",
+  "pt": "Esta versão do Vinarium já não é compatível com o servidor. A versão mais recente está disponível no Google Play."
+ },
+ "L’abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période en cours. La gestion et la résiliation se font dans les abonnements de Google Play.": {
+  "en": "The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. It is managed and cancelled in the Google Play subscriptions.",
+  "de": "Das Abo verlängert sich automatisch, sofern es nicht mindestens 24 Stunden vor Ende des laufenden Zeitraums gekündigt wird. Verwaltung und Kündigung erfolgen in den Google Play-Abos.",
+  "es": "La suscripción se renueva automáticamente salvo cancelación al menos 24 horas antes del final del periodo en curso. La gestión y la cancelación se hacen en las suscripciones de Google Play.",
+  "it": "L’abbonamento si rinnova automaticamente salvo disdetta almeno 24 ore prima della fine del periodo in corso. La gestione e la disdetta si fanno negli abbonamenti di Google Play.",
+  "ja": "サブスクリプションは、現在の期間が終了する24時間前までに解約しない限り自動的に更新されます。管理と解約はGoogle Playの定期購入で行います。",
+  "pt": "A assinatura é renovada automaticamente, salvo cancelamento pelo menos 24 horas antes do fim do período em curso. A gestão e o cancelamento são feitos nas assinaturas do Google Play."
+ },
+ "Supprime définitivement le compte et toutes ses données. Cette action est irréversible. Un abonnement Premium n'est pas résilié : il reste à annuler là où il a été pris, sur Google Play ou l'App Store.": {
+  "en": "Permanently deletes the account and all of its data. This cannot be undone. A Premium subscription is not cancelled: it remains to be cancelled where it was taken, on Google Play or the App Store.",
+  "de": "Löscht das Konto und alle seine Daten endgültig. Dies kann nicht rückgängig gemacht werden. Ein Premium-Abo wird nicht gekündigt: Es muss dort gekündigt werden, wo es abgeschlossen wurde, bei Google Play oder im App Store.",
+  "es": "Elimina definitivamente la cuenta y todos sus datos. Esta acción es irreversible. Una suscripción Premium no se cancela: hay que cancelarla donde se contrató, en Google Play o en el App Store.",
+  "it": "Elimina definitivamente l’account e tutti i suoi dati. Questa azione è irreversibile. Un abbonamento Premium non viene disdetto: va annullato dove è stato sottoscritto, su Google Play o sull’App Store.",
+  "ja": "アカウントとすべてのデータを完全に削除します。この操作は取り消せません。Premiumのサブスクリプションは解約されません。契約したGoogle PlayまたはApp Storeで解約する必要があります。",
+  "pt": "Elimina definitivamente a conta e todos os seus dados. Esta ação é irreversível. Uma assinatura Premium não é cancelada: resta cancelá-la onde foi feita, no Google Play ou na App Store."
+ },
+ "Toutes les données seront effacées sans possibilité de récupération. Un abonnement Premium éventuel n'est pas résilié et reste à annuler sur Google Play ou l'App Store.": {
+  "en": "All data will be erased and cannot be recovered. Any Premium subscription is not cancelled and remains to be cancelled on Google Play or the App Store.",
+  "de": "Alle Daten werden unwiderruflich gelöscht. Ein eventuelles Premium-Abo wird nicht gekündigt und muss bei Google Play oder im App Store gekündigt werden.",
+  "es": "Todos los datos se borrarán sin posibilidad de recuperación. Una posible suscripción Premium no se cancela y hay que cancelarla en Google Play o en el App Store.",
+  "it": "Tutti i dati saranno cancellati senza possibilità di recupero. Un eventuale abbonamento Premium non viene disdetto e va annullato su Google Play o sull’App Store.",
+  "ja": "すべてのデータが消去され、復元できません。Premiumのサブスクリプションは解約されないため、Google PlayまたはApp Storeで解約してください。",
+  "pt": "Todos os dados serão apagados sem possibilidade de recuperação. Uma eventual assinatura Premium não é cancelada e resta cancelá-la no Google Play ou na App Store."
+ },
+ "Filtrer": {
+  "en": "Filter",
+  "de": "Filtern",
+  "es": "Filtrar",
+  "it": "Filtra",
+  "ja": "絞り込む",
+  "pt": "Filtrar"
+ },
+ "Plus": {
+  "en": "More",
+  "de": "Mehr",
+  "es": "Más",
+  "it": "Altro",
+  "ja": "その他",
+  "pt": "Mais"
+ },
+ "Aucune app installée ne lit ce fichier.": {
+  "en": "No installed app can open this file.",
+  "de": "Keine installierte App kann diese Datei öffnen.",
+  "es": "Ninguna app instalada puede abrir este archivo.",
+  "it": "Nessuna app installata può aprire questo file.",
+  "ja": "このファイルを開けるアプリがインストールされていません。",
+  "pt": "Nenhum app instalado abre este arquivo."
+ },
+ "Ouvrir la carte": {
+  "en": "Open the map",
+  "de": "Karte öffnen",
+  "es": "Abrir el mapa",
+  "it": "Apri la mappa",
+  "ja": "マップを開く",
+  "pt": "Abrir o mapa"
+ },
+ "Aucun": {
+  "en": "None",
+  "de": "Keiner",
+  "es": "Ninguno",
+  "it": "Nessuno",
+  "ja": "なし",
+  "pt": "Nenhum"
+ },
+ "Aucun résultat pour « %@ ».": {
+  "en": "No results for “%@”.",
+  "de": "Keine Ergebnisse für „%@“.",
+  "es": "Sin resultados para «%@».",
+  "it": "Nessun risultato per “%@”.",
+  "ja": "「%@」に一致する結果はありません。",
+  "pt": "Sem resultados para “%@”."
+ },
+ "Caméra indisponible": {
+  "en": "Camera unavailable",
+  "de": "Kamera nicht verfügbar",
+  "es": "Cámara no disponible",
+  "it": "Fotocamera non disponibile",
+  "ja": "カメラを使用できません",
+  "pt": "Câmara indisponível"
+ },
+ "Autoriser l'accès à la caméra dans les réglages permet de scanner une étiquette.": {
+  "en": "Allowing camera access in the settings makes it possible to scan a label.",
+  "de": "Mit dem Kamerazugriff in den Einstellungen lässt sich ein Etikett scannen.",
+  "es": "Permitir el acceso a la cámara en los ajustes permite escanear una etiqueta.",
+  "it": "Consentire l'accesso alla fotocamera nelle impostazioni permette di scansionare un'etichetta.",
+  "ja": "設定でカメラへのアクセスを許可すると、ラベルをスキャンできます。",
+  "pt": "Permitir o acesso à câmara nas definições permite digitalizar um rótulo."
+ },
+ "Autoriser": {
+  "en": "Allow",
+  "de": "Erlauben",
+  "es": "Permitir",
+  "it": "Consenti",
+  "ja": "許可",
+  "pt": "Permitir"
+ },
+ "Qu'en as-tu pensé ?": {
+  "en": "What did you think of it?",
+  "de": "Wie war dein Eindruck?",
+  "es": "¿Qué te ha parecido?",
+  "it": "Che ne pensi?",
+  "ja": "味わいの感想は？",
+  "pt": "O que achaste?"
+ },
+ "Rejoins ma cave sur Vinarium.\n\nOuvre ce lien depuis ton téléphone :\n%@\n\nOu saisis ce code dans l'app : %@": {
+  "en": "Join my cellar on Vinarium.\n\nOpen this link on your phone:\n%@\n\nOr enter this code in the app: %@",
+  "de": "Tritt meinem Weinkeller auf Vinarium bei.\n\nÖffne diesen Link auf deinem Smartphone:\n%@\n\nOder gib diesen Code in der App ein: %@",
+  "es": "Únete a mi bodega en Vinarium.\n\nAbre este enlace desde tu teléfono:\n%@\n\nO introduce este código en la app: %@",
+  "it": "Unisciti alla mia cantina su Vinarium.\n\nApri questo link dal tuo telefono:\n%@\n\nOppure inserisci questo codice nell’app: %@",
+  "ja": "Vinarium で私のセラーに参加しよう。\n\nスマートフォンでこのリンクを開いてください：\n%@\n\nまたはアプリにこのコードを入力してください：%@",
+  "pt": "Junta-te à minha adega no Vinarium.\n\nAbre esta ligação no teu telemóvel:\n%@\n\nOu introduz este código na app: %@"
+ },
+ "Moi": {
+  "en": "Me",
+  "de": "Ich",
+  "es": "Yo",
+  "it": "Io",
+  "ja": "自分",
+  "pt": "Eu"
+ }
+}

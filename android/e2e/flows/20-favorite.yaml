@@ -1,0 +1,42 @@
+# FavoriteFlowTest.swift on Android: a bottle marked with the heart of the review page, saved without
+# a place, lands on the favourites, then on the home's shelf, which opens it.
+appId: ${APP_ID}
+name: Un favori depuis le scan
+---
+- runFlow: common/start.yaml
+- runFlow: common/scan.yaml
+- tapOn: "Favori"
+# The heart now stands before the stars as well.
+- extendedWaitUntil:
+    visible:
+      text: "Favori"
+      leftOf: "Note : 0 sur 5"
+    timeout: 10000
+- tapOn: "Ajouter la bouteille"
+- extendedWaitUntil:
+    visible: "Ajouter cette bouteille"
+    timeout: 10000
+- tapOn: "Juste enregistrer"
+- extendedWaitUntil:
+    visible: "Vos coups de cœur"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "Château Vinarium"
+    timeout: 15000
+
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Accueil"
+- scrollUntilVisible:
+    element: "Mes favoris"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    text: "Château Vinarium"
+    below: "Mes favoris"
+- extendedWaitUntil:
+    visible: "Plus"
+    timeout: 20000
+- assertVisible: "Château Vinarium"
+- tapOn: "Retour"

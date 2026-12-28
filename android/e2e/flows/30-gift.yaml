@@ -1,0 +1,41 @@
+# GiveAsGiftFlowTest.swift on Android: a bottle of the cave given to someone leaves the cave, stays in
+# the whole list, and its page says to whom it went.
+appId: ${APP_ID}
+name: Une bouteille offerte
+---
+- runFlow: common/start.yaml
+- runFlow: common/scan.yaml
+- runFlow: common/place-a1.yaml
+- extendedWaitUntil:
+    visible: "Château Vinarium, .*"
+    timeout: 30000
+- tapOn: "Château Vinarium, .*"
+- extendedWaitUntil:
+    visible: "Sortir de la cave"
+    timeout: 20000
+- tapOn: "Sortir de la cave"
+- extendedWaitUntil:
+    visible: "Comment souhaitez-vous sortir ce vin .*"
+    timeout: 10000
+- tapOn: "Offrir"
+- extendedWaitUntil:
+    visible: "Destinataire"
+    timeout: 10000
+- tapOn: "Nom"
+- inputText: "Marie Dupont"
+- tapOn: "Confirmer"
+- extendedWaitUntil:
+    visible: "Cave vide"
+    timeout: 30000
+
+- runFlow: common/full-list.yaml
+- extendedWaitUntil:
+    visible: "Château Vinarium"
+    timeout: 15000
+- tapOn: "Château Vinarium"
+- extendedWaitUntil:
+    visible: "Plus"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Offerte à Marie Dupont.*"
+    direction: DOWN

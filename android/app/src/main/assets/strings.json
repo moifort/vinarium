@@ -1,0 +1,5994 @@
+{
+ "0": {},
+ "2018": {},
+ "2021": {},
+ "": {},
+ "% vol": {},
+ "%@": {},
+ "%@ / an": {
+  "en": "%@ / year",
+  "de": "%@ / Jahr",
+  "es": "%@ / año",
+  "it": "%@ / anno",
+  "ja": "%@ / 年",
+  "pt": "%@ / ano"
+ },
+ "%@ / mois": {
+  "en": "%@ / month",
+  "de": "%@ / Monat",
+  "es": "%@ / mes",
+  "it": "%@ / mese",
+  "ja": "%@ / 月",
+  "pt": "%@ / mês"
+ },
+ "%@ Qu'en as-tu pensé ?": {
+  "en": "%@ What did you think of it?",
+  "de": "%@ Wie war dein Eindruck?",
+  "es": "%@ ¿Qué te ha parecido?",
+  "it": "%@ Che ne pensi?",
+  "ja": "%@ 味わいの感想は？",
+  "pt": "%@ O que achaste?"
+ },
+ "%@ au-delà des nouvelles dimensions. Déplacez-les ou retirez-les d'abord.": {
+  "en": "%@ beyond the new dimensions. Move or remove them first.",
+  "de": "%@ außerhalb der neuen Maße. Sie müssen zuerst verschoben oder entfernt werden.",
+  "es": "%@ fuera de las nuevas dimensiones. Hay que moverlas o retirarlas primero.",
+  "it": "%@ oltre le nuove dimensioni. Vanno prima spostate o rimosse.",
+  "ja": "%@が新しいサイズの範囲外です。先に移動または取り出してください。",
+  "pt": "%@ além das novas dimensões. É preciso movê-las ou retirá-las primeiro."
+ },
+ "%@ et %@ détectées": {
+  "fr": "%1$@ et %2$@ détectées",
+  "en": "%1$@ and %2$@ detected",
+  "de": "%1$@ und %2$@ erkannt",
+  "es": "%1$@ y %2$@ detectadas",
+  "it": "%1$@ e %2$@ rilevate",
+  "ja": "ボトル %1$@と%2$@を検出",
+  "pt": "%1$@ e %2$@ detetadas"
+ },
+ "%@ n'aura plus accès à la cave commune.": {
+  "en": "%@ will no longer have access to the shared cellar.",
+  "de": "%@ hat keinen Zugriff mehr auf den gemeinsamen Weinkeller.",
+  "es": "%@ ya no tendrá acceso a la bodega común.",
+  "it": "%@ non avrà più accesso alla cantina comune.",
+  "ja": "%@ は共有セラーにアクセスできなくなります。",
+  "pt": "%@ deixará de ter acesso à adega comum."
+ },
+ "%@ sur la fiche": {
+  "en": "%@ on the wine sheet",
+  "de": "%@ im Eintrag",
+  "es": "%@ en la ficha",
+  "it": "%@ nella scheda",
+  "ja": "登録価格 %@",
+  "pt": "%@ na ficha"
+ },
+ "%@ · %@": {
+  "en": "%@ · %@",
+  "de": "%@ · %@",
+  "es": "%@ · %@",
+  "it": "%@ · %@",
+  "ja": "%@ · %@",
+  "pt": "%@ · %@"
+ },
+ "%@ à %@": {
+  "en": "%1$@ to %2$@",
+  "de": "%1$@ bis %2$@",
+  "es": "%1$@ a %2$@",
+  "it": "%1$@ a %2$@",
+  "ja": "%1$@年から%2$@年",
+  "pt": "%1$@ a %2$@"
+ },
+ "%@ à l'entrée": {
+  "en": "%@ when added",
+  "de": "%@ beim Zugang",
+  "es": "%@ al entrar",
+  "it": "%@ all'ingresso",
+  "ja": "追加時 %@",
+  "pt": "%@ na entrada"
+ },
+ "%lld": {},
+ "%lld / %lld": {},
+ "%lld / %lld bouteilles": {
+  "en": "%lld / %lld bottles",
+  "de": "%lld / %lld Flaschen",
+  "es": "%lld / %lld botellas",
+  "it": "%lld / %lld bottiglie",
+  "ja": "%lld / %lld 本",
+  "pt": "%lld / %lld garrafas"
+ },
+ "%lld autres": {
+  "fr": {
+   "one": "%lld autre",
+   "other": "%lld autres"
+  },
+  "en": {
+   "one": "%lld other",
+   "other": "%lld others"
+  },
+  "de": {
+   "one": "%lld weitere Person",
+   "other": "%lld weitere"
+  },
+  "es": {
+   "one": "%lld más",
+   "other": "%lld más"
+  },
+  "it": {
+   "one": "%lld altra persona",
+   "other": "%lld altre persone"
+  },
+  "ja": {
+   "other": "ほか%lld人"
+  },
+  "pt": {
+   "one": "%lld outra pessoa",
+   "other": "%lld outras pessoas"
+  }
+ },
+ "%lld bouteilles": {
+  "fr": {
+   "one": "%lld bouteille",
+   "other": "%lld bouteilles"
+  },
+  "en": {
+   "one": "%lld bottle",
+   "other": "%lld bottles"
+  },
+  "de": {
+   "one": "%lld Flasche",
+   "other": "%lld Flaschen"
+  },
+  "es": {
+   "one": "%lld botella",
+   "other": "%lld botellas"
+  },
+  "it": {
+   "one": "%lld bottiglia",
+   "other": "%lld bottiglie"
+  },
+  "ja": {
+   "one": "%lld 本",
+   "other": "%lld 本"
+  },
+  "pt": {
+   "one": "%lld garrafa",
+   "other": "%lld garrafas"
+  }
+ },
+ "%lld bouteilles ajoutées": {
+  "fr": {
+   "one": "%lld bouteille ajoutée",
+   "other": "%lld bouteilles ajoutées"
+  },
+  "en": {
+   "one": "%lld bottle added",
+   "other": "%lld bottles added"
+  },
+  "de": {
+   "one": "%lld Flasche hinzugefügt",
+   "other": "%lld Flaschen hinzugefügt"
+  },
+  "es": {
+   "one": "%lld botella añadida",
+   "other": "%lld botellas añadidas"
+  },
+  "it": {
+   "one": "%lld bottiglia aggiunta",
+   "other": "%lld bottiglie aggiunte"
+  },
+  "ja": {
+   "one": "%lld本を追加しました",
+   "other": "%lld本を追加しました"
+  },
+  "pt": {
+   "one": "%lld garrafa adicionada",
+   "other": "%lld garrafas adicionadas"
+  }
+ },
+ "%lld bouteilles au plus par ajout : %lld à retirer": {
+  "en": "%lld bottles at most per add: %lld to remove",
+  "de": "Höchstens %lld Flaschen auf einmal: %lld zu entfernen",
+  "es": "%lld botellas como máximo por vez: %lld por quitar",
+  "it": "Al massimo %lld bottiglie per volta: %lld da togliere",
+  "ja": "一度に追加できるのは%lld本まで：あと%lld本減らす",
+  "pt": "No máximo %lld garrafas de cada vez: %lld a retirar"
+ },
+ "%lld bouteilles de %@": {
+  "fr": {
+   "other": "%lld bouteilles de %@",
+   "one": "%lld bouteille de %@"
+  },
+  "en": {
+   "other": "%lld bottles from %@",
+   "one": "%lld bottle from %@"
+  },
+  "de": {
+   "other": "%lld Flaschen von %@",
+   "one": "%lld Flasche von %@"
+  },
+  "es": {
+   "other": "%lld botellas de %@",
+   "one": "%lld botella de %@"
+  },
+  "it": {
+   "other": "%lld bottiglie del %@",
+   "one": "%lld bottiglia del %@"
+  },
+  "ja": {
+   "other": "%2$@年産 %1$lld本"
+  },
+  "pt": {
+   "other": "%lld garrafas de %@",
+   "one": "%lld garrafa de %@"
+  }
+ },
+ "%lld bouteilles détectées": {
+  "fr": {
+   "one": "%lld bouteille détectée",
+   "other": "%lld bouteilles détectées"
+  },
+  "en": {
+   "one": "%lld bottle detected",
+   "other": "%lld bottles detected"
+  },
+  "de": {
+   "one": "%lld Flasche erkannt",
+   "other": "%lld Flaschen erkannt"
+  },
+  "es": {
+   "one": "%lld botella detectada",
+   "other": "%lld botellas detectadas"
+  },
+  "it": {
+   "one": "%lld bottiglia rilevata",
+   "other": "%lld bottiglie rilevate"
+  },
+  "ja": {
+   "one": "ボトル %lld本を検出",
+   "other": "ボトル %lld本を検出"
+  },
+  "pt": {
+   "one": "%lld garrafa detetada",
+   "other": "%lld garrafas detetadas"
+  }
+ },
+ "%lld bouteilles en cave": {
+  "fr": {
+   "one": "%lld bouteille en cave",
+   "other": "%lld bouteilles en cave"
+  },
+  "en": {
+   "one": "%lld bottle in the cellar",
+   "other": "%lld bottles in the cellar"
+  },
+  "de": {
+   "one": "%lld Flasche im Keller",
+   "other": "%lld Flaschen im Keller"
+  },
+  "es": {
+   "one": "%lld botella en la bodega",
+   "other": "%lld botellas en la bodega"
+  },
+  "it": {
+   "one": "%lld bottiglia in cantina",
+   "other": "%lld bottiglie in cantina"
+  },
+  "ja": {
+   "one": "セラーに%lld本",
+   "other": "セラーに%lld本"
+  },
+  "pt": {
+   "one": "%lld garrafa na adega",
+   "other": "%lld garrafas na adega"
+  }
+ },
+ "%lld bouteilles sont placées": {
+  "en": "%lld bottles are placed",
+  "de": "%lld Flaschen sind eingelagert",
+  "es": "%lld botellas están colocadas",
+  "it": "%lld bottiglie sono collocate",
+  "ja": "%lld 本が配置されています",
+  "pt": "%lld garrafas estão colocadas"
+ },
+ "%lld bouteilles sorties": {
+  "en": "%lld bottles removed",
+  "de": "%lld Flaschen entnommen",
+  "es": "%lld botellas retiradas",
+  "it": "%lld bottiglie prelevate",
+  "ja": "%lld本を出庫",
+  "pt": "%lld garrafas retiradas"
+ },
+ "%lld bouteilles · %@": {
+  "en": "%lld bottles · %@",
+  "de": "%lld Flaschen · %@",
+  "es": "%lld botellas · %@",
+  "it": "%lld bottiglie · %@",
+  "ja": "%lld 本 · %@",
+  "pt": "%lld garrafas · %@"
+ },
+ "%lld caisses": {
+  "fr": {
+   "one": "%lld caisse",
+   "other": "%lld caisses"
+  },
+  "en": {
+   "one": "%lld case",
+   "other": "%lld cases"
+  },
+  "de": {
+   "one": "%lld Kiste",
+   "other": "%lld Kisten"
+  },
+  "es": {
+   "one": "%lld caja",
+   "other": "%lld cajas"
+  },
+  "it": {
+   "one": "%lld cassa",
+   "other": "%lld casse"
+  },
+  "ja": {
+   "one": "ケース %lld箱",
+   "other": "ケース %lld箱"
+  },
+  "pt": {
+   "one": "%lld caixa",
+   "other": "%lld caixas"
+  }
+ },
+ "%lld caisses détectées": {
+  "fr": {
+   "one": "%lld caisse détectée",
+   "other": "%lld caisses détectées"
+  },
+  "en": {
+   "one": "%lld case detected",
+   "other": "%lld cases detected"
+  },
+  "de": {
+   "one": "%lld Kiste erkannt",
+   "other": "%lld Kisten erkannt"
+  },
+  "es": {
+   "one": "%lld caja detectada",
+   "other": "%lld cajas detectadas"
+  },
+  "it": {
+   "one": "%lld cassa rilevata",
+   "other": "%lld casse rilevate"
+  },
+  "ja": {
+   "one": "ケース %lld箱を検出",
+   "other": "ケース %lld箱を検出"
+  },
+  "pt": {
+   "one": "%lld caixa detetada",
+   "other": "%lld caixas detetadas"
+  }
+ },
+ "%lld caisses illisibles": {
+  "fr": {
+   "one": "%lld caisse illisible",
+   "other": "%lld caisses illisibles"
+  },
+  "en": {
+   "one": "%lld unreadable case",
+   "other": "%lld unreadable cases"
+  },
+  "de": {
+   "one": "%lld unlesbare Kiste",
+   "other": "%lld unlesbare Kisten"
+  },
+  "es": {
+   "one": "%lld caja ilegible",
+   "other": "%lld cajas ilegibles"
+  },
+  "it": {
+   "one": "%lld cassa illeggibile",
+   "other": "%lld casse illeggibili"
+  },
+  "ja": {
+   "one": "読み取れないケース %lld箱",
+   "other": "読み取れないケース %lld箱"
+  },
+  "pt": {
+   "one": "%lld caixa ilegível",
+   "other": "%lld caixas ilegíveis"
+  }
+ },
+ "%lld caisses, %lld": {
+  "en": "%lld cases, %lld",
+  "de": "%lld Kisten, %lld",
+  "es": "%lld cajas, %lld",
+  "it": "%lld casse, %lld",
+  "ja": "ケース%lld箱、%lld本",
+  "pt": "%lld caixas, %lld"
+ },
+ "%lld caisses, %lld bouteilles": {
+  "en": "%lld cases, %lld bottles",
+  "de": "%lld Kisten, %lld Flaschen",
+  "es": "%lld cajas, %lld botellas",
+  "it": "%lld casse, %lld bottiglie",
+  "ja": "ケース%lld箱、%lld本",
+  "pt": "%lld caixas, %lld garrafas"
+ },
+ "%lld caves": {
+  "fr": {
+   "other": "%lld caves",
+   "one": "%lld cave"
+  },
+  "en": {
+   "other": "%lld cellars",
+   "one": "%lld cellar"
+  },
+  "de": {
+   "other": "%lld Keller",
+   "one": "%lld Keller"
+  },
+  "es": {
+   "other": "%lld bodegas",
+   "one": "%lld bodega"
+  },
+  "it": {
+   "other": "%lld cantine",
+   "one": "%lld cantina"
+  },
+  "ja": {
+   "other": "セラー %lld 件"
+  },
+  "pt": {
+   "other": "%lld adegas",
+   "one": "%lld adega"
+  }
+ },
+ "%lld déjà en cave": {
+  "fr": {
+   "one": "%lld déjà en cave",
+   "other": "%lld déjà en cave"
+  },
+  "en": {
+   "one": "%lld already in the cellar",
+   "other": "%lld already in the cellar"
+  },
+  "de": {
+   "one": "%lld schon im Weinkeller",
+   "other": "%lld schon im Weinkeller"
+  },
+  "es": {
+   "one": "%lld ya en la bodega",
+   "other": "%lld ya en la bodega"
+  },
+  "it": {
+   "one": "%lld già in cantina",
+   "other": "%lld già in cantina"
+  },
+  "ja": {
+   "one": "セラーに%lld本あり",
+   "other": "セラーに%lld本あり"
+  },
+  "pt": {
+   "one": "%lld já na adega",
+   "other": "%lld já na adega"
+  }
+ },
+ "%lld emplacements": {
+  "en": "%lld slots",
+  "de": "%lld Plätze",
+  "es": "%lld huecos",
+  "it": "%lld posti",
+  "ja": "%lld 区画",
+  "pt": "%lld espaços"
+ },
+ "%lld en cave": {
+  "en": "%lld in the cellar",
+  "de": "%lld im Weinkeller",
+  "es": "%lld en la bodega",
+  "it": "%lld in cantina",
+  "ja": "セラー内 %lld",
+  "pt": "%lld na adega"
+ },
+ "%lld hors cave": {
+  "en": "%lld outside the cellar",
+  "de": "%lld außerhalb des Weinkellers",
+  "es": "%lld fuera de la bodega",
+  "it": "%lld fuori cantina",
+  "ja": "セラー外 %lld本",
+  "pt": "%lld fora da adega"
+ },
+ "%lld jours offerts": {
+  "fr": {
+   "other": "%lld jours offerts",
+   "one": "%lld jour offert"
+  },
+  "en": {
+   "other": "%lld days free",
+   "one": "%lld day free"
+  },
+  "de": {
+   "other": "%lld Tage gratis",
+   "one": "%lld Tag gratis"
+  },
+  "es": {
+   "other": "%lld días gratis",
+   "one": "%lld día gratis"
+  },
+  "it": {
+   "other": "%lld giorni gratis",
+   "one": "%lld giorno gratis"
+  },
+  "ja": {
+   "other": "%lld 日間無料"
+  },
+  "pt": {
+   "other": "%lld dias grátis",
+   "one": "%lld dia grátis"
+  }
+ },
+ "%lld mois offerts": {
+  "fr": {
+   "other": "%lld mois offerts",
+   "one": "%lld mois offert"
+  },
+  "en": {
+   "other": "%lld months free",
+   "one": "%lld month free"
+  },
+  "de": {
+   "other": "%lld Monate gratis",
+   "one": "%lld Monat gratis"
+  },
+  "es": {
+   "other": "%lld meses gratis",
+   "one": "%lld mes gratis"
+  },
+  "it": {
+   "other": "%lld mesi gratis",
+   "one": "%lld mese gratis"
+  },
+  "ja": {
+   "other": "%lld か月無料"
+  },
+  "pt": {
+   "other": "%lld meses grátis",
+   "one": "%lld mês grátis"
+  }
+ },
+ "%lld occupées sur %lld": {
+  "en": "%lld of %lld occupied",
+  "de": "%lld von %lld belegt",
+  "es": "%lld de %lld ocupados",
+  "it": "%lld occupati su %lld",
+  "ja": "%2$lld本中%1$lld本収納",
+  "pt": "%lld ocupados de %lld"
+ },
+ "%lld personnes": {
+  "en": "%lld people",
+  "de": "%lld Personen",
+  "es": "%lld personas",
+  "it": "%lld persone",
+  "ja": "%lld人",
+  "pt": "%lld pessoas"
+ },
+ "%lld places libres": {
+  "fr": {
+   "one": "%lld place libre",
+   "other": "%lld places libres"
+  },
+  "en": {
+   "one": "%lld free slot",
+   "other": "%lld free slots"
+  },
+  "de": {
+   "one": "%lld freier Platz",
+   "other": "%lld freie Plätze"
+  },
+  "es": {
+   "one": "%lld sitio libre",
+   "other": "%lld sitios libres"
+  },
+  "it": {
+   "one": "%lld posto libero",
+   "other": "%lld posti liberi"
+  },
+  "ja": {
+   "other": "空き %lld"
+  },
+  "pt": {
+   "one": "%lld lugar livre",
+   "other": "%lld lugares livres"
+  }
+ },
+ "%lld zones": {
+  "en": "%lld zones",
+  "de": "%lld Zonen",
+  "es": "%lld zonas",
+  "it": "%lld zone",
+  "ja": "%lld ゾーン",
+  "pt": "%lld zonas"
+ },
+ "%lld étiquettes illisibles": {
+  "fr": {
+   "one": "%lld étiquette illisible",
+   "other": "%lld étiquettes illisibles"
+  },
+  "en": {
+   "one": "%lld unreadable label",
+   "other": "%lld unreadable labels"
+  },
+  "de": {
+   "one": "%lld unlesbares Etikett",
+   "other": "%lld unlesbare Etiketten"
+  },
+  "es": {
+   "one": "%lld etiqueta ilegible",
+   "other": "%lld etiquetas ilegibles"
+  },
+  "it": {
+   "one": "%lld etichetta illeggibile",
+   "other": "%lld etichette illeggibili"
+  },
+  "ja": {
+   "one": "読み取れないラベル %lld枚",
+   "other": "読み取れないラベル %lld枚"
+  },
+  "pt": {
+   "one": "%lld rótulo ilegível",
+   "other": "%lld rótulos ilegíveis"
+  }
+ },
+ "1 bouteille": {
+  "en": "1 bottle",
+  "de": "1 Flasche",
+  "es": "1 botella",
+  "it": "1 bottiglia",
+  "ja": "1 本",
+  "pt": "1 garrafa"
+ },
+ "1 bouteille est placée": {
+  "en": "1 bottle is placed",
+  "de": "1 Flasche ist eingelagert",
+  "es": "1 botella está colocada",
+  "it": "1 bottiglia è collocata",
+  "ja": "1 本が配置されています",
+  "pt": "1 garrafa está colocada"
+ },
+ "1 mois offert, puis %@ par an": {
+  "en": "1 month free, then %@ a year",
+  "de": "1 Monat gratis, danach %@ pro Jahr",
+  "es": "1 mes gratis, luego %@ al año",
+  "it": "1 mese gratis, poi %@ all’anno",
+  "ja": "1か月無料、その後は年額%@",
+  "pt": "1 mês grátis, depois %@ por ano"
+ },
+ "1 occupée sur %lld": {
+  "en": "1 of %lld occupied",
+  "de": "1 von %lld belegt",
+  "es": "1 de %lld ocupado",
+  "it": "1 occupato su %lld",
+  "ja": "全%lld本中1本収納",
+  "pt": "1 ocupado de %lld"
+ },
+ "1 zone": {
+  "en": "1 zone",
+  "de": "1 Zone",
+  "es": "1 zona",
+  "it": "1 zona",
+  "ja": "1 ゾーン",
+  "pt": "1 zona"
+ },
+ "75 cl · TTC hors livraison · Relevé le %@": {
+  "en": "75 cl · Tax included, shipping extra · Checked %@",
+  "de": "75 cl · inkl. MwSt., zzgl. Versand · Stand %@",
+  "es": "75 cl · IVA incluido, envío aparte · Consultado el %@",
+  "it": "75 cl · IVA inclusa, spedizione esclusa · Verificato il %@",
+  "ja": "750 ml · 税込・送料別 · %@確認",
+  "pt": "75 cl · Impostos incluídos, envio à parte · Verificado em %@"
+ },
+ "Abonnement": {
+  "en": "Subscription",
+  "de": "Abonnement",
+  "es": "Suscripción",
+  "it": "Abbonamento",
+  "ja": "サブスクリプション",
+  "pt": "Subscrição"
+ },
+ "Accueil": {
+  "en": "Home",
+  "de": "Start",
+  "es": "Inicio",
+  "it": "Home",
+  "ja": "ホーム",
+  "pt": "Início"
+ },
+ "Achat": {
+  "en": "Purchase",
+  "de": "Kauf",
+  "es": "Compra",
+  "it": "Acquisto",
+  "ja": "購入",
+  "pt": "Compra"
+ },
+ "Achat impossible": {
+  "en": "Purchase failed",
+  "de": "Kauf fehlgeschlagen",
+  "es": "No se pudo completar la compra",
+  "it": "Acquisto non riuscito",
+  "ja": "購入できませんでした",
+  "pt": "Não foi possível concluir a compra"
+ },
+ "Acheter": {
+  "en": "Buy",
+  "de": "Kaufen",
+  "es": "Comprar",
+  "it": "Acquistare",
+  "ja": "購入",
+  "pt": "Comprar"
+ },
+ "Achetée": {
+  "en": "Bought",
+  "de": "Gekauft",
+  "es": "Comprada",
+  "it": "Acquistata",
+  "ja": "購入",
+  "pt": "Comprada"
+ },
+ "Activité de la cave": {
+  "en": "Cellar activity",
+  "de": "Kelleraktivität",
+  "es": "Actividad de la bodega",
+  "it": "Attività della cantina",
+  "ja": "セラーのアクティビティ",
+  "pt": "Atividade da adega"
+ },
+ "Activité récente de la cave": {
+  "en": "Recent cellar activity",
+  "de": "Letzte Kelleraktivitäten",
+  "es": "Actividad reciente de la bodega",
+  "it": "Attività recente in cantina",
+  "ja": "最近のセラーの動き",
+  "pt": "Atividade recente da adega"
+ },
+ "Activités récentes": {
+  "en": "Recent activity",
+  "de": "Letzte Aktivitäten",
+  "es": "Actividad reciente",
+  "it": "Attività recenti",
+  "ja": "最近のアクティビティ",
+  "pt": "Atividade recente"
+ },
+ "Afficher les détails": {
+  "en": "Show details",
+  "de": "Details anzeigen",
+  "es": "Mostrar detalles",
+  "it": "Mostra dettagli",
+  "ja": "詳細を表示",
+  "pt": "Mostrar detalhes"
+ },
+ "Ajout en cours": {
+  "en": "Adding",
+  "de": "Wird hinzugefügt",
+  "es": "Añadiendo",
+  "it": "Aggiunta in corso",
+  "ja": "追加中",
+  "pt": "A adicionar"
+ },
+ "Ajout impossible": {
+  "en": "Couldn't add",
+  "de": "Hinzufügen nicht möglich",
+  "es": "No se ha podido añadir",
+  "it": "Aggiunta non riuscita",
+  "ja": "追加できませんでした",
+  "pt": "Não foi possível adicionar"
+ },
+ "Ajouter": {
+  "en": "Add",
+  "de": "Hinzufügen",
+  "es": "Añadir",
+  "it": "Aggiungi",
+  "ja": "追加",
+  "pt": "Adicionar"
+ },
+ "Ajouter %lld bouteilles": {
+  "fr": {
+   "one": "Ajouter %lld bouteille",
+   "other": "Ajouter %lld bouteilles"
+  },
+  "en": {
+   "one": "Add %lld bottle",
+   "other": "Add %lld bottles"
+  },
+  "de": {
+   "one": "%lld Flasche hinzufügen",
+   "other": "%lld Flaschen hinzufügen"
+  },
+  "es": {
+   "one": "Añadir %lld botella",
+   "other": "Añadir %lld botellas"
+  },
+  "it": {
+   "one": "Aggiungi %lld bottiglia",
+   "other": "Aggiungi %lld bottiglie"
+  },
+  "ja": {
+   "other": "%lld本を追加"
+  },
+  "pt": {
+   "one": "Adicionar %lld garrafa",
+   "other": "Adicionar %lld garrafas"
+  }
+ },
+ "Ajouter aux favoris": {
+  "en": "Add to favorites",
+  "de": "Zu Favoriten hinzufügen",
+  "es": "Añadir a favoritos",
+  "it": "Aggiungi ai preferiti",
+  "ja": "お気に入りに追加",
+  "pt": "Adicionar aos favoritos"
+ },
+ "Ajouter ces %lld bouteilles": {
+  "en": "Add these %lld bottles",
+  "de": "Diese %lld Flaschen hinzufügen",
+  "es": "Añadir estas %lld botellas",
+  "it": "Aggiungi queste %lld bottiglie",
+  "ja": "この%lld本を追加",
+  "pt": "Adicionar estas %lld garrafas"
+ },
+ "Ajouter cette bouteille": {
+  "en": "Add this bottle",
+  "de": "Diese Flasche hinzufügen",
+  "es": "Añadir esta botella",
+  "it": "Aggiungi questa bottiglia",
+  "ja": "このボトルを追加",
+  "pt": "Adicionar esta garrafa"
+ },
+ "Ajouter des fichiers": {
+  "en": "Add files",
+  "de": "Dateien hinzufügen",
+  "es": "Añadir archivos",
+  "it": "Aggiungi file",
+  "ja": "ファイルを追加",
+  "pt": "Adicionar ficheiros"
+ },
+ "Ajouter la bouteille": {
+  "en": "Add the bottle",
+  "de": "Flasche hinzufügen",
+  "es": "Añadir la botella",
+  "it": "Aggiungi la bottiglia",
+  "ja": "ボトルを追加",
+  "pt": "Adicionar a garrafa"
+ },
+ "Ajouter les bouteilles": {
+  "en": "Add the bottles",
+  "de": "Flaschen hinzufügen",
+  "es": "Añadir las botellas",
+  "it": "Aggiungi le bottiglie",
+  "ja": "ボトルを追加",
+  "pt": "Adicionar as garrafas"
+ },
+ "Ajouter un lieu": {
+  "en": "Add a place",
+  "de": "Ort hinzufügen",
+  "es": "Añadir un lugar",
+  "it": "Aggiungi un luogo",
+  "ja": "場所を追加",
+  "pt": "Adicionar um local"
+ },
+ "Ajouter un vin": {
+  "en": "Add a wine",
+  "de": "Wein hinzufügen",
+  "es": "Añadir un vino",
+  "it": "Aggiungi un vino",
+  "ja": "ワインを追加",
+  "pt": "Adicionar um vinho"
+ },
+ "Ajouter une cave": {
+  "en": "Add a cellar",
+  "de": "Weinkeller hinzufügen",
+  "es": "Añadir una bodega",
+  "it": "Aggiungi una cantina",
+  "ja": "セラーを追加",
+  "pt": "Adicionar uma adega"
+ },
+ "Ajouter à la cave": {
+  "en": "Add to cellar",
+  "de": "Zum Weinkeller hinzufügen",
+  "es": "Añadir a la bodega",
+  "it": "Aggiungi alla cantina",
+  "ja": "セラーに追加",
+  "pt": "Adicionar à adega"
+ },
+ "Ajoutez des bouteilles via le scanner": {
+  "en": "Add bottles with the scanner",
+  "de": "Flaschen über den Scanner hinzufügen",
+  "es": "Añade botellas con el escáner",
+  "it": "Aggiungi bottiglie con lo scanner",
+  "ja": "スキャナーでボトルを追加",
+  "pt": "Adicione garrafas com o scanner"
+ },
+ "Ajoutez vos coups de cœur en favoris": {
+  "en": "Add your favorites here",
+  "de": "Füge deine Lieblingsweine zu den Favoriten hinzu",
+  "es": "Añade tus favoritos aquí",
+  "it": "Aggiungi i tuoi preferiti",
+  "ja": "お気に入りを追加",
+  "pt": "Adicione os seus favoritos"
+ },
+ "Ajuster": {
+  "en": "Adjust",
+  "de": "Anpassen",
+  "es": "Ajustar",
+  "it": "Regola",
+  "ja": "調整",
+  "pt": "Ajustar"
+ },
+ "Ajuster le lieu": {
+  "en": "Adjust the place",
+  "de": "Ort anpassen",
+  "es": "Ajustar el lugar",
+  "it": "Regola il luogo",
+  "ja": "場所を調整",
+  "pt": "Ajustar o local"
+ },
+ "Alcool": {
+  "en": "Alcohol",
+  "de": "Alkohol",
+  "es": "Alcohol",
+  "it": "Alcol",
+  "ja": "アルコール",
+  "pt": "Álcool"
+ },
+ "Alcools": {
+  "en": "Drinks",
+  "de": "Getränke",
+  "es": "Bebidas",
+  "it": "Bevande",
+  "ja": "お酒",
+  "pt": "Bebidas"
+ },
+ "Ambrée": {
+  "en": "Amber",
+  "de": "Bernstein",
+  "es": "Ámbar",
+  "it": "Ambrata",
+  "ja": "アンバー",
+  "pt": "Âmbar"
+ },
+ "Analyse": {
+  "en": "Analysis",
+  "de": "Analyse",
+  "es": "Análisis",
+  "it": "Analisi",
+  "ja": "解析",
+  "pt": "Análise"
+ },
+ "Analyse en cours": {
+  "en": "Analyzing",
+  "de": "Analyse läuft",
+  "es": "Analizando",
+  "it": "Analisi in corso",
+  "ja": "解析中",
+  "pt": "A analisar"
+ },
+ "Annuler": {
+  "en": "Cancel",
+  "de": "Abbrechen",
+  "es": "Cancelar",
+  "it": "Annulla",
+  "ja": "キャンセル",
+  "pt": "Cancelar"
+ },
+ "Année": {
+  "en": "Year",
+  "de": "Jahr",
+  "es": "Año",
+  "it": "Anno",
+  "ja": "年",
+  "pt": "Ano"
+ },
+ "Appareil photo": {
+  "en": "Camera",
+  "de": "Kamera",
+  "es": "Cámara",
+  "it": "Fotocamera",
+  "ja": "カメラ",
+  "pt": "Câmara"
+ },
+ "Appellation": {
+  "en": "Appellation",
+  "de": "Appellation",
+  "es": "Denominación",
+  "it": "Denominazione",
+  "ja": "アペラシオン",
+  "pt": "Denominação"
+ },
+ "Apple n'a pas renvoyé de jeton.": {
+  "en": "Apple did not return a token.",
+  "de": "Apple hat kein Token zurückgegeben.",
+  "es": "Apple no ha devuelto ningún token.",
+  "it": "Apple non ha restituito alcun token.",
+  "ja": "Apple からトークンが返されませんでした。",
+  "pt": "A Apple não devolveu nenhum token."
+ },
+ "Application": {
+  "en": "App",
+  "de": "App",
+  "es": "Aplicación",
+  "it": "App",
+  "ja": "アプリ",
+  "pt": "Aplicação"
+ },
+ "Armagnac": {},
+ "Aucun abonnement": {
+  "en": "No subscription",
+  "de": "Kein Abo",
+  "es": "Sin suscripción",
+  "it": "Nessun abbonamento",
+  "ja": "サブスクリプションなし",
+  "pt": "Sem subscrição"
+ },
+ "Aucun abonnement à restaurer sur ce compte.": {
+  "en": "No subscription to restore on this account.",
+  "de": "Kein Abonnement zum Wiederherstellen für dieses Konto.",
+  "es": "No hay ninguna suscripción que restaurar en esta cuenta.",
+  "it": "Nessun abbonamento da ripristinare su questo account.",
+  "ja": "このアカウントに復元できるサブスクリプションはありません。",
+  "pt": "Não há subscrição para restaurar nesta conta."
+ },
+ "Aucun code actif": {
+  "en": "No active code",
+  "de": "Kein aktiver Code",
+  "es": "Sin código activo",
+  "it": "Nessun codice attivo",
+  "ja": "有効なコードなし",
+  "pt": "Sem código ativo"
+ },
+ "Aucun favori": {
+  "en": "No favorites",
+  "de": "Keine Favoriten",
+  "es": "Sin favoritos",
+  "it": "Nessun preferito",
+  "ja": "お気に入りなし",
+  "pt": "Sem favoritos"
+ },
+ "Aucun historique": {
+  "en": "No history",
+  "de": "Kein Verlauf",
+  "es": "Sin historial",
+  "it": "Nessuno storico",
+  "ja": "履歴なし",
+  "pt": "Sem histórico"
+ },
+ "Aucun lieu": {
+  "en": "No place",
+  "de": "Kein Ort",
+  "es": "Sin lugar",
+  "it": "Nessun luogo",
+  "ja": "場所なし",
+  "pt": "Sem local"
+ },
+ "Aucun millésime": {
+  "en": "No vintages",
+  "de": "Kein Jahrgang",
+  "es": "Sin añadas",
+  "it": "Nessuna annata",
+  "ja": "年の情報なし",
+  "pt": "Sem safras"
+ },
+ "Aucun mouvement": {
+  "en": "No activity",
+  "de": "Keine Bewegungen",
+  "es": "Sin movimientos",
+  "it": "Nessun movimento",
+  "ja": "履歴はありません",
+  "pt": "Sem movimentos"
+ },
+ "Aucun résultat": {
+  "en": "No results",
+  "de": "Keine Ergebnisse",
+  "es": "Sin resultados",
+  "it": "Nessun risultato",
+  "ja": "結果なし",
+  "pt": "Sem resultados"
+ },
+ "Aucun vin": {
+  "en": "No wine",
+  "de": "Kein Wein",
+  "es": "Sin vinos",
+  "it": "Nessun vino",
+  "ja": "ワインなし",
+  "pt": "Sem vinho"
+ },
+ "Aucun vin conseillé": {
+  "en": "No recommended wine",
+  "de": "Kein empfohlener Wein",
+  "es": "Sin vinos recomendados",
+  "it": "Nessun vino consigliato",
+  "ja": "おすすめワインなし",
+  "pt": "Sem vinhos recomendados"
+ },
+ "Aucun vin ne correspond à ce filtre": {
+  "en": "No wine matches this filter",
+  "de": "Kein Wein passt zu diesem Filter",
+  "es": "Ningún vino coincide con este filtro",
+  "it": "Nessun vino corrisponde a questo filtro",
+  "ja": "この絞り込みに該当するワインはありません",
+  "pt": "Nenhum vinho corresponde a este filtro"
+ },
+ "Aucun vin ne correspond à cette recherche.": {
+  "en": "No wine matches this search.",
+  "de": "Kein Wein passt zu dieser Suche.",
+  "es": "Ningún vino coincide con esta búsqueda.",
+  "it": "Nessun vino corrisponde a questa ricerca.",
+  "ja": "この検索に該当するワインはありません。",
+  "pt": "Nenhum vinho corresponde a esta pesquisa."
+ },
+ "Aucun vin offert": {
+  "en": "No gifted wine",
+  "de": "Kein geschenkter Wein",
+  "es": "Sin vinos regalados",
+  "it": "Nessun vino regalato",
+  "ja": "贈られたワインなし",
+  "pt": "Sem vinhos oferecidos"
+ },
+ "Aucun vin prêt à déguster": {
+  "en": "No wine ready to drink",
+  "de": "Kein trinkfertiger Wein",
+  "es": "Sin vinos listos para beber",
+  "it": "Nessun vino pronto da bere",
+  "ja": "飲み頃のワインなし",
+  "pt": "Sem vinhos prontos a beber"
+ },
+ "Aucune bouteille": {
+  "en": "No bottle",
+  "de": "Keine Flasche",
+  "es": "Ninguna botella",
+  "it": "Nessuna bottiglia",
+  "ja": "ボトルなし",
+  "pt": "Nenhuma garrafa"
+ },
+ "Aucune bouteille reconnue": {
+  "en": "No bottle recognized",
+  "de": "Keine Flasche erkannt",
+  "es": "Ninguna botella reconocida",
+  "it": "Nessuna bottiglia riconosciuta",
+  "ja": "ボトルが見つかりませんでした",
+  "pt": "Nenhuma garrafa reconhecida"
+ },
+ "Aucune bouteille sélectionnée": {
+  "en": "No bottle selected",
+  "de": "Keine Flasche ausgewählt",
+  "es": "Ninguna botella seleccionada",
+  "it": "Nessuna bottiglia selezionata",
+  "ja": "ボトルが選択されていません",
+  "pt": "Nenhuma garrafa selecionada"
+ },
+ "Aucune entrée": {
+  "en": "No entry",
+  "de": "Kein Eintrag",
+  "es": "Sin entradas",
+  "it": "Nessuna voce",
+  "ja": "エントリーなし",
+  "pt": "Sem entradas"
+ },
+ "Aucune sortie": {
+  "en": "No bottles removed",
+  "de": "Keine Abgänge",
+  "es": "Sin salidas",
+  "it": "Nessuna uscita",
+  "ja": "出庫はありません",
+  "pt": "Sem saídas"
+ },
+ "Aucune étiquette détectée": {
+  "en": "No label detected",
+  "de": "Kein Etikett erkannt",
+  "es": "No se detectó ninguna etiqueta",
+  "it": "Nessuna etichetta rilevata",
+  "ja": "ラベルが検出されませんでした",
+  "pt": "Nenhum rótulo detetado"
+ },
+ "Auj.": {
+  "en": "Today",
+  "de": "Heute",
+  "es": "Hoy",
+  "it": "Oggi",
+  "ja": "今日",
+  "pt": "Hoje"
+ },
+ "Aujourd'hui": {
+  "en": "Today",
+  "de": "Heute",
+  "es": "Hoy",
+  "it": "Oggi",
+  "ja": "今日",
+  "pt": "Hoje"
+ },
+ "Aujourd’hui": {
+  "en": "Today",
+  "de": "Heute",
+  "es": "Hoy",
+  "it": "Oggi",
+  "ja": "今日",
+  "pt": "Hoje"
+ },
+ "Autoriser les photos": {
+  "en": "Allow photos",
+  "de": "Fotos erlauben",
+  "es": "Permitir fotos",
+  "it": "Consenti le foto",
+  "ja": "写真へのアクセスを許可",
+  "pt": "Permitir fotos"
+ },
+ "Autre": {
+  "en": "Other",
+  "de": "Andere",
+  "es": "Otro",
+  "it": "Altro",
+  "ja": "その他",
+  "pt": "Outro"
+ },
+ "Autres": {
+  "en": "Other",
+  "de": "Andere",
+  "es": "Otros",
+  "it": "Altro",
+  "ja": "その他",
+  "pt": "Outros"
+ },
+ "Autres types": {
+  "en": "Other types",
+  "de": "Andere Sorten",
+  "es": "Otros tipos",
+  "it": "Altri tipi",
+  "ja": "その他の種類",
+  "pt": "Outros tipos"
+ },
+ "Autres vins": {
+  "en": "Other wines",
+  "de": "Andere Weine",
+  "es": "Otros vinos",
+  "it": "Altri vini",
+  "ja": "その他のワイン",
+  "pt": "Outros vinhos"
+ },
+ "Avant %@": {
+  "en": "Before %@",
+  "de": "Vor %@",
+  "es": "Antes de %@",
+  "it": "Prima del %@",
+  "ja": "%@ より前",
+  "pt": "Antes de %@"
+ },
+ "Avec": {
+  "en": "With",
+  "de": "Mit",
+  "es": "Con",
+  "it": "Con",
+  "ja": "同伴",
+  "pt": "Com"
+ },
+ "Avec %@": {
+  "en": "With %@",
+  "de": "Mit %@",
+  "es": "Con %@",
+  "it": "Con %@",
+  "ja": "%@と",
+  "pt": "Com %@"
+ },
+ "Avec emplacements": {
+  "en": "With slots",
+  "de": "Mit festen Plätzen",
+  "es": "Con huecos",
+  "it": "Con posti",
+  "ja": "定位置あり",
+  "pt": "Com lugares"
+ },
+ "Beaucoup de photos lues aujourd'hui. Les suivantes seront lues demain.": {
+  "en": "Many photos read today. The next ones will be read tomorrow.",
+  "de": "Heute wurden viele Fotos gelesen. Die nächsten werden morgen gelesen.",
+  "es": "Hoy se han leído muchas fotos. Las siguientes se leerán mañana.",
+  "it": "Oggi sono state lette molte foto. Le prossime saranno lette domani.",
+  "ja": "今日は多くの写真を読み取りました。続きは明日読み取られます。",
+  "pt": "Hoje foram lidas muitas fotografias. As seguintes serão lidas amanhã."
+ },
+ "Bienvenue dans Vinarium": {
+  "en": "Welcome to Vinarium",
+  "de": "Willkommen bei Vinarium",
+  "es": "Bienvenido a Vinarium",
+  "it": "Benvenuto in Vinarium",
+  "ja": "Vinariumへようこそ",
+  "pt": "Bem-vindo ao Vinarium"
+ },
+ "Bière": {
+  "en": "Beer",
+  "de": "Bier",
+  "es": "Cerveza",
+  "it": "Birra",
+  "ja": "ビール",
+  "pt": "Cerveja"
+ },
+ "Bières": {
+  "en": "Beers",
+  "de": "Biere",
+  "es": "Cervezas",
+  "it": "Birre",
+  "ja": "ビール",
+  "pt": "Cervejas"
+ },
+ "Blanc": {
+  "en": "White",
+  "de": "Weiß",
+  "es": "Blanco",
+  "it": "Bianco",
+  "ja": "白",
+  "pt": "Branco"
+ },
+ "Blanche": {
+  "en": "Wheat",
+  "de": "Weizen",
+  "es": "Blanca",
+  "it": "Blanche",
+  "ja": "ホワイト",
+  "pt": "Trigo"
+ },
+ "Blancs": {
+  "en": "Whites",
+  "de": "Weißweine",
+  "es": "Blancos",
+  "it": "Bianchi",
+  "ja": "白",
+  "pt": "Brancos"
+ },
+ "Blonde": {
+  "en": "Blonde",
+  "de": "Hell",
+  "es": "Rubia",
+  "it": "Bionda",
+  "ja": "ブロンド",
+  "pt": "Loura"
+ },
+ "Bof, %@/5": {
+  "en": "Meh, %@/5",
+  "de": "Na ja, %@/5",
+  "es": "Regular, %@/5",
+  "it": "Così così, %@/5",
+  "ja": "いまいち、%@/5",
+  "pt": "Mais ou menos, %@/5"
+ },
+ "Bouteille %lld sur %lld": {
+  "en": "Bottle %lld of %lld",
+  "de": "Flasche %lld von %lld",
+  "es": "Botella %lld de %lld",
+  "it": "Bottiglia %lld di %lld",
+  "ja": "%lld本目 / %lld本",
+  "pt": "Garrafa %lld de %lld"
+ },
+ "Bouteille ajoutée avec succès": {
+  "en": "Bottle added successfully",
+  "de": "Flasche erfolgreich hinzugefügt",
+  "es": "Botella añadida correctamente",
+  "it": "Bottiglia aggiunta",
+  "ja": "ボトルを追加しました",
+  "pt": "Garrafa adicionada com sucesso"
+ },
+ "Bouteille déplacée de %@ en %@": {
+  "fr": "Bouteille déplacée de %1$@ en %2$@",
+  "en": "Bottle moved from %1$@ to %2$@",
+  "de": "Flasche von %1$@ nach %2$@ verschoben",
+  "es": "Botella movida de %1$@ a %2$@",
+  "it": "Bottiglia spostata da %1$@ a %2$@",
+  "ja": "ボトルを %1$@ から %2$@ に移動しました",
+  "pt": "Garrafa movida de %1$@ para %2$@"
+ },
+ "Bouteille entière dans le cadre": {
+  "en": "Whole bottle in the frame",
+  "de": "Ganze Flasche im Rahmen",
+  "es": "Botella entera en el marco",
+  "it": "Bottiglia intera nel riquadro",
+  "ja": "ボトル全体を枠内に",
+  "pt": "Garrafa inteira na moldura"
+ },
+ "Bouteille offerte": {
+  "en": "Bottle given away",
+  "de": "Verschenkte Flasche",
+  "es": "Botella regalada",
+  "it": "Bottiglia regalata",
+  "ja": "贈ったボトル",
+  "pt": "Garrafa oferecida"
+ },
+ "Bouteille précédente": {
+  "en": "Previous bottle",
+  "de": "Vorherige Flasche",
+  "es": "Botella anterior",
+  "it": "Bottiglia precedente",
+  "ja": "前のボトル",
+  "pt": "Garrafa anterior"
+ },
+ "Bouteille rangée en cave": {
+  "en": "Bottle placed in the cellar",
+  "de": "Flasche im Weinkeller eingeräumt",
+  "es": "Botella colocada en la bodega",
+  "it": "Bottiglia sistemata in cantina",
+  "ja": "ボトルをセラーに収納しました",
+  "pt": "Garrafa arrumada na adega"
+ },
+ "Bouteilles": {
+  "en": "Bottles",
+  "de": "Flaschen",
+  "es": "Botellas",
+  "it": "Bottiglie",
+  "ja": "ボトル",
+  "pt": "Garrafas"
+ },
+ "Bouteilles %lld à %lld sur %lld": {
+  "en": "Bottles %lld to %lld of %lld",
+  "de": "Flaschen %lld bis %lld von %lld",
+  "es": "Botellas %lld a %lld de %lld",
+  "it": "Bottiglie da %lld a %lld di %lld",
+  "ja": "%lld〜%lld本目 / %lld本",
+  "pt": "Garrafas %lld a %lld de %lld"
+ },
+ "Bouteilles placées": {
+  "en": "Bottles placed",
+  "de": "Platzierte Flaschen",
+  "es": "Botellas colocadas",
+  "it": "Bottiglie posizionate",
+  "ja": "配置済みボトル",
+  "pt": "Garrafas colocadas"
+ },
+ "Brasserie": {
+  "en": "Brewery",
+  "de": "Brauerei",
+  "es": "Cervecería",
+  "it": "Birrificio",
+  "ja": "醸造所",
+  "pt": "Cervejaria"
+ },
+ "Brune": {
+  "en": "Brown",
+  "de": "Dunkel",
+  "es": "Morena",
+  "it": "Bruna",
+  "ja": "ブラウン",
+  "pt": "Escura"
+ },
+ "Brut": {},
+ "Bu": {
+  "en": "Drunk",
+  "de": "Getrunken",
+  "es": "Bebido",
+  "it": "Bevuto",
+  "ja": "飲んだ",
+  "pt": "Bebido"
+ },
+ "Bulles": {
+  "en": "Sparkling",
+  "de": "Schaumweine",
+  "es": "Espumosos",
+  "it": "Bollicine",
+  "ja": "スパークリング",
+  "pt": "Espumantes"
+ },
+ "Cadeau": {
+  "en": "Gift",
+  "de": "Geschenk",
+  "es": "Regalo",
+  "it": "Regalo",
+  "ja": "ギフト",
+  "pt": "Oferta"
+ },
+ "Cadeaux": {
+  "en": "Gifts",
+  "de": "Geschenke",
+  "es": "Regalos",
+  "it": "Regali",
+  "ja": "ギフト",
+  "pt": "Presentes"
+ },
+ "Caisse": {
+  "en": "Case",
+  "de": "Kiste",
+  "es": "Caja",
+  "it": "Cassa",
+  "ja": "ケース",
+  "pt": "Caixa"
+ },
+ "Caisse de %lld": {
+  "en": "Case of %lld",
+  "de": "Kiste mit %lld",
+  "es": "Caja de %lld",
+  "it": "Cassa da %lld",
+  "ja": "%lld本ケース",
+  "pt": "Caixa de %lld"
+ },
+ "Caisse de %lld bouteilles": {
+  "fr": {
+   "one": "Caisse de %lld bouteille",
+   "other": "Caisse de %lld bouteilles"
+  },
+  "en": {
+   "one": "Case of %lld bottle",
+   "other": "Case of %lld bottles"
+  },
+  "de": {
+   "one": "Kiste mit %lld Flasche",
+   "other": "Kiste mit %lld Flaschen"
+  },
+  "es": {
+   "one": "Caja de %lld botella",
+   "other": "Caja de %lld botellas"
+  },
+  "it": {
+   "one": "Cassa da %lld bottiglia",
+   "other": "Cassa da %lld bottiglie"
+  },
+  "ja": {
+   "one": "%lld本入りケース",
+   "other": "%lld本入りケース"
+  },
+  "pt": {
+   "one": "Caixa de %lld garrafa",
+   "other": "Caixa de %lld garrafas"
+  }
+ },
+ "Caisses": {
+  "en": "Cases",
+  "de": "Kisten",
+  "es": "Cajas",
+  "it": "Casse",
+  "ja": "ケース",
+  "pt": "Caixas"
+ },
+ "Capacité totale": {
+  "en": "Total capacity",
+  "de": "Gesamtkapazität",
+  "es": "Capacidad total",
+  "it": "Capacità totale",
+  "ja": "総容量",
+  "pt": "Capacidade total"
+ },
+ "Cave": {
+  "en": "Cellar",
+  "de": "Weinkeller",
+  "es": "Bodega",
+  "it": "Cantina",
+  "ja": "セラー",
+  "pt": "Adega"
+ },
+ "Cave indisponible": {
+  "en": "Cellar unavailable",
+  "de": "Weinkeller nicht verfügbar",
+  "es": "Bodega no disponible",
+  "it": "Cantina non disponibile",
+  "ja": "セラーを表示できません",
+  "pt": "Adega indisponível"
+ },
+ "Cave pleine": {
+  "en": "Full cellar",
+  "de": "Voller Weinkeller",
+  "es": "Bodega llena",
+  "it": "Cantina piena",
+  "ja": "セラーは満杯です",
+  "pt": "Adega cheia"
+ },
+ "Cave principale": {
+  "en": "Main cellar",
+  "de": "Hauptkeller",
+  "es": "Bodega principal",
+  "it": "Cantina principale",
+  "ja": "メインセラー",
+  "pt": "Adega principal"
+ },
+ "Cave vide": {
+  "en": "Empty cellar",
+  "de": "Leerer Weinkeller",
+  "es": "Bodega vacía",
+  "it": "Cantina vuota",
+  "ja": "セラーは空です",
+  "pt": "Adega vazia"
+ },
+ "Caves": {
+  "en": "Cellars",
+  "de": "Weinkeller",
+  "es": "Bodegas",
+  "it": "Cantine",
+  "ja": "セラー",
+  "pt": "Adegas"
+ },
+ "Ce qu'on vous en a dit": {
+  "en": "What you were told about it",
+  "de": "Was man dir erzählt hat",
+  "es": "Lo que te contaron",
+  "it": "Cosa te ne hanno detto",
+  "ja": "聞いた話",
+  "pt": "O que lhe disseram"
+ },
+ "Cette action est irréversible. Le vin sera supprimé de votre collection, de la cave et de toutes les données associées.": {
+  "en": "This action is irreversible. The wine will be removed from your collection, the cellar and all associated data.",
+  "de": "Diese Aktion ist unumkehrbar. Der Wein wird aus deiner Sammlung, dem Keller und allen zugehörigen Daten entfernt.",
+  "es": "Esta acción es irreversible. El vino se eliminará de tu colección, la bodega y todos los datos asociados.",
+  "it": "Questa azione è irreversibile. Il vino sarà rimosso dalla tua collezione, dalla cantina e da tutti i dati associati.",
+  "ja": "この操作は取り消せません。ワインはコレクション、セラー、関連するすべてのデータから削除されます。",
+  "pt": "Esta ação é irreversível. O vinho será removido da sua coleção, da adega e de todos os dados associados."
+ },
+ "Cette cave est pleine": {
+  "en": "This cellar is full",
+  "de": "Dieser Weinkeller ist voll",
+  "es": "Esta bodega está llena",
+  "it": "Questa cantina è piena",
+  "ja": "このセラーは満杯です",
+  "pt": "Esta adega está cheia"
+ },
+ "Cette semaine": {
+  "en": "This week",
+  "de": "Diese Woche",
+  "es": "Esta semana",
+  "it": "Questa settimana",
+  "ja": "今週",
+  "pt": "Esta semana"
+ },
+ "Cette version de Vinarium n'est plus compatible avec le serveur. La dernière version est disponible sur l'App Store.": {
+  "en": "This version of Vinarium is no longer compatible with the server. The latest version is available on the App Store.",
+  "de": "Diese Version von Vinarium ist nicht mehr mit dem Server kompatibel. Die neueste Version ist im App Store verfügbar.",
+  "es": "Esta versión de Vinarium ya no es compatible con el servidor. La última versión está disponible en la App Store.",
+  "it": "Questa versione di Vinarium non è più compatibile con il server. L'ultima versione è disponibile sull'App Store.",
+  "ja": "このバージョンのVinariumはサーバーと互換性がありません。最新版はApp Storeで入手できます。",
+  "pt": "Esta versão do Vinarium já não é compatível com o servidor. A versão mais recente está disponível na App Store."
+ },
+ "Changer de cave": {
+  "en": "Switch cellar",
+  "de": "Weinkeller wechseln",
+  "es": "Cambiar de bodega",
+  "it": "Cambia cantina",
+  "ja": "セラーを切り替え",
+  "pt": "Mudar de adega"
+ },
+ "Chargement": {
+  "en": "Loading",
+  "de": "Wird geladen",
+  "es": "Cargando",
+  "it": "Caricamento",
+  "ja": "読み込み中",
+  "pt": "A carregar"
+ },
+ "Chargement de la cave...": {
+  "en": "Loading the cellar...",
+  "de": "Weinkeller wird geladen...",
+  "es": "Cargando la bodega...",
+  "it": "Caricamento della cantina...",
+  "ja": "セラーを読み込み中...",
+  "pt": "A carregar a adega..."
+ },
+ "Chargement de plus d'événements": {
+  "en": "Loading more events",
+  "de": "Weitere Ereignisse werden geladen",
+  "es": "Cargando más eventos",
+  "it": "Caricamento di altri eventi",
+  "ja": "さらにイベントを読み込み中",
+  "pt": "A carregar mais eventos"
+ },
+ "Chargement de plus de bouteilles": {
+  "en": "Loading more bottles",
+  "de": "Weitere Flaschen werden geladen",
+  "es": "Cargando más botellas",
+  "it": "Caricamento di altre bottiglie",
+  "ja": "さらにボトルを読み込み中",
+  "pt": "A carregar mais garrafas"
+ },
+ "Chargement de plus de vins": {
+  "en": "Loading more wines",
+  "de": "Weitere Weine werden geladen",
+  "es": "Cargando más vinos",
+  "it": "Caricamento di altri vini",
+  "ja": "さらにワインを読み込み中",
+  "pt": "A carregar mais vinhos"
+ },
+ "Chargement...": {
+  "en": "Loading...",
+  "de": "Wird geladen...",
+  "es": "Cargando...",
+  "it": "Caricamento...",
+  "ja": "読み込み中...",
+  "pt": "A carregar..."
+ },
+ "Chateau Margaux": {},
+ "Chateau Margaux 2018": {},
+ "Chercher": {
+  "en": "Search",
+  "de": "Suchen",
+  "es": "Buscar",
+  "it": "Cerca",
+  "ja": "検索",
+  "pt": "Procurar"
+ },
+ "Choisir des places": {
+  "en": "Choose slots",
+  "de": "Plätze wählen",
+  "es": "Elegir huecos",
+  "it": "Scegliere i posti",
+  "ja": "場所を選ぶ",
+  "pt": "Escolher lugares"
+ },
+ "Choisir la cave": {
+  "en": "Choose the cellar",
+  "de": "Keller wählen",
+  "es": "Elegir la bodega",
+  "it": "Scegli la cantina",
+  "ja": "セラーを選ぶ",
+  "pt": "Escolher a adega"
+ },
+ "Choisir un modèle ou définir les dimensions": {
+  "en": "Choose a model or set the dimensions",
+  "de": "Modell wählen oder Maße festlegen",
+  "es": "Elegir un modelo o definir las dimensiones",
+  "it": "Scegliere un modello o definire le dimensioni",
+  "ja": "モデルを選ぶか、サイズを設定",
+  "pt": "Escolher um modelo ou definir as dimensões"
+ },
+ "Choisissez un modèle du commerce ou ajustez les dimensions.": {
+  "en": "Pick a store model or adjust the dimensions.",
+  "de": "Wähle ein Handelsmodell oder passe die Maße an.",
+  "es": "Elige un modelo comercial o ajusta las dimensiones.",
+  "it": "Scegli un modello in commercio o regola le dimensioni.",
+  "ja": "市販モデルを選ぶか、サイズを調整してください。",
+  "pt": "Escolha um modelo comercial ou ajuste as dimensões."
+ },
+ "Cidre": {
+  "en": "Cider",
+  "de": "Cidre",
+  "es": "Sidra",
+  "it": "Sidro",
+  "ja": "シードル",
+  "pt": "Cidra"
+ },
+ "Cidrerie": {
+  "en": "Cidery",
+  "de": "Cidrerie",
+  "es": "Sidrería",
+  "it": "Sidreria",
+  "ja": "シードル醸造所",
+  "pt": "Cidraria"
+ },
+ "Classification": {
+  "en": "Classification",
+  "de": "Klassifizierung",
+  "es": "Clasificación",
+  "it": "Classificazione",
+  "ja": "格付け",
+  "pt": "Classificação"
+ },
+ "Code d'invitation": {
+  "en": "Invitation code",
+  "de": "Einladungscode",
+  "es": "Código de invitación",
+  "it": "Codice d'invito",
+  "ja": "招待コード",
+  "pt": "Código de convite"
+ },
+ "Cognac": {},
+ "Combien de bouteilles ?": {
+  "en": "How many bottles?",
+  "de": "Wie viele Flaschen?",
+  "es": "¿Cuántas botellas?",
+  "it": "Quante bottiglie?",
+  "ja": "ボトルは何本ですか？",
+  "pt": "Quantas garrafas?"
+ },
+ "Commencer": {
+  "en": "Get started",
+  "de": "Loslegen",
+  "es": "Empezar",
+  "it": "Inizia",
+  "ja": "始める",
+  "pt": "Começar"
+ },
+ "Commencer le mois offert": {
+  "en": "Start the free month",
+  "de": "Gratismonat starten",
+  "es": "Empezar el mes gratis",
+  "it": "Inizia il mese gratis",
+  "ja": "無料の1か月を始める",
+  "pt": "Começar o mês grátis"
+ },
+ "Comment s'appelle cette cave ?": {
+  "en": "What is this cellar called?",
+  "de": "Wie heißt dieser Weinkeller?",
+  "es": "¿Cómo se llama esta bodega?",
+  "it": "Come si chiama questa cantina?",
+  "ja": "このセラーの名前は？",
+  "pt": "Como se chama esta adega?"
+ },
+ "Comment souhaitez-vous sortir ce vin ?": {
+  "en": "How would you like to take this wine out?",
+  "de": "Wie möchtest du diesen Wein entnehmen?",
+  "es": "¿Cómo quieres sacar este vino?",
+  "it": "Come vuoi estrarre questo vino?",
+  "ja": "このワインをどのように取り出しますか？",
+  "pt": "Como deseja retirar este vinho?"
+ },
+ "Comment vous appelez-vous ?": {
+  "en": "What's your name?",
+  "de": "Wie heißt du?",
+  "es": "¿Cómo te llamas?",
+  "it": "Come ti chiami?",
+  "ja": "お名前は？",
+  "pt": "Como se chama?"
+ },
+ "Commentaire": {
+  "en": "Comment",
+  "de": "Kommentar",
+  "es": "Comentario",
+  "it": "Commento",
+  "ja": "コメント",
+  "pt": "Comentário"
+ },
+ "Commentaires": {
+  "en": "Comments",
+  "de": "Kommentare",
+  "es": "Comentarios",
+  "it": "Commenti",
+  "ja": "コメント",
+  "pt": "Comentários"
+ },
+ "Comparer les prix": {
+  "en": "Compare prices",
+  "de": "Preise vergleichen",
+  "es": "Comparar precios",
+  "it": "Confronta i prezzi",
+  "ja": "価格を比較",
+  "pt": "Comparar preços"
+ },
+ "Compte": {
+  "en": "Account",
+  "de": "Konto",
+  "es": "Cuenta",
+  "it": "Account",
+  "ja": "アカウント",
+  "pt": "Conta"
+ },
+ "Conditions d’utilisation": {
+  "en": "Terms of use",
+  "de": "Nutzungsbedingungen",
+  "es": "Términos de uso",
+  "it": "Termini d'uso",
+  "ja": "利用規約",
+  "pt": "Termos de utilização"
+ },
+ "Confidentialité": {
+  "en": "Privacy",
+  "de": "Datenschutz",
+  "es": "Privacidad",
+  "it": "Privacy",
+  "ja": "プライバシー",
+  "pt": "Privacidade"
+ },
+ "Configurer une cave": {
+  "en": "Set up a cellar",
+  "de": "Weinkeller einrichten",
+  "es": "Configurar una bodega",
+  "it": "Configura una cantina",
+  "ja": "セラーを設定",
+  "pt": "Configurar uma adega"
+ },
+ "Configurons votre cave en quelques étapes : votre prénom et les dimensions de votre cave.": {
+  "en": "Let's set up your cellar in a few steps: your first name and your cellar's dimensions.",
+  "de": "Richten wir deinen Weinkeller in wenigen Schritten ein: dein Vorname und die Maße deines Kellers.",
+  "es": "Configuremos tu bodega en unos pasos: tu nombre y las dimensiones de tu bodega.",
+  "it": "Configuriamo la tua cantina in pochi passi: il tuo nome e le dimensioni della cantina.",
+  "ja": "数ステップでセラーを設定しましょう: お名前とセラーのサイズ。",
+  "pt": "Vamos configurar a sua adega em poucos passos: o seu nome e as dimensões da adega."
+ },
+ "Confirmer": {
+  "en": "Confirm",
+  "de": "Bestätigen",
+  "es": "Confirmar",
+  "it": "Conferma",
+  "ja": "確認",
+  "pt": "Confirmar"
+ },
+ "Confirmer l'import": {
+  "en": "Confirm import",
+  "de": "Import bestätigen",
+  "es": "Confirmar importación",
+  "it": "Conferma importazione",
+  "ja": "インポートを確認",
+  "pt": "Confirmar importação"
+ },
+ "Connecte-toi pour accéder à ta cave.": {
+  "en": "Sign in to access your cellar.",
+  "de": "Melde dich an, um auf deinen Weinkeller zuzugreifen.",
+  "es": "Inicia sesión para acceder a tu bodega.",
+  "it": "Accedi per accedere alla tua cantina.",
+  "ja": "サインインしてセラーにアクセス。",
+  "pt": "Inicie sessão para aceder à sua adega."
+ },
+ "Connexion impossible": {
+  "en": "Sign-in failed",
+  "de": "Anmeldung fehlgeschlagen",
+  "es": "No se pudo iniciar sesión",
+  "it": "Accesso non riuscito",
+  "ja": "サインインできませんでした",
+  "pt": "Não foi possível iniciar sessão"
+ },
+ "Conseillé": {
+  "en": "Recommended",
+  "de": "Empfohlen",
+  "es": "Recomendado",
+  "it": "Consigliato",
+  "ja": "おすすめ",
+  "pt": "Recomendado"
+ },
+ "Conseillé par": {
+  "en": "Recommended by",
+  "de": "Empfohlen von",
+  "es": "Recomendado por",
+  "it": "Consigliato da",
+  "ja": "推薦者",
+  "pt": "Recomendado por"
+ },
+ "Conseillé par %@": {
+  "en": "Recommended by %@",
+  "de": "Empfohlen von %@",
+  "es": "Recomendado por %@",
+  "it": "Consigliato da %@",
+  "ja": "%@ のおすすめ",
+  "pt": "Recomendado por %@"
+ },
+ "Conseillé par un ami": {
+  "en": "Recommended by a friend",
+  "de": "Von einem Freund empfohlen",
+  "es": "Recomendado por un amigo",
+  "it": "Consigliato da un amico",
+  "ja": "友人からのおすすめ",
+  "pt": "Recomendado por um amigo"
+ },
+ "Conseillés": {
+  "en": "Recommended",
+  "de": "Empfohlen",
+  "es": "Recomendados",
+  "it": "Consigliati",
+  "ja": "おすすめ",
+  "pt": "Recomendados"
+ },
+ "Consommation": {
+  "en": "Consumption",
+  "de": "Verzehr",
+  "es": "Consumo",
+  "it": "Consumo",
+  "ja": "消費",
+  "pt": "Consumo"
+ },
+ "Consommer": {
+  "en": "Consume",
+  "de": "Trinken",
+  "es": "Consumir",
+  "it": "Consuma",
+  "ja": "消費する",
+  "pt": "Consumir"
+ },
+ "Consommé": {
+  "en": "Consumed",
+  "de": "Getrunken",
+  "es": "Consumido",
+  "it": "Consumato",
+  "ja": "消費済み",
+  "pt": "Consumido"
+ },
+ "Consommé le": {
+  "en": "Consumed on",
+  "de": "Getrunken am",
+  "es": "Consumido el",
+  "it": "Consumato il",
+  "ja": "消費日",
+  "pt": "Consumido em"
+ },
+ "Consommé le %@": {
+  "en": "Consumed on %@",
+  "de": "Getrunken am %@",
+  "es": "Consumido el %@",
+  "it": "Consumato il %@",
+  "ja": "消費日 %@",
+  "pt": "Consumido em %@"
+ },
+ "Consommés": {
+  "en": "Consumed",
+  "de": "Getrunken",
+  "es": "Consumidos",
+  "it": "Consumati",
+  "ja": "消費済み",
+  "pt": "Consumidos"
+ },
+ "Consulter la cave": {
+  "en": "View the cellar",
+  "de": "Keller ansehen",
+  "es": "Ver la bodega",
+  "it": "Vedi la cantina",
+  "ja": "セラーを見る",
+  "pt": "Ver a adega"
+ },
+ "Contacts": {
+  "en": "Contacts",
+  "de": "Kontakte",
+  "es": "Contactos",
+  "it": "Contatti",
+  "ja": "連絡先",
+  "pt": "Contactos"
+ },
+ "Continuer": {
+  "en": "Continue",
+  "de": "Weiter",
+  "es": "Continuar",
+  "it": "Continua",
+  "ja": "続ける",
+  "pt": "Continuar"
+ },
+ "Continuer le rangement": {
+  "en": "Keep storing",
+  "de": "Weiter einräumen",
+  "es": "Seguir guardando",
+  "it": "Continua a sistemare",
+  "ja": "収納を続ける",
+  "pt": "Continuar a arrumar"
+ },
+ "Copier": {
+  "en": "Copy",
+  "de": "Kopieren",
+  "es": "Copiar",
+  "it": "Copia",
+  "ja": "コピー",
+  "pt": "Copiar"
+ },
+ "Copier le lien": {
+  "en": "Copy link",
+  "de": "Link kopieren",
+  "es": "Copiar enlace",
+  "it": "Copia link",
+  "ja": "リンクをコピー",
+  "pt": "Copiar ligação"
+ },
+ "Corriger": {
+  "en": "Correct",
+  "de": "Korrigieren",
+  "es": "Corregir",
+  "it": "Correggi",
+  "ja": "修正",
+  "pt": "Corrigir"
+ },
+ "Corriger la bouteille": {
+  "en": "Correct the bottle",
+  "de": "Flasche korrigieren",
+  "es": "Corregir la botella",
+  "it": "Correggi la bottiglia",
+  "ja": "ボトルを修正",
+  "pt": "Corrigir a garrafa"
+ },
+ "Cotes de Provence 2022": {},
+ "Couleur": {
+  "en": "Color",
+  "de": "Farbe",
+  "es": "Color",
+  "it": "Colore",
+  "ja": "色",
+  "pt": "Cor"
+ },
+ "Croissant": {
+  "en": "Ascending",
+  "de": "Aufsteigend",
+  "es": "Ascendente",
+  "it": "Crescente",
+  "ja": "昇順",
+  "pt": "Crescente"
+ },
+ "Créer directement « %@ »": {
+  "en": "Create “%@” right away",
+  "de": "„%@“ direkt anlegen",
+  "es": "Crear «%@» directamente",
+  "it": "Creare subito «%@»",
+  "ja": "「%@」をすぐに作成",
+  "pt": "Criar «%@» diretamente"
+ },
+ "Créer la cave": {
+  "en": "Create cellar",
+  "de": "Weinkeller anlegen",
+  "es": "Crear la bodega",
+  "it": "Crea la cantina",
+  "ja": "セラーを作成",
+  "pt": "Criar a adega"
+ },
+ "Cuvée": {
+  "en": "Cuvée",
+  "de": "Cuvée",
+  "es": "Cuvée",
+  "it": "Cuvée",
+  "ja": "キュヴェ",
+  "pt": "Cuvée"
+ },
+ "Cépages": {
+  "en": "Grape varieties",
+  "de": "Rebsorten",
+  "es": "Variedades de uva",
+  "it": "Vitigni",
+  "ja": "ブドウ品種",
+  "pt": "Castas"
+ },
+ "Daiginjo": {},
+ "Date": {
+  "en": "Date",
+  "de": "Datum",
+  "es": "Fecha",
+  "it": "Data",
+  "ja": "日付",
+  "pt": "Data"
+ },
+ "Date d'achat": {
+  "en": "Purchase date",
+  "de": "Kaufdatum",
+  "es": "Fecha de compra",
+  "it": "Data d'acquisto",
+  "ja": "購入日",
+  "pt": "Data de compra"
+ },
+ "Date de modification": {
+  "en": "Last modified",
+  "de": "Änderungsdatum",
+  "es": "Fecha de modificación",
+  "it": "Data di modifica",
+  "ja": "更新日",
+  "pt": "Data de modificação"
+ },
+ "De %@": {
+  "en": "From %@",
+  "de": "Von %@",
+  "es": "De %@",
+  "it": "Da %@",
+  "ja": "%@から",
+  "pt": "De %@"
+ },
+ "De %@ vers %@": {
+  "fr": "De %1$@ vers %2$@",
+  "en": "From %1$@ to %2$@",
+  "de": "Von %1$@ nach %2$@",
+  "es": "De %1$@ a %2$@",
+  "it": "Da %1$@ a %2$@",
+  "ja": "%1$@から%2$@へ",
+  "pt": "De %1$@ para %2$@"
+ },
+ "De %@ à %@": {
+  "en": "From %1$@ to %2$@",
+  "de": "Von %1$@ bis %2$@",
+  "es": "De %1$@ a %2$@",
+  "it": "Dal %1$@ al %2$@",
+  "ja": "%1$@年から%2$@年まで",
+  "pt": "De %1$@ a %2$@"
+ },
+ "De plus près, étiquettes tournées vers l'appareil, la lecture réussit mieux.": {
+  "en": "Closer up, with the labels facing the camera, reading works better.",
+  "de": "Aus der Nähe und mit den Etiketten zur Kamera gelingt das Lesen besser.",
+  "es": "Más cerca y con las etiquetas hacia la cámara, la lectura funciona mejor.",
+  "it": "Più da vicino, con le etichette rivolte verso la fotocamera, la lettura riesce meglio.",
+  "ja": "もう少し近づき、ラベルをカメラに向けると読み取りやすくなります。",
+  "pt": "Mais perto, com os rótulos virados para a câmara, a leitura resulta melhor."
+ },
+ "Debug": {},
+ "Degré": {
+  "en": "ABV",
+  "de": "Alkoholgehalt",
+  "es": "Graduación",
+  "it": "Gradazione",
+  "ja": "アルコール度数",
+  "pt": "Teor alcoólico"
+ },
+ "Demi-sec": {
+  "en": "Semi-dry",
+  "de": "Halbtrocken",
+  "es": "Semiseco",
+  "it": "Semisecco",
+  "ja": "やや辛口",
+  "pt": "Meio-seco"
+ },
+ "Dernier ajout": {
+  "en": "Last added",
+  "de": "Zuletzt hinzugefügt",
+  "es": "Última incorporación",
+  "it": "Ultima aggiunta",
+  "ja": "最後の追加",
+  "pt": "Última adição"
+ },
+ "Dernière année de garde": {
+  "en": "Last year to drink",
+  "de": "Letztes Trinkjahr",
+  "es": "Último año para beber",
+  "it": "Ultimo anno per berlo",
+  "ja": "飲み頃の最終年",
+  "pt": "Último ano para beber"
+ },
+ "Dernière entrée le %@": {
+  "en": "Last entry on %@",
+  "de": "Letzter Eingang am %@",
+  "es": "Última entrada el %@",
+  "it": "Ultimo ingresso il %@",
+  "ja": "最終入庫 %@",
+  "pt": "Última entrada a %@"
+ },
+ "Dernière sortie le %@": {
+  "en": "Last exit on %@",
+  "de": "Letzter Ausgang am %@",
+  "es": "Última salida el %@",
+  "it": "Ultima uscita il %@",
+  "ja": "最終出庫 %@",
+  "pt": "Última saída a %@"
+ },
+ "Des bouteilles de la caisse restent à ranger.": {
+  "en": "Some bottles of the case still have to be stored.",
+  "de": "Einige Flaschen der Kiste sind noch nicht eingelagert.",
+  "es": "Quedan botellas de la caja por guardar.",
+  "it": "Alcune bottiglie della cassa sono ancora da sistemare.",
+  "ja": "ケースのボトルがまだ残っています。",
+  "pt": "Ainda há garrafas da caixa por guardar."
+ },
+ "Destinataire": {
+  "en": "Recipient",
+  "de": "Empfänger",
+  "es": "Destinatario",
+  "it": "Destinatario",
+  "ja": "受取人",
+  "pt": "Destinatário"
+ },
+ "Dimensions": {
+  "en": "Dimensions",
+  "de": "Maße",
+  "es": "Dimensiones",
+  "it": "Dimensioni",
+  "ja": "サイズ",
+  "pt": "Dimensões"
+ },
+ "Dimensions de la cave": {
+  "en": "Cellar dimensions",
+  "de": "Kellermaße",
+  "es": "Dimensiones de la bodega",
+  "it": "Dimensioni della cantina",
+  "ja": "セラーのサイズ",
+  "pt": "Dimensões da adega"
+ },
+ "Distillerie": {
+  "en": "Distillery",
+  "de": "Brennerei",
+  "es": "Destilería",
+  "it": "Distilleria",
+  "ja": "蒸溜所",
+  "pt": "Destilaria"
+ },
+ "Dites-nous ce qui manque ou ce qui gagnerait à changer.": {
+  "en": "Tell us what is missing or what would be worth changing.",
+  "de": "Sagen Sie uns, was fehlt oder was sich ändern sollte.",
+  "es": "Cuéntanos qué falta o qué convendría cambiar.",
+  "it": "Raccontaci cosa manca o cosa converrebbe cambiare.",
+  "ja": "足りないもの、変えたほうがよい点をお聞かせください。",
+  "pt": "Diga-nos o que falta ou o que vale a pena mudar."
+ },
+ "Domaine": {
+  "en": "Estate",
+  "de": "Weingut",
+  "es": "Bodega",
+  "it": "Tenuta",
+  "ja": "ドメーヌ",
+  "pt": "Quinta"
+ },
+ "Données": {
+  "en": "Data",
+  "de": "Daten",
+  "es": "Datos",
+  "it": "Dati",
+  "ja": "データ",
+  "pt": "Dados"
+ },
+ "Données supplémentaires sur la bouteille : estimation du prix, période de garde, région": {
+  "en": "Extra data on the bottle: price estimate, drinking window, region",
+  "de": "Zusätzliche Angaben zur Flasche: Preisschätzung, Trinkreife, Region",
+  "es": "Datos adicionales de la botella: estimación de precio, periodo de guarda, región",
+  "it": "Dati aggiuntivi sulla bottiglia: stima del prezzo, periodo di conservazione, regione",
+  "ja": "ボトルの追加情報：価格の目安、飲み頃、産地",
+  "pt": "Dados adicionais sobre a garrafa: estimativa de preço, período de guarda, região"
+ },
+ "Doux": {
+  "en": "Sweet",
+  "de": "Süß",
+  "es": "Dulce",
+  "it": "Dolce",
+  "ja": "甘口",
+  "pt": "Doce"
+ },
+ "Dès %@": {
+  "en": "From %@",
+  "de": "Ab %@",
+  "es": "Desde %@",
+  "it": "Dal %@",
+  "ja": "%@年から",
+  "pt": "A partir de %@"
+ },
+ "Découvrir Premium": {
+  "en": "Discover Premium",
+  "de": "Premium entdecken",
+  "es": "Descubrir Premium",
+  "it": "Scopri Premium",
+  "ja": "Premium を見る",
+  "pt": "Descobrir Premium"
+ },
+ "Décrivez ce que vous faisiez et ce qui s'est passé.": {
+  "en": "Describe what you were doing and what happened.",
+  "de": "Beschreiben Sie, was Sie getan haben und was passiert ist.",
+  "es": "Describe qué estabas haciendo y qué ocurrió.",
+  "it": "Descrivi cosa stavi facendo e cosa è successo.",
+  "ja": "何をしていたときに何が起きたかをご記入ください。",
+  "pt": "Descreva o que estava a fazer e o que aconteceu."
+ },
+ "Décroissant": {
+  "en": "Descending",
+  "de": "Absteigend",
+  "es": "Descendente",
+  "it": "Decrescente",
+  "ja": "降順",
+  "pt": "Decrescente"
+ },
+ "Dégustation": {
+  "en": "Tasting",
+  "de": "Verkostung",
+  "es": "Cata",
+  "it": "Degustazione",
+  "ja": "テイスティング",
+  "pt": "Degustação"
+ },
+ "Dégustations": {
+  "en": "Tastings",
+  "de": "Verkostungen",
+  "es": "Catas",
+  "it": "Degustazioni",
+  "ja": "テイスティング",
+  "pt": "Provas"
+ },
+ "Dégustations récentes": {
+  "en": "Recent tastings",
+  "de": "Letzte Verkostungen",
+  "es": "Catas recientes",
+  "it": "Degustazioni recenti",
+  "ja": "最近のテイスティング",
+  "pt": "Degustações recentes"
+ },
+ "Dégusté avec": {
+  "en": "Tasted with",
+  "de": "Verkostet mit",
+  "es": "Catado con",
+  "it": "Degustato con",
+  "ja": "一緒に飲んだ人",
+  "pt": "Degustado com"
+ },
+ "Dégustée": {
+  "en": "Tasted",
+  "de": "Getrunken",
+  "es": "Degustada",
+  "it": "Degustata",
+  "ja": "試飲済み",
+  "pt": "Degustada"
+ },
+ "Dégustée le": {
+  "en": "Tasted on",
+  "de": "Verkostet am",
+  "es": "Degustado el",
+  "it": "Degustato il",
+  "ja": "試飲日",
+  "pt": "Provado a"
+ },
+ "Dégustés avec": {
+  "en": "Tasted with",
+  "de": "Verkostet mit",
+  "es": "Degustados con",
+  "it": "Degustati con",
+  "ja": "一緒に飲んだ人",
+  "pt": "Provados com"
+ },
+ "Déjà bus": {
+  "en": "Already drunk",
+  "de": "Bereits getrunken",
+  "es": "Ya bebidos",
+  "it": "Già bevuti",
+  "ja": "飲んだワイン",
+  "pt": "Já bebidos"
+ },
+ "Déplacer": {
+  "en": "Move",
+  "de": "Verschieben",
+  "es": "Mover",
+  "it": "Sposta",
+  "ja": "移動",
+  "pt": "Mover"
+ },
+ "Déplacée": {
+  "en": "Moved",
+  "de": "Umgestellt",
+  "es": "Movida",
+  "it": "Spostata",
+  "ja": "移動",
+  "pt": "Movida"
+ },
+ "Déplacée par %@": {
+  "en": "Moved by %@",
+  "de": "Umgestellt von %@",
+  "es": "Movida por %@",
+  "it": "Spostata da %@",
+  "ja": "%@が移動",
+  "pt": "Movida por %@"
+ },
+ "Déplier la réserve": {
+  "en": "Unfold the reserve",
+  "de": "Reserve aufklappen",
+  "es": "Desplegar la reserva",
+  "it": "Apri la riserva",
+  "ja": "リザーブを広げる",
+  "pt": "Abrir a reserva"
+ },
+ "Détails": {
+  "en": "Details",
+  "de": "Details",
+  "es": "Detalles",
+  "it": "Dettagli",
+  "ja": "詳細",
+  "pt": "Detalhes"
+ },
+ "E-mail": {
+  "en": "Email",
+  "de": "E-Mail",
+  "es": "Correo",
+  "it": "E-mail",
+  "ja": "メール",
+  "pt": "E-mail"
+ },
+ "Eau-de-vie": {
+  "en": "Eau-de-vie",
+  "de": "Obstbrand",
+  "es": "Aguardiente",
+  "it": "Acquavite",
+  "ja": "オー・ド・ヴィー",
+  "pt": "Aguardente"
+ },
+ "Effacer": {
+  "en": "Clear",
+  "de": "Löschen",
+  "es": "Borrar",
+  "it": "Cancella",
+  "ja": "消去",
+  "pt": "Limpar"
+ },
+ "Effacer la recherche": {
+  "en": "Clear search",
+  "de": "Suche löschen",
+  "es": "Borrar búsqueda",
+  "it": "Cancella ricerca",
+  "ja": "検索をクリア",
+  "pt": "Limpar pesquisa"
+ },
+ "Elle sera posée dans %@, sans emplacement.": {
+  "en": "It will stand in %@, without a slot.",
+  "de": "Sie kommt in %@, ohne festen Platz.",
+  "es": "Se colocará en %@, sin hueco.",
+  "it": "Sarà appoggiata in %@, senza posto.",
+  "ja": "%@に定位置なしで置かれます。",
+  "pt": "Será colocada em %@, sem lugar fixo."
+ },
+ "Elles seront posées dans %@, sans emplacement.": {
+  "en": "They will stand in %@, without a slot.",
+  "de": "Sie kommen in %@, ohne festen Platz.",
+  "es": "Se colocarán en %@, sin hueco.",
+  "it": "Saranno appoggiate in %@, senza posto.",
+  "ja": "%@に定位置なしで置かれます。",
+  "pt": "Serão colocadas em %@, sem lugar fixo."
+ },
+ "Email": {
+  "en": "Email",
+  "de": "E-Mail",
+  "es": "Correo",
+  "it": "E-mail",
+  "ja": "メール",
+  "pt": "E-mail"
+ },
+ "Emplacement": {
+  "en": "Slot",
+  "de": "Stellplatz",
+  "es": "Ubicación",
+  "it": "Posizione",
+  "ja": "位置",
+  "pt": "Posição"
+ },
+ "Emplacement libre %@": {
+  "en": "Free slot %@",
+  "de": "Freier Platz %@",
+  "es": "Sitio libre %@",
+  "it": "Posto libero %@",
+  "ja": "空き %@",
+  "pt": "Lugar livre %@"
+ },
+ "Emplacements par rangée": {
+  "en": "Slots per row",
+  "de": "Plätze pro Reihe",
+  "es": "Huecos por fila",
+  "it": "Posti per fila",
+  "ja": "1行あたりの数",
+  "pt": "Espaços por fila"
+ },
+ "En attente": {
+  "en": "Pending",
+  "de": "Ausstehend",
+  "es": "Pendiente",
+  "it": "In attesa",
+  "ja": "保留中",
+  "pt": "Pendente"
+ },
+ "En cave": {
+  "en": "In cellar",
+  "de": "Im Weinkeller",
+  "es": "En bodega",
+  "it": "In cantina",
+  "ja": "セラー内",
+  "pt": "Na adega"
+ },
+ "En cave depuis %lld ans": {
+  "fr": {
+   "one": "En cave depuis %lld an",
+   "other": "En cave depuis %lld ans"
+  },
+  "en": {
+   "one": "In the cellar for %lld year",
+   "other": "In the cellar for %lld years"
+  },
+  "de": {
+   "one": "Seit %lld Jahr im Keller",
+   "other": "Seit %lld Jahren im Keller"
+  },
+  "es": {
+   "one": "En la bodega desde hace %lld año",
+   "other": "En la bodega desde hace %lld años"
+  },
+  "it": {
+   "one": "In cantina da %lld anno",
+   "other": "In cantina da %lld anni"
+  },
+  "ja": {
+   "one": "セラーに入って%lld年",
+   "other": "セラーに入って%lld年"
+  },
+  "pt": {
+   "one": "Na adega há %lld ano",
+   "other": "Na adega há %lld anos"
+  }
+ },
+ "En cave depuis %lld jours": {
+  "fr": {
+   "one": "En cave depuis %lld jour",
+   "other": "En cave depuis %lld jours"
+  },
+  "en": {
+   "one": "In the cellar for %lld day",
+   "other": "In the cellar for %lld days"
+  },
+  "de": {
+   "one": "Seit %lld Tag im Keller",
+   "other": "Seit %lld Tagen im Keller"
+  },
+  "es": {
+   "one": "En la bodega desde hace %lld día",
+   "other": "En la bodega desde hace %lld días"
+  },
+  "it": {
+   "one": "In cantina da %lld giorno",
+   "other": "In cantina da %lld giorni"
+  },
+  "ja": {
+   "one": "セラーに入って%lld日",
+   "other": "セラーに入って%lld日"
+  },
+  "pt": {
+   "one": "Na adega há %lld dia",
+   "other": "Na adega há %lld dias"
+  }
+ },
+ "En cave depuis %lld mois": {
+  "fr": {
+   "one": "En cave depuis %lld mois",
+   "other": "En cave depuis %lld mois"
+  },
+  "en": {
+   "one": "In the cellar for %lld month",
+   "other": "In the cellar for %lld months"
+  },
+  "de": {
+   "one": "Seit %lld Monat im Keller",
+   "other": "Seit %lld Monaten im Keller"
+  },
+  "es": {
+   "one": "En la bodega desde hace %lld mes",
+   "other": "En la bodega desde hace %lld meses"
+  },
+  "it": {
+   "one": "In cantina da %lld mese",
+   "other": "In cantina da %lld mesi"
+  },
+  "ja": {
+   "one": "セラーに入って%lldか月",
+   "other": "セラーに入って%lldか月"
+  },
+  "pt": {
+   "one": "Na adega há %lld mês",
+   "other": "Na adega há %lld meses"
+  }
+ },
+ "En rejoignant ce foyer, vous partagez les bouteilles de la cave commune et l’historique des entrées et sorties. Les autres membres peuvent aussi voir vos notes, vos commentaires et vos favoris sur ces bouteilles.": {
+  "en": "When you join this household, you share the bottles in the cellar and the history of bottles added and removed. Other members can also see your ratings, comments and favorites for those bottles.",
+  "de": "Wenn du diesem Haushalt beitrittst, teilst du die Flaschen im gemeinsamen Weinkeller und den Verlauf der Zu- und Abgänge. Andere Mitglieder können auch deine Bewertungen, Kommentare und Favoriten zu diesen Flaschen sehen.",
+  "es": "Al unirte a este hogar, compartes las botellas de la bodega común y el historial de entradas y salidas. Los demás miembros también pueden ver tus puntuaciones, comentarios y favoritos de esas botellas.",
+  "it": "Entrando in questa famiglia, condividi le bottiglie della cantina comune e lo storico delle entrate e delle uscite. Gli altri membri possono anche vedere le tue valutazioni, i tuoi commenti e i tuoi preferiti relativi a queste bottiglie.",
+  "ja": "この世帯に参加すると、セラーのボトルと入出庫の履歴が共有されます。他のメンバーは、これらのボトルに対するあなたの評価やコメント、お気に入りの情報も確認できます。",
+  "pt": "Ao juntar-se a este agregado, partilha as garrafas da adega comum e o histórico de entradas e saídas. Os outros membros também podem ver as suas avaliações, comentários e favoritos dessas garrafas."
+ },
+ "Encodage invalide.": {
+  "en": "Invalid encoding.",
+  "de": "Ungültige Kodierung.",
+  "es": "Codificación no válida.",
+  "it": "Codifica non valida.",
+  "ja": "エンコーディングが無効です。",
+  "pt": "Codificação inválida."
+ },
+ "Encore %lld ans de garde": {
+  "fr": {
+   "one": "Encore %lld an de garde",
+   "other": "Encore %lld ans de garde"
+  },
+  "en": {
+   "one": "%lld more year to keep",
+   "other": "%lld more years to keep"
+  },
+  "de": {
+   "one": "Noch %lld Jahr lagerfähig",
+   "other": "Noch %lld Jahre lagerfähig"
+  },
+  "es": {
+   "one": "%lld año más de guarda",
+   "other": "%lld años más de guarda"
+  },
+  "it": {
+   "one": "Ancora %lld anno di affinamento",
+   "other": "Ancora %lld anni di affinamento"
+  },
+  "ja": {
+   "one": "あと%lld年熟成可能",
+   "other": "あと%lld年熟成可能"
+  },
+  "pt": {
+   "one": "Mais %lld ano de guarda",
+   "other": "Mais %lld anos de guarda"
+  }
+ },
+ "Enregistrement…": {
+  "en": "Saving…",
+  "de": "Speichern…",
+  "es": "Guardando…",
+  "it": "Salvataggio…",
+  "ja": "保存中…",
+  "pt": "A guardar…"
+ },
+ "Enregistrer": {
+  "en": "Save",
+  "de": "Speichern",
+  "es": "Guardar",
+  "it": "Salva",
+  "ja": "保存",
+  "pt": "Guardar"
+ },
+ "Entrée": {
+  "en": "In",
+  "de": "Eingang",
+  "es": "Entrada",
+  "it": "Entrata",
+  "ja": "入庫",
+  "pt": "Entrada"
+ },
+ "Entrée en cave": {
+  "en": "Into the cellar",
+  "de": "In den Keller gelegt",
+  "es": "Entrada en la bodega",
+  "it": "Entrata in cantina",
+  "ja": "セラーに入庫",
+  "pt": "Entrada na adega"
+ },
+ "Entrée le": {
+  "en": "Added on",
+  "de": "Hinzugefügt am",
+  "es": "Añadido el",
+  "it": "Aggiunto il",
+  "ja": "追加日",
+  "pt": "Adicionado em"
+ },
+ "Entrées": {
+  "en": "Added",
+  "de": "Zugänge",
+  "es": "Entradas",
+  "it": "Entrate",
+  "ja": "入庫",
+  "pt": "Entradas"
+ },
+ "Envoyer": {
+  "en": "Send",
+  "de": "Senden",
+  "es": "Enviar",
+  "it": "Invia",
+  "ja": "送信",
+  "pt": "Enviar"
+ },
+ "Erreur": {
+  "en": "Error",
+  "de": "Fehler",
+  "es": "Error",
+  "it": "Errore",
+  "ja": "エラー",
+  "pt": "Erro"
+ },
+ "Erreur serveur (%lld)": {
+  "en": "Server error (%lld)",
+  "de": "Serverfehler (%lld)",
+  "es": "Error del servidor (%lld)",
+  "it": "Errore del server (%lld)",
+  "ja": "サーバーエラー (%lld)",
+  "pt": "Erro do servidor (%lld)"
+ },
+ "Export terminé.": {
+  "en": "Export complete.",
+  "de": "Export abgeschlossen.",
+  "es": "Exportación completada.",
+  "it": "Esportazione completata.",
+  "ja": "エクスポートが完了しました。",
+  "pt": "Exportação concluída."
+ },
+ "Exporter": {
+  "en": "Export",
+  "de": "Exportieren",
+  "es": "Exportar",
+  "it": "Esparta",
+  "ja": "エクスポート",
+  "pt": "Exportar"
+ },
+ "Exporter mes données": {
+  "en": "Export my data",
+  "de": "Meine Daten exportieren",
+  "es": "Exportar mis datos",
+  "it": "Esporta i miei dati",
+  "ja": "データをエクスポート",
+  "pt": "Exportar os meus dados"
+ },
+ "Facultatif": {
+  "en": "Optional",
+  "de": "Optional",
+  "es": "Opcional",
+  "it": "Facoltativo",
+  "ja": "任意",
+  "pt": "Opcional"
+ },
+ "Favori": {
+  "en": "Favorite",
+  "de": "Favorit",
+  "es": "Favorito",
+  "it": "Preferito",
+  "ja": "お気に入り",
+  "pt": "Favorito"
+ },
+ "Favoris": {
+  "en": "Favorites",
+  "de": "Favoriten",
+  "es": "Favoritos",
+  "it": "Preferiti",
+  "ja": "お気に入り",
+  "pt": "Favoritos"
+ },
+ "Fermer": {
+  "en": "Close",
+  "de": "Schließen",
+  "es": "Cerrar",
+  "it": "Chiudi",
+  "ja": "閉じる",
+  "pt": "Fechar"
+ },
+ "Fermer la recherche": {
+  "en": "Close search",
+  "de": "Suche schließen",
+  "es": "Cerrar búsqueda",
+  "it": "Chiudi ricerca",
+  "ja": "検索を閉じる",
+  "pt": "Fechar pesquisa"
+ },
+ "Fichier illisible": {
+  "en": "File cannot be read",
+  "de": "Datei nicht lesbar",
+  "es": "Archivo ilegible",
+  "it": "File illeggibile",
+  "ja": "ファイルを読み取れません",
+  "pt": "Ficheiro ilegível"
+ },
+ "Fichier illisible.": {
+  "en": "File cannot be read.",
+  "de": "Datei nicht lesbar.",
+  "es": "Archivo ilegible.",
+  "it": "File illeggibile.",
+  "ja": "ファイルを読み取れません。",
+  "pt": "Ficheiro ilegível."
+ },
+ "Garage, placard, maison de campagne…": {
+  "en": "Garage, cupboard, country house…",
+  "de": "Garage, Schrank, Landhaus…",
+  "es": "Garaje, armario, casa de campo…",
+  "it": "Garage, credenza, casa di campagna…",
+  "ja": "ガレージ、戸棚、別荘…",
+  "pt": "Garagem, armário, casa de campo…"
+ },
+ "Garde": {
+  "en": "Cellaring",
+  "de": "Lagerung",
+  "es": "Guarda",
+  "it": "Invecchiamento",
+  "ja": "熟成",
+  "pt": "Guarda"
+ },
+ "Garde dépassée": {
+  "en": "Past its peak",
+  "de": "Über dem Höhepunkt",
+  "es": "Pasado su apogeo",
+  "it": "Oltre il suo apice",
+  "ja": "飲み頃を過ぎています",
+  "pt": "Passou do auge"
+ },
+ "Garder": {
+  "en": "Keep",
+  "de": "Lagern",
+  "es": "Guardar",
+  "it": "Conservare",
+  "ja": "熟成",
+  "pt": "Guardar"
+ },
+ "Garder cette place": {
+  "en": "Keep this slot",
+  "de": "Diesen Platz behalten",
+  "es": "Mantener este hueco",
+  "it": "Mantieni questo posto",
+  "ja": "この場所のままにする",
+  "pt": "Manter este lugar"
+ },
+ "Gin": {},
+ "Ginjo": {},
+ "Grille": {
+  "en": "Grid",
+  "de": "Raster",
+  "es": "Cuadrícula",
+  "it": "Griglia",
+  "ja": "グリッド",
+  "pt": "Grelha"
+ },
+ "Génère un fichier JSON contenant l'ensemble de tes vins, placements en cave, dégustations, recommandations, cadeaux et historique.": {
+  "en": "Generates a JSON file with all your wines, cellar placements, tastings, recommendations, gifts and history.",
+  "de": "Erzeugt eine JSON-Datei mit all deinen Weinen, Kellerplätzen, Verkostungen, Empfehlungen, Geschenken und dem Verlauf.",
+  "es": "Genera un archivo JSON con todos tus vinos, ubicaciones, catas, recomendaciones, regalos e historial.",
+  "it": "Genera un file JSON con tutti i tuoi vini, posizioni in cantina, degustazioni, consigli, regali e cronologia.",
+  "ja": "すべてのワイン、セラー配置、テイスティング、おすすめ、ギフト、履歴を含むJSONファイルを生成します。",
+  "pt": "Gera um ficheiro JSON com todos os seus vinhos, colocações, degustações, recomendações, ofertas e histórico."
+ },
+ "Générer un code d'invitation": {
+  "en": "Generate an invitation code",
+  "de": "Einladungscode erstellen",
+  "es": "Generar un código de invitación",
+  "it": "Genera un codice d'invito",
+  "ja": "招待コードを生成",
+  "pt": "Gerar um código de convite"
+ },
+ "Générer un nouveau code": {
+  "en": "Generate a new code",
+  "de": "Neuen Code erstellen",
+  "es": "Generar un nuevo código",
+  "it": "Genera un nuovo codice",
+  "ja": "新しいコードを生成",
+  "pt": "Gerar um novo código"
+ },
+ "Hier": {
+  "en": "Yesterday",
+  "de": "Gestern",
+  "es": "Ayer",
+  "it": "Ieri",
+  "ja": "昨日",
+  "pt": "Ontem"
+ },
+ "Historique": {
+  "en": "History",
+  "de": "Verlauf",
+  "es": "Historial",
+  "it": "Cronologia",
+  "ja": "履歴",
+  "pt": "Histórico"
+ },
+ "Historique des entrées et sorties": {
+  "en": "History of entries and exits",
+  "de": "Verlauf der Ein- und Ausgänge",
+  "es": "Historial de entradas y salidas",
+  "it": "Storico di entrate e uscite",
+  "ja": "入出庫の履歴",
+  "pt": "Histórico de entradas e saídas"
+ },
+ "Honjozo": {},
+ "Hors cave": {
+  "en": "Outside the cellar",
+  "de": "Außerhalb des Weinkellers",
+  "es": "Fuera de la bodega",
+  "it": "Fuori cantina",
+  "ja": "セラー外",
+  "pt": "Fora da adega"
+ },
+ "IPA": {},
+ "Identifiant": {
+  "en": "Identifier",
+  "de": "Kennung",
+  "es": "Identificador",
+  "it": "Identificativo",
+  "ja": "識別子",
+  "pt": "Identificador"
+ },
+ "Identification de l'étiquette...": {
+  "en": "Identifying the label...",
+  "de": "Etikett wird erkannt...",
+  "es": "Identificando la etiqueta...",
+  "it": "Identificazione dell'etichetta...",
+  "ja": "ラベルを識別中...",
+  "pt": "A identificar o rótulo..."
+ },
+ "Identifier la bouteille": {
+  "en": "Identify the bottle",
+  "de": "Flasche bestimmen",
+  "es": "Identificar la botella",
+  "it": "Identifica la bottiglia",
+  "ja": "ボトルを特定",
+  "pt": "Identificar a garrafa"
+ },
+ "Identifier ou laisser de côté": {
+  "en": "Identify or leave aside",
+  "de": "Bestimmen oder beiseitelassen",
+  "es": "Identificar o dejar aparte",
+  "it": "Identifica o lascia da parte",
+  "ja": "特定するか、そのままにする",
+  "pt": "Identificar ou deixar de lado"
+ },
+ "Identifier une bouteille": {
+  "en": "Identify a bottle",
+  "de": "Eine Flasche bestimmen",
+  "es": "Identificar una botella",
+  "it": "Identifica una bottiglia",
+  "ja": "ボトルを特定する",
+  "pt": "Identificar uma garrafa"
+ },
+ "Il y a %lld ans": {
+  "en": "%lld years ago",
+  "de": "Vor %lld Jahren",
+  "es": "Hace %lld años",
+  "it": "%lld anni fa",
+  "ja": "%lld年前",
+  "pt": "Há %lld anos"
+ },
+ "Il y a %lld mois": {
+  "en": "%lld months ago",
+  "de": "Vor %lld Monaten",
+  "es": "Hace %lld meses",
+  "it": "%lld mesi fa",
+  "ja": "%lldか月前",
+  "pt": "Há %lld meses"
+ },
+ "Il y a %lld semaines": {
+  "en": "%lld weeks ago",
+  "de": "Vor %lld Wochen",
+  "es": "Hace %lld semanas",
+  "it": "%lld settimane fa",
+  "ja": "%lld週間前",
+  "pt": "Há %lld semanas"
+ },
+ "Il y a un an": {
+  "en": "One year ago",
+  "de": "Vor einem Jahr",
+  "es": "Hace un año",
+  "it": "Un anno fa",
+  "ja": "1年前",
+  "pt": "Há um ano"
+ },
+ "Il y a un mois": {
+  "en": "One month ago",
+  "de": "Vor einem Monat",
+  "es": "Hace un mes",
+  "it": "Un mese fa",
+  "ja": "1か月前",
+  "pt": "Há um mês"
+ },
+ "Image instable": {
+  "en": "Image is shaky",
+  "de": "Bild verwackelt",
+  "es": "Imagen inestable",
+  "it": "Immagine mossa",
+  "ja": "画像がぶれています",
+  "pt": "Imagem instável"
+ },
+ "Image nette": {
+  "en": "Image is sharp",
+  "de": "Bild scharf",
+  "es": "Imagen nítida",
+  "it": "Immagine nitida",
+  "ja": "ピントが合いました",
+  "pt": "Imagem nítida"
+ },
+ "Import terminé : %lld éléments restaurés.": {
+  "en": "Import complete: %lld items restored.",
+  "de": "Import abgeschlossen: %lld Einträge wiederhergestellt.",
+  "es": "Importación completada: %lld elementos restaurados.",
+  "it": "Importazione completata: %lld elementi ripristinati.",
+  "ja": "インポートが完了しました：%lld 件を復元しました。",
+  "pt": "Importação concluída: %lld elementos restaurados."
+ },
+ "Importer": {
+  "en": "Import",
+  "de": "Importieren",
+  "es": "Importar",
+  "it": "Importa",
+  "ja": "インポート",
+  "pt": "Importar"
+ },
+ "Importer / Exporter": {
+  "en": "Import / Export",
+  "de": "Import / Export",
+  "es": "Importar / Exportar",
+  "it": "Importa / Esporta",
+  "ja": "インポート / エクスポート",
+  "pt": "Importar / Exportar"
+ },
+ "Importer un fichier JSON": {
+  "en": "Import a JSON file",
+  "de": "JSON-Datei importieren",
+  "es": "Importar un archivo JSON",
+  "it": "Importa un file JSON",
+  "ja": "JSONファイルをインポート",
+  "pt": "Importar um ficheiro JSON"
+ },
+ "Impossible de préparer l’achat. Réessayez dans un instant.": {
+  "en": "The purchase could not be prepared. Try again in a moment.",
+  "de": "Der Kauf konnte nicht vorbereitet werden. Bitte gleich noch einmal versuchen.",
+  "es": "No se ha podido preparar la compra. Inténtalo de nuevo en un momento.",
+  "it": "Impossibile preparare l’acquisto. Riprova tra un istante.",
+  "ja": "購入を準備できませんでした。しばらくしてからもう一度お試しください。",
+  "pt": "Não foi possível preparar a compra. Tente novamente daqui a pouco."
+ },
+ "Impossible de réduire la cave": {
+  "en": "Can't shrink the cellar",
+  "de": "Weinkeller kann nicht verkleinert werden",
+  "es": "No se puede reducir la bodega",
+  "it": "Impossibile ridurre la cantina",
+  "ja": "セラーを縮小できません",
+  "pt": "Não é possível reduzir a adega"
+ },
+ "Indiquez le nombre de bouteilles de la caisse": {
+  "en": "Enter the number of bottles in the case",
+  "de": "Anzahl der Flaschen in der Kiste angeben",
+  "es": "Indicar el número de botellas de la caja",
+  "it": "Indicare il numero di bottiglie della cassa",
+  "ja": "ケースの本数を入力してください",
+  "pt": "Indicar o número de garrafas da caixa"
+ },
+ "Informations": {
+  "en": "Information",
+  "de": "Informationen",
+  "es": "Información",
+  "it": "Informazioni",
+  "ja": "情報",
+  "pt": "Informações"
+ },
+ "Informations principales": {
+  "en": "Main information",
+  "de": "Wichtigste Infos",
+  "es": "Información principal",
+  "it": "Informazioni principali",
+  "ja": "基本情報",
+  "pt": "Informações principais"
+ },
+ "Invitation": {
+  "en": "Invitation",
+  "de": "Einladung",
+  "es": "Invitación",
+  "it": "Invito",
+  "ja": "招待",
+  "pt": "Convite"
+ },
+ "Invitations": {
+  "en": "Invitations",
+  "de": "Einladungen",
+  "es": "Invitaciones",
+  "it": "Inviti",
+  "ja": "招待",
+  "pt": "Convites"
+ },
+ "Inviter quelqu'un": {
+  "en": "Invite someone",
+  "de": "Jemanden einladen",
+  "es": "Invitar a alguien",
+  "it": "Invita qualcuno",
+  "ja": "誰かを招待",
+  "pt": "Convidar alguém"
+ },
+ "J'ai adoré ❤️": {
+  "en": "Loved it ❤️",
+  "de": "Hat mir sehr gefallen ❤️",
+  "es": "Me encantó ❤️",
+  "it": "L'ho adorato ❤️",
+  "ja": "大好き ❤️",
+  "pt": "Adorei ❤️"
+ },
+ "J'ai adoré, %@/5": {
+  "en": "Loved it, %@/5",
+  "de": "Hat mir sehr gefallen, %@/5",
+  "es": "Me encantó, %@/5",
+  "it": "L'ho adorato, %@/5",
+  "ja": "大好き、%@/5",
+  "pt": "Adorei, %@/5"
+ },
+ "J'ai beaucoup aimé, %@/5": {
+  "en": "Really liked it, %@/5",
+  "de": "Hat mir gut gefallen, %@/5",
+  "es": "Me gustó mucho, %@/5",
+  "it": "Mi è piaciuto molto, %@/5",
+  "ja": "とても良かった、%@/5",
+  "pt": "Gostei muito, %@/5"
+ },
+ "J'aime": {
+  "en": "Favorites",
+  "de": "Favoriten",
+  "es": "Me gusta",
+  "it": "Mi piace",
+  "ja": "お気に入り",
+  "pt": "Gosto"
+ },
+ "Je n'ai pas aimé, %@/5": {
+  "en": "Didn't like it, %@/5",
+  "de": "Hat mir nicht gefallen, %@/5",
+  "es": "No me gustó, %@/5",
+  "it": "Non mi è piaciuto, %@/5",
+  "ja": "好みではない、%@/5",
+  "pt": "Não gostei, %@/5"
+ },
+ "Je saisis moi-même les dimensions": {
+  "en": "I'll enter the dimensions myself",
+  "de": "Ich gebe die Maße selbst ein",
+  "es": "Introduzco las dimensiones yo mismo",
+  "it": "Inserisco io le dimensioni",
+  "ja": "自分でサイズを入力",
+  "pt": "Introduzo eu as dimensões"
+ },
+ "Je te le conseille.": {
+  "en": "I recommend it.",
+  "de": "Ich empfehle ihn dir.",
+  "es": "Te lo recomiendo.",
+  "it": "Te lo consiglio.",
+  "ja": "おすすめです。",
+  "pt": "Recomendo-to."
+ },
+ "Journal": {
+  "en": "Journal",
+  "de": "Verlauf",
+  "es": "Diario",
+  "it": "Diario",
+  "ja": "履歴",
+  "pt": "Diário"
+ },
+ "Journal de la cave": {
+  "en": "Cellar log",
+  "de": "Kellerbuch",
+  "es": "Diario de la bodega",
+  "it": "Registro della cantina",
+  "ja": "セラーの履歴",
+  "pt": "Diário da adega"
+ },
+ "Journal indisponible": {
+  "en": "Cellar log unavailable",
+  "de": "Kellerbuch nicht verfügbar",
+  "es": "Diario no disponible",
+  "it": "Registro non disponibile",
+  "ja": "履歴を表示できません",
+  "pt": "Diário indisponível"
+ },
+ "Junmai": {},
+ "Jusqu'en %@": {
+  "en": "Until %@",
+  "de": "Bis %@",
+  "es": "Hasta %@",
+  "it": "Fino al %@",
+  "ja": "%@年まで",
+  "pt": "Até %@"
+ },
+ "Jusqu'à": {
+  "en": "Until",
+  "de": "Bis",
+  "es": "Hasta",
+  "it": "Fino a",
+  "ja": "まで",
+  "pt": "Até"
+ },
+ "Jusqu’en %@": {
+  "en": "Until %@",
+  "de": "Bis %@",
+  "es": "Hasta %@",
+  "it": "Fino al %@",
+  "ja": "%@年まで",
+  "pt": "Até %@"
+ },
+ "Jusqu’à 10 caves de 2 600 emplacements, avec la place de chaque bouteille.": {
+  "en": "Up to 10 cellars of 2,600 slots, with the place of every bottle.",
+  "de": "Bis zu 10 Weinkeller mit 2.600 Plätzen, mit dem Platz jeder Flasche.",
+  "es": "Hasta 10 bodegas de 2600 huecos, con el lugar de cada botella.",
+  "it": "Fino a 10 cantine da 2.600 posti, con il posto di ogni bottiglia.",
+  "ja": "最大10か所、各2,600本分のグリッドで、各ボトルの場所がわかります。",
+  "pt": "Até 10 adegas de 2600 lugares, com o lugar de cada garrafa."
+ },
+ "Jusqu’à 24 bouteilles sur une seule photo, et chaque fiche se remplit.": {
+  "en": "Up to 24 bottles in a single photo, and every wine sheet fills itself in.",
+  "de": "Bis zu 24 Flaschen auf einem Foto, und jedes Datenblatt füllt sich aus.",
+  "es": "Hasta 24 botellas en una sola foto, y cada ficha se completa.",
+  "it": "Fino a 24 bottiglie in una sola foto, e ogni scheda si compila.",
+  "ja": "1枚の写真で最大24本まで、各ワインの情報が入力されます。",
+  "pt": "Até 24 garrafas numa só foto, e cada ficha fica preenchida."
+ },
+ "Juste enregistrer": {
+  "en": "Just save",
+  "de": "Nur speichern",
+  "es": "Solo guardar",
+  "it": "Salva soltanto",
+  "ja": "保存のみ",
+  "pt": "Apenas guardar"
+ },
+ "Kura": {},
+ "L'IA n'a reconnu aucune bouteille dans ce texte. Un domaine, une cuvée ou un millésime l'aident à la trouver.": {
+  "en": "The AI recognized no bottle in this text. An estate, a cuvée or a vintage helps it find one.",
+  "de": "Die KI hat in diesem Text keine Flasche erkannt. Ein Weingut, eine Cuvée oder ein Jahrgang helfen ihr, sie zu finden.",
+  "es": "La IA no reconoció ninguna botella en este texto. Una bodega, una cuvée o una añada la ayudan a encontrarla.",
+  "it": "L'IA non ha riconosciuto alcuna bottiglia in questo testo. Una tenuta, una cuvée o un'annata la aiutano a trovarla.",
+  "ja": "このテキストからボトルを認識できませんでした。生産者、キュヴェ、ヴィンテージがあると見つけやすくなります。",
+  "pt": "A IA não reconheceu nenhuma garrafa neste texto. Um produtor, uma cuvée ou uma colheita ajudam a encontrá-la."
+ },
+ "L'IA n'a rien trouvé à identifier ici. Réessaie avec une photo plus nette.": {
+  "en": "The AI found nothing to identify here. Try again with a sharper photo.",
+  "de": "Die KI konnte hier nichts erkennen. Versuche es mit einem schärferen Foto.",
+  "es": "La IA no encontró nada que identificar aquí. Prueba con una foto más nítida.",
+  "it": "L'IA non ha trovato nulla da identificare. Riprova con una foto più nitida.",
+  "ja": "AIは識別できるものを見つけられませんでした。より鮮明な写真で再試行してください。",
+  "pt": "A IA não encontrou nada para identificar aqui. Tente com uma foto mais nítida."
+ },
+ "L'historique apparaîtra ici": {
+  "en": "History will appear here",
+  "de": "Der Verlauf erscheint hier",
+  "es": "El historial aparecerá aquí",
+  "it": "Lo storico apparirà qui",
+  "ja": "履歴がここに表示されます",
+  "pt": "O histórico aparecerá aqui"
+ },
+ "L'import remplace l'ensemble de tes données par celles du fichier. Continuer ?": {
+  "en": "Importing replaces all your data with the file's. Continue?",
+  "de": "Der Import ersetzt all deine Daten durch die der Datei. Fortfahren?",
+  "es": "La importación reemplaza todos tus datos por los del archivo. ¿Continuar?",
+  "it": "L'importazione sostituisce tutti i tuoi dati con quelli del file. Continuare?",
+  "ja": "インポートはすべてのデータをファイルの内容で置き換えます。続けますか？",
+  "pt": "A importação substitui todos os seus dados pelos do ficheiro. Continuar?"
+ },
+ "La bouteille attendra hors cave.": {
+  "en": "The bottle waits outside the cellar.",
+  "de": "Die Flasche wartet außerhalb des Weinkellers.",
+  "es": "La botella esperará fuera de la bodega.",
+  "it": "La bottiglia resterà fuori cantina.",
+  "ja": "ボトルはセラー外に置かれます。",
+  "pt": "A garrafa espera fora da adega."
+ },
+ "La bouteille ira dans %@.": {
+  "en": "The bottle will go in %@.",
+  "de": "Die Flasche kommt in %@.",
+  "es": "La botella irá a %@.",
+  "it": "La bottiglia andrà in %@.",
+  "ja": "ボトルは%@に入ります。",
+  "pt": "A garrafa irá para %@."
+ },
+ "La bouteille n'a pas changé de place.": {
+  "en": "The bottle hasn't moved.",
+  "de": "Die Flasche wurde nicht bewegt.",
+  "es": "La botella no ha cambiado de sitio.",
+  "it": "La bottiglia non ha cambiato posto.",
+  "ja": "ボトルの場所は変わっていません。",
+  "pt": "A garrafa não mudou de lugar."
+ },
+ "La bouteille ne sera pas ajoutée.": {
+  "en": "The bottle will not be added.",
+  "de": "Die Flasche wird nicht hinzugefügt.",
+  "es": "La botella no se añadirá.",
+  "it": "La bottiglia non verrà aggiunta.",
+  "ja": "ボトルは追加されません。",
+  "pt": "A garrafa não será adicionada."
+ },
+ "La bouteille sera rangée dans %@.": {
+  "en": "The bottle will be stored in %@.",
+  "de": "Die Flasche kommt in %@.",
+  "es": "La botella se guardará en %@.",
+  "it": "La bottiglia sarà sistemata in %@.",
+  "ja": "ボトルは%@に収納されます。",
+  "pt": "A garrafa será guardada em %@."
+ },
+ "La caisse ne sera pas ajoutée.": {
+  "en": "The case will not be added.",
+  "de": "Die Kiste wird nicht hinzugefügt.",
+  "es": "La caja no se añadirá.",
+  "it": "La cassa non verrà aggiunta.",
+  "ja": "ケースは追加されません。",
+  "pt": "A caixa não será adicionada."
+ },
+ "La cave est toujours là": {
+  "en": "The cellar is still here",
+  "de": "Der Weinkeller ist noch da",
+  "es": "La bodega sigue aquí",
+  "it": "La cantina è ancora qui",
+  "ja": "セラーはそのまま残っています",
+  "pt": "A adega continua aqui"
+ },
+ "La cave est vide": {
+  "en": "Your cellar is empty",
+  "de": "Der Keller ist leer",
+  "es": "La bodega está vacía",
+  "it": "La cantina è vuota",
+  "ja": "セラーは空です",
+  "pt": "A adega está vazia"
+ },
+ "La photo n'a pas pu être analysée. Elle peut être relue sans la reprendre.": {
+  "en": "The photo couldn't be analysed. It can be read again without retaking it.",
+  "de": "Das Foto konnte nicht ausgewertet werden. Es kann ohne neue Aufnahme erneut gelesen werden.",
+  "es": "No se ha podido analizar la foto. Puede leerse de nuevo sin repetirla.",
+  "it": "La foto non è stata analizzata. Può essere riletta senza rifarla.",
+  "ja": "写真を解析できませんでした。撮り直さずに、もう一度読み取れます。",
+  "pt": "Não foi possível analisar a foto. Pode ser lida de novo sem a repetir."
+ },
+ "La semaine dernière": {
+  "en": "Last week",
+  "de": "Letzte Woche",
+  "es": "La semana pasada",
+  "it": "La settimana scorsa",
+  "ja": "先週",
+  "pt": "Semana passada"
+ },
+ "La version de l'application et le modèle d'appareil accompagnent le message. Ni votre nom ni votre adresse e-mail ne sont transmis.": {
+  "en": "The app version and the device model travel with the message. Neither your name nor your email address is sent.",
+  "de": "Die App-Version und das Gerätemodell werden mitgesendet. Weder Ihr Name noch Ihre E-Mail-Adresse werden übermittelt.",
+  "es": "La versión de la aplicación y el modelo del dispositivo acompañan al mensaje. No se envían ni tu nombre ni tu correo electrónico.",
+  "it": "La versione dell'app e il modello del dispositivo accompagnano il messaggio. Né il tuo nome né il tuo indirizzo email vengono inviati.",
+  "ja": "アプリのバージョンと端末の機種が一緒に送信されます。氏名とメールアドレスは送信されません。",
+  "pt": "A versão da aplicação e o modelo do dispositivo acompanham a mensagem. Nem o seu nome nem o seu endereço de e-mail são enviados."
+ },
+ "Laisser en caisse": {
+  "en": "Leave in the case",
+  "de": "In der Kiste lassen",
+  "es": "Dejar en la caja",
+  "it": "Lasciare nella cassa",
+  "ja": "ケースのまま置く",
+  "pt": "Deixar na caixa"
+ },
+ "Lampe": {
+  "en": "Flashlight",
+  "de": "Taschenlampe",
+  "es": "Linterna",
+  "it": "Torcia",
+  "ja": "ライト",
+  "pt": "Lanterna"
+ },
+ "Le code ne pourra plus être utilisé pour rejoindre le foyer.": {
+  "en": "The code can no longer be used to join the household.",
+  "de": "Der Code kann nicht mehr zum Beitritt verwendet werden.",
+  "es": "El código ya no podrá usarse para unirse al hogar.",
+  "it": "Il codice non potrà più essere usato per unirsi alla famiglia.",
+  "ja": "このコードは世帯への参加に使えなくなります。",
+  "pt": "O código deixará de poder ser usado para entrar no agregado."
+ },
+ "Le scan d’étiquette reconnaît vos bouteilles et enrichit leur fiche. Passez en Premium pour scanner sans limite.": {
+  "en": "Label scanning recognizes your bottles and fills in their details. Go Premium to scan without limits.",
+  "de": "Die Etikett-Erkennung erkennt deine Flaschen und füllt ihre Details aus. Wechsle zu Premium für unbegrenztes Scannen.",
+  "es": "El escaneo de etiquetas reconoce tus botellas y completa su ficha. Pásate a Premium para escanear sin límite.",
+  "it": "La scansione dell'etichetta riconosce le bottiglie e ne compila la scheda. Passa a Premium per scansioni illimitate.",
+  "ja": "ラベルスキャンはボトルを認識し情報を自動入力します。Premiumで無制限にスキャン。",
+  "pt": "A digitalização de rótulos reconhece as garrafas e preenche a ficha. Mude para Premium para digitalizar sem limites."
+ },
+ "Lecture des étiquettes": {
+  "en": "Reading the labels",
+  "de": "Etiketten werden gelesen",
+  "es": "Lectura de las etiquetas",
+  "it": "Lettura delle etichette",
+  "ja": "ラベルを読み取り中",
+  "pt": "Leitura dos rótulos"
+ },
+ "Lecture impossible": {
+  "en": "Couldn't read the photo",
+  "de": "Foto nicht lesbar",
+  "es": "No se ha podido leer",
+  "it": "Lettura non riuscita",
+  "ja": "読み取れませんでした",
+  "pt": "Não foi possível ler"
+ },
+ "Les %lld premiers résultats sur %lld": {
+  "en": "The first %lld results out of %lld",
+  "de": "Die ersten %lld von %lld Ergebnissen",
+  "es": "Los %lld primeros resultados de %lld",
+  "it": "I primi %lld risultati su %lld",
+  "ja": "全%2$lld件中、最初の%1$lld件",
+  "pt": "Os %lld primeiros resultados de %lld"
+ },
+ "Les autres bouteilles pourront être rangées plus tard.": {
+  "en": "The other bottles can be stored later.",
+  "de": "Die übrigen Flaschen können später eingeräumt werden.",
+  "es": "Las demás botellas podrán guardarse más tarde.",
+  "it": "Le altre bottiglie potranno essere sistemate più tardi.",
+  "ja": "残りのボトルは後で収納できます。",
+  "pt": "As outras garrafas podem ser arrumadas mais tarde."
+ },
+ "Les corrections sont conservées.": {
+  "en": "The corrections are kept.",
+  "de": "Die Korrekturen bleiben erhalten.",
+  "es": "Las correcciones se conservan.",
+  "it": "Le correzioni sono conservate.",
+  "ja": "修正内容は保持されています。",
+  "pt": "As correções foram mantidas."
+ },
+ "Les entrées et sorties de bouteilles apparaîtront ici.": {
+  "en": "Bottles you add or remove will appear here.",
+  "de": "Hier erscheinen die Flaschen, die du einlagerst oder entnimmst.",
+  "es": "Aquí aparecerán las entradas y salidas de botellas.",
+  "it": "Qui vedrai le bottiglie aggiunte o prelevate.",
+  "ja": "ボトルの入庫と出庫の履歴がここに表示されます。",
+  "pt": "As entradas e saídas de garrafas vão aparecer aqui."
+ },
+ "Les membres du foyer voient les bouteilles de la cave commune et l’historique des entrées et sorties. Ils peuvent aussi voir les notes, les commentaires et les favoris sur ces bouteilles.": {
+  "en": "Household members can see the bottles in the shared cellar and the history of bottles added and removed. They can also see ratings, comments and favorites for those bottles.",
+  "de": "Die Mitglieder des Haushalts sehen die Flaschen im gemeinsamen Weinkeller und den Verlauf der Zu- und Abgänge. Sie können auch Bewertungen, Kommentare und Favoriten zu diesen Flaschen sehen.",
+  "es": "Los miembros del hogar ven las botellas de la bodega compartida y el historial de entradas y salidas. También pueden ver las puntuaciones, los comentarios y los favoritos de esas botellas.",
+  "it": "I membri della famiglia vedono le bottiglie della cantina condivisa e lo storico delle entrate e delle uscite. Possono anche vedere le valutazioni, i commenti e i preferiti relativi a queste bottiglie.",
+  "ja": "世帯のメンバーは、共有セラーのボトルと入出庫の履歴を確認できます。これらのボトルの評価やコメント、お気に入りの情報も確認できます。",
+  "pt": "Os membros do agregado veem as garrafas da adega partilhada e o histórico de entradas e saídas. Também podem ver as avaliações, os comentários e os favoritos dessas garrafas."
+ },
+ "Les offres ne sont pas disponibles pour le moment.": {
+  "en": "Offers aren't available right now.",
+  "de": "Angebote sind derzeit nicht verfügbar.",
+  "es": "Las ofertas no están disponibles ahora mismo.",
+  "it": "Le offerte non sono disponibili al momento.",
+  "ja": "現在オファーは利用できません。",
+  "pt": "As ofertas não estão disponíveis de momento."
+ },
+ "Les personnes qui partagent la cave en profitent, sans payer en plus.": {
+  "en": "Everyone who shares the cellar has it, at no extra cost.",
+  "de": "Alle, die den Weinkeller teilen, nutzen es ohne Aufpreis.",
+  "es": "Quienes comparten la bodega lo disfrutan sin pagar más.",
+  "it": "Chi condivide la cantina ne beneficia, senza costi aggiuntivi.",
+  "ja": "セラーを共有する人は追加料金なしで利用できます。",
+  "pt": "Quem partilha a adega beneficia, sem pagar mais."
+ },
+ "Les places n'ont pas pu être lues.": {
+  "en": "The slots couldn't be read.",
+  "de": "Die Plätze konnten nicht geladen werden.",
+  "es": "No se han podido leer los huecos.",
+  "it": "Non è stato possibile leggere i posti.",
+  "ja": "空き場所を読み込めませんでした。",
+  "pt": "Não foi possível ler os lugares."
+ },
+ "Les rangées sont étiquetées de A à Z (26 au maximum).": {
+  "en": "Rows are labeled A to Z (26 maximum).",
+  "de": "Reihen werden von A bis Z beschriftet (maximal 26).",
+  "es": "Las filas se etiquetan de la A a la Z (26 como máximo).",
+  "it": "Le file sono etichettate dalla A alla Z (massimo 26).",
+  "ja": "行はAからZでラベル付けされます（最大26）。",
+  "pt": "As filas são identificadas de A a Z (máximo 26)."
+ },
+ "Les vins conseillés par vos amis apparaîtront ici": {
+  "en": "Wines recommended by your friends will appear here",
+  "de": "Von deinen Freunden empfohlene Weine erscheinen hier",
+  "es": "Los vinos recomendados por tus amigos aparecerán aquí",
+  "it": "I vini consigliati dai tuoi amici appariranno qui",
+  "ja": "友人がおすすめするワインがここに表示されます",
+  "pt": "Os vinhos recomendados pelos seus amigos aparecerão aqui"
+ },
+ "Les vins qu'on vous a offerts apparaîtront ici": {
+  "en": "Wines you were given will appear here",
+  "de": "Dir geschenkte Weine erscheinen hier",
+  "es": "Los vinos que te han regalado aparecerán aquí",
+  "it": "I vini che ti sono stati regalati appariranno qui",
+  "ja": "贈られたワインがここに表示されます",
+  "pt": "Os vinhos que lhe ofereceram aparecerão aqui"
+ },
+ "Les vins, les emplacements et les notes sont gardés. Un abonnement permet de les compléter à nouveau.": {
+  "en": "The wines, their places and the notes are kept. A subscription lets them grow again.",
+  "de": "Weine, Plätze und Notizen bleiben erhalten. Mit einem Abo lassen sie sich wieder ergänzen.",
+  "es": "Los vinos, sus ubicaciones y las notas se conservan. Una suscripción permite volver a completarlos.",
+  "it": "I vini, le posizioni e le note sono conservati. Un abbonamento permette di completarli di nuovo.",
+  "ja": "ワイン、収納場所、メモは保存されています。サブスクリプションで再び編集できます。",
+  "pt": "Os vinhos, as posições e as notas são guardados. Uma subscrição permite voltar a completá-los."
+ },
+ "Lien copié": {
+  "en": "Link copied",
+  "de": "Link kopiert",
+  "es": "Enlace copiado",
+  "it": "Link copiato",
+  "ja": "リンクをコピーしました",
+  "pt": "Ligação copiada"
+ },
+ "Lieu": {
+  "en": "Place",
+  "de": "Ort",
+  "es": "Lugar",
+  "it": "Luogo",
+  "ja": "場所",
+  "pt": "Local"
+ },
+ "Lieu de dégustation": {
+  "en": "Where tasted",
+  "de": "Ort der Verkostung",
+  "es": "Lugar de la degustación",
+  "it": "Luogo della degustazione",
+  "ja": "試飲場所",
+  "pt": "Local da prova"
+ },
+ "Lieux sur le plan": {
+  "en": "Places on the map",
+  "de": "Orte auf der Karte",
+  "es": "Lugares en el mapa",
+  "it": "Luoghi sulla mappa",
+  "ja": "地図上の場所",
+  "pt": "Locais no mapa"
+ },
+ "Liqueur": {
+  "en": "Liqueur",
+  "de": "Likör",
+  "es": "Licor",
+  "it": "Liquore",
+  "ja": "リキュール",
+  "pt": "Licor"
+ },
+ "Liste d’envies": {
+  "en": "Wish list",
+  "de": "Wunschliste",
+  "es": "Lista de deseos",
+  "it": "Lista dei desideri",
+  "ja": "ほしいワイン",
+  "pt": "Lista de desejos"
+ },
+ "L’abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période en cours. La gestion et la résiliation se font dans les réglages du compte App Store.": {
+  "en": "The subscription renews automatically unless canceled at least 24 hours before the end of the current period. Manage and cancel it in your App Store account settings.",
+  "de": "Das Abonnement verlängert sich automatisch, sofern es nicht mindestens 24 Stunden vor Ende des laufenden Zeitraums gekündigt wird. Verwaltung und Kündigung erfolgen in den App-Store-Kontoeinstellungen.",
+  "es": "La suscripción se renueva automáticamente salvo cancelación al menos 24 horas antes del fin del período actual. La gestión y cancelación se hacen en los ajustes de la cuenta de App Store.",
+  "it": "L'abbonamento si rinnova automaticamente salvo disdetta almeno 24 ore prima della fine del periodo in corso. Gestione e disdetta si effettuano nelle impostazioni dell'account App Store.",
+  "ja": "サブスクリプションは、現在の期間終了の24時間以上前に解約しない限り自動更新されます。管理と解約はApp Storeアカウント設定で行います。",
+  "pt": "A subscrição renova-se automaticamente salvo cancelamento pelo menos 24 horas antes do fim do período atual. A gestão e o cancelamento fazem-se nas definições da conta App Store."
+ },
+ "L’achat a bien été enregistré par Apple, mais nous n’avons pas pu l’activer. Rouvrez l’app dans un instant : il sera repris automatiquement. Si rien ne change, touchez « Restaurer mes achats ».": {
+  "en": "Apple recorded the purchase, but it could not be activated. Reopen the app in a moment: it will be picked up automatically. If nothing changes, tap “Restore purchases”.",
+  "de": "Apple hat den Kauf erfasst, er konnte aber nicht aktiviert werden. Öffne die App gleich noch einmal: Der Kauf wird automatisch übernommen. Ändert sich nichts, tippe auf „Käufe wiederherstellen“.",
+  "es": "Apple ha registrado la compra, pero no se ha podido activar. Vuelve a abrir la app en un momento: se recuperará automáticamente. Si nada cambia, toca «Restaurar compras».",
+  "it": "Apple ha registrato l’acquisto, ma non è stato possibile attivarlo. Riapri l’app tra un istante: verrà ripreso automaticamente. Se non cambia nulla, tocca «Ripristina acquisti».",
+  "ja": "Apple は購入を記録しましたが、有効化できませんでした。しばらくしてからアプリを開き直してください。自動的に反映されます。変わらない場合は「購入を復元」をタップしてください。",
+  "pt": "A Apple registou a compra, mas não foi possível ativá-la. Reabra a app daqui a pouco: será retomada automaticamente. Se nada mudar, toque em «Restaurar compras»."
+ },
+ "L’achat est en attente d’approbation.": {
+  "en": "The purchase is awaiting approval.",
+  "de": "Der Kauf wartet auf Genehmigung.",
+  "es": "La compra está pendiente de aprobación.",
+  "it": "L’acquisto è in attesa di approvazione.",
+  "ja": "購入は承認待ちです。",
+  "pt": "A compra aguarda aprovação."
+ },
+ "Ma Cave": {
+  "en": "My Cellar",
+  "de": "Mein Weinkeller",
+  "es": "Mi bodega",
+  "it": "La mia cantina",
+  "ja": "マイセラー",
+  "pt": "A minha adega"
+ },
+ "Ma dégustation": {
+  "en": "My tasting",
+  "de": "Meine Verkostung",
+  "es": "Mi cata",
+  "it": "La mia degustazione",
+  "ja": "テイスティング",
+  "pt": "A minha prova"
+ },
+ "Membre du foyer": {
+  "en": "Household member",
+  "de": "Haushaltsmitglied",
+  "es": "Miembro del hogar",
+  "it": "Membro della famiglia",
+  "ja": "世帯メンバー",
+  "pt": "Membro do agregado"
+ },
+ "Membres du foyer": {
+  "en": "Household members",
+  "de": "Haushaltsmitglieder",
+  "es": "Miembros del hogar",
+  "it": "Membri della famiglia",
+  "ja": "世帯メンバー",
+  "pt": "Membros do agregado"
+ },
+ "Merci, votre message nous aide à améliorer l'application.": {
+  "en": "Thank you, this message helps improve the app.",
+  "de": "Vielen Dank, diese Nachricht hilft, die App zu verbessern.",
+  "es": "Gracias, este mensaje ayuda a mejorar la aplicación.",
+  "it": "Grazie, questo messaggio aiuta a migliorare l'app.",
+  "ja": "ありがとうございます。いただいたメッセージはアプリの改善に役立ちます。",
+  "pt": "Obrigado, esta mensagem ajuda a melhorar a aplicação."
+ },
+ "Mes Vins": {
+  "en": "My Wines",
+  "de": "Meine Weine",
+  "es": "Mis vinos",
+  "it": "I miei vini",
+  "ja": "マイワイン",
+  "pt": "Os meus vinhos"
+ },
+ "Mes favoris": {
+  "en": "My favorites",
+  "de": "Meine Favoriten",
+  "es": "Mis favoritos",
+  "it": "I miei preferiti",
+  "ja": "マイお気に入り",
+  "pt": "Os meus favoritos"
+ },
+ "Mes impressions": {
+  "en": "My impressions",
+  "de": "Meine Eindrücke",
+  "es": "Mis impresiones",
+  "it": "Le mie impressioni",
+  "ja": "感想",
+  "pt": "As minhas impressões"
+ },
+ "Mes notes": {
+  "en": "My notes",
+  "de": "Meine Notizen",
+  "es": "Mis notas",
+  "it": "Le mie note",
+  "ja": "マイノート",
+  "pt": "As minhas notas"
+ },
+ "Mes préférés": {
+  "en": "My favorites",
+  "de": "Meine Favoriten",
+  "es": "Mis favoritos",
+  "it": "I miei preferiti",
+  "ja": "お気に入り",
+  "pt": "Os meus favoritos"
+ },
+ "Message envoyé": {
+  "en": "Message sent",
+  "de": "Nachricht gesendet",
+  "es": "Mensaje enviado",
+  "it": "Messaggio inviato",
+  "ja": "メッセージを送信しました",
+  "pt": "Mensagem enviada"
+ },
+ "Mettre à jour": {
+  "en": "Update",
+  "de": "Aktualisieren",
+  "es": "Actualizar",
+  "it": "Aggiorna",
+  "ja": "アップデート",
+  "pt": "Atualizar"
+ },
+ "Millésime": {
+  "en": "Vintage",
+  "de": "Jahrgang",
+  "es": "Añada",
+  "it": "Annata",
+  "ja": "ヴィンテージ",
+  "pt": "Colheita"
+ },
+ "Millésimes": {
+  "en": "Vintages",
+  "de": "Jahrgänge",
+  "es": "Añadas",
+  "it": "Annate",
+  "ja": "ヴィンテージ",
+  "pt": "Safras"
+ },
+ "Mise à jour requise": {
+  "en": "Update required",
+  "de": "Aktualisierung erforderlich",
+  "es": "Actualización necesaria",
+  "it": "Aggiornamento richiesto",
+  "ja": "アップデートが必要です",
+  "pt": "Atualização necessária"
+ },
+ "Modifier": {
+  "en": "Edit",
+  "de": "Bearbeiten",
+  "es": "Editar",
+  "it": "Modifica",
+  "ja": "編集",
+  "pt": "Editar"
+ },
+ "Modifier la fiche": {
+  "en": "Edit the details",
+  "de": "Angaben bearbeiten",
+  "es": "Editar la ficha",
+  "it": "Modifica la scheda",
+  "ja": "詳細を編集",
+  "pt": "Editar a ficha"
+ },
+ "Moelleux": {
+  "en": "Sweet",
+  "de": "Lieblich",
+  "es": "Dulce",
+  "it": "Dolce",
+  "ja": "甘口",
+  "pt": "Meio-doce"
+ },
+ "Mon compte": {
+  "en": "My account",
+  "de": "Mein Konto",
+  "es": "Mi cuenta",
+  "it": "Il mio account",
+  "ja": "アカウント",
+  "pt": "A minha conta"
+ },
+ "Multi-cave, même très grande": {
+  "en": "Several cellars, even very large",
+  "de": "Mehrere Weinkeller, auch sehr große",
+  "es": "Varias bodegas, incluso muy grandes",
+  "it": "Più cantine, anche molto grandi",
+  "ja": "複数のセラー、大規模にも対応",
+  "pt": "Várias adegas, mesmo muito grandes"
+ },
+ "Métriques indisponibles": {},
+ "Nigori": {},
+ "Nom": {
+  "en": "Name",
+  "de": "Name",
+  "es": "Nombre",
+  "it": "Nome",
+  "ja": "名前",
+  "pt": "Nome"
+ },
+ "Nombre de compartiments à températures indépendantes de votre cave.": {
+  "en": "Number of independently temperature-controlled compartments in your cellar.",
+  "de": "Anzahl der unabhängig temperierten Fächer deines Weinkellers.",
+  "es": "Número de compartimentos con temperatura independiente de tu bodega.",
+  "it": "Numero di scomparti a temperatura indipendente della tua cantina.",
+  "ja": "セラー内の独立温度管理コンパートメントの数。",
+  "pt": "Número de compartimentos com temperatura independente da sua adega."
+ },
+ "Non partagée": {
+  "en": "Not shared",
+  "de": "Nicht geteilt",
+  "es": "No compartida",
+  "it": "Non condivisa",
+  "ja": "共有していません",
+  "pt": "Não partilhada"
+ },
+ "Non publiée": {
+  "en": "Not released",
+  "de": "Nicht veröffentlicht",
+  "es": "Sin publicar",
+  "it": "Non pubblicata",
+  "ja": "未公開",
+  "pt": "Não publicada"
+ },
+ "Note": {
+  "en": "Rating",
+  "de": "Bewertung",
+  "es": "Nota",
+  "it": "Voto",
+  "ja": "評価",
+  "pt": "Nota"
+ },
+ "Note : %lld sur %lld": {
+  "fr": "Note : %1$lld sur %2$lld",
+  "en": "Rating: %lld out of %lld",
+  "de": "Bewertung: %lld von %lld",
+  "es": "Nota: %lld de %lld",
+  "it": "Voto: %lld su %lld",
+  "ja": "評価: %lld 中 %lld",
+  "pt": "Nota: %lld de %lld"
+ },
+ "Notes": {
+  "en": "Notes",
+  "de": "Notizen",
+  "es": "Notas",
+  "it": "Note",
+  "ja": "メモ",
+  "pt": "Notas"
+ },
+ "Notés": {
+  "en": "Rated",
+  "de": "Bewertet",
+  "es": "Puntuados",
+  "it": "Valutati",
+  "ja": "評価済み",
+  "pt": "Avaliados"
+ },
+ "Nous écrire": {
+  "en": "Contact us",
+  "de": "Schreiben Sie uns",
+  "es": "Escríbenos",
+  "it": "Scrivici",
+  "ja": "お問い合わせ",
+  "pt": "Escreva-nos"
+ },
+ "Nouvelle cave": {
+  "en": "New cellar",
+  "de": "Neuer Weinkeller",
+  "es": "Nueva bodega",
+  "it": "Nuova cantina",
+  "ja": "新しいセラー",
+  "pt": "Nova adega"
+ },
+ "OK": {
+  "en": "OK",
+  "de": "OK",
+  "es": "OK",
+  "it": "OK",
+  "ja": "OK",
+  "pt": "OK"
+ },
+ "Obligatoire": {
+  "en": "Required",
+  "de": "Erforderlich",
+  "es": "Obligatorio",
+  "it": "Obbligatorio",
+  "ja": "必須",
+  "pt": "Obrigatório"
+ },
+ "Occupation": {
+  "en": "Occupancy",
+  "de": "Belegung",
+  "es": "Ocupación",
+  "it": "Occupazione",
+  "ja": "使用率",
+  "pt": "Ocupação"
+ },
+ "Offert": {
+  "en": "Gifted",
+  "de": "Geschenkt",
+  "es": "Regalado",
+  "it": "Regalato",
+  "ja": "贈られた",
+  "pt": "Oferecido"
+ },
+ "Offert le": {
+  "en": "Gifted on",
+  "de": "Geschenkt am",
+  "es": "Regalado el",
+  "it": "Regalato il",
+  "ja": "贈呈日",
+  "pt": "Oferecido em"
+ },
+ "Offert par": {
+  "en": "Gifted by",
+  "de": "Geschenkt von",
+  "es": "Regalado por",
+  "it": "Regalato da",
+  "ja": "贈り主",
+  "pt": "Oferecido por"
+ },
+ "Offert par %@": {
+  "en": "Gifted by %@",
+  "de": "Geschenkt von %@",
+  "es": "Regalado por %@",
+  "it": "Regalato da %@",
+  "ja": "%@ より贈呈",
+  "pt": "Oferecido por %@"
+ },
+ "Offert à": {
+  "en": "Given to",
+  "de": "Verschenkt an",
+  "es": "Regalado a",
+  "it": "Regalato a",
+  "ja": "贈った相手",
+  "pt": "Oferecido a"
+ },
+ "Offert à %@": {
+  "en": "Gifted to %@",
+  "de": "Geschenkt an %@",
+  "es": "Regalado a %@",
+  "it": "Regalato a %@",
+  "ja": "%@ へ贈呈",
+  "pt": "Oferecido a %@"
+ },
+ "Offerte": {
+  "en": "Given",
+  "de": "Verschenkt",
+  "es": "Regalada",
+  "it": "Regalata",
+  "ja": "贈った",
+  "pt": "Oferecida"
+ },
+ "Offerte par %@": {
+  "en": "Gifted by %@",
+  "de": "Geschenkt von %@",
+  "es": "Regalada por %@",
+  "it": "Regalata da %@",
+  "ja": "%@から贈られた",
+  "pt": "Oferecida por %@"
+ },
+ "Offerte à %@": {
+  "en": "Given to %@",
+  "de": "Verschenkt an %@",
+  "es": "Regalada a %@",
+  "it": "Regalata a %@",
+  "ja": "%@に贈った",
+  "pt": "Oferecida a %@"
+ },
+ "Offerts": {
+  "en": "Gifted",
+  "de": "Geschenkt",
+  "es": "Regalados",
+  "it": "Regalati",
+  "ja": "贈られた",
+  "pt": "Oferecidos"
+ },
+ "Offrir": {
+  "en": "Give",
+  "de": "Verschenken",
+  "es": "Regalar",
+  "it": "Regala",
+  "ja": "贈る",
+  "pt": "Oferecer"
+ },
+ "Origine": {
+  "en": "Origin",
+  "de": "Herkunft",
+  "es": "Origen",
+  "it": "Origine",
+  "ja": "産地",
+  "pt": "Origem"
+ },
+ "Ou %@ par mois, sans essai": {
+  "en": "Or %@ a month, without a trial",
+  "de": "Oder %@ pro Monat, ohne Probezeit",
+  "es": "O %@ al mes, sin prueba",
+  "it": "Oppure %@ al mese, senza prova",
+  "ja": "または月額%@（無料期間なし）",
+  "pt": "Ou %@ por mês, sem período experimental"
+ },
+ "Par personne": {
+  "en": "By person",
+  "de": "Nach Person",
+  "es": "Por persona",
+  "it": "Per persona",
+  "ja": "人物別",
+  "pt": "Por pessoa"
+ },
+ "Par type": {
+  "en": "By type",
+  "de": "Nach Art",
+  "es": "Por tipo",
+  "it": "Per tipo",
+  "ja": "種類別",
+  "pt": "Por tipo"
+ },
+ "Partage": {
+  "en": "Sharing",
+  "de": "Teilen",
+  "es": "Compartir",
+  "it": "Condivisione",
+  "ja": "共有",
+  "pt": "Partilha"
+ },
+ "Partagée avec %lld personnes": {
+  "fr": {
+   "other": "Partagée avec %lld personnes",
+   "one": "Partagée avec %lld personne"
+  },
+  "en": {
+   "other": "Shared with %lld people",
+   "one": "Shared with %lld person"
+  },
+  "de": {
+   "other": "Mit %lld Personen geteilt",
+   "one": "Mit %lld Person geteilt"
+  },
+  "es": {
+   "other": "Compartida con %lld personas",
+   "one": "Compartida con %lld persona"
+  },
+  "it": {
+   "other": "Condivisa con %lld persone",
+   "one": "Condivisa con %lld persona"
+  },
+  "ja": {
+   "other": "%lld 人と共有中"
+  },
+  "pt": {
+   "other": "Partilhada com %lld pessoas",
+   "one": "Partilhada com %lld pessoa"
+  }
+ },
+ "Pas mal, %@/5": {
+  "en": "It was okay, %@/5",
+  "de": "Nicht schlecht, %@/5",
+  "es": "No está mal, %@/5",
+  "it": "Non male, %@/5",
+  "ja": "まあまあ、%@/5",
+  "pt": "Nada mau, %@/5"
+ },
+ "Pays": {
+  "en": "Country",
+  "de": "Land",
+  "es": "País",
+  "it": "Paese",
+  "ja": "国",
+  "pt": "País"
+ },
+ "Paywall, découverte": {},
+ "Paywall, scans épuisés": {},
+ "Photo illisible": {
+  "en": "Photo cannot be read",
+  "de": "Foto nicht lesbar",
+  "es": "Foto ilegible",
+  "it": "Foto illeggibile",
+  "ja": "写真を読み取れません",
+  "pt": "Foto ilegível"
+ },
+ "Photo récente": {
+  "en": "Recent photo",
+  "de": "Neues Foto",
+  "es": "Foto reciente",
+  "it": "Foto recente",
+  "ja": "最近の写真",
+  "pt": "Foto recente"
+ },
+ "Pils/Lager": {},
+ "Pièce jointe": {
+  "en": "Attachment",
+  "de": "Anhang",
+  "es": "Archivo adjunto",
+  "it": "Allegato",
+  "ja": "添付ファイル",
+  "pt": "Anexo"
+ },
+ "Pièce jointe ajoutée": {
+  "en": "Attachment added",
+  "de": "Anhang hinzugefügt",
+  "es": "Archivo adjunto añadido",
+  "it": "Allegato aggiunto",
+  "ja": "添付ファイルを追加",
+  "pt": "Anexo adicionado"
+ },
+ "Pièces jointes": {
+  "en": "Attachments",
+  "de": "Anhänge",
+  "es": "Archivos adjuntos",
+  "it": "Allegati",
+  "ja": "添付ファイル",
+  "pt": "Anexos"
+ },
+ "Pièces jointes ajoutées": {
+  "en": "Attachments added",
+  "de": "Anhänge hinzugefügt",
+  "es": "Archivos adjuntos añadidos",
+  "it": "Allegati aggiunti",
+  "ja": "添付ファイルを追加",
+  "pt": "Anexos adicionados"
+ },
+ "Place libre": {
+  "en": "Free slot",
+  "de": "Freier Platz",
+  "es": "Sitio libre",
+  "it": "Posto libero",
+  "ja": "空き",
+  "pt": "Lugar livre"
+ },
+ "Placement": {
+  "en": "Placement",
+  "de": "Platzierung",
+  "es": "Ubicación",
+  "it": "Posizionamento",
+  "ja": "配置",
+  "pt": "Colocação"
+ },
+ "Placer en %@": {
+  "en": "Place in %@",
+  "de": "In %@ einräumen",
+  "es": "Colocar en %@",
+  "it": "Sistema in %@",
+  "ja": "%@に収納",
+  "pt": "Arrumar em %@"
+ },
+ "Placer en %@ ?": {
+  "en": "Place in %@?",
+  "de": "In %@ platzieren?",
+  "es": "¿Colocar en %@?",
+  "it": "Posizionare in %@?",
+  "ja": "%@ に配置しますか？",
+  "pt": "Colocar em %@?"
+ },
+ "Places libres": {
+  "en": "Free slots",
+  "de": "Freie Plätze",
+  "es": "Huecos libres",
+  "it": "Posti liberi",
+  "ja": "空いている場所",
+  "pt": "Lugares livres"
+ },
+ "Plus tard": {
+  "en": "Later",
+  "de": "Später",
+  "es": "Más tarde",
+  "it": "Più tardi",
+  "ja": "後で",
+  "pt": "Mais tarde"
+ },
+ "Plusieurs bouteilles": {
+  "en": "Several bottles",
+  "de": "Mehrere Flaschen",
+  "es": "Varias botellas",
+  "it": "Più bottiglie",
+  "ja": "複数のボトル",
+  "pt": "Várias garrafas"
+ },
+ "Plusieurs caves": {
+  "en": "Several cellars",
+  "de": "Mehrere Weinkeller",
+  "es": "Varias bodegas",
+  "it": "Più cantine",
+  "ja": "複数のセラー",
+  "pt": "Várias adegas"
+ },
+ "Plusieurs caves sont réservées à Vinarium Premium.": {
+  "en": "Several cellars are part of Vinarium Premium.",
+  "de": "Mehrere Weinkeller sind Teil von Vinarium Premium.",
+  "es": "Varias bodegas forman parte de Vinarium Premium.",
+  "it": "Più cantine fanno parte di Vinarium Premium.",
+  "ja": "複数のセラーは Vinarium Premium の機能です。",
+  "pt": "Várias adegas fazem parte do Vinarium Premium."
+ },
+ "Plusieurs caves, avec ou sans emplacements": {
+  "en": "Several cellars, with or without slots",
+  "de": "Mehrere Weinkeller, mit oder ohne feste Plätze",
+  "es": "Varias bodegas, con o sin huecos",
+  "it": "Più cantine, con o senza posti",
+  "ja": "複数のセラー、定位置ありでもなしでも",
+  "pt": "Várias adegas, com ou sem lugares"
+ },
+ "Poiré": {
+  "en": "Perry",
+  "de": "Birnenmost",
+  "es": "Perada",
+  "it": "Sidro di pere",
+  "ja": "ペリー",
+  "pt": "Perada"
+ },
+ "Porto": {},
+ "Position": {
+  "en": "Position",
+  "de": "Position",
+  "es": "Posición",
+  "it": "Posizione",
+  "ja": "位置",
+  "pt": "Posição"
+ },
+ "Position %@": {
+  "en": "Position %@",
+  "de": "Position %@",
+  "es": "Posición %@",
+  "it": "Posizione %@",
+  "ja": "位置 %@",
+  "pt": "Posição %@"
+ },
+ "Position : %@": {
+  "en": "Position: %@",
+  "de": "Position: %@",
+  "es": "Posición: %@",
+  "it": "Posizione: %@",
+  "ja": "位置: %@",
+  "pt": "Posição: %@"
+ },
+ "Pouilly-Fume": {},
+ "Prendre la photo": {
+  "en": "Take the photo",
+  "de": "Foto aufnehmen",
+  "es": "Hacer la foto",
+  "it": "Scatta la foto",
+  "ja": "写真を撮る",
+  "pt": "Tirar a fotografia"
+ },
+ "Prix": {
+  "en": "Price",
+  "de": "Preis",
+  "es": "Precio",
+  "it": "Prezzo",
+  "ja": "価格",
+  "pt": "Preço"
+ },
+ "Prix actuel": {
+  "en": "Current price",
+  "de": "Aktueller Preis",
+  "es": "Precio actual",
+  "it": "Prezzo attuale",
+  "ja": "現在の価格",
+  "pt": "Preço atual"
+ },
+ "Prix d'achat": {
+  "en": "Purchase price",
+  "de": "Kaufpreis",
+  "es": "Precio de compra",
+  "it": "Prezzo d'acquisto",
+  "ja": "購入価格",
+  "pt": "Preço de compra"
+ },
+ "Prix et période de garde": {
+  "en": "Price and drinking window",
+  "de": "Preis und Trinkreife",
+  "es": "Precio y periodo de consumo",
+  "it": "Prezzo e periodo di consumo",
+  "ja": "価格と飲み頃",
+  "pt": "Preço e período de consumo"
+ },
+ "Prix à l'entrée": {
+  "en": "Price when added",
+  "de": "Preis beim Zugang",
+  "es": "Precio al entrar",
+  "it": "Prezzo all'ingresso",
+  "ja": "追加時の価格",
+  "pt": "Preço na entrada"
+ },
+ "Problème": {
+  "en": "Problem",
+  "de": "Problem",
+  "es": "Problema",
+  "it": "Problema",
+  "ja": "問題",
+  "pt": "Problema"
+ },
+ "Producteur": {
+  "en": "Producer",
+  "de": "Erzeuger",
+  "es": "Productor",
+  "it": "Produttore",
+  "ja": "生産者",
+  "pt": "Produtor"
+ },
+ "Profil": {
+  "en": "Profile",
+  "de": "Profil",
+  "es": "Perfil",
+  "it": "Profilo",
+  "ja": "プロフィール",
+  "pt": "Perfil"
+ },
+ "Propriétaire": {
+  "en": "Owner",
+  "de": "Eigentümer",
+  "es": "Propietario",
+  "it": "Proprietario",
+  "ja": "所有者",
+  "pt": "Proprietário"
+ },
+ "Prénom": {
+  "en": "First name",
+  "de": "Vorname",
+  "es": "Nombre",
+  "it": "Nome",
+  "ja": "名前",
+  "pt": "Nome próprio"
+ },
+ "Prêt": {
+  "en": "Ready",
+  "de": "Trinkreif",
+  "es": "Listo",
+  "it": "Pronto",
+  "ja": "飲み頃",
+  "pt": "Pronto"
+ },
+ "Prêt à déguster": {
+  "en": "Ready to drink",
+  "de": "Trinkreif",
+  "es": "Listo para beber",
+  "it": "Pronto da bere",
+  "ja": "飲み頃",
+  "pt": "Pronto a beber"
+ },
+ "Prête à déguster": {
+  "en": "Ready to drink",
+  "de": "Trinkreif",
+  "es": "Lista para beber",
+  "it": "Pronta da bere",
+  "ja": "飲み頃",
+  "pt": "Pronta para beber"
+ },
+ "Prêtes": {
+  "en": "Ready",
+  "de": "Bereit",
+  "es": "Listos",
+  "it": "Pronti",
+  "ja": "飲み頃",
+  "pt": "Prontos"
+ },
+ "Pétillant": {
+  "en": "Sparkling",
+  "de": "Schäumend",
+  "es": "Espumoso",
+  "it": "Frizzante",
+  "ja": "スパークリング",
+  "pt": "Espumante"
+ },
+ "Que veux-tu en faire ?": {
+  "en": "What would you like to do with it?",
+  "de": "Was möchtest du damit tun?",
+  "es": "¿Qué quieres hacer con ella?",
+  "it": "Cosa vuoi farne?",
+  "ja": "どうしますか？",
+  "pt": "O que deseja fazer com ela?"
+ },
+ "Quel rangement ?": {
+  "en": "What kind of storage?",
+  "de": "Welche Aufbewahrung?",
+  "es": "¿Qué tipo de almacenamiento?",
+  "it": "Che tipo di sistemazione?",
+  "ja": "収納方法は？",
+  "pt": "Que tipo de arrumação?"
+ },
+ "Quitter": {
+  "en": "Leave",
+  "de": "Verlassen",
+  "es": "Salir",
+  "it": "Esci",
+  "ja": "終了",
+  "pt": "Sair"
+ },
+ "Quitter la vérification ?": {
+  "en": "Leave without adding?",
+  "de": "Prüfung verlassen?",
+  "es": "¿Salir de la revisión?",
+  "it": "Uscire dalla verifica?",
+  "ja": "確認を終了しますか？",
+  "pt": "Sair da verificação?"
+ },
+ "Rangement": {
+  "en": "Storage",
+  "de": "Aufbewahrung",
+  "es": "Almacenamiento",
+  "it": "Sistemazione",
+  "ja": "収納",
+  "pt": "Arrumação"
+ },
+ "Rangement dans %@…": {
+  "en": "Placing in %@…",
+  "de": "Wird in %@ eingelagert…",
+  "es": "Guardando en %@…",
+  "it": "Sistemazione in %@…",
+  "ja": "%@に収納中…",
+  "pt": "A guardar em %@…"
+ },
+ "Rangement en %@…": {
+  "en": "Placing in %@…",
+  "de": "Wird in %@ eingeräumt…",
+  "es": "Colocando en %@…",
+  "it": "Sistemazione in %@…",
+  "ja": "%@ に収納中…",
+  "pt": "A arrumar em %@…"
+ },
+ "Rangement impossible": {
+  "en": "Couldn't store the bottle",
+  "de": "Einräumen nicht möglich",
+  "es": "No se ha podido guardar",
+  "it": "Sistemazione non riuscita",
+  "ja": "収納できませんでした",
+  "pt": "Não foi possível arrumar"
+ },
+ "Ranger dans %@": {
+  "en": "Put in %@",
+  "de": "In %@ einlagern",
+  "es": "Guardar en %@",
+  "it": "Riporre in %@",
+  "ja": "%@に入れる",
+  "pt": "Guardar em %@"
+ },
+ "Ranger en cave": {
+  "en": "Store in the cellar",
+  "de": "Im Weinkeller einlagern",
+  "es": "Guardar en la bodega",
+  "it": "Riponi in cantina",
+  "ja": "セラーに収納",
+  "pt": "Guardar na adega"
+ },
+ "Ranger la caisse": {
+  "en": "Store the case",
+  "de": "Kiste einlagern",
+  "es": "Guardar la caja",
+  "it": "Sistemare la cassa",
+  "ja": "ケースを収納",
+  "pt": "Guardar a caixa"
+ },
+ "Ranger les %lld caisses": {
+  "en": "Store the %lld cases",
+  "de": "%lld Kisten einlagern",
+  "es": "Guardar las %lld cajas",
+  "it": "Sistemare le %lld casse",
+  "ja": "ケース%lld箱を収納",
+  "pt": "Guardar as %lld caixas"
+ },
+ "Rangée %@": {
+  "en": "Row %@",
+  "de": "Reihe %@",
+  "es": "Fila %@",
+  "it": "Fila %@",
+  "ja": "行 %@",
+  "pt": "Fila %@"
+ },
+ "Rangées": {
+  "en": "Rows",
+  "de": "Reihen",
+  "es": "Filas",
+  "it": "File",
+  "ja": "行",
+  "pt": "Filas"
+ },
+ "Recentrer": {
+  "en": "Recenter",
+  "de": "Zentrieren",
+  "es": "Recentrar",
+  "it": "Ricentra",
+  "ja": "中央に戻す",
+  "pt": "Recentrar"
+ },
+ "Recherche": {
+  "en": "Search",
+  "de": "Suche",
+  "es": "Búsqueda",
+  "it": "Ricerca",
+  "ja": "検索",
+  "pt": "Pesquisa"
+ },
+ "Rechercher": {
+  "en": "Search",
+  "de": "Suchen",
+  "es": "Buscar",
+  "it": "Cerca",
+  "ja": "検索",
+  "pt": "Pesquisar"
+ },
+ "Rechercher (marque, modèle)": {
+  "en": "Search (brand, model)",
+  "de": "Suchen (Marke, Modell)",
+  "es": "Buscar (marca, modelo)",
+  "it": "Cerca (marca, modello)",
+  "ja": "検索（ブランド、モデル）",
+  "pt": "Pesquisar (marca, modelo)"
+ },
+ "Rechercher sur le web": {
+  "en": "Search online",
+  "de": "Online suchen",
+  "es": "Buscar en internet",
+  "it": "Cerca online",
+  "ja": "ウェブで検索",
+  "pt": "Pesquisar na internet"
+ },
+ "Recherche…": {
+  "en": "Searching…",
+  "de": "Suche läuft…",
+  "es": "Buscando…",
+  "it": "Ricerca…",
+  "ja": "検索中…",
+  "pt": "A pesquisar…"
+ },
+ "Recommandation": {
+  "en": "Recommendation",
+  "de": "Empfehlung",
+  "es": "Recomendación",
+  "it": "Raccomandazione",
+  "ja": "おすすめ",
+  "pt": "Recomendação"
+ },
+ "Reconfigurer la cave": {
+  "en": "Reconfigure the cellar",
+  "de": "Weinkeller neu einrichten",
+  "es": "Reconfigurar la bodega",
+  "it": "Riconfigura la cantina",
+  "ja": "セラーを再設定",
+  "pt": "Reconfigurar a adega"
+ },
+ "Rejoindre le foyer": {
+  "en": "Join the household",
+  "de": "Dem Haushalt beitreten",
+  "es": "Unirse al hogar",
+  "it": "Unisciti alla famiglia",
+  "ja": "世帯に参加",
+  "pt": "Juntar-se ao agregado"
+ },
+ "Rejoindre un foyer": {
+  "en": "Join a household",
+  "de": "Einem Haushalt beitreten",
+  "es": "Unirse a un hogar",
+  "it": "Unisciti a una famiglia",
+  "ja": "世帯に参加",
+  "pt": "Juntar-se a um agregado"
+ },
+ "Rejoins ma cave sur Vinarium": {
+  "en": "Join my cellar on Vinarium",
+  "de": "Tritt meinem Weinkeller auf Vinarium bei",
+  "es": "Únete a mi bodega en Vinarium",
+  "it": "Unisciti alla mia cantina su Vinarium",
+  "ja": "Vinarium で私のセラーに参加しよう",
+  "pt": "Junta-te à minha adega no Vinarium"
+ },
+ "Rejoins ma cave sur Vinarium.\n\nOuvre ce lien depuis ton iPhone :\n%@\n\nOu saisis ce code dans l'app : %@": {
+  "en": "Join my cellar on Vinarium.\n\nOpen this link on your iPhone:\n%@\n\nOr enter this code in the app: %@",
+  "de": "Tritt meinem Weinkeller auf Vinarium bei.\n\nÖffne diesen Link auf deinem iPhone:\n%@\n\nOder gib diesen Code in der App ein: %@",
+  "es": "Únete a mi bodega en Vinarium.\n\nAbre este enlace desde tu iPhone:\n%@\n\nO introduce este código en la app: %@",
+  "it": "Unisciti alla mia cantina su Vinarium.\n\nApri questo link dal tuo iPhone:\n%@\n\nOppure inserisci questo codice nell’app: %@",
+  "ja": "Vinarium で私のセラーに参加しよう。\n\niPhone でこのリンクを開いてください：\n%@\n\nまたはアプリにこのコードを入力してください：%@",
+  "pt": "Junta-te à minha adega no Vinarium.\n\nAbre esta ligação no teu iPhone:\n%@\n\nOu introduz este código na app: %@"
+ },
+ "Remplace l'intégralité de tes données par celles du fichier sélectionné. Cette action est irréversible.": {
+  "en": "Replaces all your data with the selected file's. This action is irreversible.",
+  "de": "Ersetzt all deine Daten durch die der ausgewählten Datei. Diese Aktion ist unumkehrbar.",
+  "es": "Reemplaza todos tus datos por los del archivo seleccionado. Esta acción es irreversible.",
+  "it": "Sostituisce tutti i tuoi dati con quelli del file selezionato. Questa azione è irreversibile.",
+  "ja": "選択したファイルの内容ですべてのデータを置き換えます。この操作は取り消せません。",
+  "pt": "Substitui todos os seus dados pelos do ficheiro selecionado. Esta ação é irreversível."
+ },
+ "Remplacer": {
+  "en": "Replace",
+  "de": "Ersetzen",
+  "es": "Reemplazar",
+  "it": "Sostituisci",
+  "ja": "置き換え",
+  "pt": "Substituir"
+ },
+ "Replier": {
+  "en": "Fold",
+  "de": "Zuklappen",
+  "es": "Plegar",
+  "it": "Chiudi",
+  "ja": "たたむ",
+  "pt": "Recolher"
+ },
+ "Reprendre la photo": {
+  "en": "Retake the photo",
+  "de": "Foto wiederholen",
+  "es": "Repetir la foto",
+  "it": "Rifai la foto",
+  "ja": "写真を撮り直す",
+  "pt": "Tirar outra foto"
+ },
+ "Restaurer mes achats": {
+  "en": "Restore purchases",
+  "de": "Käufe wiederherstellen",
+  "es": "Restaurar compras",
+  "it": "Ripristina acquisti",
+  "ja": "購入を復元",
+  "pt": "Restaurar compras"
+ },
+ "Retirer": {
+  "en": "Remove",
+  "de": "Entfernen",
+  "es": "Quitar",
+  "it": "Rimuovi",
+  "ja": "外す",
+  "pt": "Retirar"
+ },
+ "Retirer %@": {
+  "en": "Remove %@",
+  "de": "%@ entfernen",
+  "es": "Quitar a %@",
+  "it": "Rimuovi %@",
+  "ja": "%@ を削除",
+  "pt": "Remover %@"
+ },
+ "Retirer ce membre ?": {
+  "en": "Remove this member?",
+  "de": "Dieses Mitglied entfernen?",
+  "es": "¿Quitar a este miembro?",
+  "it": "Rimuovere questo membro?",
+  "ja": "このメンバーを削除しますか？",
+  "pt": "Remover este membro?"
+ },
+ "Retirer des favoris": {
+  "en": "Remove from favorites",
+  "de": "Aus Favoriten entfernen",
+  "es": "Quitar de favoritos",
+  "it": "Rimuovi dai preferiti",
+  "ja": "お気に入りから削除",
+  "pt": "Remover dos favoritos"
+ },
+ "Retirer une étiquette ou changer le texte.": {
+  "en": "Remove a tag or change the text.",
+  "de": "Ein Etikett entfernen oder den Text ändern.",
+  "es": "Quitar una etiqueta o cambiar el texto.",
+  "it": "Rimuovere un’etichetta o cambiare il testo.",
+  "ja": "タグを外すか、文字を変更してください。",
+  "pt": "Retirar uma etiqueta ou alterar o texto."
+ },
+ "Retour": {
+  "en": "Back",
+  "de": "Zurück",
+  "es": "Atrás",
+  "it": "Indietro",
+  "ja": "戻る",
+  "pt": "Voltar"
+ },
+ "Reçue": {
+  "en": "Received",
+  "de": "Erhalten",
+  "es": "Recibida",
+  "it": "Ricevuta",
+  "ja": "受け取り",
+  "pt": "Recebida"
+ },
+ "Rhum": {
+  "en": "Rum",
+  "de": "Rum",
+  "es": "Ron",
+  "it": "Rum",
+  "ja": "ラム",
+  "pt": "Rum"
+ },
+ "Rosé": {
+  "en": "Rosé",
+  "de": "Rosé",
+  "es": "Rosado",
+  "it": "Rosato",
+  "ja": "ロゼ",
+  "pt": "Rosé"
+ },
+ "Rosés": {
+  "en": "Rosés",
+  "de": "Roséweine",
+  "es": "Rosados",
+  "it": "Rosati",
+  "ja": "ロゼ",
+  "pt": "Rosés"
+ },
+ "Rouge": {
+  "en": "Red",
+  "de": "Rot",
+  "es": "Tinto",
+  "it": "Rosso",
+  "ja": "赤",
+  "pt": "Tinto"
+ },
+ "Rouges": {
+  "en": "Reds",
+  "de": "Rotweine",
+  "es": "Tintos",
+  "it": "Rossi",
+  "ja": "赤",
+  "pt": "Tintos"
+ },
+ "Récapitulatif": {
+  "en": "Overview",
+  "de": "Übersicht",
+  "es": "Resumen",
+  "it": "Riepilogo",
+  "ja": "まとめ",
+  "pt": "Resumo"
+ },
+ "Réessayer": {
+  "en": "Try again",
+  "de": "Erneut versuchen",
+  "es": "Reintentar",
+  "it": "Riprova",
+  "ja": "再試行",
+  "pt": "Tentar de novo"
+ },
+ "Région": {
+  "en": "Region",
+  "de": "Region",
+  "es": "Región",
+  "it": "Regione",
+  "ja": "地域",
+  "pt": "Região"
+ },
+ "Régions": {
+  "en": "Regions",
+  "de": "Regionen",
+  "es": "Regiones",
+  "it": "Regioni",
+  "ja": "産地",
+  "pt": "Regiões"
+ },
+ "Réglages": {
+  "en": "Settings",
+  "de": "Einstellungen",
+  "es": "Ajustes",
+  "it": "Impostazioni",
+  "ja": "設定",
+  "pt": "Definições"
+ },
+ "Répartition": {
+  "en": "Breakdown",
+  "de": "Verteilung",
+  "es": "Distribución",
+  "it": "Distribuzione",
+  "ja": "内訳",
+  "pt": "Distribuição"
+ },
+ "Réponse invalide du serveur": {
+  "en": "Invalid server response",
+  "de": "Ungültige Serverantwort",
+  "es": "Respuesta del servidor no válida",
+  "it": "Risposta del server non valida",
+  "ja": "サーバーの応答が無効です",
+  "pt": "Resposta do servidor inválida"
+ },
+ "Résumé": {
+  "en": "Summary",
+  "de": "Zusammenfassung",
+  "es": "Resumen",
+  "it": "Riepilogo",
+  "ja": "概要",
+  "pt": "Resumo"
+ },
+ "Rétablir": {
+  "en": "Restore",
+  "de": "Wiederherstellen",
+  "es": "Restaurar",
+  "it": "Ripristina",
+  "ja": "復元",
+  "pt": "Restaurar"
+ },
+ "Rétablir (%lld)": {
+  "en": "Restore (%lld)",
+  "de": "Wiederherstellen (%lld)",
+  "es": "Restaurar (%lld)",
+  "it": "Ripristina (%lld)",
+  "ja": "復元（%lld）",
+  "pt": "Restaurar (%lld)"
+ },
+ "Rétablir ce lot": {
+  "en": "Restore these",
+  "de": "Diese wiederherstellen",
+  "es": "Restaurar este lote",
+  "it": "Ripristina questo lotto",
+  "ja": "このボトルを復元",
+  "pt": "Restaurar este lote"
+ },
+ "Révoquer": {
+  "en": "Revoke",
+  "de": "Widerrufen",
+  "es": "Revocar",
+  "it": "Revoca",
+  "ja": "取り消す",
+  "pt": "Revogar"
+ },
+ "Révoquer ce code ?": {
+  "en": "Revoke this code?",
+  "de": "Diesen Code widerrufen?",
+  "es": "¿Revocar este código?",
+  "it": "Revocare questo codice?",
+  "ja": "このコードを取り消しますか？",
+  "pt": "Revogar este código?"
+ },
+ "Saisir le nom du vin": {
+  "en": "Enter the wine's name",
+  "de": "Namen des Weins eingeben",
+  "es": "Escribir el nombre del vino",
+  "it": "Scrivi il nome del vino",
+  "ja": "ワイン名を入力",
+  "pt": "Escrever o nome do vinho"
+ },
+ "Saké": {
+  "en": "Sake",
+  "de": "Sake",
+  "es": "Sake",
+  "it": "Sake",
+  "ja": "日本酒",
+  "pt": "Saqué"
+ },
+ "Saké pétillant": {
+  "en": "Sparkling sake",
+  "de": "Schäumender Sake",
+  "es": "Sake espumoso",
+  "it": "Sake frizzante",
+  "ja": "スパークリング日本酒",
+  "pt": "Saqué espumante"
+ },
+ "Sancerre 2021": {},
+ "Sans emplacement": {
+  "en": "No fixed slots",
+  "de": "Ohne feste Plätze",
+  "es": "Sin huecos fijos",
+  "it": "Senza posti fissi",
+  "ja": "定位置なし",
+  "pt": "Sem lugares fixos"
+ },
+ "Sans emplacement numéroté": {
+  "en": "No numbered slots",
+  "de": "Ohne nummerierte Plätze",
+  "es": "Sin sitios numerados",
+  "it": "Senza posti numerati",
+  "ja": "番号付きの位置なし",
+  "pt": "Sem lugares numerados"
+ },
+ "Sans expiration": {
+  "en": "No expiration",
+  "de": "Ohne Ablauf",
+  "es": "Sin caducidad",
+  "it": "Senza scadenza",
+  "ja": "有効期限なし",
+  "pt": "Sem expiração"
+ },
+ "Sans millésime": {
+  "en": "No vintage",
+  "de": "Ohne Jahrgang",
+  "es": "Sin añada",
+  "it": "Senza annata",
+  "ja": "ヴィンテージなし",
+  "pt": "Sem colheita"
+ },
+ "Sans nom": {
+  "en": "No name",
+  "de": "Ohne Namen",
+  "es": "Sin nombre",
+  "it": "Senza nome",
+  "ja": "名前なし",
+  "pt": "Sem nome"
+ },
+ "Sans prix": {
+  "en": "No price",
+  "de": "Ohne Preis",
+  "es": "Sin precio",
+  "it": "Senza prezzo",
+  "ja": "価格なし",
+  "pt": "Sem preço"
+ },
+ "Sans région": {
+  "en": "No region",
+  "de": "Ohne Region",
+  "es": "Sin región",
+  "it": "Senza regione",
+  "ja": "産地なし",
+  "pt": "Sem região"
+ },
+ "Sans teinte": {
+  "en": "Unknown",
+  "de": "Unbekannt",
+  "es": "Sin color",
+  "it": "Sconosciuto",
+  "ja": "色不明",
+  "pt": "Sem cor"
+ },
+ "Scan multi-bouteilles": {
+  "en": "Multi-bottle scan",
+  "de": "Mehrere Flaschen scannen",
+  "es": "Escaneo de varias botellas",
+  "it": "Scansione di più bottiglie",
+  "ja": "複数ボトルのスキャン",
+  "pt": "Leitura de várias garrafas"
+ },
+ "Scanner": {
+  "en": "Scan",
+  "de": "Scannen",
+  "es": "Escanear",
+  "it": "Scansiona",
+  "ja": "スキャン",
+  "pt": "Digitalizar"
+ },
+ "Scanner une étiquette": {
+  "en": "Scan a label",
+  "de": "Etikett scannen",
+  "es": "Escanear una etiqueta",
+  "it": "Scansiona un’etichetta",
+  "ja": "ラベルをスキャン",
+  "pt": "Digitalizar um rótulo"
+ },
+ "Scanner une étiquette remplit la fiche de la première bouteille.": {
+  "en": "Scanning a label fills in the first bottle’s details.",
+  "de": "Ein gescanntes Etikett füllt die Angaben der ersten Flasche aus.",
+  "es": "Al escanear una etiqueta se completa la ficha de la primera botella.",
+  "it": "La scansione di un’etichetta compila la scheda della prima bottiglia.",
+  "ja": "ラベルをスキャンすると、最初のボトルの情報が入力されます。",
+  "pt": "Digitalizar um rótulo preenche a ficha da primeira garrafa."
+ },
+ "Scanné": {
+  "en": "Scanned",
+  "de": "Gescannt",
+  "es": "Escaneado",
+  "it": "Scansionato",
+  "ja": "スキャン済み",
+  "pt": "Escaneado"
+ },
+ "Scans illimités": {
+  "en": "Unlimited scans",
+  "de": "Unbegrenzte Scans",
+  "es": "Escaneos ilimitados",
+  "it": "Scansioni illimitate",
+  "ja": "スキャン無制限",
+  "pt": "Digitalizações ilimitadas"
+ },
+ "Scans illimités et plusieurs caves": {
+  "en": "Unlimited scans and multiple cellars",
+  "de": "Unbegrenzte Scans und mehrere Keller",
+  "es": "Escaneos ilimitados y varias bodegas",
+  "it": "Scansioni illimitate e più cantine",
+  "ja": "スキャン無制限、複数のセラー",
+  "pt": "Digitalizações ilimitadas e várias adegas"
+ },
+ "Scans épuisés": {
+  "en": "Scans used up",
+  "de": "Scans aufgebraucht",
+  "es": "Escaneos agotados",
+  "it": "Scansioni esaurite",
+  "ja": "スキャン残数なし",
+  "pt": "Digitalizações esgotadas"
+ },
+ "Se déconnecter": {
+  "en": "Sign out",
+  "de": "Abmelden",
+  "es": "Cerrar sesión",
+  "it": "Disconnetti",
+  "ja": "サインアウト",
+  "pt": "Terminar sessão"
+ },
+ "Seule une cave vide peut être supprimée.": {
+  "en": "Only an empty cellar can be deleted.",
+  "de": "Nur ein leerer Weinkeller kann gelöscht werden.",
+  "es": "Solo se puede eliminar una bodega vacía.",
+  "it": "Solo una cantina vuota può essere eliminata.",
+  "ja": "削除できるのは空のセラーだけです。",
+  "pt": "Só uma adega vazia pode ser eliminada."
+ },
+ "Signaler un problème ou proposer une idée": {
+  "en": "Report a problem or suggest an idea",
+  "de": "Ein Problem melden oder eine Idee vorschlagen",
+  "es": "Informar de un problema o proponer una idea",
+  "it": "Segnala un problema o proponi un'idea",
+  "ja": "問題の報告やアイデアの提案",
+  "pt": "Comunicar um problema ou propor uma ideia"
+ },
+ "Sortie": {
+  "en": "Out",
+  "de": "Ausgang",
+  "es": "Salida",
+  "it": "Uscita",
+  "ja": "出庫",
+  "pt": "Saída"
+ },
+ "Sortie de %@": {
+  "en": "Taken from %@",
+  "de": "Aus %@ genommen",
+  "es": "Sacada de %@",
+  "it": "Tolta da %@",
+  "ja": "%@から出庫",
+  "pt": "Retirada de %@"
+ },
+ "Sortie de la cave": {
+  "en": "Out of the cellar",
+  "de": "Aus dem Keller genommen",
+  "es": "Salida de la bodega",
+  "it": "Uscita dalla cantina",
+  "ja": "セラーから出庫",
+  "pt": "Saída da adega"
+ },
+ "Sorties": {
+  "en": "Removed",
+  "de": "Abgänge",
+  "es": "Salidas",
+  "it": "Uscite",
+  "ja": "出庫",
+  "pt": "Saídas"
+ },
+ "Sortir": {
+  "en": "Take out",
+  "de": "Entnehmen",
+  "es": "Sacar",
+  "it": "Estrai",
+  "ja": "取り出す",
+  "pt": "Retirar"
+ },
+ "Sortir de la cave": {
+  "en": "Take out of the cellar",
+  "de": "Aus dem Weinkeller nehmen",
+  "es": "Sacar de la bodega",
+  "it": "Estrai dalla cantina",
+  "ja": "セラーから取り出す",
+  "pt": "Retirar da adega"
+ },
+ "Sous-type": {
+  "en": "Subtype",
+  "de": "Untertyp",
+  "es": "Subtipo",
+  "it": "Sottotipo",
+  "ja": "サブタイプ",
+  "pt": "Subtipo"
+ },
+ "Soutenez l’application pour qu’elle puisse s’autofinancer": {
+  "en": "Support the app so it can fund itself",
+  "de": "Unterstütze die App, damit sie sich selbst trägt",
+  "es": "Apoya la app para que pueda autofinanciarse",
+  "it": "Sostieni l’app perché possa autofinanziarsi",
+  "ja": "アプリの自立運営を支援する",
+  "pt": "Apoia a app para que se possa autofinanciar"
+ },
+ "Spiritueux": {
+  "en": "Spirit",
+  "de": "Spirituose",
+  "es": "Licor",
+  "it": "Distillato",
+  "ja": "スピリッツ",
+  "pt": "Destilado"
+ },
+ "Stable": {
+  "en": "Stable",
+  "de": "Stabil",
+  "es": "Estable",
+  "it": "Stabile",
+  "ja": "変動なし",
+  "pt": "Estável"
+ },
+ "Statut": {
+  "en": "Status",
+  "de": "Status",
+  "es": "Estado",
+  "it": "Stato",
+  "ja": "ステータス",
+  "pt": "Estado"
+ },
+ "Stock": {
+  "en": "Stock",
+  "de": "Bestand",
+  "es": "Existencias",
+  "it": "Scorta",
+  "ja": "在庫",
+  "pt": "Stock"
+ },
+ "Stout": {},
+ "Succès !": {
+  "en": "Success!",
+  "de": "Erfolg!",
+  "es": "¡Listo!",
+  "it": "Fatto!",
+  "ja": "完了！",
+  "pt": "Sucesso!"
+ },
+ "Suggestion": {
+  "en": "Suggestion",
+  "de": "Vorschlag",
+  "es": "Sugerencia",
+  "it": "Suggerimento",
+  "ja": "提案",
+  "pt": "Sugestão"
+ },
+ "Suggéré": {
+  "en": "Suggested",
+  "de": "Vorgeschlagen",
+  "es": "Sugerido",
+  "it": "Suggerito",
+  "ja": "おすすめ",
+  "pt": "Sugerido"
+ },
+ "Suite du journal indisponible": {
+  "en": "Couldn’t load older activity",
+  "de": "Ältere Einträge nicht verfügbar",
+  "es": "No se pudieron cargar más movimientos",
+  "it": "Impossibile caricare altri movimenti",
+  "ja": "以前の履歴を読み込めません",
+  "pt": "Não foi possível carregar mais movimentos"
+ },
+ "Sujet": {
+  "en": "Subject",
+  "de": "Thema",
+  "es": "Asunto",
+  "it": "Oggetto",
+  "ja": "件名",
+  "pt": "Assunto"
+ },
+ "Supprime définitivement le compte et toutes ses données. Cette action est irréversible. Un abonnement Premium n'est pas résilié : il reste à annuler dans les réglages de l'App Store.": {
+  "en": "Permanently deletes the account and all its data. This action is irreversible. A Premium subscription is not canceled: it still has to be canceled in the App Store settings.",
+  "de": "Löscht das Konto und alle zugehörigen Daten endgültig. Diese Aktion ist unumkehrbar. Ein Premium-Abonnement wird nicht gekündigt: Es muss in den App-Store-Einstellungen beendet werden.",
+  "es": "Elimina definitivamente la cuenta y todos sus datos. Esta acción es irreversible. Una suscripción Premium no se cancela: debe cancelarse en los ajustes de la App Store.",
+  "it": "Elimina definitivamente l'account e tutti i suoi dati. Questa azione è irreversibile. Un abbonamento Premium non viene disdetto: va annullato nelle impostazioni dell'App Store.",
+  "ja": "アカウントとすべてのデータを完全に削除します。この操作は取り消せません。Premiumのサブスクリプションは解約されないため、App Storeの設定での解約が必要です。",
+  "pt": "Elimina definitivamente a conta e todos os seus dados. Esta ação é irreversível. Uma subscrição Premium não é cancelada: tem de ser cancelada nas definições da App Store."
+ },
+ "Supprimer": {
+  "en": "Delete",
+  "de": "Löschen",
+  "es": "Eliminar",
+  "it": "Elimina",
+  "ja": "削除",
+  "pt": "Eliminar"
+ },
+ "Supprimer ce vin ?": {
+  "en": "Delete this wine?",
+  "de": "Diesen Wein löschen?",
+  "es": "¿Eliminar este vino?",
+  "it": "Eliminare questo vino?",
+  "ja": "このワインを削除しますか？",
+  "pt": "Eliminar este vinho?"
+ },
+ "Supprimer cette cave ?": {
+  "en": "Delete this cellar?",
+  "de": "Diesen Weinkeller löschen?",
+  "es": "¿Eliminar esta bodega?",
+  "it": "Eliminare questa cantina?",
+  "ja": "このセラーを削除しますか？",
+  "pt": "Eliminar esta adega?"
+ },
+ "Supprimer définitivement le compte ?": {
+  "en": "Permanently delete the account?",
+  "de": "Konto endgültig löschen?",
+  "es": "¿Eliminar definitivamente la cuenta?",
+  "it": "Eliminare definitivamente l'account?",
+  "ja": "アカウントを完全に削除しますか？",
+  "pt": "Eliminar definitivamente a conta?"
+ },
+ "Supprimer la cave": {
+  "en": "Delete cellar",
+  "de": "Weinkeller löschen",
+  "es": "Eliminar la bodega",
+  "it": "Elimina la cantina",
+  "ja": "セラーを削除",
+  "pt": "Eliminar a adega"
+ },
+ "Supprimer mon compte": {
+  "en": "Delete my account",
+  "de": "Mein Konto löschen",
+  "es": "Eliminar mi cuenta",
+  "it": "Elimina il mio account",
+  "ja": "アカウントを削除",
+  "pt": "Eliminar a minha conta"
+ },
+ "Sur mesure": {
+  "en": "Custom",
+  "de": "Maßgeschneidert",
+  "es": "A medida",
+  "it": "Su misura",
+  "ja": "カスタム",
+  "pt": "Personalizado"
+ },
+ "S’abonner": {
+  "en": "Subscribe",
+  "de": "Abonnieren",
+  "es": "Suscribirse",
+  "it": "Abbonati",
+  "ja": "登録する",
+  "pt": "Subscrever"
+ },
+ "Tequila/Mezcal": {},
+ "Terminer": {
+  "en": "Finish",
+  "de": "Fertig",
+  "es": "Terminar",
+  "it": "Fine",
+  "ja": "完了",
+  "pt": "Concluir"
+ },
+ "Terminer le rangement": {
+  "en": "Finish storing",
+  "de": "Einräumen beenden",
+  "es": "Terminar de guardar",
+  "it": "Termina la sistemazione",
+  "ja": "収納を終了",
+  "pt": "Terminar a arrumação"
+ },
+ "Terminer le rangement ?": {
+  "en": "Finish storing?",
+  "de": "Einräumen beenden?",
+  "es": "¿Terminar de guardar?",
+  "it": "Terminare la sistemazione?",
+  "ja": "収納を終了しますか？",
+  "pt": "Terminar a arrumação?"
+ },
+ "Terminé": {
+  "en": "Done",
+  "de": "Fertig",
+  "es": "Hecho",
+  "it": "Fatto",
+  "ja": "完了",
+  "pt": "Concluído"
+ },
+ "Total": {
+  "en": "Total",
+  "de": "Gesamt",
+  "es": "Total",
+  "it": "Totale",
+  "ja": "合計",
+  "pt": "Total"
+ },
+ "Tous": {
+  "en": "All",
+  "de": "Alle",
+  "es": "Todos",
+  "it": "Tutti",
+  "ja": "すべて",
+  "pt": "Todos"
+ },
+ "Tous vos scans ont été utilisés. Passez en Premium pour scanner sans limite.": {
+  "en": "You have used every scan you had. Go Premium to scan without limits.",
+  "de": "Alle deine Scans sind aufgebraucht. Wechsle zu Premium für unbegrenztes Scannen.",
+  "es": "Has usado todos tus escaneos. Pásate a Premium para escanear sin límites.",
+  "it": "Hai usato tutte le tue scansioni. Passa a Premium per scansionare senza limiti.",
+  "ja": "スキャンをすべて使い切りました。Premium なら無制限にスキャンできます。",
+  "pt": "Utilizou todas as suas digitalizações. Mude para Premium e digitalize sem limites."
+ },
+ "Tous vos vins ajoutés": {
+  "en": "All the wines you've added",
+  "de": "Alle deine hinzugefügten Weine",
+  "es": "Todos los vinos que has añadido",
+  "it": "Tutti i vini che hai aggiunto",
+  "ja": "追加したすべてのワイン",
+  "pt": "Todos os vinhos que adicionou"
+ },
+ "Tout": {
+  "en": "All",
+  "de": "Alle",
+  "es": "Todo",
+  "it": "Tutto",
+  "ja": "すべて",
+  "pt": "Tudo"
+ },
+ "Tout afficher": {
+  "en": "Show all",
+  "de": "Alle anzeigen",
+  "es": "Mostrar todo",
+  "it": "Mostra tutto",
+  "ja": "すべて表示",
+  "pt": "Mostrar tudo"
+ },
+ "Tout voir": {
+  "en": "See all",
+  "de": "Alle anzeigen",
+  "es": "Ver todo",
+  "it": "Vedi tutto",
+  "ja": "すべて表示",
+  "pt": "Ver tudo"
+ },
+ "Toutes": {
+  "en": "All",
+  "de": "Alle",
+  "es": "Todas",
+  "it": "Tutte",
+  "ja": "すべて",
+  "pt": "Todas"
+ },
+ "Toutes les caves": {
+  "en": "All cellars",
+  "de": "Alle Weinkeller",
+  "es": "Todas las bodegas",
+  "it": "Tutte le cantine",
+  "ja": "すべてのセラー",
+  "pt": "Todas as adegas"
+ },
+ "Toutes les données seront effacées sans possibilité de récupération. Un abonnement Premium éventuel n'est pas résilié et reste à annuler dans l'App Store.": {
+  "en": "All data will be erased and cannot be recovered. Any Premium subscription is not canceled and still has to be canceled in the App Store.",
+  "de": "Alle Daten werden unwiderruflich gelöscht. Ein eventuelles Premium-Abonnement wird dabei nicht gekündigt und muss im App Store beendet werden.",
+  "es": "Todos los datos se borrarán sin posibilidad de recuperación. Una posible suscripción Premium no se cancela y debe cancelarse en la App Store.",
+  "it": "Tutti i dati saranno cancellati senza possibilità di recupero. Un eventuale abbonamento Premium non viene disdetto e va annullato nell'App Store.",
+  "ja": "すべてのデータが消去され、復元できません。Premiumのサブスクリプションは自動的に解約されないため、App Storeでの解約が必要です。",
+  "pt": "Todos os dados serão apagados sem possibilidade de recuperação. Uma eventual subscrição Premium não é cancelada e tem de ser cancelada na App Store."
+ },
+ "Toutes les photos": {
+  "en": "All photos",
+  "de": "Alle Fotos",
+  "es": "Todas las fotos",
+  "it": "Tutte le foto",
+  "ja": "すべての写真",
+  "pt": "Todas as fotos"
+ },
+ "Toutes les étiquettes de face": {
+  "en": "Every label facing the camera",
+  "de": "Alle Etiketten nach vorn",
+  "es": "Todas las etiquetas de frente",
+  "it": "Tutte le etichette di fronte",
+  "ja": "すべてのラベルを正面に",
+  "pt": "Todos os rótulos de frente"
+ },
+ "Tri": {
+  "en": "Sort",
+  "de": "Sortieren",
+  "es": "Ordenar",
+  "it": "Ordina",
+  "ja": "並べ替え",
+  "pt": "Ordenar"
+ },
+ "Triple": {},
+ "Trop de reflets": {
+  "en": "Too much glare",
+  "de": "Zu viele Spiegelungen",
+  "es": "Demasiados reflejos",
+  "it": "Troppi riflessi",
+  "ja": "反射が強すぎます",
+  "pt": "Demasiados reflexos"
+ },
+ "Trop jeune": {
+  "en": "Too young",
+  "de": "Zu jung",
+  "es": "Demasiado joven",
+  "it": "Troppo giovane",
+  "ja": "まだ若い",
+  "pt": "Muito jovem"
+ },
+ "Trop sombre": {
+  "en": "Too dark",
+  "de": "Zu dunkel",
+  "es": "Demasiado oscuro",
+  "it": "Troppo buio",
+  "ja": "暗すぎます",
+  "pt": "Demasiado escuro"
+ },
+ "Type": {
+  "en": "Type",
+  "de": "Typ",
+  "es": "Tipo",
+  "it": "Tipo",
+  "ja": "種類",
+  "pt": "Tipo"
+ },
+ "Un abonnement est nécessaire pour modifier la cave.": {
+  "en": "A subscription is needed to change the cellar.",
+  "de": "Zum Ändern des Weinkellers ist ein Abo nötig.",
+  "es": "Se necesita una suscripción para modificar la bodega.",
+  "it": "Serve un abbonamento per modificare la cantina.",
+  "ja": "セラーを変更するにはサブスクリプションが必要です。",
+  "pt": "É necessária uma subscrição para alterar a adega."
+ },
+ "Un abonnement pour le foyer": {
+  "en": "One subscription for the household",
+  "de": "Ein Abo für den Haushalt",
+  "es": "Una suscripción para el hogar",
+  "it": "Un abbonamento per la famiglia",
+  "ja": "世帯で1つのサブスクリプション",
+  "pt": "Uma subscrição para o agregado"
+ },
+ "Un foyer compte au plus dix caves.": {
+  "en": "A household holds at most ten cellars.",
+  "de": "Ein Haushalt hat höchstens zehn Weinkeller.",
+  "es": "Un hogar tiene como máximo diez bodegas.",
+  "it": "Una famiglia può avere al massimo dieci cantine.",
+  "ja": "1つの世帯で作成できるセラーは最大10個です。",
+  "pt": "Um agregado tem no máximo dez adegas."
+ },
+ "Un mois offert": {
+  "en": "One month free",
+  "de": "Ein Monat gratis",
+  "es": "Un mes gratis",
+  "it": "Un mese gratis",
+  "ja": "1か月無料",
+  "pt": "Um mês grátis"
+ },
+ "Un nom de vin, un producteur, un millésime ou une personne — ou affinez avec les filtres ci-dessus.": {
+  "en": "A wine name, a producer, a vintage or a person, or refine with the filters above.",
+  "de": "Ein Weinname, ein Erzeuger, ein Jahrgang oder eine Person, oder verfeinere mit den Filtern oben.",
+  "es": "Un nombre de vino, un productor, una añada o una persona, o afina con los filtros de arriba.",
+  "it": "Un nome di vino, un produttore, un'annata o una persona, oppure affina con i filtri qui sopra.",
+  "ja": "ワイン名、生産者、ヴィンテージ、人物で検索、または上の絞り込みで調整。",
+  "pt": "Um nome de vinho, um produtor, uma colheita ou uma pessoa, ou refine com os filtros acima."
+ },
+ "Une autre cave peut accueillir la bouteille, ou elle attendra hors cave.": {
+  "en": "Another cellar can take the bottle, or it waits outside the cellar.",
+  "de": "Ein anderer Weinkeller kann die Flasche aufnehmen, sonst wartet sie außerhalb.",
+  "es": "Otra bodega puede acoger la botella, o esperará fuera de la bodega.",
+  "it": "Un'altra cantina può accogliere la bottiglia, oppure resterà fuori cantina.",
+  "ja": "別のセラーに収納するか、セラー外に置いておけます。",
+  "pt": "Outra adega pode receber a garrafa, ou ela espera fora da adega."
+ },
+ "Une bouteille": {
+  "en": "One bottle",
+  "de": "Eine Flasche",
+  "es": "Una botella",
+  "it": "Una bottiglia",
+  "ja": "1本",
+  "pt": "Uma garrafa"
+ },
+ "Une cave ne peut être supprimée qu'une fois vide.": {
+  "en": "A cellar can only be deleted once it is empty.",
+  "de": "Ein Weinkeller kann erst gelöscht werden, wenn er leer ist.",
+  "es": "Una bodega solo se puede eliminar cuando está vacía.",
+  "it": "Una cantina può essere eliminata solo quando è vuota.",
+  "ja": "セラーは空になってから削除できます。",
+  "pt": "Uma adega só pode ser eliminada quando está vazia."
+ },
+ "Une cave par meuble ou par pièce.": {
+  "en": "One cellar per cabinet or per room.",
+  "de": "Ein Weinkeller pro Schrank oder Raum.",
+  "es": "Una bodega por mueble o por habitación.",
+  "it": "Una cantina per mobile o per stanza.",
+  "ja": "家具や部屋ごとに1つのセラー。",
+  "pt": "Uma adega por móvel ou por divisão."
+ },
+ "Une cave par meuble ou par pièce. Passez en Premium pour ajouter des caves.": {
+  "en": "One cellar per cabinet or per room. Go Premium to add cellars.",
+  "de": "Ein Weinkeller pro Schrank oder Raum. Mit Premium lassen sich Weinkeller hinzufügen.",
+  "es": "Una bodega por mueble o por habitación. Pásate a Premium para añadir bodegas.",
+  "it": "Una cantina per mobile o per stanza. Passa a Premium per aggiungere cantine.",
+  "ja": "家具や部屋ごとに1つのセラー。セラーを追加するには Premium にアップグレードしてください。",
+  "pt": "Uma adega por móvel ou por divisão. Mude para Premium para adicionar adegas."
+ },
+ "Une cave par meuble ou par pièce. Plusieurs caves sont incluses dans Vinarium Premium.": {
+  "en": "One cellar per cabinet or per room. Several cellars are included in Vinarium Premium.",
+  "de": "Ein Weinkeller pro Schrank oder Raum. Mehrere Weinkeller sind in Vinarium Premium enthalten.",
+  "es": "Una bodega por mueble o por habitación. Varias bodegas están incluidas en Vinarium Premium.",
+  "it": "Una cantina per mobile o per stanza. Più cantine sono incluse in Vinarium Premium.",
+  "ja": "家具や部屋ごとに1つのセラー。複数のセラーは Vinarium Premium に含まれます。",
+  "pt": "Uma adega por móvel ou por divisão. Várias adegas estão incluídas no Vinarium Premium."
+ },
+ "Une erreur est survenue": {
+  "en": "Something went wrong",
+  "de": "Ein Fehler ist aufgetreten",
+  "es": "Se produjo un error",
+  "it": "Si è verificato un errore",
+  "ja": "エラーが発生しました",
+  "pt": "Ocorreu um erro"
+ },
+ "Une estimation du prix et les années où ouvrir la bouteille.": {
+  "en": "An estimated price and the years to open the bottle.",
+  "de": "Ein geschätzter Preis und die Jahre, in denen die Flasche geöffnet werden sollte.",
+  "es": "Un precio estimado y los años en que abrir la botella.",
+  "it": "Un prezzo stimato e gli anni in cui aprire la bottiglia.",
+  "ja": "推定価格と、開けるのに適した年を表示します。",
+  "pt": "Um preço estimado e os anos em que abrir a garrafa."
+ },
+ "Une photo de l’étagère et chaque bouteille est reconnue. Passez en Premium pour ajouter plusieurs vins d’un coup.": {
+  "en": "One photo of the shelf and each bottle is recognized. Go Premium to add several wines at once.",
+  "de": "Ein Foto des Regals, und jede Flasche wird erkannt. Mit Premium lassen sich mehrere Weine auf einmal hinzufügen.",
+  "es": "Una foto de la estantería y se reconoce cada botella. Pásate a Premium para añadir varios vinos a la vez.",
+  "it": "Una foto dello scaffale e ogni bottiglia viene riconosciuta. Passa a Premium per aggiungere più vini insieme.",
+  "ja": "棚を1枚撮るだけで、すべてのボトルを認識します。複数のワインをまとめて追加するには Premium にアップグレードしてください。",
+  "pt": "Uma fotografia da prateleira e cada garrafa é reconhecida. Mude para Premium para adicionar vários vinhos de uma vez."
+ },
+ "Valable jusqu'au %@": {
+  "en": "Valid until %@",
+  "de": "Gültig bis %@",
+  "es": "Válido hasta el %@",
+  "it": "Valido fino al %@",
+  "ja": "%@ まで有効",
+  "pt": "Válido até %@"
+ },
+ "Valeur": {
+  "en": "Value",
+  "de": "Wert",
+  "es": "Valor",
+  "it": "Valore",
+  "ja": "評価額",
+  "pt": "Valor"
+ },
+ "Valeur %@": {
+  "en": "Worth %@",
+  "de": "Wert %@",
+  "es": "Valor %@",
+  "it": "Valore %@",
+  "ja": "価格 %@",
+  "pt": "Valor %@"
+ },
+ "Vendanges tardives": {
+  "en": "Late harvest",
+  "de": "Spätlese",
+  "es": "Vendimia tardía",
+  "it": "Vendemmia tardiva",
+  "ja": "遅摘み",
+  "pt": "Colheita tardia"
+ },
+ "Verre de vin (premier chargement)": {},
+ "Vers %@": {
+  "en": "To %@",
+  "de": "Nach %@",
+  "es": "A %@",
+  "it": "A %@",
+  "ja": "%@へ",
+  "pt": "Para %@"
+ },
+ "Version & changelog": {
+  "en": "Version & changelog",
+  "de": "Version & Änderungen",
+  "es": "Versión y novedades",
+  "it": "Versione e novità",
+  "ja": "バージョンと変更履歴",
+  "pt": "Versão e novidades"
+ },
+ "Vin": {
+  "en": "Wine",
+  "de": "Wein",
+  "es": "Vino",
+  "it": "Vino",
+  "ja": "ワイン",
+  "pt": "Vinho"
+ },
+ "Vin jaune": {
+  "en": "Vin jaune",
+  "de": "Vin Jaune",
+  "es": "Vino amarillo",
+  "it": "Vin jaune",
+  "ja": "ヴァン・ジョーヌ",
+  "pt": "Vinho amarelo"
+ },
+ "Vin muté": {
+  "en": "Fortified wine",
+  "de": "Likörwein",
+  "es": "Vino generoso",
+  "it": "Vino fortificato",
+  "ja": "酒精強化ワイン",
+  "pt": "Vinho fortificado"
+ },
+ "Vin, domaine": {
+  "en": "Wine, estate",
+  "de": "Wein, Weingut",
+  "es": "Vino, bodega",
+  "it": "Vino, tenuta",
+  "ja": "ワイン、生産者",
+  "pt": "Vinho, produtor"
+ },
+ "Vin, domaine ou place (A1)": {
+  "en": "Wine, estate or slot (A1)",
+  "de": "Wein, Weingut oder Platz (A1)",
+  "es": "Vino, bodega o sitio (A1)",
+  "it": "Vino, tenuta o posto (A1)",
+  "ja": "ワイン、生産者、位置（A1）",
+  "pt": "Vinho, produtor ou lugar (A1)"
+ },
+ "Vin, domaine, cave": {
+  "en": "Wine, estate, cellar",
+  "de": "Wein, Weingut, Keller",
+  "es": "Vino, bodega, cava",
+  "it": "Vino, tenuta, cantina",
+  "ja": "ワイン、生産者、セラー",
+  "pt": "Vinho, produtor, adega"
+ },
+ "Vin, producteur, personne…": {
+  "en": "Wine, producer, person…",
+  "de": "Wein, Erzeuger, Person…",
+  "es": "Vino, productor, persona…",
+  "it": "Vino, produttore, persona…",
+  "ja": "ワイン、生産者、人物…",
+  "pt": "Vinho, produtor, pessoa…"
+ },
+ "Vinarium": {},
+ "Vinarium Premium": {},
+ "Vinarium s’utilise avec un abonnement. Le premier mois est offert, et rien n’est prélevé en cas de résiliation avant sa fin.": {
+  "en": "Vinarium is used with a subscription. The first month is free, and nothing is charged if it is cancelled before it ends.",
+  "de": "Vinarium wird mit einem Abo genutzt. Der erste Monat ist gratis, und bei einer Kündigung vor seinem Ende wird nichts abgebucht.",
+  "es": "Vinarium se usa con una suscripción. El primer mes es gratis y no se cobra nada si se cancela antes de que termine.",
+  "it": "Vinarium si usa con un abbonamento. Il primo mese è gratis e non viene addebitato nulla in caso di disdetta prima della fine.",
+  "ja": "Vinariumのご利用にはサブスクリプションが必要です。最初の1か月は無料で、終了前に解約すれば料金はかかりません。",
+  "pt": "O Vinarium é usado com uma subscrição. O primeiro mês é grátis e nada é cobrado em caso de cancelamento antes do fim."
+ },
+ "Vins": {
+  "en": "Wines",
+  "de": "Weine",
+  "es": "Vinos",
+  "it": "Vini",
+  "ja": "ワイン",
+  "pt": "Vinhos"
+ },
+ "Vins qu'on vous a offerts": {
+  "en": "Wines you were given",
+  "de": "Dir geschenkte Weine",
+  "es": "Vinos que te han regalado",
+  "it": "Vini che ti sono stati regalati",
+  "ja": "贈られたワイン",
+  "pt": "Vinhos que lhe ofereceram"
+ },
+ "Vins recommandés par vos proches": {
+  "en": "Wines recommended by people close to you",
+  "de": "Von deinen Nächsten empfohlene Weine",
+  "es": "Vinos recomendados por tus allegados",
+  "it": "Vini consigliati dai tuoi cari",
+  "ja": "身近な人からのおすすめワイン",
+  "pt": "Vinhos recomendados pelos seus próximos"
+ },
+ "Vite": {
+  "en": "Soon",
+  "de": "Bald",
+  "es": "Pronto",
+  "it": "Presto",
+  "ja": "お早めに",
+  "pt": "Em breve"
+ },
+ "Vodka": {},
+ "Voir la fiche": {
+  "en": "View",
+  "de": "Ansehen",
+  "es": "Ver ficha",
+  "it": "Vedi scheda",
+  "ja": "詳細を見る",
+  "pt": "Ver ficha"
+ },
+ "Voir l’offre à %@": {
+  "en": "View offer at %@",
+  "de": "Angebot für %@ ansehen",
+  "es": "Ver oferta por %@",
+  "it": "Vedi offerta a %@",
+  "ja": "%@ の商品を見る",
+  "pt": "Ver oferta por %@"
+ },
+ "Voir moins": {
+  "en": "Show less",
+  "de": "Weniger anzeigen",
+  "es": "Ver menos",
+  "it": "Mostra meno",
+  "ja": "閉じる",
+  "pt": "Ver menos"
+ },
+ "Voir plus": {
+  "en": "Show more",
+  "de": "Mehr anzeigen",
+  "es": "Ver más",
+  "it": "Mostra altro",
+  "ja": "もっと見る",
+  "pt": "Ver mais"
+ },
+ "Vos bouteilles en cave": {
+  "en": "Your bottles in the cellar",
+  "de": "Deine Flaschen im Keller",
+  "es": "Tus botellas en la bodega",
+  "it": "Le tue bottiglie in cantina",
+  "ja": "セラー内のボトル",
+  "pt": "As suas garrafas na adega"
+ },
+ "Vos coups de cœur": {
+  "en": "Your favorites",
+  "de": "Deine Lieblingsweine",
+  "es": "Tus favoritos",
+  "it": "I tuoi preferiti",
+  "ja": "あなたのお気に入り",
+  "pt": "Os seus favoritos"
+ },
+ "Vos impressions, arômes, accords...": {
+  "en": "Your impressions, aromas, pairings...",
+  "de": "Deine Eindrücke, Aromen, Kombinationen...",
+  "es": "Tus impresiones, aromas, maridajes...",
+  "it": "Le tue impressioni, aromi, abbinamenti...",
+  "ja": "感想、香り、ペアリング...",
+  "pt": "As suas impressões, aromas, harmonizações..."
+ },
+ "Votre cave": {
+  "en": "Your cellar",
+  "de": "Dein Weinkeller",
+  "es": "Tu bodega",
+  "it": "La tua cantina",
+  "ja": "あなたのセラー",
+  "pt": "A sua adega"
+ },
+ "Votre message": {
+  "en": "Your message",
+  "de": "Ihre Nachricht",
+  "es": "Tu mensaje",
+  "it": "Il tuo messaggio",
+  "ja": "メッセージ",
+  "pt": "A sua mensagem"
+ },
+ "Votre prénom sert à personnaliser l'application.": {
+  "en": "Your first name personalizes the app.",
+  "de": "Dein Vorname personalisiert die App.",
+  "es": "Tu nombre personaliza la aplicación.",
+  "it": "Il tuo nome personalizza l'app.",
+  "ja": "名前はアプリのパーソナライズに使われます。",
+  "pt": "O seu nome personaliza a aplicação."
+ },
+ "Vous": {
+  "en": "You",
+  "de": "Du",
+  "es": "Tú",
+  "it": "Tu",
+  "ja": "あなた",
+  "pt": "Você"
+ },
+ "Vous avez rejoint le foyer": {
+  "en": "You joined the household",
+  "de": "Du bist dem Haushalt beigetreten",
+  "es": "Te has unido al hogar",
+  "it": "Ti sei unito alla famiglia",
+  "ja": "世帯に参加しました",
+  "pt": "Juntou-se ao agregado"
+ },
+ "Vérifier la bouteille": {
+  "en": "Check the bottle",
+  "de": "Flasche prüfen",
+  "es": "Verificar la botella",
+  "it": "Verifica la bottiglia",
+  "ja": "ボトルを確認",
+  "pt": "Verificar a garrafa"
+ },
+ "Vérifier les bouteilles": {
+  "en": "Check the bottles",
+  "de": "Flaschen prüfen",
+  "es": "Revisar las botellas",
+  "it": "Controlla le bottiglie",
+  "ja": "ボトルを確認",
+  "pt": "Verificar as garrafas"
+ },
+ "Whisky": {},
+ "Zones de température": {
+  "en": "Temperature zones",
+  "de": "Temperaturzonen",
+  "es": "Zonas de temperatura",
+  "it": "Zone di temperatura",
+  "ja": "温度ゾーン",
+  "pt": "Zonas de temperatura"
+ },
+ "an": {
+  "en": "year",
+  "de": "Jahr",
+  "es": "año",
+  "it": "anno",
+  "ja": "年",
+  "pt": "ano"
+ },
+ "ans": {
+  "en": "years",
+  "de": "Jahre",
+  "es": "años",
+  "it": "anni",
+  "ja": "年",
+  "pt": "anos"
+ },
+ "bouteille": {
+  "en": "bottle",
+  "de": "Flasche",
+  "es": "botella",
+  "it": "bottiglia",
+  "ja": "本",
+  "pt": "garrafa"
+ },
+ "bouteille au total": {
+  "en": "bottle in total",
+  "de": "Flasche insgesamt",
+  "es": "botella en total",
+  "it": "bottiglia in totale",
+  "ja": "本（合計）",
+  "pt": "garrafa no total"
+ },
+ "bouteilles": {
+  "en": "bottles",
+  "de": "Flaschen",
+  "es": "botellas",
+  "it": "bottiglie",
+  "ja": "本",
+  "pt": "garrafas"
+ },
+ "bouteilles au total": {
+  "en": "bottles in total",
+  "de": "Flaschen insgesamt",
+  "es": "botellas en total",
+  "it": "bottiglie in totale",
+  "ja": "本（合計）",
+  "pt": "garrafas no total"
+ },
+ "cave": {
+  "en": "slot",
+  "de": "Fach",
+  "es": "sitio",
+  "it": "posto",
+  "ja": "場所",
+  "pt": "lugar"
+ },
+ "colors: %@": {},
+ "date": {
+  "en": "date",
+  "de": "Datum",
+  "es": "fecha",
+  "it": "data",
+  "ja": "日付",
+  "pt": "data"
+ },
+ "favorite: %@ · status: %@": {
+  "fr": "favorite: %1$@ · status: %2$@"
+ },
+ "garde": {
+  "en": "drink by",
+  "de": "bis",
+  "es": "hasta",
+  "it": "entro",
+  "ja": "飲み頃",
+  "pt": "até"
+ },
+ "le %@": {
+  "en": "%@",
+  "de": "am %@",
+  "es": "el %@",
+  "it": "il %@",
+  "ja": "%@",
+  "pt": "em %@"
+ },
+ "modifier": {
+  "en": "edit",
+  "de": "bearbeiten",
+  "es": "editar",
+  "it": "modifica",
+  "ja": "編集",
+  "pt": "editar"
+ },
+ "place libre": {
+  "en": "free slot",
+  "de": "Platz frei",
+  "es": "sitio libre",
+  "it": "posto libero",
+  "ja": "空き",
+  "pt": "lugar livre"
+ },
+ "places libres": {
+  "en": "free slots",
+  "de": "Plätze frei",
+  "es": "sitios libres",
+  "it": "posti liberi",
+  "ja": "空き",
+  "pt": "lugares livres"
+ },
+ "prix": {
+  "en": "price",
+  "de": "Preis",
+  "es": "precio",
+  "it": "prezzo",
+  "ja": "価格",
+  "pt": "preço"
+ },
+ "soit %@ par mois": {
+  "en": "that is %@ a month",
+  "de": "entspricht %@ pro Monat",
+  "es": "es decir, %@ al mes",
+  "it": "ovvero %@ al mese",
+  "ja": "1か月あたり%@",
+  "pt": "ou seja, %@ por mês"
+ },
+ "stock": {
+  "en": "stock",
+  "de": "Bestand",
+  "es": "stock",
+  "it": "scorte",
+  "ja": "在庫",
+  "pt": "stock"
+ },
+ "wines.countries": {
+  "fr": "Pays",
+  "en": "Countries",
+  "de": "Länder",
+  "es": "Países",
+  "it": "Paesi",
+  "ja": "国",
+  "pt": "Países"
+ },
+ "wines.spirits": {
+  "fr": "Spiritueux",
+  "en": "Spirits",
+  "de": "Spirituosen",
+  "es": "Destilados",
+  "it": "Distillati",
+  "ja": "スピリッツ",
+  "pt": "Destilados"
+ },
+ "wines.sweet": {
+  "fr": "Doux",
+  "en": "Sweet",
+  "de": "Süß",
+  "es": "Dulce",
+  "it": "Dolci",
+  "ja": "甘口",
+  "pt": "Doce"
+ },
+ "« %@ »": {
+  "en": "“%@”",
+  "de": "„%@“",
+  "es": "«%@»",
+  "it": "«%@»",
+  "ja": "「%@」",
+  "pt": "«%@»"
+ },
+ "·": {},
+ "À boire": {
+  "en": "To drink",
+  "de": "Trinkreif",
+  "es": "Para beber",
+  "it": "Da bere",
+  "ja": "飲み頃",
+  "pt": "Para beber"
+ },
+ "À déguster rapidement": {
+  "en": "Drink soon",
+  "de": "Bald trinken",
+  "es": "Beber pronto",
+  "it": "Da bere presto",
+  "ja": "早めに飲む",
+  "pt": "Beber em breve"
+ },
+ "À garder": {
+  "en": "Keep for later",
+  "de": "Weiter lagern",
+  "es": "Para guardar",
+  "it": "Da conservare",
+  "ja": "まだ寝かせる",
+  "pt": "A guardar"
+ },
+ "À l'entrée": {
+  "en": "When added",
+  "de": "Beim Zugang",
+  "es": "Al entrar",
+  "it": "All'ingresso",
+  "ja": "追加時",
+  "pt": "Na entrada"
+ },
+ "À ouvrir avant %@": {
+  "en": "Open before %@",
+  "de": "Vor %@ öffnen",
+  "es": "Abrir antes de %@",
+  "it": "Da aprire entro il %@",
+  "ja": "%@ までに開ける",
+  "pt": "Abrir antes de %@"
+ },
+ "À ouvrir bientôt": {
+  "en": "Open soon",
+  "de": "Bald öffnen",
+  "es": "Abrir pronto",
+  "it": "Da aprire presto",
+  "ja": "そろそろ開けたい",
+  "pt": "A abrir em breve"
+ },
+ "À ouvrir à partir de %@": {
+  "en": "To open from %@",
+  "de": "Zu öffnen ab %@",
+  "es": "Para abrir a partir de %@",
+  "it": "Da aprire dal %@",
+  "ja": "%@年から飲み頃",
+  "pt": "Para abrir a partir de %@"
+ },
+ "À partir de": {
+  "en": "From",
+  "de": "Ab",
+  "es": "Desde",
+  "it": "Da",
+  "ja": "から",
+  "pt": "A partir de"
+ },
+ "À partir de %@": {
+  "en": "From %@",
+  "de": "Ab %@",
+  "es": "A partir de %@",
+  "it": "Dal %@",
+  "ja": "%@年から",
+  "pt": "A partir de %@"
+ },
+ "À racheter": {
+  "en": "Buy again",
+  "de": "Nachkaufen",
+  "es": "Volver a comprar",
+  "it": "Da ricomprare",
+  "ja": "また買いたいワイン",
+  "pt": "Comprar novamente"
+ },
+ "Écarter": {
+  "en": "Leave out",
+  "de": "Weglassen",
+  "es": "Descartar",
+  "it": "Escludi",
+  "ja": "除外",
+  "pt": "Excluir"
+ },
+ "Écarter ce lot": {
+  "en": "Leave these out",
+  "de": "Diese weglassen",
+  "es": "Descartar este lote",
+  "it": "Escludi questo lotto",
+  "ja": "このボトルを除外",
+  "pt": "Excluir este lote"
+ },
+ "Échanger": {
+  "en": "Swap",
+  "de": "Tauschen",
+  "es": "Intercambiar",
+  "it": "Scambia",
+  "ja": "入れ替え",
+  "pt": "Trocar"
+ },
+ "Étiquette": {
+  "en": "Label",
+  "de": "Etikett",
+  "es": "Etiqueta",
+  "it": "Etichetta",
+  "ja": "ラベル",
+  "pt": "Rótulo"
+ },
+ "Étranger": {
+  "en": "Abroad",
+  "de": "Ausland",
+  "es": "Extranjero",
+  "it": "Estero",
+  "ja": "海外",
+  "pt": "Estrangeiro"
+ },
+ "—": {},
+ "•": {}
+}

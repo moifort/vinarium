@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What another app may be handed: a file downloaded to be opened, a photo to be written, a card to share. -->
+<paths>
+    <cache-path name="shared" path="shared/" />
+    <cache-path name="captures" path="captures/" />
+</paths>

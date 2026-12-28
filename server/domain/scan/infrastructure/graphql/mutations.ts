@@ -6,7 +6,11 @@ import { exhausted, totalRemaining } from '~/domain/quota/business-rules'
 import { QuotaCommand } from '~/domain/quota/command'
 import { QuotaQuery } from '~/domain/quota/query'
 import { Scan } from '~/domain/scan'
-import { MAX_BOTTLES_PER_ADD, MAX_DETECTIONS_PER_DAY } from '~/domain/scan/business-rules'
+import {
+  MAX_BOTTLES_PER_ADD,
+  MAX_DETECTIONS_PER_DAY,
+  modelUnavailable,
+} from '~/domain/scan/business-rules'
 import * as ScanCommand from '~/domain/scan/command'
 import { KeptWineInputType } from '~/domain/scan/infrastructure/graphql/inputs'
 import { DetectedWineType, ScanResultType } from '~/domain/scan/infrastructure/graphql/types'
@@ -21,6 +25,17 @@ import { createLogger } from '~/system/logger'
 import { stripNulls } from '~/utils/input'
 
 const logger = createLogger('scan')
+
+// The caller is told nothing of the cause: a fetch error quotes the model URL, and a
+// deliberate GraphQLError is never captured by Sentry, so it is logged here.
+//
+// The model's outage is a warning although nothing here can fix it: the reader was
+// refused their scan, after a retry, and nobody would know scanning is down. Logged as
+// a message, whatever its status or timeout, so one outage is one Sentry issue.
+const logRefusedScan = (message: string, error: unknown) =>
+  modelUnavailable(error)
+    ? logger.warn('model unavailable, scan refused', { during: message, reason: String(error) })
+    : logger.error(message, { error })
 
 builder.mutationField('scanBeverage', (t) =>
   t.field({
@@ -125,9 +140,7 @@ const meteredScan = async (
     ])
     return result
   } catch (error) {
-    // The cause stays on the server: a fetch error quotes the model URL, and a
-    // deliberate GraphQLError is never captured by Sentry, so log it here.
-    logger.error('scan failed', error)
+    logRefusedScan('scan failed', error)
     return domainError('SCAN_FAILED', 'The model could not read this beverage')
   }
 }
@@ -172,7 +185,7 @@ builder.mutationField('detectBottles', (t) =>
       try {
         return await ScanUseCase.detect(userId, Buffer.from(imageBase64, 'base64'), language)
       } catch (error) {
-        logger.error('bottle detection failed', error)
+        logRefusedScan('bottle detection failed', error)
         return domainError('SCAN_FAILED', 'The model could not read this photo')
       }
     },

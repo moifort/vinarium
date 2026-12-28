@@ -12,7 +12,7 @@ import {
   LabelTraits,
 } from '~/domain/beverage/primitives'
 import type { Beverage, WineColor } from '~/domain/beverage/types'
-import { jpegRatio, MAX_BOTTLES_PER_PHOTO } from '~/domain/scan/business-rules'
+import { jpegRatio, MAX_BOTTLES_PER_PHOTO, modelUnavailable } from '~/domain/scan/business-rules'
 import * as repository from '~/domain/scan/infrastructure/repository'
 import {
   EnrichSchema,
@@ -124,40 +124,54 @@ export namespace Scan {
     // Nothing recognized: skip enrichment and caching so a fresh attempt starts over.
     if (!scanResult.recognized) return { result: scanResult, cacheHit: false, searched: false }
 
-    if (!enrich) return { result: scanResult, cacheHit: false, searched: false }
+    const { result, searched } = enrich
+      ? await enrichedScan(scanResult, language, description, options)
+      : { result: scanResult, searched: false }
+    // Best-effort cache: a failed write only costs a re-scan on the next hit. The
+    // apps read the label alone, so it is kept too: the same photo sent again after
+    // a lost connection must not pay the model, nor the reader a scan, twice.
+    const awaitsWeb = !enrich || options.webSearch === false
+    repository
+      .save({
+        imageHash: key,
+        language,
+        result,
+        cachedAt: new Date(),
+        ...(awaitsWeb && { awaitsWeb }),
+      })
+      .catch(() => {})
+    return { result, cacheHit: false, searched }
+  }
 
+  const enrichedScan = async (
+    label: ScanResult,
+    language: ScanLanguage,
+    description?: BottleDescription,
+    options: { webSearch?: boolean } = {},
+  ): Promise<{ result: ScanResult; searched: boolean }> => {
     const { result: enriched, searched } = await enrichBeverage(
-      toEnrichInput(scanResult, description),
+      toEnrichInput(label, description),
       language,
       options,
     )
-    const merged = mergeEnrichment(scanResult, enriched)
-    // Best-effort cache: a failed write only costs a re-scan on the next hit. A
-    // label the web was not asked about is not kept, it would stay incomplete.
-    if (options.webSearch !== false)
-      repository
-        .save({ imageHash: key, language, result: merged, cachedAt: new Date() })
-        .catch(() => {})
-    return { result: merged, cacheHit: false, searched }
+    return { result: mergeEnrichment(label, enriched), searched }
   }
 
   // A label kept without its price is looked up on the web again once a day: the
-  // entry never expires, so one failed lookup would leave it unpriced for good. The
-  // label itself is not read again, so it stays a hit that spends no scan.
+  // entry never expires, so one failed lookup would leave it unpriced for good. One
+  // the web was never asked about is looked up at once, whatever its age. The label
+  // itself is not read again, so it stays a hit that spends no scan.
   const pricedAgain = async (
-    { imageHash, language, result, cachedAt }: CachedScanResult,
+    { imageHash, language, result, cachedAt, awaitsWeb }: CachedScanResult,
     description?: BottleDescription,
   ): Promise<{ result: ScanResult; cacheHit: boolean; searched: boolean }> => {
     // Re-parse cached results: entries written before multi-beverage support
     // have no beverageType and get the wine default.
     const label = ScanResultSchema.parse(result)
-    if (label.estimatedPrice || Date.now() - cachedAt.getTime() < UNPRICED_CACHE_TTL_MS)
+    const lookedUpToday = Date.now() - cachedAt.getTime() < UNPRICED_CACHE_TTL_MS
+    if (!awaitsWeb && (label.estimatedPrice || lookedUpToday))
       return { result: label, cacheHit: true, searched: false }
-    const { result: enriched, searched } = await enrichBeverage(
-      toEnrichInput(label, description),
-      language,
-    )
-    const merged = mergeEnrichment(label, enriched)
+    const { result: merged, searched } = await enrichedScan(label, language, description)
     repository.save({ imageHash, language, result: merged, cachedAt: new Date() }).catch(() => {})
     return { result: merged, cacheHit: true, searched }
   }
@@ -663,7 +677,7 @@ Réponds UNIQUEMENT avec un objet JSON strict (sans markdown, sans commentaire) 
         return withoutPhoto(parseScanResponse(text))
       } catch (error) {
         if (attempt === 0) {
-          logger.warn('identify response unparseable, retrying', { error })
+          logger.info('identify response unparseable, retrying', { error })
           continue
         }
         throw error
@@ -753,10 +767,14 @@ Utilise les données les plus récentes disponibles sur le web. Si tu ne trouves
         return { result: parseEnrichResponse(text), searched }
       } catch (error) {
         if (attempt === 0 && error instanceof SyntaxError) {
-          logger.warn('enrichment JSON unparseable, retrying', { error, name: input.name })
+          logger.info('enrichment JSON unparseable, retrying', {
+            error,
+            typed: { name: input.name },
+          })
           continue
         }
-        logger.warn('enrichment failed', { error, name: input.name })
+        const level = modelUnavailable(error) ? 'info' : 'warn'
+        logger[level]('enrichment failed', { error, typed: { name: input.name } })
         return { result: {}, searched }
       }
     }

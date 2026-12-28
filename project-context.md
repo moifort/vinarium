@@ -66,6 +66,8 @@ Compte utilisateur unique en production : `KyTjMU39NBhfakGxExfqLmC5OYU2`.
 | `IOS_DIST_CERT_P12`, `IOS_DIST_CERT_PASSWORD`, `IOS_PROVISION_PROFILE` | Signature manuelle de l'archive, expiration du certificat le **2027-07-15**                 |
 | `IOS_GOOGLE_SERVICE_INFO_PLIST`                                        | Fichier de configuration Firebase, ignoré par git                                           |
 | `APPLE_*`                                                              | Clé Sign in with Apple utilisée par Terraform. À ne pas confondre avec les `ASC_*`          |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Client OAuth web « Vinarium Firebase Auth (web) » de `vinarium-prod`, pour la connexion Google d'Android, appliqué par Terraform. Le code secret n'est plus lisible dans la console : en cas de perte, en créer un nouveau |
+| `ANDROID_CERT_SHA1` (variable, pas un secret) | Empreintes SHA-1 des clés de signature Android, liste JSON. Seulement la clé debug du Mac à ce jour ; ajouter celles d'upload et de Google Play, avec un client OAuth Android chacune |
 
 Poser un secret sans l'exposer : `base64 -i <fichier> | tr -d '\n' | gh secret set NOM`.
 

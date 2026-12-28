@@ -17,6 +17,7 @@ Store review whenever a breaking change ships. Acceptable for the current small 
 | --------------------------------------- | ------------------------------------------------------------------------------------- |
 | Build floor + App Store URL             | `server/system/app-support.ts`                                                        |
 | Public config route (`GET /app-config`) | `server/routes/app-config.get.ts` (whitelisted in `server/middleware/auth.ts`)        |
+| Android floor + Play Store URL          | `server/system/app-support.ts`, compared with the Android app's `versionCode`         |
 | Launch/foreground check, fail-open      | `ios/Vinarium/Shared/Services/AppSupportGate.swift`                                   |
 | Blocking screen                         | `ios/Vinarium/Shared/Components/UpdateRequiredView.swift` (wired in `AuthRoot.swift`) |
 

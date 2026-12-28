@@ -22,6 +22,7 @@ Propose reusable improvements with evidence, scope, risks and a check in the fin
 @stack/rules/16-routines.md
 @stack/rules/17-landing.md
 @stack/rules/18-design.md
+@stack/rules/19-android.md
 <!-- /stack:rules -->
 
 ## Méthode
@@ -44,8 +45,9 @@ certificats, travaux en attente) sont dans [project-context.md](project-context.
 | Linter                         | `bun run lint` / `bun run lint:fix`                                                                                                                                                       |
 | Build backend                  | `bun run build`                                                                                                                                                                           |
 | Build iOS                      | `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project ios/Vinarium.xcodeproj -scheme Vinarium -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.0' build` |
+| Build Android                  | `cd android && ./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:assembleE2e`, avec le JDK 21, puis `bun scripts/check-android-components.ts` et `bun scripts/android-strings.ts --check` ([docs/android-guide.md](docs/android-guide.md)) |
 | Release iOS avant un commit qui touche `ios/` | `bun run ios:release-check` (compile Release, non signé : attrape un symbole `#if DEBUG` utilisé ailleurs) |
-| Scénarios de bout en bout      | `./scripts/e2e.sh`, la nuit seulement : jamais dans une session, même avant un push ([docs/e2e.md](docs/e2e.md))                                                                                                                                      |
+| Scénarios de bout en bout      | `ios/e2e/run.sh` (iPhone 17 du hub) et `android/e2e/run.sh` (Pixel de pi6), la nuit seulement, par les routines `e2e-ios` et `e2e-android` : jamais dans une session, même avant un push ([docs/e2e.md](docs/e2e.md))                                                                                                                                      |
 | Captures                       | `./scripts/screenshots.sh [all\|<lang>…]` puis `bun scripts/generate-appstore-previews.ts`                                                                                                |
 | Schéma GraphQL                 | `bun run generate:graphql`, puis `cd ios && apollo-ios-cli generate`                                                                                                                      |
 | Pousser tout ce qui attend sur `main` | `scripts/push.sh`, sur le « push » de l'utilisateur seulement (vérifie une fois, puis pousse le commit vérifié) |

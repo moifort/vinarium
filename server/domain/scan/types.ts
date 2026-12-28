@@ -81,6 +81,8 @@ export type CachedScanResult = {
   language: ScanLanguage
   result: ScanResult
   cachedAt: Date
+  /** The label was read alone: the web was never asked about this bottle. */
+  awaitsWeb?: boolean
 }
 
 export type CachedEnrichment = {

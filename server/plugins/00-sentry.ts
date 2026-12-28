@@ -2,6 +2,7 @@
 // from our own modules: bunfig.toml turns import sorting off for this file.
 import { markBootStep } from '~/system/boot-marks'
 import { config } from '~/system/config/index'
+import { flushReports } from '~/system/logger'
 import { ensureSentry } from '~/system/sentry/runtime'
 
 export default defineNitroPlugin((nitroApp) => {
@@ -32,10 +33,17 @@ export default defineNitroPlugin((nitroApp) => {
         Sentry.startSpan(
           { name: `${event.method} ${event.path}`, op: 'http.server' },
           async (span) => {
-            const result = await originalHandler(event)
-            const route = event.context.matchedRoute?.path
-            if (route) span.updateName(`${event.method} ${route}`)
-            return result
+            try {
+              const result = await originalHandler(event)
+              const route = event.context.matchedRoute?.path
+              if (route) span.updateName(`${event.method} ${route}`)
+              return result
+            } finally {
+              // What the loggers reported while serving, such as a model call that
+              // failed and was recovered from, leaves before the response does:
+              // Cloud Run throttles the CPU right after.
+              await flushReports()
+            }
           },
         ),
     )

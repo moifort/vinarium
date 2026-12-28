@@ -4,12 +4,13 @@
 
 ## Overview
 
-One scenario, replayed against the whole product before every App Store release: the real app on a simulator, the real Nitro backend, and Firebase emulators standing in for Firestore and Auth.
+The user journeys, replayed against the whole product every night and before every App Store release: the real app on a simulator and on an Android phone, the real Nitro backend, and Firebase emulators standing in for Firestore and Auth.
 
 ```
 Firebase emulators (auth :9099, firestore :8080)   ← the only storage and identity
   └─ Nitro dev server :3000 (NITRO_SCAN_STUB=1)    ← the real backend
-       └─ iPhone simulator                          ← the real app, driven by XCUITest
+       ├─ iPhone simulator                          ← the real app, driven by XCUITest
+       └─ test Pixel                                ← the real app, driven by Maestro
 ```
 
 Nothing reaches production. The emulators start empty and are discarded when the run ends, so there is no reset endpoint, no test account to maintain in the cloud project, and no AI quota spent.
@@ -77,7 +78,7 @@ E2E_TESTS=VinariumUITests/GiveAsGiftFlowTest ./scripts/e2e.sh
 
 Each test gets its own random address, so two tests in one run never share a cellar. The server URL rides `-serverURL`, which `APIClient` already reads through `UserDefaults`.
 
-The emulators run under the project id read from `GoogleService-Info.plist` (`vinarium-prod`). That is deliberate and harmless: a Firebase ID token carries its project as audience, so `verifyIdToken` would reject a token minted under any other name. The emulators are local processes; only the name is shared.
+On iOS, the emulators run under the project id read from `GoogleService-Info.plist` (`vinarium-prod`). That is deliberate and harmless: a Firebase ID token carries its project as audience, so `verifyIdToken` would reject a token minted under any other name. The emulators are local processes; only the name is shared.
 
 ### Not calling Gemini
 
@@ -87,11 +88,31 @@ The emulators run under the project id read from `GoogleService-Info.plist` (`vi
 
 `scripts/e2e.sh` exports `FIRESTORE_EMULATOR_HOST` and `FIREBASE_AUTH_EMULATOR_HOST`, and refuses to start the server if either is missing. Without them, `initializeApp()` connects to the real project and the run would write test bottles into production.
 
-## The release gate
+## Every night, and before a release
 
-The `e2e` job in [`release-ios.yml`](../.github/workflows/release-ios.yml) runs the scenario on `macos-26`; the build-and-upload job declares `needs: e2e`, so a red scenario stops the release.
+| | Where | When | Runner | Procedure |
+|---|---|---|---|---|
+| iOS | the Mac hub's iPhone 17, started by pi6 | `e2e-ios`, 06:30 | [`ios/e2e/run.sh`](../ios/e2e/run.sh) | [ops/e2e-ios.md](ops/e2e-ios.md) |
+| Android | the test Pixel plugged into pi6 | `e2e-android`, 08:00 | [`android/e2e/run.sh`](../android/e2e/run.sh) | [ops/e2e-android.md](ops/e2e-android.md) |
+| iOS, before a release | a GitHub macOS runner | [`e2e.yml`](../.github/workflows/e2e.yml) | `scripts/e2e.sh` | below |
 
-The gate fires on a tag that is already pushed, so a failure means fixing and re-tagging. To avoid that, run the workflow manually with **e2e_only** checked before tagging: it runs the gate and stops there.
+Both routines repair until the whole suite is green. They run after Boukin's, on the same simulator and
+the same phone, under the same locks. Their hours are in [`stack.config.json`](../stack.config.json).
+
+`e2e.yml` is the first job of [`release-ios.yml`](../.github/workflows/release-ios.yml), where the build-and-upload job declares `needs: e2e`: a red scenario stops the release. It is also played by hand (`gh workflow run e2e.yml --ref <branch>`), which is how a repair proves itself before its merge.
+
+The release fires on a tag that is already pushed, so a failure there means fixing and re-tagging: look at the last night before tagging. **e2e_only** on the release workflow plays the scenarios and stops there.
+
+## On Android
+
+`E2E_COMMAND='<command>' scripts/e2e.sh` starts the same emulators and the same server, then plays that command instead of the iOS scenarios. It needs neither Xcode nor macOS. `android/e2e/run.sh` uses it on pi6 to play the Maestro flows of [`android/e2e/flows`](../android/e2e/flows), one for each iOS scenario above and named after what it covers.
+
+- **The build** is the `e2e` build type: the debug app under its own id (`com.polyforms.vinarium.app.e2e`), beside the owner's. Build Android keeps it as the artifact `vinarium-e2e-apk`.
+- **Signing in** goes through [`E2eApplication`](../android/app/src/e2e/java/com/polyforms/vinarium/E2eApplication.kt), compiled in that build type alone: it creates the account named by the launch's `e2eAccount` extra on the Auth emulator. The Google sheet is never opened.
+- **The network** is the phone's own loopback, carried by the cable (`adb reverse`). That build may speak clear text to `127.0.0.1` and to nothing else.
+- **The project id** is `demo-vinarium`: the `demo-` prefix makes the emulators refuse to reach any real resource.
+- **The camera** photographs whatever stands before it: the stubbed scan answers with the same label.
+- **The texts** are the French ones, looked up by [`flows.unit.test.ts`](../android/e2e/flows.unit.test.ts) in the app's own tables, so a label that changes turns the pull request red, not the night.
 
 ## Debugging a failure
 

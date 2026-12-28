@@ -273,6 +273,71 @@ describe('a label kept without its price', () => {
   })
 })
 
+describe('a label read without the web', () => {
+  const image = Buffer.from('label-read-alone')
+  const realFetch = globalThis.$fetch
+  let asked: string[] = []
+
+  // The price printed on the label must not pass for a bottle already looked up.
+  const label = { recognized: true, name: 'Clos Rouge', beverageType: 'wine', color: 'red' }
+  const web = { estimatedPrice: 30, drinkFrom: 2027, drinkUntil: 2035 }
+
+  const visionCalls = () => asked.filter((url) => !url.includes('flash-lite')).length
+
+  beforeEach(() => {
+    resetFakeFirestore()
+    asked = []
+    globalThis.$fetch = (async (url: string) => {
+      asked.push(url)
+      const answer = url.includes('flash-lite') ? web : { ...label, estimatedPrice: 25 }
+      return { candidates: [{ content: { parts: [{ text: JSON.stringify(answer) }] } }] }
+    }) as unknown as typeof $fetch
+  })
+
+  afterEach(() => {
+    globalThis.$fetch = realFetch
+  })
+
+  test.each([
+    ['for the app that enriches afterwards', { enrich: false }],
+    ['with no web lookup left', { webSearch: false }],
+  ])('is not read again when the same photo comes back, %s', async (_when, options) => {
+    const first = await Scan.scanWithCache(image, 'fr', undefined, options)
+    const again = await Scan.scanWithCache(image, 'fr', undefined, options)
+
+    expect(first).toMatchObject({ cacheHit: false, searched: false })
+    expect(again).toMatchObject({ cacheHit: true, searched: false })
+    expect(again.result).toEqual(first.result)
+    expect(asked).toHaveLength(1)
+  })
+
+  test('is looked up at once when the web is asked for, then kept complete', async () => {
+    await Scan.scanWithCache(image, 'fr', undefined, { enrich: false })
+
+    const enriched = await Scan.scanWithCache(image, 'fr')
+    const again = await Scan.scanWithCache(image, 'fr')
+
+    expect(enriched).toMatchObject({ cacheHit: true, searched: true })
+    expect(enriched.result).toMatchObject({ estimatedPrice: 25, drinkFrom: 2027 })
+    expect(again).toMatchObject({ cacheHit: true, searched: false })
+    expect(again.result).toEqual(enriched.result)
+    expect(visionCalls()).toBe(1)
+    expect(asked).toHaveLength(2)
+  })
+
+  test('is not kept when nothing was recognized, so another try starts over', async () => {
+    label.recognized = false
+    try {
+      await Scan.scanWithCache(image, 'fr', undefined, { enrich: false })
+      await Scan.scanWithCache(image, 'fr', undefined, { enrich: false })
+    } finally {
+      label.recognized = true
+    }
+
+    expect(visionCalls()).toBe(2)
+  })
+})
+
 describe('enrichBeverage', () => {
   let fake = resetFakeFirestore()
 

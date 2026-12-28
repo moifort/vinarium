@@ -1,5 +1,6 @@
 import { EntitlementQuery } from '~/domain/entitlement/query'
 import { Scan } from '~/domain/scan'
+import { modelUnavailable } from '~/domain/scan/business-rules'
 import { EnrichBeverageInputType } from '~/domain/scan/infrastructure/graphql/inputs'
 import { BeverageEnrichmentType } from '~/domain/scan/infrastructure/graphql/types'
 import { scanLanguageFrom } from '~/domain/scan/primitives'
@@ -57,7 +58,8 @@ builder.queryField('enrichBeverage', (t) =>
         await searches.made(searched ? 1 : 0)
         return result
       } catch (error) {
-        logger.warn('enrichBeverage failed', { error, name: input.name })
+        const level = modelUnavailable(error) ? 'info' : 'warn'
+        logger[level]('enrichBeverage failed', { error, typed: { name: input.name } })
         return {}
       }
     },

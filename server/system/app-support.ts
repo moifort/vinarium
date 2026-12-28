@@ -15,3 +15,9 @@ export const MINIMUM_SUPPORTED_IOS_BUILD = 1
 
 /** Direct App Store link (unlisted distribution), opened by the update screen. */
 export const APP_STORE_URL = 'https://apps.apple.com/app/id6789688303'
+
+/** The same floor for the Android app, compared with its `versionCode`. */
+export const MINIMUM_SUPPORTED_ANDROID_BUILD = 1
+
+export const PLAY_STORE_URL =
+  'https://play.google.com/store/apps/details?id=com.polyforms.vinarium.app'

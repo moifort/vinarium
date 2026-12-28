@@ -12,6 +12,12 @@ apple_services_id      = "com.polyforms.vinarium.signin"
 apple_key_id           = "KEY1234567"
 apple_private_key_path = "./AuthKey_KEY1234567.p8"
 
+# Android sign-in (docs/android-guide.md); blank leaves the Google provider out
+android_package_name       = "com.polyforms.vinarium.app"
+android_cert_sha1          = []
+google_oauth_client_id     = ""
+google_oauth_client_secret = ""
+
 # In-app purchase (App Store Connect -> App Information -> Apple ID)
 apple_app_id     = ""                          # optional; blank pins signature verification to Sandbox
 premium_user_ids = ""                          # optional; comma-separated Firebase uids comped to Premium

@@ -1,0 +1,145 @@
+# CellarFlowTest.swift on Android: a bottle's whole life. Scanned, renamed, put away in A1, found in
+# the cave, the list and the home, drunk with five stars, made a favourite, deleted.
+appId: ${APP_ID}
+name: Une bouteille, du scan à la suppression
+---
+- runFlow: common/start.yaml
+- runFlow: common/scan.yaml
+
+# The name read on the label is corrected on the sheet its title opens. The caret goes to the end of
+# the field, or the erasing would leave what follows it.
+- tapOn:
+    text: "Château Vinarium"
+    above: "Informations"
+- extendedWaitUntil:
+    visible: "Modifier la fiche"
+    timeout: 10000
+- tapOn:
+    text: "Château Vinarium"
+    below: "Informations principales"
+    point: "98%,50%"
+- eraseText: 40
+- inputText: "Vin Test Nominal"
+- tapOn: "Confirmer"
+- extendedWaitUntil:
+    notVisible: "Modifier la fiche"
+    timeout: 10000
+- assertVisible: "Vin Test Nominal"
+- runFlow: common/place-a1.yaml
+
+# The cave opens on the bottle.
+- extendedWaitUntil:
+    visible: "Vin Test Nominal, .*"
+    timeout: 30000
+- tapOn: "Vin Test Nominal, .*"
+- extendedWaitUntil:
+    visible: "Sortir de la cave"
+    timeout: 20000
+- assertVisible: "Vin Test Nominal"
+- tapOn: "Retour"
+
+- runFlow: common/full-list.yaml
+- extendedWaitUntil:
+    visible: "Vin Test Nominal"
+    timeout: 15000
+- tapOn: "Vin Test Nominal"
+- extendedWaitUntil:
+    visible: "Sortir de la cave"
+    timeout: 20000
+- tapOn: "Retour"
+
+# The home counts it, and tells its entry.
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Accueil"
+- extendedWaitUntil:
+    visible:
+      text: "1"
+      above: "En cave"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Activité récente de la cave"
+    direction: DOWN
+    centerElement: true
+- assertVisible:
+    text: "Vin Test Nominal 2020"
+    below: "Activité récente de la cave"
+
+# Drunk: five stars and a word.
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Cave"
+- tapOn: "Vin Test Nominal, .*"
+- extendedWaitUntil:
+    visible: "Sortir de la cave"
+    timeout: 20000
+- tapOn: "Sortir de la cave"
+- extendedWaitUntil:
+    visible: "Comment souhaitez-vous sortir ce vin .*"
+    timeout: 10000
+- tapOn: "Consommer"
+- extendedWaitUntil:
+    visible: "Consommation"
+    timeout: 10000
+- tapOn:
+    text: "Note : 0 sur 5"
+    below: "Consommation"
+    point: "90%,50%"
+- assertVisible: "Note : 5 sur 5"
+- tapOn: "Vos impressions, .*"
+- inputText: "Excellent"
+- tapOn: "Confirmer"
+- extendedWaitUntil:
+    visible: "Cave vide"
+    timeout: 30000
+
+# A favourite is its own mark: five stars alone do not make one.
+- runFlow: common/full-list.yaml
+- tapOn: "Favoris"
+- extendedWaitUntil:
+    visible: "Aucun favori"
+    timeout: 15000
+- tapOn: "Tous"
+- extendedWaitUntil:
+    visible: "Vin Test Nominal"
+    timeout: 15000
+- tapOn: "Vin Test Nominal"
+- extendedWaitUntil:
+    visible: "Favori"
+    timeout: 20000
+- tapOn: "Favori"
+# The heart of the bar, and the one that now stands before the stars.
+- extendedWaitUntil:
+    visible:
+      text: "Favori"
+      leftOf: "Note : 5 sur 5"
+    timeout: 15000
+- tapOn: "Retour"
+- tapOn: "Favoris"
+- extendedWaitUntil:
+    visible: "Vos coups de cœur"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "Vin Test Nominal"
+    timeout: 15000
+
+# Deleted, it is gone from the whole list, not from the favourites alone.
+- tapOn: "Vin Test Nominal"
+- extendedWaitUntil:
+    visible: "Plus"
+    timeout: 20000
+- tapOn: "Plus"
+- tapOn: "Supprimer"
+- extendedWaitUntil:
+    visible: "Supprimer ce vin .*"
+    timeout: 10000
+- tapOn: "Supprimer"
+- extendedWaitUntil:
+    visible: "Aucun favori"
+    timeout: 30000
+- tapOn: "Tous"
+- extendedWaitUntil:
+    visible: "Aucun vin"
+    timeout: 15000

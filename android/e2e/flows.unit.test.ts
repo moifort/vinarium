@@ -1,0 +1,116 @@
+import { describe, expect, test } from 'bun:test'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
+
+// What the phone is not needed for: a flow that does not parse, calls a missing file, or looks for a
+// text the app no longer says fails here, on the pull request, not at night on the Pixel.
+
+const FLOWS = join(import.meta.dir, 'flows')
+const ASSETS = join(import.meta.dir, '../app/src/main/assets')
+
+// What the flows type, what the stubbed scan reads (`STUBBED_LABEL`) and the figures they expect: the
+// values that fill the holes of the app's sentences.
+const TYPED = ['Vin Test Nominal', 'Placard', 'Marie Dupont', 'Jean']
+// A wine's name is read alone, but on a card of the cave, before its place and price
+// (CaveRailCard.kt), and in the home's activity, before its year (CellarActivityRow.kt).
+const CARDS = ['Château Vinarium, 01, €42', 'Vin Test Nominal, 01, €42', 'Vin Test Nominal 2020']
+const DATA = [...TYPED, ...CARDS, 'Château Vinarium', 'A1', '0', '1', '5']
+
+const files = readdirSync(FLOWS, { recursive: true, encoding: 'utf8' })
+  .filter((file) => file.endsWith('.yaml'))
+  .map((file) => join(FLOWS, file))
+
+type Command = string | Record<string, unknown>
+type Selector = string | Record<string, unknown>
+
+const commandsOf = (file: string) => {
+  const documents = Bun.YAML.parse(readFileSync(file, 'utf8')) as unknown
+  if (!Array.isArray(documents) || !Array.isArray(documents[1]))
+    throw new Error(`${relative(FLOWS, file)}: a header, then a list of commands`)
+  return documents[1] as Command[]
+}
+
+const LOOKING = ['tapOn', 'assertVisible', 'assertNotVisible']
+const WAITING = ['visible', 'notVisible', 'element']
+const RELATIVE = ['above', 'below', 'leftOf', 'rightOf']
+
+/** The texts a selector looks for: its own, and those of the elements it stands beside. */
+const textsOf = (selector: Selector): string[] =>
+  typeof selector === 'string'
+    ? [selector]
+    : [
+        ...(typeof selector.text === 'string' ? [selector.text] : []),
+        ...RELATIVE.flatMap((side) =>
+          side in selector ? textsOf(selector[side] as Selector) : [],
+        ),
+      ]
+
+const looked = (command: Command): string[] => {
+  if (typeof command === 'string') return []
+  const [name, value] = Object.entries(command)[0]
+  if (LOOKING.includes(name)) return textsOf(value as Selector)
+  if (typeof value !== 'object' || value === null) return []
+  const options = value as Record<string, Selector>
+  if (Array.isArray(options.commands)) return (options.commands as Command[]).flatMap(looked)
+  return WAITING.flatMap((option) => (option in options ? textsOf(options[option]) : []))
+}
+
+const tabsOf = (command: Command): string[] => {
+  const env = typeof command === 'string' ? undefined : (command.runFlow as { env?: object })?.env
+  return env ? Object.values(env).map(String) : []
+}
+
+const calledBy = (command: Command) => {
+  if (typeof command === 'string' || !('runFlow' in command)) return []
+  const called = command.runFlow as string | { file: string }
+  return [typeof called === 'string' ? called : called.file]
+}
+
+type Rendering = string | Record<string, string>
+const read = (name: string) =>
+  JSON.parse(readFileSync(join(ASSETS, name), 'utf8')) as Record<string, { fr?: Rendering }>
+// The French table is keyed by the French text itself, unless a rendering says otherwise.
+const copy = Object.entries({ ...read('strings.json'), ...read('strings.android.json') }).flatMap(
+  ([key, { fr }]) => (typeof fr === 'object' ? Object.values(fr) : [fr ?? key]),
+)
+
+const HOLE = /%(\d+\$)?(@|ll?d)/
+const filled = (sentence: string): string[] =>
+  HOLE.test(sentence)
+    ? DATA.flatMap((value) => filled(sentence.replace(HOLE, () => value)))
+    : [sentence]
+const said = new Set([...DATA, ...copy.flatMap(filled)])
+
+/** Maestro's own reading of a text: a regular expression for the whole of it, whatever its case. */
+const isSaid = (text: string) => {
+  const pattern = new RegExp(`^(?:${text})$`, 'is')
+  return [...said].some((sentence) => pattern.test(sentence))
+}
+
+describe('the Android flows', () => {
+  test.each(files.map((file) => [relative(FLOWS, file), file]))(
+    '%s looks for texts the app says and calls files that exist',
+    (_, file) => {
+      const commands = commandsOf(file)
+      const texts = commands
+        .flatMap((command) => [...looked(command), ...tabsOf(command)])
+        .filter((text) => !text.includes('${'))
+      expect(texts.filter((text) => !isSaid(text))).toEqual([])
+      const called = commands.flatMap(calledBy).map((path) => join(dirname(file), path))
+      expect(called.filter((path) => !existsSync(path))).toEqual([])
+    },
+  )
+
+  test('a text the app does not say is seen', () => {
+    expect(isSaid('Mes Vins')).toBe(true)
+    expect(isSaid('Placer en A1 .*')).toBe(true)
+    expect(isSaid('Mes Bouteilles')).toBe(false)
+  })
+
+  test('the build the flows drive is the one the runner installs', () => {
+    const gradle = readFileSync(join(import.meta.dir, '../app/build.gradle.kts'), 'utf8')
+    const application = /applicationId = "([^"]+)"/.exec(gradle)?.[1]
+    const runner = readFileSync(join(import.meta.dir, 'run.sh'), 'utf8')
+    expect(runner).toContain(`APP_ID=${application}.e2e\n`)
+  })
+})

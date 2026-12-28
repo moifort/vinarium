@@ -2,6 +2,7 @@
   "stacks": [
     "backend",
     "ios",
+    "android",
     "ai",
     "paid",
     "e2e",
@@ -28,7 +29,15 @@
   },
   "ops": {
     "enabled": true,
-    "profile": "production"
+    "profile": "production",
+    "overrides": {
+      "e2e-android": {
+        "time": "08:00"
+      },
+      "e2e-ios": {
+        "time": "06:30"
+      }
+    }
   },
   "exclude": []
 }

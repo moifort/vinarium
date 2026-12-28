@@ -10,11 +10,13 @@
   ".claude/skills/stack-install/SKILL.md": "4328ed2e34657fc9d00e0141d44a6010b972003c3919fe0bed4b3f01b2d5ec7e",
   ".claude/skills/stack-upgrade/SKILL.md": "de3726189b27c00c38274d6f8fc867fb064bcd76e1bbfd69f91de2482277d2ca",
   "stack/VERSION": "4f5ba6a3e380bf810cc968b58d30a8d7163eafe9e2fb1ad19bdc6d9d64a1e549",
+  "stack/routines/android-catch-up.md": "672abd9aa31f1ba81542f41e27e61d112ee41ce01876883090f58729fc3de50f",
   "stack/routines/ci-autofix.md": "4955ac68d90fc1cd118b74369cf7a85bb38d2c982ef9720a37f2fed16812e17a",
   "stack/routines/daily-health.md": "5dd599a79b0820b68bd6c87528f0d048740573eb72c3d09a22d1ffdb8af67eff",
   "stack/routines/data-catch-up.md": "bfccb0a99b23955ed0ea0a62f991cb1da51a6f1d41adb115dbfc2e933d03ea52",
   "stack/routines/dependency-upgrade.md": "0c15c3615dc0db7dc56af9619b9871d4886837c599465de437e51f619defc0d3",
   "stack/routines/deprecations.md": "a45c58d9348bb739675e260a2b01f0addd15ac4dcee21a0631c5d6cceda7e8ff",
+  "stack/routines/e2e-nightly.md": "0378608db05f5ed13a8ae73953aa985eb3a94fc629bc6b3f1899ba7fec67636e",
   "stack/routines/ios-disk-cleanup.md": "c734057edad83d16b414d664df099269a4267fe079d9923f92cbc665b5160b17",
   "stack/routines/nightly-audit.md": "a1a63549aaabf3cef3aac78d1fbfc9b10d6e05d9d778d55d3feea30c388939e5",
   "stack/routines/sentry-autofix.md": "e49f8f340d613adc9f5bf5e698ec2388a62b4be8e471defa175079de3e0c44c0",
@@ -37,5 +39,6 @@
   "stack/rules/15-tooling.md": "e0115f55dfd3bb3078035a48793388af232d3a95f7ae18421dbfd04900093752",
   "stack/rules/16-routines.md": "f2821bb39bd1620ad4d08dfeee83c5b23114c50aefbdbc5a7cc0b146f9119bda",
   "stack/rules/17-landing.md": "78f06250c37403fa015994a5fc4eb430fe4aee7b53fad55335a6927ffb7360ea",
-  "stack/rules/18-design.md": "2ec77d9a3cf0c465049b3016864815f656a66e35b8cd57a8a9a96ec336d15be1"
+  "stack/rules/18-design.md": "2ec77d9a3cf0c465049b3016864815f656a66e35b8cd57a8a9a96ec336d15be1",
+  "stack/rules/19-android.md": "ba15a50621a87ff12756b3d03f944cc1d31ed8fb24dd90b7496866ffd5ae47e4"
 }
