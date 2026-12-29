@@ -63,6 +63,9 @@ const UNPRICED_CACHE_TTL_MS = 24 * 60 * 60 * 1000
 
 const logger = createLogger('scan')
 
+/** The scan is answered all the same, but the next one of this bottle pays again. */
+const answerNotKept = (error: unknown) => logger.warn('paid answer not kept', { error })
+
 // What Gemini says the call cost. Thinking tokens bill at the output rate, so
 // they are kept apart: the free allowance and the price are sized on these
 // numbers (docs/freemium-economics.md), which the logs carry for each call.
@@ -139,7 +142,7 @@ export namespace Scan {
         cachedAt: new Date(),
         ...(awaitsWeb && { awaitsWeb }),
       })
-      .catch(() => {})
+      .catch(answerNotKept)
     return { result, cacheHit: false, searched }
   }
 
@@ -172,7 +175,9 @@ export namespace Scan {
     if (!awaitsWeb && (label.estimatedPrice || lookedUpToday))
       return { result: label, cacheHit: true, searched: false }
     const { result: merged, searched } = await enrichedScan(label, language, description)
-    repository.save({ imageHash, language, result: merged, cachedAt: new Date() }).catch(() => {})
+    repository
+      .save({ imageHash, language, result: merged, cachedAt: new Date() })
+      .catch(answerNotKept)
     return { result: merged, cacheHit: true, searched }
   }
 
@@ -206,7 +211,7 @@ export namespace Scan {
     if (!webSearch) return { result, cacheHit: false, searched: false }
     if (!result.recognized) return { result, cacheHit: false, searched: true }
 
-    repository.save({ imageHash: key, language, result, cachedAt: new Date() }).catch(() => {})
+    repository.save({ imageHash: key, language, result, cachedAt: new Date() }).catch(answerNotKept)
     return { result, cacheHit: false, searched: true }
   }
 
@@ -242,7 +247,9 @@ export namespace Scan {
     if (!result.estimatedPrice)
       logger.info('enrichment found no price', { beverageType: input.beverageType })
     if (!input.description && hasEnrichFields(result)) {
-      repository.saveEnrichment({ key, language, result, cachedAt: new Date() }).catch(() => {})
+      repository
+        .saveEnrichment({ key, language, result, cachedAt: new Date() })
+        .catch(answerNotKept)
     }
     return { result, cacheHit: false, searched }
   }

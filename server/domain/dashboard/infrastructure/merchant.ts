@@ -7,7 +7,10 @@ import type {
   RebuyWine,
 } from '~/domain/dashboard/types'
 import { fetchCatalog, origin } from '~/system/bonnes-bouteilles/index'
+import { createLogger } from '~/system/logger'
 import { withoutAccents } from '~/utils/slug'
+
+const logger = createLogger('merchant')
 
 const merchant = 'La Compagnie des Bonnes Bouteilles'
 const HIT_TTL_MS = 6 * 60 * 60_000
@@ -165,7 +168,9 @@ export const createOfferLookup = (
           const ttlMs = products.length > 0 ? HIT_TTL_MS : emptyTtlMs
           const expiresAt = checkedAt.getTime() + ttlMs
           if (store) {
-            store.save({ key, products, checkedAt, expiresAt: new Date(expiresAt) }).catch(() => {})
+            store
+              .save({ key, products, checkedAt, expiresAt: new Date(expiresAt) })
+              .catch((error: unknown) => logger.warn('merchant catalog not kept', { error }))
           }
           return { products, checkedAt, expiresAt }
         } catch {
