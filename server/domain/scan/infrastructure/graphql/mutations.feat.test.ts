@@ -667,6 +667,16 @@ describe('adding the wines kept from a photo', () => {
     expect((await execute(`query { quota { used } }`)).data?.quota).toMatchObject({ used: 2 })
   })
 
+  test('writes every kept bottle in one batch, so a failure never leaves part of them', async () => {
+    await addKept(`[${madiranTimes(3)}, ${tempier}]`)
+
+    const adding = fake.batches.filter(({ ops }) =>
+      ops.some(({ ref }) => ref.collection === 'beverages'),
+    )
+    expect(adding).toHaveLength(1)
+    expect(adding[0].ops).toHaveLength(4)
+  })
+
   test('writes what the web lookup found', async () => {
     const result = await execute(
       `mutation { addDetectedBeverages(wines: [${madiranTimes(1)}]) { region country } }`,

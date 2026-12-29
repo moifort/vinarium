@@ -47,6 +47,25 @@ describe('CellarUseCase.removeBottle', () => {
     expect(fake.snapshot('cellar').get(`${userId}~w1`)).toBeUndefined()
   })
 
+  test.each([
+    ['tasting', { type: 'tasting', rating: 4 as never }],
+    ['gift', { type: 'gift', given: { date: new Date('2026-03-01') } }],
+  ] as const)(
+    'keeps the bottle in place when its %s cannot be written',
+    async (collection, reason) => {
+      seedBottle()
+      fake.failCollectionWith(collection, new Error('firestore unavailable'))
+
+      await expect(CellarUseCase.removeBottle(userId, beverageId, reason)).rejects.toThrow(
+        'firestore unavailable',
+      )
+
+      // Still there, so the reader can try again, and nothing says it left.
+      expect(fake.snapshot('cellar').get(`${userId}~w1`)).toBeDefined()
+      expect(fake.snapshot('journal').size).toBe(0)
+    },
+  )
+
   test('returns not-in-cellar when the bottle is absent', async () => {
     const result = await CellarUseCase.removeBottle(userId, beverageId, { type: 'tasting' })
 
