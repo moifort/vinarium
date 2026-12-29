@@ -705,3 +705,14 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
 ```
 
 `DEVELOPER_DIR` is required because `xcode-select` points to the CommandLineTools. The simulator is iPhone 17, OS 27.0.
+
+## Strings
+
+The sentences are written in French in the Swift code, the catalogue's source language and the app's
+development region, and `ios/Vinarium/Resources/Localizable.xcstrings` holds the six translations. After a
+build, `bun run ios:strings` names every sentence the catalogue lacks, no longer needs, or holds without a
+translation; `--write` syncs the catalogue. It reads `build/dd`, or the derived data `IOS_DERIVED_DATA` names.
+`build-ios` runs the same check.
+
+A name or a format that reads the same everywhere carries `"shouldTranslate": false`. A screen only debug
+builds show is left out by its file, in `LEFT_OUT` of `scripts/check-strings.ts`.

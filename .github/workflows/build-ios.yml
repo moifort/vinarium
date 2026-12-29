@@ -15,7 +15,7 @@ on:
         type: boolean
         default: false
   pull_request:
-    paths: ['ios/**', 'shared/schema.graphql', '.github/workflows/build-ios.yml', 'scripts/ci-cache.sh', 'scripts/check-tests-ran.sh', 'scripts/check-landscapes.sh', 'scripts/landscapes/**']
+    paths: ['ios/**', 'shared/schema.graphql', '.github/workflows/build-ios.yml', 'scripts/ci-cache.sh', 'scripts/check-tests-ran.sh', 'scripts/check-strings.ts', 'scripts/check-landscapes.sh', 'scripts/landscapes/**']
 
 # A newer push to the same pull request cancels the build of the previous one. A
 # release or a manual run gets its own group and is never cancelled.
@@ -48,9 +48,9 @@ jobs:
         with:
           xcode-version: latest-stable
 
-      # Booted first, so its slow first start overlaps the cache restore and the build:
-      # the newest iPhone 17 of the image.
-      - name: Boot the simulator the tests run on
+      # Chosen first, the newest iPhone 17 of the image, and booted by the unit tests once
+      # everything is compiled: its first start beside the build takes the runner's cores.
+      - name: Choose the simulator the tests run on
         run: |
           set -euo pipefail
           picked=$(xcrun simctl list devices available -j | jq -r '
@@ -64,7 +64,6 @@ jobs:
           udid=${picked%%$'\t'*}
           echo "Testing on ${picked#*$'\t'} ($udid)"
           echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
-          xcrun simctl boot "$udid"
 
       - name: Materialize gitignored build files
         run: |
@@ -225,6 +224,9 @@ jobs:
             test-without-building
           # A scheme that lost its test target succeeds without running one.
           scripts/check-tests-ran.sh "$RUNNER_TEMP/unit.xcresult"
+
+      - name: Every string has its translations
+        run: bun scripts/check-strings.ts "$RUNNER_TEMP/DerivedData"
 
   # A symbol that exists only under #if DEBUG and is used outside it passes every
   # Debug build and breaks the archive: a pull request also compiles Release, after the

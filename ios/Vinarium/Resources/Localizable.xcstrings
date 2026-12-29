@@ -1,9 +1,15 @@
 {
   "sourceLanguage": "fr",
   "strings": {
-    "": {},
-    "% vol": {},
-    "%@": {},
+    "": {
+      "shouldTranslate": false
+    },
+    "% vol": {
+      "shouldTranslate": false
+    },
+    "%@": {
+      "shouldTranslate": false
+    },
     "%@ au-delà des nouvelles dimensions. Déplacez-les ou retirez-les d'abord.": {
       "localizations": {
         "de": {
@@ -244,7 +250,9 @@
         }
       }
     },
-    "%lld": {},
+    "%lld": {
+      "shouldTranslate": false
+    },
     "%lld bouteilles ajoutées": {
       "localizations": {
         "fr": {
@@ -749,7 +757,9 @@
         }
       }
     },
-    "%lld / %lld": {},
+    "%lld / %lld": {
+      "shouldTranslate": false
+    },
     "%lld / %lld bouteilles": {
       "localizations": {
         "en": {
@@ -3399,7 +3409,9 @@
         }
       }
     },
-    "Armagnac": {},
+    "Armagnac": {
+      "shouldTranslate": false
+    },
     "Aucun abonnement à restaurer sur ce compte.": {
       "localizations": {
         "de": {
@@ -5247,7 +5259,9 @@
         }
       }
     },
-    "Brut": {},
+    "Brut": {
+      "shouldTranslate": false
+    },
     "Bu": {
       "localizations": {
         "de": {
@@ -6694,7 +6708,9 @@
         }
       }
     },
-    "Cognac": {},
+    "Cognac": {
+      "shouldTranslate": false
+    },
     "Commencer": {
       "localizations": {
         "de": {
@@ -8216,7 +8232,9 @@
         }
       }
     },
-    "Daiginjo": {},
+    "Daiginjo": {
+      "shouldTranslate": false
+    },
     "Date": {
       "localizations": {
         "de": {
@@ -11322,8 +11340,12 @@
         }
       }
     },
-    "Gin": {},
-    "Ginjo": {},
+    "Gin": {
+      "shouldTranslate": false
+    },
+    "Ginjo": {
+      "shouldTranslate": false
+    },
     "Grille": {
       "localizations": {
         "de": {
@@ -11604,7 +11626,9 @@
         }
       }
     },
-    "Honjozo": {},
+    "Honjozo": {
+      "shouldTranslate": false
+    },
     "Hors cave": {
       "localizations": {
         "de": {
@@ -11645,7 +11669,9 @@
         }
       }
     },
-    "IPA": {},
+    "IPA": {
+      "shouldTranslate": false
+    },
     "Identifiant": {
       "localizations": {
         "en": {
@@ -12406,7 +12432,9 @@
         }
       }
     },
-    "Junmai": {},
+    "Junmai": {
+      "shouldTranslate": false
+    },
     "Jusqu'en %@": {
       "localizations": {
         "de": {
@@ -12573,7 +12601,9 @@
         }
       }
     },
-    "Kura": {},
+    "Kura": {
+      "shouldTranslate": false
+    },
     "L'IA n'a reconnu aucune bouteille dans ce texte. Un domaine, une cuvée ou un millésime l'aident à la trouver.": {
       "localizations": {
         "de": {
@@ -14215,7 +14245,9 @@
       }
     },
     "Métriques indisponibles": {},
-    "Nigori": {},
+    "Nigori": {
+      "shouldTranslate": false
+    },
     "Nom": {
       "localizations": {
         "de": {
@@ -15434,7 +15466,9 @@
         }
       }
     },
-    "Pils/Lager": {},
+    "Pils/Lager": {
+      "shouldTranslate": false
+    },
     "Pièce jointe": {
       "localizations": {
         "de": {
@@ -15955,7 +15989,9 @@
         }
       }
     },
-    "Porto": {},
+    "Porto": {
+      "shouldTranslate": false
+    },
     "Position": {
       "localizations": {
         "de": {
@@ -19571,7 +19607,9 @@
         }
       }
     },
-    "Stout": {},
+    "Stout": {
+      "shouldTranslate": false
+    },
     "Succès !": {
       "localizations": {
         "de": {
@@ -19972,7 +20010,9 @@
         }
       }
     },
-    "Tequila/Mezcal": {},
+    "Tequila/Mezcal": {
+      "shouldTranslate": false
+    },
     "Terminer": {
       "localizations": {
         "de": {
@@ -20459,7 +20499,9 @@
         }
       }
     },
-    "Triple": {},
+    "Triple": {
+      "shouldTranslate": false
+    },
     "Trop jeune": {
       "localizations": {
         "de": {
@@ -21301,8 +21343,12 @@
         }
       }
     },
-    "Vinarium": {},
-    "Vinarium Premium": {},
+    "Vinarium": {
+      "shouldTranslate": false
+    },
+    "Vinarium Premium": {
+      "shouldTranslate": false
+    },
     "Vins": {
       "localizations": {
         "de": {
@@ -21463,7 +21509,9 @@
         }
       }
     },
-    "Vodka": {},
+    "Vodka": {
+      "shouldTranslate": false
+    },
     "Voir l’offre à %@": {
       "localizations": {
         "de": {
@@ -21984,7 +22032,9 @@
         }
       }
     },
-    "Whisky": {},
+    "Whisky": {
+      "shouldTranslate": false
+    },
     "Zones de température": {
       "localizations": {
         "de": {
@@ -22641,7 +22691,9 @@
         }
       }
     },
-    "·": {},
+    "·": {
+      "shouldTranslate": false
+    },
     "À boire": {
       "localizations": {
         "de": {
@@ -23042,8 +23094,12 @@
         }
       }
     },
-    "—": {},
-    "•": {},
+    "—": {
+      "shouldTranslate": false
+    },
+    "•": {
+      "shouldTranslate": false
+    },
     "J'ai adoré ❤️": {
       "localizations": {
         "de": {

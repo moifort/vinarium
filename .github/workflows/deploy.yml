@@ -21,7 +21,8 @@ on:
 
 permissions:
   contents: read
-  id-token: write # required for Workload Identity Federation
+  id-token: write   # required for Workload Identity Federation
+  actions: read     # finds the last successful Deploy, to decide whether Terraform applies
 
 jobs:
   # Nothing reaches production on red backend tests: Deploy calls the three test
@@ -74,6 +75,10 @@ jobs:
           bunx nitro prepare
           bun run generate:graphql
           bun run build
+
+      # The tests run the sources, and nothing below asks the server for a GraphQL answer.
+      - name: Check the bundle loads its GraphQL schema
+        run: bun run bundle:check
 
       - name: Cache sentry-cli
         uses: actions/cache@v6
@@ -140,19 +145,26 @@ jobs:
           push: true
           tags: europe-west3-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/gcf-artifacts/vinarium-server:${{ github.sha }}
 
+      # Compared with what production holds, the last successful Deploy, not with the push
+      # before this one: that one may have been cancelled or have failed, and its index or
+      # its variable would never be applied. Any doubt applies.
       - name: Decide whether Terraform applies
         id: plan-mode
         env:
-          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          # The one that started last: a rerun of an older commit is what production holds.
+          base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?branch=main&status=success&per_page=50" \
+            --jq '[.workflow_runs[] | select(.event != "pull_request")] | max_by(.run_started_at) | .head_sha // empty') || base=""
+          echo "Last successful Deploy: ${base:-none found}"
           need_tf=false
-          if [ "$GITHUB_EVENT_NAME" != "push" ] || [ -z "${BEFORE//0/}" ]; then
+          if [ "$GITHUB_EVENT_NAME" != "push" ] || [ -z "$base" ]; then
             need_tf=true
-          elif ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+          elif ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
             need_tf=true
-          elif git diff --name-only "$BEFORE" "$GITHUB_SHA" \
-            | grep -qE '^(infra/|firestore\.(rules|indexes\.json)$|\.github/workflows/deploy\.yml$)'; then
+          elif ! git diff --quiet "$base" "$GITHUB_SHA" -- \
+            infra firestore.rules firestore.indexes.json .github/workflows/deploy.yml; then
             need_tf=true
           fi
           echo "need_tf=$need_tf" >> "$GITHUB_OUTPUT"
