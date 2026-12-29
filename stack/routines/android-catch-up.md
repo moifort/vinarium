@@ -25,6 +25,18 @@ place Android code is written outside a release; feature and fix sessions still 
 ([19-android](../rules/19-android.md)). Every other rule of the project's `CLAUDE.md` and of the
 stack rules applies.
 
+## The person's requests
+Read them first; each new one is added the same day
+([16-routines](../rules/16-routines.md#the-persons-requests-are-written-down)).
+- Never wait on the iOS check for this routine's pull requests: they change `android/` alone.
+- Never defer a port as too large or too visual. Where a test phone is plugged into the server,
+  such a port is checked on it, under the phone's lock and never while the end-to-end run holds
+  it, with the end-to-end build; the person's own copy of the app is never opened.
+- Asked to catch up during the day, port every commit since `ported-up-to` at once, without
+  waiting for the night.
+- A build meant for a person is the signed release APK, with sign-in, never the end-to-end one.
+- Another run's state never holds back this routine's own pull request once every check is green.
+
 ## State between nights
 `<data dir>/state.md` (persistent across runs) holds the last iOS commit ported (`ported-up-to:
 <sha>`), the pull requests opened with their outcome, and the iOS commits skipped with why. On
@@ -43,7 +55,14 @@ the first run, start from the last commit of `main` that touched `android/`
 that change the app's behaviour, screens, strings or GraphQL operations. Skip, and list with
 why: iOS only plumbing (Xcode project, signing, iOS CI, previews, snapshot fixtures), docs,
 commits already ported by hand (their Android counterpart already on `main`), and features the
-Android guide says Android does not have. Nothing to port: report it in one line and stop.
+Android guide says Android does not have. Nothing to port: read the list of texts below all the
+same, then report in one line and stop when it is empty too.
+
+**The texts forgotten.** `bun scripts/port-texts.ts` on `origin/main` lists those iOS shows and Android
+never names, whatever the commits and the parity table say. Each one is read in its Swift file, then
+ported tonight like a commit, or added to `android/texts-not-ported.json` with the reason it is wanted.
+An exception the script calls no longer needed is removed. These edits go through tonight's pull
+request; the list blocks nothing. A project without the script skips this and says so.
 
 ## 3. Port
 1. Worktree on a new branch from `origin/main`:
@@ -57,13 +76,20 @@ Android guide says Android does not have. Nothing to port: report it in one line
    sections, same labels, same conditions. A difference the guide does not list is ported too. GraphQL
    operations are shared: a moved or renamed fragment needs its Kotlin users updated. New or
    changed strings: regenerate them with the project's script (`bun scripts/android-strings.ts`).
-   Run what runs here: `bun scripts/check-android-components.ts`, and the server checks if a
+   Run what runs here: `bun scripts/check-android-components.ts`, `bun scripts/port-texts.ts` once more, and the server checks if a
    shared file changed.
+   **Then look for the end-to-end flows the port makes wrong**, when the project has some: each text the
+   ported commits remove or change (the `-` lines of their diff), searched in `android/e2e/flows`
+   (`grep -rnF "<text>" android/e2e/flows`), and each gesture they replace (a menu, a confirmation).
+   A text the same diff puts back counts only when its screen or its place changed.
+   The flows found are listed in the pull request. That is all: this routine changes no flow and runs no
+   suite, and a list left empty does not prove the flows still hold.
 4. One commit per ported iOS commit (conventional commit, English, scope of the iOS one, body
-   saying what was ported, trailers `Ports <short sha>` and `Co-Authored-By`). Never touch the
-   changelogs.
+   saying what was ported, trailers `Ports <short sha>` and `Co-Authored-By`), and one for the texts
+   forgotten. Never touch the changelogs.
 5. Push the branch, open the pull request (`gh pr create`, title `feat(android): catch up with
-   iOS up to <short sha>`, body listing each iOS commit ported and each one skipped with why).
+   iOS up to <short sha>`, body listing each iOS commit ported, each one skipped with why, and
+   the end-to-end flows touched, or that none was found).
 
 ## 4. CI, merge, main
 1. Every check starts by itself on the pull request (Build Android: components check, lint, unit

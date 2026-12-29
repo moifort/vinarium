@@ -44,6 +44,37 @@ check, the app builds in the configuration the release compiles), so green on th
 means green on `main`. A check list still empty is not green: wait until every workflow the
 change triggers has reported (`gh pr checks <n> --watch`), then merge.
 
+**An error of `gh` is not a missing check.** A loop that waits on checks reads them with `gh pr view --json
+statusCheckRollup` (the `gh` of a server may refuse `--json` on `gh pr checks`), and tells three things
+apart: a check still running or an empty list, where it waits; a verdict, where it stops; a `gh` that
+fails, where it stops at the third failure in a row with its message. It has an end in any case.
+
+```bash
+# checks: waits for the verdict of pull request $pr of $repo
+failures=0
+end=$((SECONDS + ${limit:-3600}))
+while [ "$SECONDS" -lt "$end" ]; do
+  if said=$(gh pr view "$pr" -R "$repo" --json statusCheckRollup --jq '
+      [.statusCheckRollup[] | if .status then
+         (if .status == "COMPLETED" then .conclusion else "PENDING" end) else .state end]
+      | if length == 0 or any(. == "PENDING" or . == "EXPECTED") then "waiting"
+        elif all(. == "SUCCESS" or . == "SKIPPED" or . == "NEUTRAL") then "green"
+        else "red" end' 2>&1); then
+    failures=0
+    case "$said" in
+      green) echo green; exit 0 ;;
+      red) echo red; exit 1 ;;
+    esac
+  else
+    failures=$((failures + 1))
+    if [ "$failures" -ge 3 ]; then echo "gh failed: $said" >&2; exit 2; fi
+  fi
+  sleep "${pause:-30}"
+done
+echo "no verdict in time" >&2
+exit 2
+```
+
 ## A pull request has one owner until main is green
 
 **Whoever opens a pull request, or takes one over, stays on it until it is green, merged, and
@@ -64,9 +95,23 @@ change triggers has reported (`gh pr checks <n> --watch`), then merge.
 identity on the host the merge fails too: the agent gives its own through `GIT_AUTHOR_*` and
 `GIT_COMMITTER_*` for that command, never the person's, and changes no git configuration.
 
-**A pull request edited is read back** (`gh pr view <n> --json title,body`). Where `gh pr edit` stops
-on `projectCards`, it changed nothing: `gh api -X PATCH repos/<owner>/<repo>/pulls/<n>` with
-`-f title=… -F body=@<file>` does it with the same token.
+**A pull request edited is read back**, and an empty text is never sent. Where `gh pr edit` stops on
+`projectCards`, it changed nothing: `gh api -X PATCH` does it with the same token. A read that failed
+leaves an empty file behind its redirection, which that call sends without an error. So the first error
+stops, every `gh` command names the repository, and the file is tested before it leaves:
+
+```bash
+# body: reads the body of pull request $pr of $repo, edits it, sends it, reads it back
+set -euo pipefail
+file=$(mktemp)
+gh pr view "$pr" -R "$repo" --json body --jq .body > "$file"
+# the edit of "$file" goes here
+test -s "$file"
+gh api -X PATCH "repos/$repo/pulls/$pr" -F body=@"$file" --silent
+gh pr view "$pr" -R "$repo" --json title,body
+```
+
+Reading back stays due: a text cut short is not empty.
 
 A session that must stop first (a limit of rounds or time, a tool that is down) says what is left
 and is woken for it: a watch on the pull request, or the next run of the routine, which takes its

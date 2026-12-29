@@ -20,7 +20,10 @@ Other dependencies belong to the [dependency routine](dependency-upgrade.md).
    pull request with one line per migration, merge only when every migration is `safe`, applied or
    not applicable, every check passes and CI is green. Otherwise label `stack:review` and leave it
    open.
-2. Put the clone back on `main`.
+2. A pull request left open by an earlier pass is taken up before anything else, as the skill says
+   (Taking up a pull request left open): the list of migrations is read again on the branch brought up
+   to `main`, the new ones and those noted not applicable are examined, and the comment says what changed.
+3. Put the clone back on `main`.
 
 ## Limits
 - Never edit the package's rules from a consumer project; a rule that is wrong is reported.

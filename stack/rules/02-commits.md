@@ -72,6 +72,30 @@ uncommitted or unmerged work, that work is first saved as a patch under `build/s
 gitignored files the build needs (app secrets, Firebase plist, package resolution, generated API
 client): copy them from the main checkout first, see [15-tooling.md](15-tooling.md).
 
+**A session that waits checks that the one it waits for is alive.** Files left modified on `main` block
+the merges and the installs of everyone, and an interrupted session never comes back for them. After
+five minutes, look for who holds them in the list of sessions (`ListAgents`, `t3_thread_list`);
+`scripts/orchestrator-sweep.sh`, where the project has it, gives the age of the oldest one and the
+holder of each slot. An age signals, it decides nothing:
+
+- the session is active, or there is a doubt: wait;
+- it stopped, and the person had validated the work in its last exchange: wake it, or finish the work;
+- it stopped before that: the work becomes a patch, proven on the last commit before any file is
+  freed, and the person hears of it in one line, with the link of the session and the names of the
+  untracked files, which stay where they are.
+
+```bash
+mkdir -p build/stale-worktrees && patch="$PWD/build/stale-worktrees/$(date +%F-%H%M%S).patch"
+git diff --binary HEAD >"$patch" && git ls-files --others --exclude-standard
+index=$(mktemp -u) && GIT_INDEX_FILE=$index git read-tree HEAD
+GIT_INDEX_FILE=$index git apply --cached --check "$patch" && rm -f "$index"
+```
+
+Only once the last line succeeded are the files of the patch, and no other, given back to `HEAD`.
+
+**No session hands back with tracked files modified on `main`**: they are committed, or they move to a
+branch in a worktree, even when only the person's answer is missing.
+
 Fallback rules when two sessions share a checkout anyway:
 
 - commit with an explicit pathspec (`git commit -- <files>`), and before that, check `git diff`

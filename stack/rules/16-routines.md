@@ -13,7 +13,9 @@ for independent installations.
 ## When a routine cannot decide
 
 Document blockers in the private task report. Shared improvements go to the private
-approval inbox. Never publish a question, decision or report externally without permission.
+approval inbox, where the person decides them once a day: the report names their ids and asks for
+no decision ([00-collaboration.md](00-collaboration.md#where-feedback-goes)). Never publish a question,
+decision or report externally without permission.
 
 | Routine | Cadence, runtime | Does | Never |
 |---|---|---|---|
@@ -23,6 +25,26 @@ approval inbox. Never publish a question, decision or report externally without 
 | Upgrades | Every morning after Renovate, cloud | Stack pull requests (label `stack`): the `stack-upgrade` skill, sync, migrations with their checks, merge when every migration is safe and CI is green | Force-merges; edits rules; touches a pull request without the `stack` label |
 | Deprecations | Monthly, cloud, per app | Runs the deprecations script, removes what is removable, raises the build floor, pushes, watches CI and Deploy | Removes anything in grace or still asked; raises the floor by hand |
 | iOS disk cleanup | Weekly, desktop, the machine | Trims old derived data, unavailable simulators, stale Swift package caches, Xcode caches; reports runtimes and `/tmp` to clean by hand | Deletes a runtime, an archive, a project or anything under `/tmp`; downloads a runtime |
+
+## The person's requests are written down
+
+Everything the person asks of a routine, in its session or anywhere else, outlives that session:
+the same day, before the reply, it is written
+
+- in the routine's own document on the machine (its instructions, or the "requests" section of
+  its state file when the instructions are read-only there), with its date;
+- in this package, when it holds for every project: the rule or the prompt in `routines/`,
+  without a project's name or a person's, through a pull request.
+
+The routine reads these requests first at every run. A newer request replaces the older text it
+contradicts, which is corrected in the same edit. A request that lifts a guard lifts that one
+alone, in the case it was given for.
+
+A routine is independent of the others: another run being closed, late or failed never holds back
+its own finished work. When run tracking refuses a reservation only because an earlier pass is
+closed, the routine goes on and merges its own pull request, every check green, and says so in
+its report. A file another session is changing, or a red, pending or missing check, still stops
+it.
 
 ## Shipped by the package, installed on the machine
 

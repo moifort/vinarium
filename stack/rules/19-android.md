@@ -45,6 +45,11 @@ where a feature is designed, built and validated; Android follows.
   stays, and signing out cancels the reminders, the `AlarmManager` alarms and the widgets of the
   account, which a reboot must not bring back.
 
+- **The first frame reads and decodes no picture from disk** ([10-ios.md](10-ios.md#snapshots)): no
+  `BitmapFactory.decode…` nor file read in a composable, a `remember` or the `init` of a view model.
+  The port checks it on its own: both apps once had the same fault, copied with the screen.
+  `StrictMode` (`detectDiskReads`), on in debug, stays silent when the screen opens.
+
 ## Receivers and alerts
 
 - **A `BroadcastReceiver` tests `intent.action` in `onReceive` itself**, which Android Lint asks
@@ -55,6 +60,31 @@ where a feature is designed, built and validated; Android follows.
   Android draws `notification` itself and hands the activity `data` alone: without them the app
   cannot open on what the alert announced. Nothing the alert does not already show, under FCM's
   4 KB. A server test reads `data.kind` and `data.body`.
+
+- **A notification's tag names an object, never a kind**, for the alerts the app draws itself in the
+  foreground as for those of the server ([09-backend.md](09-backend.md#scheduled-routes)): Android
+  replaces the unread alert that has the same tag.
+- **The launch intent is an arrival only when `savedInstanceState` is null.** After a rotation or a
+  restored process, `onCreate` receives the same intent again and would reopen the page the person
+  left. `onNewIntent` is always an arrival. A flow that carries the route (`replay = 1`) is emptied
+  once its value is taken, or it replays it to the next collector: a unit test takes a value, then
+  collects again and receives nothing. What must survive the rotation (a shared photo being read)
+  lives in a `ViewModel` or a saved state, never in that flow alone.
+
+## Permissions
+
+**A refused permission is asked again, or opens the settings, and a pure function decides which.**
+After two refusals Android draws no dialog any more: a button that only asks does nothing. The function
+takes the answer to the request, with `shouldShowRequestPermissionRationale` read before and after it:
+
+- never asked: ask. The rationale is false there too, so nothing is concluded without an answer;
+- refused, the rationale true after: ask again;
+- refused, the rationale true before and false after: refused for good, open the app's settings;
+- refused, false both times: a dialog closed without a choice, or a refusal made for good in an earlier
+  launch. In doubt, ask again; the same answer a second time in a row opens the settings.
+
+The screen carries the answer out and reads the permission again when it resumes. Three unit tests, run
+by `build-android`: never asked asks, refused once asks again, refused for good opens the settings.
 
 ## Components
 
@@ -89,6 +119,12 @@ Strings come from the iOS catalogue: a script writes `assets/strings.json`, look
 source-language key. The few sentences only Android says (Google where iOS says Apple, Play where
 it says the App Store) live in a hand-kept file beside it.
 
+**A text iOS shows and Android does not is looked for, whatever the parity table says.** `bun
+scripts/port-texts.ts` lists the catalogue keys the Swift code shows and the Kotlin code never names, with
+their Swift files. Most differences are wanted: each goes to `android/texts-not-ported.json` with its
+reason (`{ "Sign in with Apple": "Google is the only sign-in" }`), and what is left is a port
+forgotten. It only reports, and sees neither a drawing nor a behaviour that differs.
+
 ## Tooling
 
 - JDK 21 (`JAVA_HOME=$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home`), one
@@ -98,7 +134,10 @@ it says the App Store) live in a hand-kept file beside it.
   with a launch argument: screenshots never wait on a sign-in.
 - CI: `build-android` on every change under `android/` or to the shared GraphQL documents
   (components check, Android Lint, unit tests, debug build); `release-android` on the release
-  tag `v<version>`, to Play's internal track, runs the same lint and tests first.
+  tag `v<version>`, to Play's internal track, runs the same lint and tests first. It refuses a release
+  whose Sentry DSN is unset, as iOS does: the app falls back on an empty one and would report nothing
+  without a word. The variable the workflow passes is the one the Gradle file reads. Debug builds and
+  pull requests, which have no secret, are not concerned.
 - The `android` stack ships the components check and `release-android.yml`. The app, its
   Gradle setup and `build-android` are written in the project. The release workflow expects the
   Gradle file to read `-PversionName` / `-PversionCode`, and the upload key from the environment

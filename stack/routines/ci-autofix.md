@@ -190,7 +190,8 @@ Only when `daily` is true. For every repository:
    its owner, untouched. Any other branch is **a person's**: never pushed to, rerun, merged or
    opened as a pull request; it is closed or deleted only by the 7-day rule (steps 4 and 5).
 4. **Every other open pull request**, whatever its checks say. Read them all
-   (`gh pr checks <n> --json name,state,bucket,workflow,link`) and the workflows its changes should
+   (`gh pr view <n> --json statusCheckRollup`; an error of `gh` is not a missing check,
+   [04-push](../rules/04-push.md#who-pushes-to-main)) and the workflows its changes should
    trigger. A check is green only when it succeeded: **cancelled, timed out, skipped where the
    change should run it, pending or queued for more than 6 hours, or missing is not green**, like an
    empty check list. For a routine's pull request whose owner is gone:

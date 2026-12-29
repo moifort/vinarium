@@ -24,6 +24,12 @@ files with an explicit pathspec; never stash, reset, switch branches, amend or f
   the read-only observer account's own configuration. Check it with `gcloud auth
   print-access-token`. If it fails, never fall back to the person's login and never run `gcloud
   auth login`: do the steps that need no GCP and put the failure at the top of the report.
+- `command -v gcloud bq` answers both before the first read. A scheduled session does not always have
+  the SDK in its `PATH`: put its `bin` folder there, or treat every step that needs it as failed.
+- **An empty answer after a failed command is a missing proof, never a zero.** Collect first, filter
+  after: each read runs under `set -euo pipefail` and writes its raw answer to a file, and `jq` reads
+  that file only when the command succeeded. A read that failed is reported "not verified", never
+  "0 requests" nor "no 5xx". The stop covers that read alone: the other steps go on.
 - The observer account only reads. Never write to GCP with it.
 - The project, the observer and the billing table above come from `stack.config.json`. When the
   project's own `docs/daily-health.md` names others, stop on that step and say which file is wrong:
@@ -101,8 +107,16 @@ Aggregate figures only: never a name, an email, a user id or an IP address in th
 Records a reader would see as broken: no cover, no author, the same book twice. The project's
 `scripts/data-audit.ts` reads the content collection once with the observer configuration (about
 one read per record, no paid API, no AI) and writes a JSON report; each check carries `count`,
-`byOrigin` (scan, store import, manual entry, a friend's copy…), `last48h` (the records added in
+`byOrigin` (scan, store import, manual entry, a friend's copy…), `last48h` (the records created in
 the last two days) and a `sample`.
+
+- **The test accounts are left out**, and the report says how many records that took off: end-to-end
+  suites run on production, and one import of theirs looks like a hundred broken records. Only the
+  accounts of `TEST_USER_EMAILS`, found by the way the project's own `docs/daily-health.md` gives and
+  named by id, never by address. When they cannot be found, say the counts include them.
+- **A record's age is the document's own `createTime`**, which Firestore sets, never a date field
+  such as `addedAt`: an import fills it with the date of the export, and today's faulty import would
+  not show in `last48h`.
 
 ```bash
 mkdir -p <data dir>/data-audit

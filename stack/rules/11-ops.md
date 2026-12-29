@@ -14,6 +14,11 @@ its index, tracked in a `migration-meta` collection, triggered by `POST /admin/m
 Deploy workflow right after `terraform apply`. After a push that adds one, read that step's log
 line (`{"outcome":"migrated","from":7,"to":8,"applied":1}`) instead of telling anyone to run it.
 
+**The numbers of the index have no hole and no double**, which the unit test beside it refuses. Only the
+last version applied is stored: 102 deployed before 101, still on another branch, would leave 101
+skipped for good and without an error. The one that lands first takes the lower number; a number
+already deployed never changes.
+
 Between the push and the end of the deploy, a local server runs new code against unmigrated data:
 errors in that window are expected.
 

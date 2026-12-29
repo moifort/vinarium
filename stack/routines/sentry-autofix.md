@@ -82,7 +82,11 @@ person (no check builds it): leave it, list it in the report.
 3. Fetch the latest event (`/organizations/polyforms/issues/{id}/events/latest/`): stack, message,
    `.context`, tags, release. Find the root cause in the code. Without a confident root cause, do
    not guess: report "to investigate" with the findings.
-4. Look for the same cause elsewhere before the fix is done (the same mechanism in the other
+4. An empty Sentry proves nothing until the logger is known to reach it: where
+   `server/system/logger.ts` does not report `warn` and `error`, count them in Cloud Logging over
+   the period (`severity>=WARNING`, or `WARN` and `ERROR` in the text of plain logs), treat them as
+   issues, and say in the report that the `logger-reaches-sentry` migration is missing.
+5. Look for the same cause elsewhere before the fix is done (the same mechanism in the other
    features, both sides of one piece of data) and fix every place found in the same pull request.
 
 ### User feedback

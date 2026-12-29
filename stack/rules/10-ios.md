@@ -103,6 +103,12 @@ page**, versioned (bump when the type changes shape; an older file is ignored), 
 sign-out and account deletion. The refresh that follows animates rows into place. Images are
 cached by what they are, not by their signed URL. No normalised client cache beyond this.
 
+**The first frame reads and decodes no picture from disk.** That synchronous read is for a small file of
+rows. A blurred background or a wall of covers shows at once what memory holds, else its placeholder,
+then reads and decodes off the main actor and fades in; one the person opens often is prepared a few
+seconds after launch. No `UIImage(contentsOfFile:)` nor `Data(contentsOf:)` in a `body`, in the `init`
+of a view or on the main actor.
+
 ## Pagination
 
 Long lists load by **cursor, never offset**: an offset shifts under a list that changed between
