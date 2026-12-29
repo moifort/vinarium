@@ -113,6 +113,14 @@ class CellarGrid(
     val isOpen: Boolean = false,
 )
 
+/** What the cave tab must open on, asked by the home. */
+data class CaveOpening(
+    /** Null for every cellar. */
+    val cellarID: String? = null,
+    /** The bottles step aside and only the free slots stay. */
+    val freeOnly: Boolean = false,
+)
+
 /** The cellar the cave tab was left on, forgotten when the session ends. Null shows every cellar, or the only one. */
 object CellarSelection {
     private val kept get() = SnapshotCache("cellar-selection", 1, String.serializer())

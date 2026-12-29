@@ -97,7 +97,19 @@ class CellarGridModel(
         if (cellarID != selectedID) open(cellarID)
     }
 
-    private fun open(cellarID: String?, reset: Boolean = false) {
+    /**
+     * Opens the cave as the home asked, without a search left from an earlier visit. Only for a tab about
+     * to be entered: that visit loads by itself, so nothing is asked here.
+     */
+    fun open(opening: CaveOpening) {
+        find(CaveSearch())
+        if (opening.cellarID != selectedID) open(opening.cellarID, loads = false)
+        // Before the filter, which would otherwise fetch the rest of a page about to be reloaded.
+        isLoading = true
+        showFreeOnly(opening.freeOnly)
+    }
+
+    private fun open(cellarID: String?, reset: Boolean = false, loads: Boolean = true) {
         // The previous cellar's answer is void before it can win the next turn.
         generation += 1
         val asked = generation
@@ -123,6 +135,7 @@ class CellarGridModel(
             knowsFreeSlots = false
             rebuild()
         }
+        if (!loads) return
         val isKnown = cellarID == null || cellars.any { it.id == cellarID }
         scope.launch { if (generation == asked) load(withCellars = cellars.isEmpty() || !isKnown) }
     }

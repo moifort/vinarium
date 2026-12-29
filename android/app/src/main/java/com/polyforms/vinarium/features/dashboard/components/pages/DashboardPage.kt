@@ -31,6 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.polyforms.vinarium.PreviewSurface
+import com.polyforms.vinarium.features.cellar.CaveOpening
 import com.polyforms.vinarium.features.dashboard.DashboardCellar
 import com.polyforms.vinarium.features.dashboard.DashboardData
 import com.polyforms.vinarium.features.dashboard.DashboardFixtures
@@ -66,6 +67,9 @@ sealed interface HomeAction {
     data object SeeFavorites : HomeAction
     data object OpenSettings : HomeAction
     data class Configure(val setup: DashboardCellar.Setup) : HomeAction
+
+    /** The free slots' tile: the cave opens on the cellar the tiles describe. */
+    data class Capacity(val opening: CaveOpening) : HomeAction
 
     /** The empty cellar's one button. */
     data object Scan : HomeAction
@@ -116,7 +120,7 @@ private fun ColumnScope.Filled(home: DashboardData, top: Dp, onAction: (HomeActi
         figures()
         Spacer(Modifier.height(8.dp))
     }
-    if (home.cellars.isNotEmpty()) HomeCellarSection(home.cellars) { onAction(HomeAction.Configure(it)) }
+    if (home.cellars.isNotEmpty()) HomeCellarSection(home.cellars, onConfigure = { onAction(HomeAction.Configure(it)) }) { onAction(HomeAction.Capacity(it)) }
     if (home.tastings.isNotEmpty()) HomeWineShelf(
         L("Dégustations récentes"), home.tastings, HomeShelfKind.TASTINGS, Modifier.padding(top = if (home.cellars.isEmpty()) 12.dp else 18.dp), { onAction(HomeAction.SeeTastings) }, open,
     )

@@ -188,4 +188,42 @@ class CellarGridTest {
         assertEquals(listOf(racks), model.cellars)
         assertEquals(1, model.cards.size)
     }
+
+    /** The home's tile picks the cellar and checks the free slots; the visit loads once. */
+    @Test
+    fun `the home opens the cave on a cellar's free slots`() = runBlocking {
+        val asked = mutableListOf<String?>()
+        val placed = cuvee(1, listOf(CuveeSlot("wine-1", racks.id, 0, 0, "A", 1)))
+        val model = CellarGridModel(
+            scope, Pages({ cellarID ->
+                asked += cellarID
+                CellarOverview(listOf(racks, full), CuveesPage(listOf(placed), false))
+            }),
+            CellarSnapshot(listOf(cuvee(0)), listOf(racks, full)),
+        )
+        model.find(CaveSearch(text = "margaux"))
+        model.open(CaveOpening(racks.id, freeOnly = true))
+        assertEquals(racks.id, model.selectedID)
+        assertTrue(model.freeOnly)
+        assertEquals(CaveSearch(), model.search)
+        assertEquals("the visit of the tab loads, not the opening", emptyList<String?>(), asked)
+        model.load()
+        assertEquals(listOf<String?>(racks.id), asked)
+        assertEquals(FreeSlots.Count(5), model.rails.freeSlots)
+        model.open(CaveOpening())
+        assertNull(model.selectedID)
+        assertFalse(model.freeOnly)
+    }
+
+    /** The same cellar again, larger than a page: the filter leaves the rest to the visit. */
+    @Test
+    fun `reopening the same cellar fetches nothing itself`() = runBlocking {
+        // `Pages` refuses a second page, which the filter would ask for.
+        val model = CellarGridModel(scope, Pages({ CellarOverview(listOf(racks, full), CuveesPage(listOf(cuvee(0)), true)) }), CellarSnapshot(emptyList(), listOf(racks, full)))
+        model.load()
+        model.open(CaveOpening(freeOnly = true))
+        assertTrue(model.freeOnly)
+        assertTrue(model.hasMore)
+        assertFalse(model.loadMoreFailed)
+    }
 }
