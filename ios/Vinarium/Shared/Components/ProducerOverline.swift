@@ -90,7 +90,7 @@ extension VerticalAlignment {
 #Preview {
     VStack(alignment: .leading, spacing: 2) {
         ProducerOverline(producer: "Domaine Leflaive")
-        Text("Les Pucelles")
+        Text(verbatim: "Les Pucelles")
             .font(.headline)
     }
     .padding()

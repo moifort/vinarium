@@ -35,7 +35,7 @@ extension View {
 #Preview("With a presenter") {
     @Previewable @State var presenter = SearchPresenter()
     NavigationStack {
-        Text(presenter.isPresented ? "Recherche demandée" : "Contenu")
+        Text(verbatim: presenter.isPresented ? "Recherche demandée" : "Contenu")
             .navigationTitle("Ma Cave")
             .searchToolbarButton()
     }
@@ -46,7 +46,7 @@ extension View {
     // The environment value is absent from page previews: the button renders and
     // simply does nothing when tapped.
     NavigationStack {
-        Text("Contenu")
+        Text(verbatim: "Contenu")
             .navigationTitle("Ma Cave")
             .searchToolbarButton()
     }

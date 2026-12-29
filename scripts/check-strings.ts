@@ -26,6 +26,7 @@ const languages = ['en', 'de', 'es', 'it', 'ja', 'pt']
 /** The Swift files whose strings no reader sees, each with why. */
 const LEFT_OUT: Record<string, string> = {
   'DebugGallery.swift': 'debug builds only',
+  'DebugLabelMatch.swift': 'debug builds only',
 }
 
 type Entry = {

@@ -89,7 +89,7 @@ struct SettingsHomeView: View {
                         SettingsRow(
                             icon: "envelope.fill",
                             title: "Nous écrire",
-                            subtitle: "Signaler un problème ou proposer une idée",
+                            subtitle: String(localized: "Signaler un problème ou proposer une idée"),
                             tint: .pink
                         )
                     }

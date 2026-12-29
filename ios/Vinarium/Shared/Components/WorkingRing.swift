@@ -123,7 +123,7 @@ func settleWorking(
         List {
             Button {} label: {
                 HStack {
-                    Text("Se connecter")
+                    Text(verbatim: "Se connecter")
                     Spacer()
                     WorkingAccessory()
                 }
