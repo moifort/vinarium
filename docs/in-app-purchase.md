@@ -70,8 +70,8 @@ Only the AI, which is the only thing that costs money to serve. The figures live
 - **web lookups** (price and drinking window), counted only once the project's free Google
   searches of the month are spent. Past the allowance the label is still read, without them.
 
-A cache hit and a failed Gemini call both leave the counter untouched: the quota is spent after
-the model answered, never before.
+Both are set aside before Gemini is called, so requests that land together share what is left. A
+cache hit gives them back, and so does a failed call, up to `MONTHLY_REFUNDS` times a month.
 
 ## Products
 

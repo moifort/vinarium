@@ -105,10 +105,24 @@ The release fires on a tag that is already pushed, so a failure there means fixi
 
 ## On Android
 
-`E2E_COMMAND='<command>' scripts/e2e.sh` starts the same emulators and the same server, then plays that command instead of the iOS scenarios. It needs neither Xcode nor macOS. `android/e2e/run.sh` uses it on pi6 to play the Maestro flows of [`android/e2e/flows`](../android/e2e/flows), one for each iOS scenario above and named after what it covers.
+`E2E_COMMAND='<command>' scripts/e2e.sh` starts the same emulators and the same server, then plays that command instead of the iOS scenarios. It needs neither Xcode nor macOS. `android/e2e/run.sh` uses it on pi6 to play the Maestro flows of [`android/e2e/flows`](../android/e2e/flows): one for each iOS scenario above, named after what it covers, then the ones below, which visit the rest of the app and have no iOS counterpart.
+
+| Flow | What it visits |
+|---|---|
+| `52-review` | The review page: the photo, leaving with and without saving, a bottle found by its name, rating, company, drinking window, tasting note, giver, then the wine page that says it all |
+| `55-wine-page` | The wine page: rating, comment, company, attachment sources, place editor, edit form, recommendation |
+| `57-move-and-journal` | The move sheet (free slot, exchange, free slot filled), the free slots and the search of the cave, a bottle taken out from its card, the journal and its filters |
+| `60-several-bottles` | One photo of several bottles: correction, line set aside, placement one by one, summary |
+| `65-home-lists-search` | The home's figures, first card and favourite, the app's search and its chips, the list's modes, filters and sort |
+| `70-cellars` | A cellar added from a cooler model, renamed, resized, deleted; a grid that refuses to shrink under a bottle |
+| `75-settings` | Premium, release notes, feedback, export to a file, import back, sign-out |
+| `80-household` | An invitation revoked, a wrong code, a second account joining by the link, the shared cave, a member removed |
+| `85-delete-account` | The account deleted, then signed in again and empty |
+
+What no flow reaches, and why: the subscription wall and a purchase (the stub grants Premium), Google's sign-in sheet, a real Gemini scan, an attachment's upload (Cloud Storage has no emulator in this stack), the photo library and the contacts (the phone's own, never picked from), the pages that open another app (mail, maps, browser), the search of a place on the map (the network), a price trend and the "Il y a un an" shelf (they need past months), the undo of a move (under two seconds), and the screen that asks for an update.
 
 - **The build** is the `e2e` build type: the debug app under its own id (`com.polyforms.vinarium.app.e2e`), beside the owner's. Build Android keeps it as the artifact `vinarium-e2e-apk`.
-- **Signing in** goes through [`E2eApplication`](../android/app/src/e2e/java/com/polyforms/vinarium/E2eApplication.kt), compiled in that build type alone: it creates the account named by the launch's `e2eAccount` extra on the Auth emulator. The Google sheet is never opened.
+- **Signing in** goes through [`E2eApplication`](../android/app/src/e2e/java/com/polyforms/vinarium/E2eApplication.kt), compiled in that build type alone: it creates the account named by the launch's `e2eAccount` extra on the Auth emulator. The Google sheet is never opened. The `e2eLink` extra hands an invitation link to that same launch: opened by the system, it could go to the owner's app, which answers the same links.
 - **The network** is the phone's own loopback, carried by the cable (`adb reverse`). That build may speak clear text to `127.0.0.1` and to nothing else.
 - **The project id** is `demo-vinarium`: the `demo-` prefix makes the emulators refuse to reach any real resource.
 - **The camera** photographs whatever stands before it: the stubbed scan answers with the same label.

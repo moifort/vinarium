@@ -2,7 +2,10 @@ package com.polyforms.vinarium.shared.bottle
 
 import android.graphics.Bitmap
 import android.util.LruCache
+import com.polyforms.vinarium.shared.SnapshotCaches
+import com.polyforms.vinarium.shared.accountScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -38,16 +41,31 @@ object BottleDarkroom {
     /** The bottle, when it is already developed. */
     fun picture(order: BottleOrder): Bitmap? = pictures.get(order)
 
-    /** The labels belong to the account that leaves. */
-    fun clear() = pictures.evictAll()
+    init {
+        // The labels belong to the account that leaves.
+        SnapshotCaches.alsoClear(pictures::evictAll)
+    }
+
+    /** Waits for the bottle's turn, unless an earlier launch developed it: a view gone meanwhile gives its turn away. */
+    suspend fun develop(order: BottleOrder): Bitmap? {
+        picture(order)?.let { return it }
+        val account = accountScope
+        BottlePrints.find(order)?.let { print -> return print.also { if (account.isActive) pictures.put(order, it) } }
+        return turn.withLock {
+            // Another view of the same wine may have been served first.
+            picture(order) ?: withContext(Dispatchers.Default) { shot(order) }?.also {
+                if (account.isActive) pictures.put(order, it)
+                BottlePrints.keep(order, it, account)
+            }
+        }
+    }
 
     /**
-     * Waits for the bottle's turn: a view gone meanwhile gives its turn away. `keep` is off for a
-     * picture that is only drawn into another one.
+     * The bottle drawn into another picture, the only one kept. Both are made in the same turn: the
+     * next order for that picture finds it `done` rather than developing the bottle again.
      */
-    suspend fun develop(order: BottleOrder, keep: Boolean = true): Bitmap? = picture(order) ?: turn.withLock {
-        // Another view of the same wine may have been served first.
-        picture(order) ?: withContext(Dispatchers.Default) { shot(order) }?.also { if (keep) pictures.put(order, it) }
+    suspend fun developInto(order: BottleOrder, done: () -> Bitmap?, draw: (Bitmap) -> Bitmap): Bitmap? = turn.withLock {
+        done() ?: withContext(Dispatchers.Default) { (picture(order) ?: shot(order))?.let(draw) }
     }
 
     /** Without waiting, for a preview that draws a single frame. */

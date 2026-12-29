@@ -155,6 +155,17 @@ export namespace BeverageQuery {
     return scope.memberIds.includes(beverage.userId) ? beverage : ('not-found' as const)
   }
 
+  // Which of these ids name a wine of another account, and whether the viewer sees
+  // that wine (a housemate's). An id nobody holds, or the viewer's own, is absent.
+  export const heldByOthers = async (viewerId: UserId, ids: BeverageId[]) => {
+    const others = (await repository.findManyByIds(ids)).filter(({ userId }) => userId !== viewerId)
+    if (others.length === 0) return new Map<BeverageId, { visible: boolean }>()
+    const { memberIds } = await HouseholdQuery.cellarScope(viewerId)
+    return new Map(
+      others.map(({ id, userId }) => [id, { visible: memberIds.includes(userId) }] as const),
+    )
+  }
+
   // The viewer's latest added wines, newest first: one bounded query.
   export const latestAdded = (userId: UserId, limit: number) =>
     repository.findLatestByUser(userId, limit)

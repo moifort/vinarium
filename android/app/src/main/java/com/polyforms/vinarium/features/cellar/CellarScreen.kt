@@ -41,6 +41,9 @@ import kotlinx.coroutines.launch
 fun CellarScreen(
     /** Changes when the cave must be read again: the tab is visited, a bottle was added elsewhere. */
     visit: Int,
+    /** What the home asked the cave to open on, taken once. */
+    opening: CaveOpening?,
+    onOpened: () -> Unit,
     /** The cellar on screen, null across them all: what the add button scans for. */
     onCellarShown: (CellarSummary?) -> Unit,
     /** The empty cellar's button. */
@@ -73,6 +76,13 @@ fun CellarScreen(
         if (landed == landing) landed = null
     }
 
+    // Before the visit's load, which reads the cellar chosen here.
+    LaunchedEffect(opening) {
+        if (opening == null) return@LaunchedEffect
+        navigator.popToRoot()
+        model.open(opening)
+        onOpened()
+    }
     LaunchedEffect(visit) { model.load() }
     ReloadOnChange { model.load() }
     val shown = model.shownCellar

@@ -36,8 +36,7 @@ const cacheKey = (userId: UserId, month: QuotaMonth) => `quota:${userId}:${month
 // there is nothing else to key it on.
 const creditCacheKey = (userId: UserId) => `quota:credit:${userId}`
 
-// Memoized for the request: the scan checks the quota before calling Gemini and
-// records it after, and both must share the same single read.
+// Memoized for the request: several gates of one request share a single read.
 export const findBy = (userId: UserId, month: QuotaMonth): Promise<Quota> =>
   memoizedPerRequest(cacheKey(userId, month), async () => {
     const id = quotaDocId(userId, month)
@@ -49,30 +48,32 @@ export const findBy = (userId: UserId, month: QuotaMonth): Promise<Quota> =>
     return found.get(id)?.data() ?? freshQuota(userId, month)
   })
 
-// Spend against the month's counter, atomically. The read has to happen inside
-// the transaction — the memoized one is the pre-call value the caller already
-// checked the limit against, and reusing it is exactly how two scans landing
-// together would both write "one spent" and record only one.
-export const consume = async (
+// Change the month's counter, atomically. The read has to happen inside the
+// transaction: the memoized one may be older than another request's write, and two
+// scans landing together would both take the last one. A quota returned as it was
+// received is not written.
+export const reviseQuota = async (
   userId: UserId,
   month: QuotaMonth,
-  spend: (quota: Quota) => Quota,
+  revise: (quota: Quota) => Quota,
 ): Promise<Quota> => {
   const ref = quotas().doc(quotaDocId(userId, month))
   const legacyRef = quotas().doc(legacyQuotaDocId(userId, month))
-  const spent = await transactionally(async (tx) => {
+  const revised = await transactionally(async (tx) => {
     const doc = await tx.get(ref)
     const legacy = doc.exists ? undefined : await tx.get(legacyRef)
     // Same storage boundary as `findBy`: an absent document is a fresh month.
-    const spent = spend(doc.data() ?? legacy?.data() ?? freshQuota(userId, month))
-    tx.set(ref, spent)
+    const current = doc.data() ?? legacy?.data() ?? freshQuota(userId, month)
+    const revised = revise(current)
+    if (revised === current) return current
+    tx.set(ref, revised)
     if (legacy?.exists) tx.delete(legacyRef)
-    return spent
+    return revised
   })
   // Drop the memoized pre-write value so anything reading the quota later in the
   // same request (the `me` query alongside a scan) sees what was just spent.
   evictFromRequestCache(cacheKey(userId, month))
-  return spent
+  return revised
 }
 
 // The scans the account was granted. Memoized for the same reason as the month's
@@ -84,27 +85,40 @@ export const findCredit = (userId: UserId): Promise<ScanCredit> =>
     return doc.data() ?? noCredit(userId)
   })
 
-// Change the balance, atomically and for the same reason as `consume`: two
+// Change the balance, atomically and for the same reason as `reviseQuota`: two
 // scans landing together must spend two granted scans, not one.
 export const reviseCredit = async (
   userId: UserId,
-  spend: (credit: ScanCredit) => ScanCredit,
+  revise: (credit: ScanCredit) => ScanCredit,
 ): Promise<ScanCredit> => {
   const ref = credits().doc(userId)
-  const spent = await transactionally(async (tx) => {
+  const revised = await transactionally(async (tx) => {
     const doc = await tx.get(ref)
-    const spent = spend(doc.data() ?? noCredit(userId))
-    tx.set(ref, spent)
-    return spent
+    const current = doc.data() ?? noCredit(userId)
+    const revised = revise(current)
+    if (revised !== current) tx.set(ref, revised)
+    return revised
   })
   evictFromRequestCache(creditCacheKey(userId))
-  return spent
+  return revised
 }
 
 // An absent document is a month nobody has looked anything up in.
 export const findLookups = async (month: QuotaMonth): Promise<CountType> => {
   const doc = await lookups().doc(month).get()
   return doc.data()?.webLookups ?? Count(0)
+}
+
+// Add lookups about to be made, and answer how many the month held before them: the
+// caller knows which of its own are still free, whatever lands at the same time.
+export const reserveLookups = (month: QuotaMonth, asked: CountType): Promise<CountType> => {
+  const ref = lookups().doc(month)
+  return transactionally(async (tx) => {
+    const current = (await tx.get(ref)).data()
+    const before = current?.webLookups ?? Count(0)
+    tx.set(ref, { ...current, month, webLookups: Count(before + asked) })
+    return before
+  })
 }
 
 // Counted atomically and without a read: a merge of an increment is one write

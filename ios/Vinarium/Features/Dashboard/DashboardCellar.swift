@@ -16,6 +16,15 @@ struct DashboardCellar: Identifiable, Codable, Equatable, Sendable {
         let zones: Int
     }
 
+    /// What the free slots' tile opens for the cellar selected, nil for all of them. Only the
+    /// free slots show when there are some beside a bottle, as the cave itself offers it.
+    static func caveOpening(selected: DashboardCellar?, inventory: Inventory) -> CaveOpening {
+        CaveOpening(
+            cellarId: selected?.id,
+            freeOnly: selected?.isOpen != true && inventory.occupied > 0 && inventory.free > 0
+        )
+    }
+
     /// Every bottle is in exactly one group.
     enum BottleGroup: String, CaseIterable, Codable, Sendable {
         case red, white, rosé, sparkling, unclassified, spirits, beers, others

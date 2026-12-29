@@ -73,6 +73,7 @@ enum SnapshotCaches {
         ChangelogCache.clear()
         AttachmentImageCache.shared.clear()
         BottleDarkroom.clear()
+        BottlePrints.clear()
         CaveCardArt.clearCache()
     }
 }

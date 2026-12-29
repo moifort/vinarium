@@ -4,6 +4,8 @@ struct DashboardView: View {
     @Binding var selectedTab: TabSelection
     /// The list the wines tab opens on, for a shortcut of the home.
     var wineListOpening: Binding<WineListOpening?> = .constant(nil)
+    /// The cellar and filter the cave tab opens on, from the free slots' tile.
+    var caveOpening: Binding<CaveOpening?> = .constant(nil)
     @State private var journalShown = false
 
     @State private var viewModel = DashboardViewModel()
@@ -32,7 +34,8 @@ struct DashboardView: View {
                         onFigureTapped: { figure in
                             switch figure {
                             case .bottles, .ready, .value:
-                                selectedTab = .cellar
+                                // They count the whole household: every cellar, its bottles shown.
+                                openCave(CaveOpening())
                             case .favorites: openFavorites()
                             }
                         },
@@ -49,6 +52,7 @@ struct DashboardView: View {
                         onFavoritesTapped: { openFavorites() },
                         onSettingsTapped: { showSettings = true },
                         onConfigureCellar: { cellarSetup = $0 },
+                        onCapacityTapped: { openCave($0) },
                         // The scan tab opens the add sheet and hands the selection back.
                         onScanTapped: { selectedTab = .scan }
                     )
@@ -141,6 +145,11 @@ struct DashboardView: View {
     private func reloadHome() {
         needsReload = false
         Task { await viewModel.load() }
+    }
+
+    private func openCave(_ opening: CaveOpening) {
+        caveOpening.wrappedValue = opening
+        selectedTab = .cellar
     }
 
     private func openFavorites() {

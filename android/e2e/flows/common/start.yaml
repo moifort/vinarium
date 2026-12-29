@@ -2,6 +2,8 @@
 # and 8 columns, to the empty home. "Sur mesure" keeps those dimensions, whatever the catalogue of
 # coolers becomes.
 appId: ${APP_ID}
+env:
+  NAME: ${NAME || "Camille"}
 ---
 # The first flow of a run also pays for cold emulators.
 - extendedWaitUntil:
@@ -12,7 +14,7 @@ appId: ${APP_ID}
     visible: "Comment vous appelez-vous .*"
     timeout: 10000
 # The field already has the keyboard.
-- inputText: "Camille"
+- inputText: "${NAME}"
 - tapOn: "Continuer"
 - extendedWaitUntil:
     visible: "Sur mesure"

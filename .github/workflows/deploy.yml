@@ -192,7 +192,6 @@ jobs:
           apple_private_key_path = "./apple.p8"
           google_api_key         = "${{ secrets.GEMINI_API_KEY }}"
           sentry_dsn             = "${{ secrets.SENTRY_DSN }}"
-          admin_token            = "${{ secrets.ADMIN_TOKEN }}"
           premium_user_ids       = "${{ vars.PREMIUM_USER_IDS }}"
           gcp_billing_table      = "${{ vars.GCP_BILLING_TABLE }}"
           android_cert_sha1          = ${{ vars.ANDROID_CERT_SHA1 || '[]' }}
@@ -231,13 +230,25 @@ jobs:
         run: bunx firebase-tools deploy --only hosting --project "${{ vars.GCP_PROJECT_ID }}" --non-interactive
 
       # The URL comes from gcloud, not Terraform, which a routine deploy does not run.
+      # The deploy account mints a short-lived ID token for the call, whose audience is
+      # the deterministic URL of infra/admin-callers.tf.
       - name: Run Firestore migrations
         env:
           GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          DEPLOY_SA: ${{ secrets.GCP_DEPLOY_SA }}
         run: |
           set -euo pipefail
           URL=$(gcloud run services describe vinarium-server --project="$GCP_PROJECT_ID" \
             --region=europe-west3 --format='value(status.url)')
+          NUMBER=$(gcloud projects describe "$GCP_PROJECT_ID" --format='value(projectNumber)')
+          AUDIENCE="https://vinarium-server-${NUMBER}.europe-west3.run.app"
+          ID_TOKEN=$(curl -fsS -X POST \
+            -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+            -H "Content-Type: application/json" \
+            -d "{\"audience\":\"${AUDIENCE}\",\"includeEmail\":true}" \
+            "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${DEPLOY_SA}:generateIdToken" \
+            | jq -er .token)
+          echo "::add-mask::${ID_TOKEN}"
           curl -fsS -X POST \
-            -H "Authorization: Bearer ${{ secrets.ADMIN_TOKEN }}" \
+            -H "Authorization: Bearer ${ID_TOKEN}" \
             "${URL}/admin/migrate"

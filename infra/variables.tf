@@ -111,13 +111,6 @@ variable "sentry_dsn" {
   default     = ""
 }
 
-variable "admin_token" {
-  description = "Bearer token guarding /admin/* routes. Auto-generated if null."
-  type        = string
-  sensitive   = true
-  default     = null
-}
-
 variable "gcp_billing_table" {
   description = "Fully qualified BigQuery billing export table (project.dataset.table), which the observer's cost view reads. Blank leaves the view out."
   type        = string

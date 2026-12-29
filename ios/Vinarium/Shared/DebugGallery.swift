@@ -7,6 +7,8 @@ import SwiftUI
 /// `xcrun simctl launch booted com.polyforms.vinarium.app -debugGallery`.
 /// `-debugScreen <name>` opens one entry directly, so a capture needs no tap.
 struct DebugGallery: View {
+    /// A page pushed over the home, for its bar on the way there and back.
+    @State private var dashboardWineShown = false
     @State private var paywallTrigger: PremiumTrigger?
     @State private var rebuyWine: RebuyWine?
     @State private var cellarSetup: DashboardCellar.Setup?
@@ -347,7 +349,10 @@ extension DebugGallery {
 
     /// The home tab's recent moves, the producer written on each bottle's label.
     private var producerDashboard: some View {
-        DashboardPage(content: .sample, onRecentTapped: { journalShown = true })
+        DashboardPage(
+            content: .sample, onWineTapped: { _ in dashboardWineShown = true }, onRecentTapped: { journalShown = true }
+        )
+            .navigationDestination(isPresented: $dashboardWineShown) { Text(verbatim: "Fiche") }
             .sheet(isPresented: $journalShown) { JournalScreen(preview: .sample) }
     }
 

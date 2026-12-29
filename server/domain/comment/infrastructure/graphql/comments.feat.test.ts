@@ -236,3 +236,26 @@ describe('the notes of builds released before comments', () => {
     })
   })
 })
+
+describe('what is said of a bottle through the other mutations', () => {
+  const mutations = {
+    markFavorite: `markFavorite(beverageId: "${wineId}", favorite: true)`,
+    recordTasting: `recordTasting(beverageId: "${wineId}", input: { rating: 4, tastingNotes: "Cassis" })`,
+    addRecommendation: `addRecommendation(beverageId: "${wineId}", input: { recommenderName: "Carla" })`,
+  }
+
+  for (const [name, source] of Object.entries(mutations)) {
+    test(`${name} is open to a housemate`, async () => {
+      const result = await execute(`mutation { ${source} }`, guest)
+      expect(result.errors).toBeUndefined()
+      expect(result.data?.[name]).toBe(true)
+    })
+
+    test(`${name} answers not-found to someone who does not see the bottle`, async () => {
+      const result = await execute(`mutation { ${source} }`, stranger)
+      expect(result.errors?.[0]?.extensions.code).toBe('NOT_FOUND')
+      for (const collection of ['tasting', 'comments', 'recommendation'])
+        expect(fake.snapshot(collection).size).toBe(0)
+    })
+  }
+})

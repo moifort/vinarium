@@ -53,11 +53,16 @@ enum BottleDarkroom {
     /// The labels belong to the account that leaves.
     static func clear() { pictures.removeAllObjects() }
 
-    /// Waits for the bottle's turn. A view gone meanwhile gives its turn away. `keep` is off
+    /// Waits for the bottle's turn, unless an earlier launch developed it. A view gone meanwhile gives its turn away. `keep` is off
     /// for a picture that is only drawn into another one, `isDone` then says whether that one
     /// was made while this order waited.
     static func develop(_ order: BottleOrder, keep: Bool = true, unless isDone: () -> Bool = { false }) async -> UIImage? {
         if let picture = picture(of: order) { return picture }
+        let account = BottlePrints.account
+        if keep, let print = await BottlePrints.find(order, scale: order.displayScale) {
+            if account == BottlePrints.account { store(print, for: order) }
+            return print
+        }
         if isBusy { await withCheckedContinuation { waiting.append($0) } }
         isBusy = true
         defer {
@@ -70,7 +75,15 @@ enum BottleDarkroom {
         let developed = await Task.detached(priority: .userInitiated) { shot.develop() }.value
         guard let developed else { return nil }
         let picture = UIImage(cgImage: developed, scale: order.displayScale, orientation: .up)
-        if keep { pictures.setObject(picture, forKey: Key(order), cost: developed.bytesPerRow * developed.height) }
+        if keep, account == BottlePrints.account {
+            store(picture, for: order)
+            BottlePrints.keep(picture, for: order, account: account)
+        }
         return picture
+    }
+
+    private static func store(_ picture: UIImage, for order: BottleOrder) {
+        let pixels = picture.size.width * picture.size.height * picture.scale * picture.scale
+        pictures.setObject(picture, forKey: Key(order), cost: Int(pixels) * 4)
     }
 }

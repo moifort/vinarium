@@ -176,15 +176,21 @@ export const findById = (id: BeverageId): Promise<Beverage | undefined> => {
 // Batch-load a page of beverages owned by any of the given members (a household's
 // shared-cellar wines). The member set always comes from the household scope,
 // never from client input, so this is a controlled widening of the owner guard.
-// Deduplicates ids and reuses any read already in flight or resolved in this
-// request so concurrent sections never bill or wait for the same wine twice.
 export const findManyByBeverageIdsForUsers = async (
   memberIds: UserId[],
   beverageIds: BeverageId[],
 ): Promise<Beverage[]> => {
+  const owners = new Set(memberIds)
+  return (await findManyByIds(beverageIds)).filter(({ userId }) => owners.has(userId))
+}
+
+// The same without the owner guard: the caller settles what each wine's owner
+// means before anything of it is shown or written. Deduplicates ids and reuses any
+// read already in flight or resolved in this request so concurrent sections never
+// bill or wait for the same wine twice.
+export const findManyByIds = async (beverageIds: BeverageId[]): Promise<Beverage[]> => {
   const uniqueIds = uniq(beverageIds)
   if (uniqueIds.length === 0) return []
-  const owners = new Set(memberIds)
   const map = docMap()
   const missing = uniqueIds.filter((id) => !map.has(id))
   if (missing.length > 0) {
@@ -208,9 +214,7 @@ export const findManyByBeverageIdsForUsers = async (
   const resolved = await Promise.all(
     uniqueIds.map((id) => map.get(id) ?? Promise.resolve(undefined)),
   )
-  return resolved.filter(
-    (beverage): beverage is Beverage => beverage !== undefined && owners.has(beverage.userId),
-  )
+  return resolved.filter((beverage): beverage is Beverage => beverage !== undefined)
 }
 
 // One page of beverages ordered by the chosen field. Reads limit+1 docs to know

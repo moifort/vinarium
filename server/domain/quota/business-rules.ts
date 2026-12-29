@@ -1,6 +1,6 @@
 import { match } from 'ts-pattern'
 import { QuotaMonth as toQuotaMonth } from '~/domain/quota/primitives'
-import type { Quota, QuotaMonth, ScanCredit, ScanDebit } from '~/domain/quota/types'
+import type { LookupReservation, Quota, QuotaMonth, ScanCredit } from '~/domain/quota/types'
 import { Count } from '~/domain/shared/primitives'
 import type { Count as CountType, Plan, UserId } from '~/domain/shared/types'
 
@@ -68,42 +68,39 @@ export const monthlyRemaining = (plan: Plan, quota: Quota): CountType =>
 export const totalRemaining = (plan: Plan, quota: Quota, credit: ScanCredit): CountType =>
   plan === 'none' ? Count(0) : Count(monthlyRemaining(plan, quota) + credit.scans)
 
-// Which counter the next scan comes out of.
-export const debitFor = (plan: Plan, quota: Quota, credit: ScanCredit): ScanDebit =>
-  monthlyRemaining(plan, quota) > 0
-    ? { on: 'monthly' }
-    : credit.scans > 0
-      ? { on: 'credit' }
-      : { on: 'nothing' }
-
 // Nothing a scan may be taken from: no plan, or nothing left anywhere.
 export const exhausted = (plan: Plan, quota: Quota, credit: ScanCredit): boolean =>
-  plan === 'none' || debitFor(plan, quota, credit).on === 'nothing'
+  totalRemaining(plan, quota, credit) === 0
 
-// The quota once a scan has been spent.
-export const consumed = (quota: Quota): Quota => ({ ...quota, scans: Count(quota.scans + 1) })
+// How many of the scans asked the month can hold. The month goes first because it refills on
+// the 1st and the grant never does: spending the grant while the month still had room would
+// quietly burn a one-off.
+export const scansFromMonth = (plan: Plan, quota: Quota, asked: CountType): CountType =>
+  Count(Math.min(asked, monthlyRemaining(plan, quota)))
 
-// The balance once a granted scan has been spent. Floored at zero: a balance
-// drawn down concurrently must never read back as a debt.
-export const consumedCredit = (credit: ScanCredit): ScanCredit => ({
-  ...credit,
-  scans: Count(Math.max(0, credit.scans - 1)),
+// The month with scans added, or given back when negative. Floored at zero.
+export const withScans = (quota: Quota, scans: number): Quota => ({
+  ...quota,
+  scans: Count(Math.max(0, quota.scans + scans)),
 })
 
-// What the web lookups of a request may spend: how many are left, and whether each one is
-// taken from the account. While Google's free searches of the month last nobody pays, so
-// nothing is counted.
-export const webSearchesFor = (
-  plan: Plan,
-  quota: Quota,
-  credit: ScanCredit,
-  freeSearchesLeft: boolean,
-): { left: number; metered: boolean } =>
-  plan === 'none'
-    ? { left: 0, metered: false }
-    : freeSearchesLeft
-      ? { left: Number.POSITIVE_INFINITY, metered: false }
-      : { left: monthlySearchesLeft(plan, quota) + (credit.searches ?? 0), metered: true }
+// The granted balance with scans added, or taken when negative. Floored at zero: a balance
+// drawn down must never read back as a debt.
+export const withGrantedScans = (credit: ScanCredit, scans: number): ScanCredit => ({
+  ...credit,
+  scans: Count(Math.max(0, credit.scans + scans)),
+})
+
+// A failed scan costs nothing, up to this many a month: a call that fails may still have been
+// billed, and nobody meets thirty failures in a month of ordinary use.
+export const MONTHLY_REFUNDS: CountType = Count(30)
+
+export const refundable = (quota: Quota): boolean => (quota.refunds ?? 0) < MONTHLY_REFUNDS
+
+export const refunded = (quota: Quota, scans: number): Quota => ({
+  ...withScans(quota, -scans),
+  refunds: Count((quota.refunds ?? 0) + 1),
+})
 
 // Google bills no search until the month's 5,000th, all accounts together. One lookup makes
 // about five, measured on Boukin's bill for the same grounded call, and the margin absorbs
@@ -112,29 +109,38 @@ const FREE_SEARCHES = 5000
 const SEARCHES_PER_LOOKUP = 5
 const FREE_SEARCHES_MARGIN = 500
 
-export const googleStillFree = (webLookups: CountType): boolean =>
-  webLookups * SEARCHES_PER_LOOKUP < FREE_SEARCHES - FREE_SEARCHES_MARGIN
+// How many more lookups the project can make this month before Google bills them.
+export const freeLookupsLeft = (webLookups: CountType): number =>
+  Math.max(0, Math.ceil((FREE_SEARCHES - FREE_SEARCHES_MARGIN) / SEARCHES_PER_LOOKUP - webLookups))
 
-const monthlySearchesLeft = (plan: Plan, quota: Quota): number =>
-  Math.max(0, MONTHLY_PAID_SEARCHES[plan] - (quota.paidSearches ?? 0))
+export const googleStillFree = (webLookups: CountType): boolean => freeLookupsLeft(webLookups) > 0
 
-// Which counter a paid lookup comes out of: the month first, as for a scan.
-export const searchDebitFor = (plan: Plan, quota: Quota, credit: ScanCredit): ScanDebit =>
-  monthlySearchesLeft(plan, quota) > 0
-    ? { on: 'monthly' }
-    : (credit.searches ?? 0) > 0
-      ? { on: 'credit' }
-      : { on: 'nothing' }
+// How many of the paid lookups asked the month can hold: the month first, as for a scan.
+export const lookupsFromMonth = (plan: Plan, quota: Quota, asked: CountType): CountType =>
+  Count(Math.min(asked, Math.max(0, MONTHLY_PAID_SEARCHES[plan] - (quota.paidSearches ?? 0))))
 
-export const searched = (quota: Quota): Quota => ({
+export const withPaidSearches = (quota: Quota, lookups: number): Quota => ({
   ...quota,
-  paidSearches: Count((quota.paidSearches ?? 0) + 1),
+  paidSearches: Count(Math.max(0, (quota.paidSearches ?? 0) + lookups)),
 })
 
-export const searchedOnCredit = (credit: ScanCredit): ScanCredit => ({
+export const withGrantedSearches = (credit: ScanCredit, lookups: number): ScanCredit => ({
   ...credit,
-  searches: Count(Math.max(0, (credit.searches ?? 0) - 1)),
+  searches: Count(Math.max(0, (credit.searches ?? 0) + lookups)),
 })
+
+// What a reservation gives back once `made` lookups were made: the free ones are used first,
+// then the month, then the balance.
+export const unusedLookups = (
+  { free, monthly, credit }: LookupReservation,
+  made: number,
+): { monthly: number; credit: number } => {
+  const paid = Math.max(0, made - free)
+  return {
+    monthly: Math.max(0, monthly - paid),
+    credit: Math.max(0, credit - Math.max(0, paid - monthly)),
+  }
+}
 
 // The balance once the yearly welcome is handed. Handed already, it comes back unchanged:
 // renewing, cancelling and subscribing again never hand it twice.

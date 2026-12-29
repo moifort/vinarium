@@ -53,11 +53,14 @@ class SnapshotCache<T>(
 
 /** Forgets every screen's snapshot when the session ends: the next account never reads this one's cellar. */
 object SnapshotCaches {
+    /** Where `BottlePrints` keeps the bottles developed, their labels written. */
+    const val BOTTLES = "bottles"
+
     internal val json = Json { ignoreUnknownKeys = true }
     val folder: File get() = File(AppContext.get().cacheDir, "snapshots")
 
     /** Everything the account leaves on this phone's disk. Listed here: a feature not opened since the launch could not clear its own. */
-    private val folders = listOf("snapshots", "attachments", "shared", "captures")
+    private val folders = listOf("snapshots", "attachments", "shared", "captures", BOTTLES)
 
     /** What each feature keeps in memory for the account; run by [clear]. */
     private val kept = mutableListOf<() -> Unit>()

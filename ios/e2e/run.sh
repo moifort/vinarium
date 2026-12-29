@@ -5,8 +5,8 @@
 # Usage: ios/e2e/run.sh            play every scenario
 #        ios/e2e/run.sh --status   say whether a run could start now, and start nothing
 # Exit: 0 all green, 1 a scenario failed, 2 the run could not start or the app did not build.
-# Output: $E2E_DATA/runs/<stamp>/ with report.md, junit.xml, e2e.log and, after a failure, the
-# captures of the failed scenarios; $E2E_DATA/runs/latest points at it.
+# Output: $E2E_DATA/runs/<stamp>/ with report.md, junit.xml, e2e.log and, after a failure
+# or a flaky scenario, the captures of the tries that failed; $E2E_DATA/runs/latest points at it.
 set -uo pipefail
 
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
@@ -138,8 +138,9 @@ if [ -z "$summary" ]; then
 fi
 # A scenario xcodebuild skipped or never finished is not a green one, whatever its exit code.
 grep -q '<failure ' "$RUN/junit.xml" && status=1
-# XCTest keeps the captures of the attempts that failed alone.
-if [ $status -ne 0 ]; then
+# XCTest keeps the captures of the attempts that failed alone. A flaky scenario has some too, and
+# its failed try may not come back for weeks.
+if [ $status -ne 0 ] || grep -q '| flaky' <<<"$summary"; then
   xcrun xcresulttool export attachments --path build/e2e.xcresult --output-path "$RUN/failures" >/dev/null 2>>"$RUN/run.log"
 fi
 seconds=$(($(date +%s) - started))

@@ -26,7 +26,7 @@ echo "exit $rc"; tail -40 "$wt/build/e2e.log"
 SH
 ```
 
-Start it in the background: about 25 minutes, after up to 45 minutes of waiting for the phone.
+Start it in the background: about 40 minutes, after up to 45 minutes of waiting for the phone.
 [`android/e2e/run.sh`](../../android/e2e/run.sh) installs the e2e build of the newest green Build Android
 run of `main`, starts the server and the emulators from its own checkout, links the phone to them through
 the cable, plays every flow on a new account and puts the phone's settings back. Exit 0 is green, 1 is

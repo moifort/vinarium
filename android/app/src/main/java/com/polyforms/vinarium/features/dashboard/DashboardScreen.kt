@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.polyforms.vinarium.features.cellar.CaveOpening
 import com.polyforms.vinarium.features.cellar.CellarSummary
 import com.polyforms.vinarium.features.cellar.JournalScreen
 import com.polyforms.vinarium.features.cellar.components.pages.moveSheetGround
@@ -39,7 +40,7 @@ import kotlinx.coroutines.launch
 
 /** The home tab (`DashboardView.swift`). It asks the server once, then only when something changed. */
 @Composable
-fun DashboardScreen(onOpenCellar: () -> Unit, onOpenWines: (WineListOpening) -> Unit, onScan: () -> Unit, onOpenSettings: () -> Unit) {
+fun DashboardScreen(onOpenCave: (CaveOpening) -> Unit, onOpenWines: (WineListOpening) -> Unit, onScan: () -> Unit, onOpenSettings: () -> Unit) {
     val navigator = currentNavigator
     val scope = rememberCoroutineScope()
     val model = remember { DashboardModel() }
@@ -53,7 +54,11 @@ fun DashboardScreen(onOpenCellar: () -> Unit, onOpenWines: (WineListOpening) -> 
     val home = model.data
     if (home != null) DashboardPage(home, { model.load() }) { action ->
         when (action) {
-            is HomeAction.Figure -> if (action.figure == HomeFigure.FAVORITES) onOpenWines(WineListOpening.FAVORITES) else onOpenCellar()
+            is HomeAction.Figure -> when (action.figure) {
+                // They count the whole household: every cellar, its bottles shown.
+                HomeFigure.BOTTLES, HomeFigure.READY, HomeFigure.VALUE -> onOpenCave(CaveOpening())
+                HomeFigure.FAVORITES -> onOpenWines(WineListOpening.FAVORITES)
+            }
             is HomeAction.OpenWine -> {
                 WineDetailCache.prefetch(action.id)
                 val preview = model.preview(action.id)
@@ -65,6 +70,7 @@ fun DashboardScreen(onOpenCellar: () -> Unit, onOpenWines: (WineListOpening) -> 
             HomeAction.SeeFavorites -> onOpenWines(WineListOpening.FAVORITES)
             HomeAction.OpenSettings -> onOpenSettings()
             is HomeAction.Configure -> setup = action.setup
+            is HomeAction.Capacity -> onOpenCave(action.opening)
             HomeAction.Scan -> onScan()
         }
     } else if (model.loadFailed) PullToRefreshSurface({ model.load() }) { Spacer(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) }

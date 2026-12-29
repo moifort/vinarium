@@ -62,6 +62,9 @@ step "feature tests" bun test --isolate .feat.test
 step "lint" bun run lint
 step "rules" bun run rules:check
 step "stack" bun run stack:check
+if grep -q '^shared/schema.graphql$' <<<"$changed"; then
+  step "schema compatibility" bun run schema:check
+fi
 if grep -Eq '^(ios|shared)/' <<<"$changed"; then
   step "iOS Release compile" scripts/check-ios-release.sh
 fi

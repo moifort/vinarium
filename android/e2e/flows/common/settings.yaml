@@ -1,0 +1,18 @@
+# The settings, from any tab. The home opens just under its bar: a short pull down brings it back, too
+# short to refresh the page.
+appId: ${APP_ID}
+---
+- runFlow:
+    file: tab.yaml
+    env:
+      TAB: "Accueil"
+- swipe:
+    start: "50%,40%"
+    end: "50%,55%"
+- extendedWaitUntil:
+    visible: "Réglages"
+    timeout: 10000
+- tapOn: "Réglages"
+- extendedWaitUntil:
+    visible: "Caves"
+    timeout: 10000

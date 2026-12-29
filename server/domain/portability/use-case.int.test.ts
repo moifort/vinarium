@@ -180,6 +180,140 @@ describe('PortabilityUseCase.importAll', () => {
   })
 })
 
+describe('PortabilityUseCase.importAll, for dates', () => {
+  test('stores back the dates an export carried as strings', async () => {
+    const at = new Date('2026-01-01')
+    seedWine(wid(1))
+    const of = { userId, beverageId: wid(1), row: 0, col: 0 }
+    fake.seed('cellar', `${userId}~${wid(1)}`, { ...of, createdAt: at, updatedAt: at })
+    fake.seed('journal', 'j1', { ...of, type: 'in', date: at })
+    fake.seed('tasting', `${userId}~${wid(1)}`, { userId, beverageId: wid(1), consumedDate: at })
+
+    const envelope = JSON.stringify(await PortabilityUseCase.exportAll(userId))
+    await PortabilityUseCase.importAll(userId, envelope)
+
+    const only = (collection: string) => [...fake.snapshot(collection).values()][0]
+    expect(only('beverages')?.createdAt).toEqual(at)
+    expect(only('beverages')?.updatedAt).toEqual(at)
+    expect(only('cellar')?.createdAt).toEqual(at)
+    expect(only('journal')?.date).toEqual(at)
+    expect(only('tasting')?.consumedDate).toEqual(at)
+  })
+
+  test('gives a wine without a readable date the day of the restore', async () => {
+    const envelope = {
+      schemaVersion: EXPORT_SCHEMA_VERSION,
+      exportedAt: new Date(),
+      userId,
+      wines: [{ id: wid(1), userId, name: 'Undated', beverageType: 'wine', createdAt: 'soon' }],
+      cellar: [],
+      tasting: [],
+      recommendation: [],
+      gift: [],
+      journal: [],
+    }
+
+    await PortabilityUseCase.importAll(userId, JSON.stringify(envelope))
+
+    const wine = fake.snapshot('beverages').get(wid(1))
+    expect(wine?.createdAt).toBeInstanceOf(Date)
+    expect(wine?.updatedAt).toBeInstanceOf(Date)
+  })
+})
+
+describe('PortabilityUseCase.importAll, for bottles that already have an owner', () => {
+  const at = new Date('2026-01-01')
+  const wine = (id: string, owner: string, name: string) => ({
+    id,
+    userId: owner,
+    name,
+    beverageType: 'wine',
+    createdAt: at,
+    updatedAt: at,
+  })
+  const envelopeOf = (records: Record<string, unknown[]>) =>
+    JSON.stringify({
+      schemaVersion: EXPORT_SCHEMA_VERSION,
+      exportedAt: at,
+      userId: 'other-account',
+      wines: [],
+      cellar: [],
+      tasting: [],
+      recommendation: [],
+      gift: [],
+      journal: [],
+      ...records,
+    })
+
+  test('restores the wine under a new id, its records with it, and leaves the original', async () => {
+    fake.seed('beverages', wid(50), wine(wid(50), 'marie', 'Wine of Marie'))
+    const of = { userId: 'other-account', beverageId: wid(50) }
+
+    const result = await PortabilityUseCase.importAll(
+      userId,
+      envelopeOf({
+        wines: [wine(wid(50), 'other-account', 'Restored'), wine(wid(1), 'other-account', 'Free')],
+        cellar: [{ ...of, row: 0, col: 0, createdAt: at, updatedAt: at }],
+        tasting: [{ ...of, rating: 4 }],
+        recommendation: [{ ...of, recommenderName: 'Carla' }],
+        gift: [{ ...of, received: { from: 'Bob' } }],
+        journal: [{ ...of, type: 'in', row: 0, col: 0, date: at }],
+        comments: [{ ...of, id: 'c', text: 'Cassis', createdAt: at, updatedAt: at }],
+      }),
+    )
+
+    expect(result).toMatchObject({ wines: 2, cellar: 1, tasting: 1, journal: 1, comments: 1 })
+    const wines = fake.snapshot('beverages')
+    expect(wines.get(wid(50))).toMatchObject({ userId: 'marie', name: 'Wine of Marie' })
+    expect(wines.get(wid(1))).toMatchObject({ userId, name: 'Free' })
+    const restored = [...wines.values()].find(({ name }) => name === 'Restored')
+    expect(restored?.userId).toBe(userId)
+    expect(restored?.id).not.toBe(wid(50))
+    for (const collection of ['cellar', 'tasting', 'recommendation', 'gift', 'journal', 'comments'])
+      expect([...fake.snapshot(collection).values()].map((row) => row.beverageId)).toEqual([
+        restored?.id,
+      ])
+  })
+
+  test('leaves out the records of a wine the account does not see', async () => {
+    fake.seed('beverages', wid(50), wine(wid(50), 'marie', 'Wine of Marie'))
+    const of = { userId, beverageId: wid(50) }
+
+    const result = await PortabilityUseCase.importAll(
+      userId,
+      envelopeOf({
+        tasting: [{ ...of, rating: 1, tastingNotes: 'Bouchonné' }],
+        comments: [{ ...of, id: 'c', text: 'Cassis', createdAt: at, updatedAt: at }],
+      }),
+    )
+
+    expect(result).toMatchObject({ tasting: 0, comments: 0 })
+    expect(fake.snapshot('tasting').size).toBe(0)
+    expect(fake.snapshot('comments').size).toBe(0)
+  })
+
+  test('keeps what was said of a bottle of the shared cellar', async () => {
+    const member = (id: string) => ({
+      userId: id,
+      householdId: 'h1',
+      displayName: id,
+      role: 'member',
+      joinedAt: at,
+    })
+    fake.seed('household-members', userId, member(userId))
+    fake.seed('household-members', 'marie', member('marie'))
+    fake.seed('beverages', wid(50), wine(wid(50), 'marie', 'Wine of Marie'))
+
+    await PortabilityUseCase.importAll(
+      userId,
+      envelopeOf({ tasting: [{ userId, beverageId: wid(50), favorite: true }] }),
+    )
+
+    expect(fake.snapshot('tasting').get(`${userId}~${wid(50)}`)).toMatchObject({ favorite: true })
+    expect(fake.snapshot('beverages').get(wid(50))?.userId).toBe('marie')
+  })
+})
+
 describe('the recorded cellar of a journal movement', () => {
   test('preserves a named grid and leaves an unknown legacy grid unknown', async () => {
     seedWine(wid(1))

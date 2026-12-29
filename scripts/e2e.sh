@@ -131,7 +131,7 @@ if [ "${1:-}" = "--inner" ]; then
   # signalled at once. `bun run dev` spawns nitro, which spawns a worker: killing
   # the parent alone leaves a listener holding :3000 for the next run.
   set -m
-  bun run dev >"$SERVER_LOG" 2>&1 &
+  NODE_OPTIONS="--require $PWD/scripts/e2e-keep-alive.cjs" bun run dev >"$SERVER_LOG" 2>&1 &
   SERVER_PID=$!
   set +m
   # shellcheck disable=SC2317  # called through the trap
@@ -225,7 +225,6 @@ export FIREBASE_AUTH_EMULATOR_HOST="127.0.0.1:$AUTH_PORT"
 # money, take seconds, and never answer twice the same.
 export NITRO_SCAN_STUB=1
 export NITRO_GOOGLE_API_KEY=stub
-export NITRO_ADMIN_TOKEN=stub
 # The dev auth bypass must stay off: the app sends a real emulator token, and a
 # blank bypass would hide a broken sign-in behind a working test.
 export NITRO_DEV_USER_ID=

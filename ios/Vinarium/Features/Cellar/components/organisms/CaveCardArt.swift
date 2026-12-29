@@ -147,12 +147,18 @@ struct CaveCardArt: View {
     }
 
     /// Develops the bottle away from the main thread, then flattens the card with it. The
-    /// bottle's own picture is not kept: the card is, so a card asked for twice at once, by
+    /// bottle's own picture is not kept: the card is, on disk too, so a card asked for twice at once, by
     /// the screen and by `prewarm`, is made once.
     @MainActor
     private static func flatten(_ card: Card) async -> UIImage? {
         let key = ArtKeyBox(card.key)
         if let hit = artCache.object(forKey: key) { return hit }
+        let account = BottlePrints.account
+        let cost = Int(card.size.width * card.size.height) * card.key.scale * card.key.scale * 4
+        if let print = await BottlePrints.find(card.key, scale: CGFloat(card.key.scale)) {
+            if account == BottlePrints.account { artCache.setObject(print, forKey: key, cost: cost) }
+            return print
+        }
         let artwork = card.artwork, scale = CGFloat(card.key.scale)
         let order = BottleOrder(
             style: card.style,
@@ -175,7 +181,9 @@ struct CaveCardArt: View {
         renderer.scale = scale
         renderer.isOpaque = true
         guard let image = renderer.uiImage else { return nil }
-        artCache.setObject(image, forKey: key, cost: Int(card.size.width * card.size.height * scale * scale) * 4)
+        guard account == BottlePrints.account else { return image }
+        artCache.setObject(image, forKey: key, cost: cost)
+        BottlePrints.keep(image, for: card.key, account: account)
         return image
     }
 

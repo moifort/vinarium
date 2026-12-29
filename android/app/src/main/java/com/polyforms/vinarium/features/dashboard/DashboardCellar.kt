@@ -1,5 +1,6 @@
 package com.polyforms.vinarium.features.dashboard
 
+import com.polyforms.vinarium.features.cellar.CaveOpening
 import com.polyforms.vinarium.shared.BeverageSubtype
 import com.polyforms.vinarium.shared.BeverageType
 import com.polyforms.vinarium.shared.Moment
@@ -19,6 +20,15 @@ data class DashboardCellar(
 ) {
     @Serializable
     data class Setup(val id: String, val rows: Int, val cols: Int, val zones: Int)
+
+    companion object {
+        /**
+         * What the free slots' tile opens for the cellar selected, null for all of them. Only the free slots
+         * show when there are some beside a bottle, as the cave itself offers it.
+         */
+        fun caveOpening(selected: DashboardCellar?, inventory: Inventory) =
+            CaveOpening(selected?.id, freeOnly = selected?.isOpen != true && inventory.occupied > 0 && inventory.free > 0)
+    }
 
     /** Every bottle is in exactly one group. */
     enum class BottleGroup {

@@ -1,0 +1,123 @@
+# Everything the review page asks, then what the bottle's page says of it: the photo behind the label,
+# a page left without saving, a bottle found by its name rather than its label, a rating, who shared
+# it, a word on it, its drinking window, who gave it.
+appId: ${APP_ID}
+name: La vérification d'une bouteille
+---
+- runFlow: common/start.yaml
+- runFlow: common/scan.yaml
+
+# The photo read opens whole.
+- tapOn: "Étiquette"
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: "Fermer"
+
+# Left after a change, the page asks first, and nothing is saved.
+- tapOn: "Favori"
+- extendedWaitUntil:
+    visible:
+      text: "Favori"
+      leftOf: "Note : 0 sur 5"
+    timeout: 10000
+- tapOn: "Fermer"
+- extendedWaitUntil:
+    visible: "Quitter la vérification .*"
+    timeout: 10000
+- tapOn: "Annuler"
+- assertVisible: "Ajouter la bouteille"
+- tapOn: "Fermer"
+- extendedWaitUntil:
+    visible: "Quitter la vérification .*"
+    timeout: 10000
+- tapOn: "Quitter"
+# Back on the camera, which closes on the home.
+- extendedWaitUntil:
+    visible: "Prendre la photo"
+    timeout: 20000
+- tapOn: "Fermer"
+- extendedWaitUntil:
+    visible: "La cave est vide"
+    timeout: 20000
+
+# By its name.
+- tapOn: "Ajouter"
+- extendedWaitUntil:
+    visible: "Ajouter un vin"
+    timeout: 10000
+- tapOn: "Saisir le nom du vin"
+- inputText: "Vinarium 2020"
+- tapOn: "Rechercher"
+- extendedWaitUntil:
+    visible: "Ajouter la bouteille"
+    timeout: 60000
+# No photo was taken: there is none to open.
+- assertNotVisible: "Étiquette"
+
+- tapOn:
+    text: "Note : 0 sur 5"
+    point: "70%,50%"
+- assertVisible: "Note : 4 sur 5"
+
+- tapOn: "Dégusté avec"
+- tapOn: "Nom"
+- inputText: "Marie Dupont"
+- tapOn: "Ajouter"
+- assertVisible: "Supprimer, Marie Dupont"
+- tapOn: "Confirmer"
+- extendedWaitUntil:
+    visible: "Marie Dupont"
+    timeout: 10000
+
+# The drinking window has a sheet of its own.
+- scrollUntilVisible:
+    element: "Garde"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Garde"
+- extendedWaitUntil:
+    visible: "Jusqu'à"
+    timeout: 10000
+- tapOn:
+    text: "Jusqu'à"
+    index: 1
+    point: "99%,50%"
+- eraseText: 4
+- inputText: "2040"
+- tapOn: "Confirmer"
+- extendedWaitUntil:
+    visible: "2025 à 2040"
+    timeout: 10000
+
+- scrollUntilVisible:
+    element: "Mes impressions"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Mes impressions"
+- inputText: "Excellent"
+- tapOn: "Terminé"
+- assertVisible: "Aujourd'hui"
+- scroll
+- scroll
+- tapOn: "Offert par"
+- tapOn: "Nom"
+- inputText: "Jean"
+- tapOn: "Confirmer"
+- extendedWaitUntil:
+    visible: "Jean"
+    timeout: 10000
+- runFlow: common/save.yaml
+
+# The page of the bottle says all of it.
+- tapOn: "Château Vinarium"
+- extendedWaitUntil:
+    visible: "Note : 4 sur 5"
+    timeout: 20000
+- assertVisible: "Marie Dupont"
+- assertVisible: "Jean"
+- scrollUntilVisible:
+    element: "Garde, 2025 – 2040"
+    direction: DOWN
+- scrollUntilVisible:
+    element: "Excellent"
+    direction: DOWN

@@ -44,8 +44,8 @@ artifact `e2e-xcresult` of a red run.
 ## Repairing until green
 
 - Read the text first: the failed step in `report.md`, `e2e.log`, the server's requests at its end. The
-  captures of a failed scenario are in `failures/`: open those of that failure alone, and only when the
-  text does not prove the cause.
+  captures of a failed or `flaky` scenario are in `failures/`: open those of that failure alone, and
+  only when the text does not prove the cause.
 - A `flaky` scenario passed on a later try. It is not settled: find what it depends on and repair it.
 - Repair the test when the app is right, the app or the server when it is wrong, on a branch
   `claude/e2e-<slug>` in a worktree of `origin/main`. Never weaken, skip or remove an assertion to reach

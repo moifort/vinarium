@@ -6,10 +6,9 @@
  * floor are shown a blocking "update required" screen by the app (see
  * `GET /app-config` and `AppSupportGate.swift`).
  *
- * Bump it ONLY when shipping a breaking schema change, to the build of the iOS
- * release that ships alongside it (`git rev-list --count HEAD` + 1 before the
- * bump commit) — see docs/api-evolution.md for the full runbook. Users on older
- * builds stay blocked until that release clears App Store review.
+ * Bump it ONLY when removing a deprecated schema element, to the first build that
+ * no longer asks for it, and never above the build on sale: users would be blocked
+ * with no update to install. See docs/api-evolution.md for the full runbook.
  */
 export const MINIMUM_SUPPORTED_IOS_BUILD = 1
 

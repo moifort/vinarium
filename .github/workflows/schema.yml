@@ -1,0 +1,58 @@
+name: Schema
+
+# A field or an argument leaves the GraphQL schema only after it was deprecated:
+# builds on the App Store may still ask for anything else. See docs/api-evolution.md.
+# Runs only when the schema or its checks change: nothing else can break it.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'shared/schema.graphql'
+      - 'scripts/deprecations/**'
+      - '.github/workflows/schema.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'shared/schema.graphql'
+      - 'scripts/deprecations/**'
+      - '.github/workflows/schema.yml'
+
+# A newer push to the same branch, or to the same pull request, makes this run
+# pointless: it is cancelled rather than left to use a runner for nothing. Keyed on
+# the workflow file and the ref, since the three test workflows share one name.
+concurrency:
+  group: ${{ github.workflow_ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  breaking:
+    name: 🧬 No breaking change without deprecation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # the diff reads the schema at the base commit
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      # The base is what main held before this push, or the target of the pull request.
+      # A first push has no before (all zeros): there is nothing to compare against.
+      - name: Compare the schema with its base
+        env:
+          BEFORE: ${{ github.event.before }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          if [ -n "$BASE_REF" ]; then
+            base="origin/$BASE_REF"
+          elif [ -z "${BEFORE//0/}" ]; then
+            echo "No previous commit to compare with"
+            exit 0
+          else
+            base="$BEFORE"
+          fi
+          SCHEMA_BASE="$base" bun run schema:check

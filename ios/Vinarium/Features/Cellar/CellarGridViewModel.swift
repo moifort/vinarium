@@ -34,7 +34,17 @@ final class CellarGridViewModel {
     }
     private var scope: String?
 
-    private func show(_ cellarId: String?, reset: Bool = false) {
+    /// Opens the cave as the home asked, without a search left from an earlier visit. Only
+    /// for a tab about to be entered: that visit loads by itself, so nothing is asked here.
+    func open(_ opening: CaveOpening) {
+        search = CaveSearch()
+        if opening.cellarId != scope { show(opening.cellarId, loads: false) }
+        // Before the filter, which would otherwise fetch the rest of a page about to be reloaded.
+        isLoading = true
+        freeOnly = opening.freeOnly
+    }
+
+    private func show(_ cellarId: String?, reset: Bool = false, loads: Bool = true) {
         // Invalidate the previous scope before its response can win the next turn.
         generation += 1
         let requested = generation
@@ -63,6 +73,7 @@ final class CellarGridViewModel {
             error = nil
             rebuildCuveesPresentation()
         }
+        guard loads else { return }
         let isKnownCellar = cellarId == nil || cellars.contains { $0.id == cellarId }
         Task {
             guard generation == requested else { return }

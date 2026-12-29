@@ -221,6 +221,11 @@ and gives still wines without a known color their own group. Only known harvest 
 the chart. The app combines the per-cellar counts locally for “Toutes” and keeps both selections
 inside `HomeCellarSection`. Above 72 slots the dots show a proportion while the figures stay exact.
 
+The free slots' tile opens the cave tab on the selected cellar with “places libres” checked,
+through a `CaveOpening` held by `ContentView` and taken once by `CellarView`. A cellar that is full,
+empty or without slots opens unchecked. The household figures at the top (bottles, ready, value)
+open every cellar, unchecked.
+
 On a nonempty home, an unsaved primary grid shows a setup button in place of its capacity.
 `Cellar.isConfigured` distinguishes the fallback grid from a saved 6 × 8 grid. The button opens
 the existing resize flow for the same cellar, preserving placements and checking grid bounds.

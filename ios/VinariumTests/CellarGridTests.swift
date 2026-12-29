@@ -221,6 +221,74 @@ final class CellarGridTests: XCTestCase {
         XCTAssertEqual(model.cuvees.count, 3)
     }
 
+    /// The home's tile picks the cellar and checks the free slots; the visit loads once.
+    func testTheHomeOpensTheCaveOnACellarsFreeSlots() async throws {
+        let model = CellarGridViewModel(
+            preview: CellarSnapshot(cuvees: [Self.cuvee(0)], cellars: [Self.racks, Self.full]),
+            fetchPage: { _, _, _ in
+                XCTFail("the visit of the tab loads, not the opening")
+                return CuveesPage(cuvees: [], hasMore: false)
+            }
+        )
+        model.search = CaveSearch(text: "margaux")
+        model.open(CaveOpening(cellarId: Self.racks.id, freeOnly: true))
+        XCTAssertEqual(model.selectedCellarId, Self.racks.id)
+        XCTAssertTrue(model.freeOnly)
+        XCTAssertFalse(model.search.isActive)
+        try await Task.sleep(for: .milliseconds(50))
+        let placed = Self.cuvee(1, slots: [
+            CuveeSlot(beverageId: "wine-1", cellarId: Self.racks.id, row: 0, col: 0, rowLabel: "A", colLabel: 1),
+        ])
+        await model.load { _, cellarId in
+            XCTAssertEqual(cellarId, Self.racks.id)
+            return CellarOverview(
+                cellars: [Self.racks, Self.full], cuvees: CuveesPage(cuvees: [placed], hasMore: false)
+            )
+        }
+        XCTAssertEqual(model.rails.freeSlots, .count(5))
+        XCTAssertEqual(model.rails, CellarPage.Rails.build(
+            cards: model.cards, cellars: model.cellars, selectedCellarId: Self.racks.id,
+            freeOnly: true, knowsFreeSlots: true
+        ))
+
+        model.open(CaveOpening())
+        XCTAssertNil(model.selectedCellarId)
+        XCTAssertFalse(model.freeOnly)
+    }
+
+    /// The same cellar again, larger than a page: the filter leaves the rest to the visit.
+    func testReopeningTheSameCellarFetchesNothingItself() async throws {
+        let model = CellarGridViewModel(
+            preview: CellarSnapshot(cuvees: [], cellars: [Self.racks, Self.full]),
+            fetchPage: { _, _, _ in
+                XCTFail("the visit of the tab loads, not the opening")
+                return CuveesPage(cuvees: [], hasMore: false)
+            }
+        )
+        await model.load { _, _ in
+            CellarOverview(
+                cellars: [Self.racks, Self.full], cuvees: CuveesPage(cuvees: [Self.cuvee(0)], hasMore: true)
+            )
+        }
+        model.open(CaveOpening(freeOnly: true))
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertTrue(model.freeOnly)
+    }
+
+    func testTheHomeTileChecksTheFreeSlotsOnlyBesideABottle() {
+        func opening(_ occupied: Int, of capacity: Int, isOpen: Bool = false) -> CaveOpening {
+            let inventory = DashboardCellar.Inventory(capacity: capacity, occupied: occupied)
+            let cellar = DashboardCellar(id: "a", name: nil, isOpen: isOpen, inventory: inventory)
+            return DashboardCellar.caveOpening(selected: cellar, inventory: inventory)
+        }
+        XCTAssertEqual(opening(5, of: 12), CaveOpening(cellarId: "a", freeOnly: true))
+        XCTAssertEqual(opening(12, of: 12), CaveOpening(cellarId: "a"))
+        XCTAssertEqual(opening(0, of: 12), CaveOpening(cellarId: "a"))
+        XCTAssertEqual(opening(0, of: 0, isOpen: true), CaveOpening(cellarId: "a"))
+        let all = DashboardCellar.Inventory(capacity: 12, occupied: 5)
+        XCTAssertEqual(DashboardCellar.caveOpening(selected: nil, inventory: all), CaveOpening(freeOnly: true))
+    }
+
     private static func cuvee(_ index: Int, slots: [CuveeSlot] = []) -> CellarCuvee {
         let id = "wine-\(index)"
         return CellarCuvee(

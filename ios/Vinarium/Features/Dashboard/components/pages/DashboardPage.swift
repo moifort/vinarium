@@ -12,6 +12,8 @@ struct DashboardPage: View {
     var onFavoritesTapped: () -> Void = {}
     var onSettingsTapped: () -> Void = {}
     var onConfigureCellar: (DashboardCellar.Setup) -> Void = { _ in }
+    /// The free slots' tile: the cave opens on the cellar the tiles describe.
+    var onCapacityTapped: (CaveOpening) -> Void = { _ in }
     /// Opens the add flow, as the Scanner tab does: the empty cellar's one button.
     var onScanTapped: () -> Void = {}
 
@@ -75,6 +77,7 @@ struct DashboardPage: View {
                 callingBackPast: Self.openingOffset + Self.figuresClearance
             )
         }
+        .background { ScrollBarTouches(bar: bar) }
         .background(Color(.systemBackground))
         // The bar keeps the title for VoiceOver and the Back button, and draws its own on
         // the left, in Shiori's size.
@@ -124,7 +127,9 @@ struct DashboardPage: View {
         }
 
         if !content.cellars.isEmpty {
-            HomeCellarSection(cellars: content.cellars, onConfigure: onConfigureCellar)
+            HomeCellarSection(
+                cellars: content.cellars, onConfigure: onConfigureCellar, onCapacityTapped: onCapacityTapped
+            )
         }
 
         if !content.tastings.isEmpty {

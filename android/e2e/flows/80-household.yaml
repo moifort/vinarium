@@ -1,0 +1,110 @@
+# A cellar shared by two accounts: a code taken back, another given; the guest joins with it, finds the
+# host's bottle in the cave; the host sees them among the members, then takes them out.
+appId: ${APP_ID}
+name: Un foyer, de l'invitation au retrait
+---
+- runFlow: common/start.yaml
+- runFlow: common/scan.yaml
+- runFlow:
+    file: common/place.yaml
+    env:
+      SLOT: "A1"
+- runFlow: common/settings.yaml
+- tapOn: "Partage"
+- tapOn: "Générer un code d'invitation"
+- extendedWaitUntil:
+    visible: "En attente"
+    timeout: 20000
+- assertVisible: "Vous"
+- tapOn: "Copier le lien"
+- assertVisible: "Lien copié"
+- tapOn: "Révoquer"
+- extendedWaitUntil:
+    visible: "Révoquer ce code .*"
+    timeout: 10000
+- tapOn: "Révoquer"
+- extendedWaitUntil:
+    visible: "Aucun code actif"
+    timeout: 20000
+- tapOn: "Générer un nouveau code"
+- extendedWaitUntil:
+    visible: "En attente"
+    timeout: 20000
+- copyTextFrom:
+    text: "[A-Z0-9]{6}"
+    below: "Invitations"
+- evalScript: ${output.code = maestro.copiedText}
+
+# The guest, on the same phone: the launch signs the other account in.
+- launchApp:
+    appId: ${APP_ID}
+    arguments:
+      e2eAccount: "guest-${ACCOUNT}"
+- runFlow:
+    file: common/start.yaml
+    env:
+      NAME: "Jean"
+- runFlow: common/settings.yaml
+- tapOn: "Partage"
+# A code nobody gave is refused.
+- tapOn: "Code d'invitation"
+- inputText: "ABCDEF"
+- hideKeyboard
+- tapOn: "Rejoindre le foyer"
+- extendedWaitUntil:
+    visible: "Erreur"
+    timeout: 20000
+- tapOn: "OK"
+# The host's, by the link they would send.
+- launchApp:
+    appId: ${APP_ID}
+    arguments:
+      e2eAccount: "guest-${ACCOUNT}"
+      e2eLink: "vinarium://rejoindre/${output.code}"
+- extendedWaitUntil:
+    visible: "Rejoindre un foyer"
+    timeout: 60000
+- assertVisible: "${output.code}"
+- tapOn: "Rejoindre le foyer"
+- extendedWaitUntil:
+    visible: "Vous avez rejoint le foyer"
+    timeout: 30000
+- tapOn: "Terminé"
+- runFlow: common/settings.yaml
+- tapOn: "Partage"
+- extendedWaitUntil:
+    visible: "Membres du foyer"
+    timeout: 20000
+- assertVisible: "Camille"
+- tapOn: "Retour"
+- tapOn: "Fermer"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Cave"
+- extendedWaitUntil:
+    visible: "Château Vinarium, .*"
+    timeout: 30000
+
+# Back to the host.
+- launchApp:
+    appId: ${APP_ID}
+    arguments:
+      e2eAccount: "${ACCOUNT}"
+- extendedWaitUntil:
+    visible: "Voir la fiche"
+    timeout: 60000
+- runFlow: common/settings.yaml
+- tapOn: "Partage"
+- extendedWaitUntil:
+    visible: "Retirer Jean"
+    timeout: 20000
+- tapOn: "Retirer Jean"
+- extendedWaitUntil:
+    visible: "Retirer ce membre .*"
+    timeout: 10000
+- tapOn: "Retirer Jean"
+- extendedWaitUntil:
+    notVisible: "Jean"
+    timeout: 20000
+- assertVisible: "Camille"

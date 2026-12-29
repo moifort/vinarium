@@ -9,12 +9,14 @@ export type QuotaMonth = Brand<string, 'QuotaMonth'>
  *  month, which reads back as a counter at zero (see the repository).
  *
  *  `paidSearches` counts the web lookups made while Google billed them; absent
- *  in a month whose free searches lasted. */
+ *  in a month whose free searches lasted. `refunds` counts the failed scans that
+ *  were given back. */
 export type Quota = {
   userId: UserId
   month: QuotaMonth
   scans: Count
   paidSearches?: Count
+  refunds?: Count
 }
 
 /** Scans granted outside the monthly allowance, as a balance that is drawn down
@@ -39,7 +41,18 @@ export type MonthLookups = {
   webLookups?: Count
 }
 
-/** Which counter the next scan comes out of. The month goes first because it
- *  refills on the 1st and the grant never does — spending the grant while the
- *  month still had room would quietly burn a one-off on a scan that was free. */
-export type ScanDebit = { on: 'monthly' } | { on: 'credit' } | { on: 'nothing' }
+/** What was set aside before a model was called, and from which counters, so that
+ *  whatever was not used goes back where it came from. The month is kept: a call
+ *  that ends after midnight on the 1st gives back to the month it was taken from. */
+export type Reservation = { month: QuotaMonth; monthly: Count; credit: Count }
+
+/** The web lookups set aside for a request. `free` ones fall in Google's free
+ *  searches of the project, the others come out of the account. `granted` is how
+ *  many may be made, never more than `asked`. `counted` is false when the
+ *  project's counter was out of reach. */
+export type LookupReservation = Reservation & {
+  asked: Count
+  granted: Count
+  free: Count
+  counted: boolean
+}

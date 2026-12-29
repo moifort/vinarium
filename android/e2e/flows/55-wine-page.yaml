@@ -1,0 +1,138 @@
+# The page of a bottle, edited from every place it offers: its rating, a comment, its form, its people,
+# who recommended it, and the sheets of its place and of its attachments.
+appId: ${APP_ID}
+name: La fiche d'une bouteille
+---
+- runFlow: common/start.yaml
+- runFlow: common/scan.yaml
+- runFlow:
+    file: common/place.yaml
+    env:
+      SLOT: "A1"
+- extendedWaitUntil:
+    visible: "Château Vinarium, .*"
+    timeout: 30000
+- tapOn: "Château Vinarium, .*"
+- extendedWaitUntil:
+    visible: "Sortir de la cave"
+    timeout: 20000
+
+# Rated from its stars, which records no tasting.
+- tapOn:
+    text: "Note : 0 sur 5"
+    point: "50%,50%"
+- extendedWaitUntil:
+    visible: "Note : 3 sur 5"
+    timeout: 15000
+
+# A comment, typed over the page.
+- tapOn: "Commentaires"
+- extendedWaitUntil:
+    visible: "Enregistrer"
+    timeout: 10000
+- inputText: "Excellent"
+- tapOn: "Enregistrer"
+- extendedWaitUntil:
+    notVisible: "Enregistrer"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Excellent"
+    direction: DOWN
+    centerElement: true
+
+# Who shared it, from the shortcuts under the comments.
+- scrollUntilVisible:
+    element: "Dégusté avec"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Dégusté avec"
+- extendedWaitUntil:
+    visible: "Nom"
+    timeout: 10000
+- inputText: "Marie Dupont"
+- tapOn: "Confirmer"
+- extendedWaitUntil:
+    notVisible: "Confirmer"
+    timeout: 20000
+
+# The attachments: the sheet of their sources, left without picking anything on the phone.
+- scrollUntilVisible:
+    element: "Pièce jointe"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Pièce jointe"
+- extendedWaitUntil:
+    visible: "Ajouter des fichiers"
+    timeout: 10000
+- assertVisible: "Appareil photo"
+- assertVisible: "Toutes les photos"
+- tapOn: "Fermer"
+- extendedWaitUntil:
+    notVisible: "Ajouter des fichiers"
+    timeout: 10000
+
+# The place: its editor, left as it was.
+- tapOn: "Lieu"
+- extendedWaitUntil:
+    visible: "Ajuster le lieu"
+    timeout: 10000
+- assertVisible: "Aucun lieu"
+- tapOn: "Fermer"
+- extendedWaitUntil:
+    notVisible: "Ajuster le lieu"
+    timeout: 10000
+
+# The menu's form: a cuvée corrected, then read among the facts.
+- tapOn: "Plus"
+- tapOn: "Modifier"
+- extendedWaitUntil:
+    visible: "Informations principales"
+    timeout: 10000
+# Two taps on its last word select it, and typing replaces it.
+- doubleTapOn:
+    text: "Cuvée du Cellier"
+    point: "95%,50%"
+- inputText: "Domaine"
+- tapOn: "Enregistrer"
+- extendedWaitUntil:
+    notVisible: "Informations principales"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Cuvée du Domaine"
+    direction: DOWN
+    centerElement: true
+
+# The menu again: who recommended it, and what they said.
+- tapOn: "Plus"
+- tapOn: "Conseillé par un ami"
+- extendedWaitUntil:
+    visible: "Confirmer"
+    timeout: 10000
+- tapOn: "Nom"
+- inputText: "Jean"
+- tapOn: "Confirmer"
+- extendedWaitUntil:
+    notVisible: "Confirmer"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Jean"
+    direction: DOWN
+
+# Read again from the server: everything held.
+- tapOn: "Retour"
+- extendedWaitUntil:
+    visible: "Château Vinarium, .*"
+    timeout: 20000
+- tapOn: "Château Vinarium, .*"
+- extendedWaitUntil:
+    visible: "Note : 3 sur 5"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Marie Dupont"
+    direction: DOWN
+- scrollUntilVisible:
+    element: "Cuvée du Domaine"
+    direction: DOWN
+- scrollUntilVisible:
+    element: "Excellent"
+    direction: DOWN

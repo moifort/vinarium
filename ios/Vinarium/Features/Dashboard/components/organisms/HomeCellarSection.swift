@@ -5,6 +5,7 @@ import SwiftUI
 struct HomeCellarSection: View {
     let cellars: [DashboardCellar]
     var onConfigure: (DashboardCellar.Setup) -> Void = { _ in }
+    var onCapacityTapped: (CaveOpening) -> Void = { _ in }
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedID: String?
@@ -51,8 +52,16 @@ struct HomeCellarSection: View {
                         ConfigureCellarTile { onConfigure(setup) }
                             .transition(.opacity)
                     } else {
-                        CapacityTile(inventory: inventory, isOpen: current?.isOpen == true)
-                            .transition(.opacity)
+                        let isOpen = current?.isOpen == true
+                        Button {
+                            onCapacityTapped(DashboardCellar.caveOpening(selected: selected, inventory: inventory))
+                        } label: {
+                            CapacityTile(inventory: inventory, isOpen: isOpen)
+                                .contentShape(.rect(cornerRadius: 19))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("cellar-capacity")
+                        .transition(.opacity)
                     }
                     VintageTile(
                         vintages: inventory.vintages, householdYears: household.vintages.keys.sorted(),
@@ -367,7 +376,6 @@ private struct CapacityTile: View {
                 }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("cellar-capacity")
     }
 
     private func caption(_ figure: Int) -> LocalizedStringKey {

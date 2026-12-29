@@ -43,6 +43,17 @@ describe('wineKeyOf', () => {
   test('tells two vintages apart', () => {
     expect(wineKeyOf(wine({ wine: { color: 'red', vintage: 2016 } }))).not.toBe(wineKeyOf(wine()))
   })
+
+  test.each([
+    ['appellation', { wine: { color: 'red', vintage: 2015, appellation: 'Margaux' } }],
+    ['classification', { wine: { color: 'red', vintage: 2015, classification: '1er Cru' } }],
+    ['subtype', { subtype: 'sweet' }],
+    ['region', { region: 'Bordeaux' }],
+    ['country', { country: 'France' }],
+    ['alcohol content', { alcoholContent: 13.5 }],
+  ])('tells apart two wines looked up with another %s', (_what, over) => {
+    expect(wineKeyOf(wine(over))).not.toBe(wineKeyOf(wine()))
+  })
 })
 
 describe('shownPrice', () => {

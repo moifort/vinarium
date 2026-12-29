@@ -1,0 +1,114 @@
+# The cellars of the settings: one more, from a model of the catalogue, renamed, resized, shown beside
+# the first in the cave, then deleted; and a grid that refuses to shrink under a bottle.
+appId: ${APP_ID}
+name: Ajouter, renommer, redimensionner, supprimer une cave
+---
+- runFlow: common/start.yaml
+- runFlow: common/scan.yaml
+- runFlow:
+    file: common/place.yaml
+    env:
+      SLOT: "B1"
+- runFlow: common/settings.yaml
+- tapOn: "Caves"
+- tapOn: "Ajouter une cave"
+- extendedWaitUntil:
+    visible: "Comment s'appelle cette cave .*"
+    timeout: 10000
+- inputText: "Placard"
+- tapOn: "Continuer"
+- tapOn: "Avec emplacements"
+- tapOn: "Rechercher .*"
+- inputText: "CCVB 15"
+- tapOn: "Candy CCVB 15/1"
+- extendedWaitUntil:
+    visible: "Dimensions de la cave"
+    timeout: 10000
+- tapOn: "Créer la cave"
+- extendedWaitUntil:
+    visible: "Ajouter une cave"
+    timeout: 30000
+
+# Renamed by leaving its page, then resized.
+- tapOn: "Placard"
+- extendedWaitUntil:
+    visible: "Reconfigurer la cave"
+    timeout: 10000
+- tapOn:
+    text: "Placard"
+    below: "Nom"
+    point: "99%,50%"
+- eraseText: 20
+- inputText: "Garage"
+- hideKeyboard
+- tapOn: "Reconfigurer la cave"
+- tapOn: "Sur mesure"
+- tapOn: "Rangées, 4"
+- tapOn: "Enregistrer"
+- extendedWaitUntil:
+    visible: "Reconfigurer la cave"
+    timeout: 20000
+- assertVisible:
+    text: "4"
+    rightOf: "Rangées"
+- tapOn: "Retour"
+- extendedWaitUntil:
+    visible: "Garage"
+    timeout: 20000
+
+# The first one holds a bottle in its second row: one row alone is refused.
+- tapOn: "Cave principale"
+- extendedWaitUntil:
+    visible: "Reconfigurer la cave"
+    timeout: 10000
+- assertNotVisible: "Supprimer la cave"
+- tapOn: "Reconfigurer la cave"
+- tapOn: "Sur mesure"
+- tapOn: "Rangées, 5"
+- tapOn: "Rangées, 4"
+- tapOn: "Rangées, 3"
+- tapOn: "Rangées, 2"
+- tapOn: "Rangées, 1"
+- tapOn: "Enregistrer"
+- extendedWaitUntil:
+    visible: "Impossible de réduire la cave"
+    timeout: 20000
+- tapOn: "OK"
+- tapOn: "Retour"
+- tapOn: "Fermer"
+- tapOn: "Retour"
+- tapOn: "Retour"
+- tapOn: "Fermer"
+
+# Both in the cave: the new one has room only.
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Cave"
+- extendedWaitUntil:
+    visible: "Château Vinarium, .*"
+    timeout: 20000
+- tapOn: "Garage"
+- extendedWaitUntil:
+    visible: "Cave vide"
+    timeout: 20000
+- tapOn: "Tout"
+- extendedWaitUntil:
+    visible: "Château Vinarium, .*"
+    timeout: 20000
+
+# Empty, it can go.
+- runFlow: common/settings.yaml
+- tapOn: "Caves"
+- tapOn: "Garage"
+- tapOn: "Supprimer la cave"
+- extendedWaitUntil:
+    visible: "Supprimer cette cave .*"
+    timeout: 10000
+- tapOn: "Supprimer"
+- extendedWaitUntil:
+    visible: "Ajouter une cave"
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible: "Garage"
+    timeout: 20000
