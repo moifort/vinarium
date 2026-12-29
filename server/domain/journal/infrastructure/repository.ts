@@ -5,12 +5,14 @@ import type { CellarId } from '~/domain/cellar/types'
 import type { JournalEntry, JournalEntryId } from '~/domain/journal/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
-import { memoizedPerRequest } from '~/system/request-cache'
+import { evictFromRequestCache, memoizedPerRequest } from '~/system/request-cache'
 import { deleteAllOwnedBy, genericDataConverter } from '~/utils/firestore'
 
 const journal = () => db().collection('journal').withConverter(genericDataConverter<JournalEntry>())
 
 const allCacheKey = (userId: UserId) => `journal:all:${userId}`
+// Every write drops the memoized journal, or a read later in the request misses it.
+const forget = (userId: UserId) => evictFromRequestCache(allCacheKey(userId))
 
 export const findAllByUser = (userId: UserId): Promise<JournalEntry[]> =>
   memoizedPerRequest(allCacheKey(userId), async () => {
@@ -122,14 +124,17 @@ export const removeByBeverageId = async (
   const target = batch ?? db().batch()
   for (const doc of snap.docs) target.delete(doc.ref)
   if (!batch) await target.commit()
+  forget(userId)
 }
 
 export const save = async (entry: JournalEntry, batch?: WriteBatch): Promise<JournalEntry> => {
   if (batch) batch.set(journal().doc(), entry)
   else await journal().add(entry)
+  forget(entry.userId)
   return entry
 }
 
 export const removeAllByUser = async (userId: UserId): Promise<void> => {
   await deleteAllOwnedBy(journal(), userId)
+  forget(userId)
 }

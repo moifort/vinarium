@@ -90,6 +90,16 @@ export const findSecondary = (scopeKey: string): Promise<{ id: string; cellar: S
     return snap.docs.map((doc) => ({ id: doc.id, cellar: doc.data() }))
   })
 
+// Every write of a cellar drops all the request remembers of it, so a read later in
+// the same request sees the write rather than a pre-write miss cached by
+// configureFor's existence check.
+const forgetConfig = (id: string, scopeKey?: string) => {
+  evictFromRequestCache(configCacheKey(id))
+  evictPrefixFromRequestCache('cellar:projected:')
+  evictPrefixFromRequestCache('cellar:list:')
+  if (scopeKey) evictFromRequestCache(secondaryCacheKey(scopeKey))
+}
+
 export const saveConfig = async (
   id: string,
   cellar: StoredCellar,
@@ -98,12 +108,7 @@ export const saveConfig = async (
   const ref = configs().doc(id)
   if (batch) batch.set(ref, cellar)
   else await ref.set(cellar)
-  // Drop the memoized cellars so a read later in the same request sees the write
-  // rather than a pre-write miss cached by configureFor's existence check.
-  evictFromRequestCache(configCacheKey(id))
-  evictPrefixFromRequestCache('cellar:projected:')
-  evictPrefixFromRequestCache('cellar:list:')
-  if (cellar.scopeKey) evictFromRequestCache(secondaryCacheKey(cellar.scopeKey))
+  forgetConfig(id, cellar.scopeKey)
   return cellar
 }
 
@@ -119,20 +124,14 @@ export const reviseConfig = async (
     tx.set(ref, changed)
     return changed
   })
-  evictFromRequestCache(configCacheKey(id))
-  evictPrefixFromRequestCache('cellar:projected:')
-  evictPrefixFromRequestCache('cellar:list:')
-  if (revised.scopeKey) evictFromRequestCache(secondaryCacheKey(revised.scopeKey))
+  forgetConfig(id, revised.scopeKey)
   return revised
 }
 
 // Delete a cellar by id. A no-op if the doc is already gone (idempotent).
 export const removeConfig = async (id: string, scopeKey?: string): Promise<void> => {
   await configs().doc(id).delete()
-  evictFromRequestCache(configCacheKey(id))
-  evictPrefixFromRequestCache('cellar:projected:')
-  evictPrefixFromRequestCache('cellar:list:')
-  if (scopeKey) evictFromRequestCache(secondaryCacheKey(scopeKey))
+  forgetConfig(id, scopeKey)
 }
 
 const docId = (userId: UserId, beverageId: BeverageId) => compositeId(userId, beverageId)

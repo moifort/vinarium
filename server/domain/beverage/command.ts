@@ -107,7 +107,7 @@ export namespace BeverageCommand {
   export const remove = async (userId: UserId, id: BeverageId, batch?: WriteBatch) => {
     const existing = await repository.findBy(userId, id)
     if (!existing) return 'not-found' as const
-    await repository.remove(id, batch)
+    await repository.remove(existing.userId, id, batch)
     return undefined
   }
 
