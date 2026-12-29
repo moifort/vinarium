@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.zIndex
+import com.polyforms.vinarium.features.cellar.CaveOpening
 import com.polyforms.vinarium.features.cellar.CellarScreen
 import com.polyforms.vinarium.features.cellar.CellarSummary
 import com.polyforms.vinarium.features.cellar.SlotTarget
@@ -87,6 +88,7 @@ private fun Tabs(isSearching: Boolean) {
     var cellarShown by remember { mutableStateOf<CellarSummary?>(null) }
     var caveVisit by remember { mutableIntStateOf(0) }
     var listOpening by remember { mutableStateOf<WineListOpening?>(null) }
+    var caveOpening by remember { mutableStateOf<CaveOpening?>(null) }
     var filled by remember { mutableStateOf<SlotTarget?>(null) }
     var adding by remember { mutableStateOf<Adding?>(null) }
     var scan by remember { mutableStateOf<ScanOpening?>(null) }
@@ -108,9 +110,12 @@ private fun Tabs(isSearching: Boolean) {
                 NavigationStack(navigators.getValue(tab), active = isSelected && !areSettingsShown && !isSearching) {
                     when (tab) {
                         TabSelection.WINES -> WinesScreen(listOpening) { listOpening = null }
-                        TabSelection.CELLAR -> CellarScreen(caveVisit, { cellarShown = it }, onScan = { add(ScanCellar(it, isMeantForIt = true)) }, onScanFor = { offerOr { scan = ScanOpening(slot = it) } }, filled) { filled = null }
+                        TabSelection.CELLAR -> CellarScreen(caveVisit, caveOpening, { caveOpening = null }, { cellarShown = it }, onScan = { add(ScanCellar(it, isMeantForIt = true)) }, onScanFor = { offerOr { scan = ScanOpening(slot = it) } }, filled) { filled = null }
                         else -> DashboardScreen(
-                            onOpenCellar = { select(TabSelection.CELLAR) },
+                            onOpenCave = {
+                                caveOpening = it
+                                select(TabSelection.CELLAR)
+                            },
                             onOpenWines = {
                                 listOpening = it
                                 select(TabSelection.WINES)

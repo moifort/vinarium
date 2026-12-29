@@ -57,6 +57,23 @@ name: L'accueil, les listes et la recherche
     file: common/tab.yaml
     env:
       TAB: "Accueil"
+# The free slots' tile opens the cave without its bottles; the figures bring them back.
+- scrollUntilVisible:
+    element: ".*places libres.*"
+    direction: DOWN
+    centerElement: true
+- tapOn: ".*places libres.*"
+- extendedWaitUntil:
+    visible: "[0-9]+ places libres"
+    timeout: 20000
+- assertNotVisible: "Château Vinarium, .*"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Accueil"
+- scrollUntilVisible:
+    element: "À boire"
+    direction: UP
 - tapOn: "À boire"
 - extendedWaitUntil:
     visible: "Château Vinarium, .*"

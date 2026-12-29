@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.polyforms.vinarium.PreviewSurface
+import com.polyforms.vinarium.features.cellar.CaveOpening
 import com.polyforms.vinarium.features.cellar.components.organisms.BottlePile
 import com.polyforms.vinarium.features.dashboard.DashboardCellar
 import com.polyforms.vinarium.features.dashboard.DashboardCellar.BottleGroup
@@ -101,7 +102,7 @@ private fun grouped(value: Int) = NumberFormat.getIntegerInstance().format(value
  * The filter belongs to these three tiles alone; the rest of the home goes on describing the household.
  */
 @Composable
-fun HomeCellarSection(cellars: List<DashboardCellar>, modifier: Modifier = Modifier, onConfigure: (DashboardCellar.Setup) -> Unit) {
+fun HomeCellarSection(cellars: List<DashboardCellar>, modifier: Modifier = Modifier, onConfigure: (DashboardCellar.Setup) -> Unit, onCapacity: (CaveOpening) -> Unit) {
     var selectedID by rememberSaveable { mutableStateOf<String?>(null) }
     val selected = if (cellars.size > 1) cellars.firstOrNull { it.id == selectedID } else null
     val household = remember(cellars) { DashboardCellar.Inventory.combined(cellars) }
@@ -116,7 +117,9 @@ fun HomeCellarSection(cellars: List<DashboardCellar>, modifier: Modifier = Modif
             { DistributionTile(inventory, legends) },
             {
                 val setup = current?.pendingSetup
-                if (setup != null) ConfigureCellarTile { onConfigure(setup) } else CapacityTile(inventory, current?.isOpen == true)
+                if (setup != null) ConfigureCellarTile { onConfigure(setup) } else CapacityTile(inventory, current?.isOpen == true) {
+                    onCapacity(DashboardCellar.caveOpening(selected, inventory))
+                }
             },
             { VintageTile(inventory, household.vintages.keys.sorted(), selected?.id) },
         )
@@ -305,15 +308,15 @@ private fun Modifier.glow(color: Color, x: Float, y: Float, reach: Float) =
 
 /** The free slots, or how many bottles a cellar without slots holds. */
 @Composable
-private fun CapacityTile(inventory: DashboardCellar.Inventory, isOpen: Boolean) {
+private fun CapacityTile(inventory: DashboardCellar.Inventory, isOpen: Boolean, onTap: () -> Unit) {
     val figure = if (isOpen) inventory.slotless else inventory.free
     val caption = when {
         isOpen -> if (figure == 1) L("bouteille") else L("bouteilles")
         else -> if (figure == 1) L("place libre") else L("places libres")
     }
     Column(
-        Modifier.clip(tileShape).background(if (Vinarium.colors.isDark) Color(0xFF641C35) else Color(0xFF8B2442)).glow(Color(0x4AFA8798), 0.92f, -0.26f, 0.8f).heightIn(min = 133.dp)
-            .padding(horizontal = 14.dp, vertical = 12.dp).semantics(mergeDescendants = true) {},
+        Modifier.clip(tileShape).background(if (Vinarium.colors.isDark) Color(0xFF641C35) else Color(0xFF8B2442)).glow(Color(0x4AFA8798), 0.92f, -0.26f, 0.8f).plainClickable(onClick = onTap).heightIn(min = 133.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         Arrangement.SpaceBetween,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -422,4 +425,4 @@ private fun Bar(year: Int, count: Int, peak: Int, isActive: Boolean, modifier: M
 
 @Preview(showBackground = true)
 @Composable
-private fun HomeCellarSectionPreview() = PreviewSurface { HomeCellarSection(DashboardFixtures.cellars) {} }
+private fun HomeCellarSectionPreview() = PreviewSurface { HomeCellarSection(DashboardFixtures.cellars, onConfigure = {}) {} }

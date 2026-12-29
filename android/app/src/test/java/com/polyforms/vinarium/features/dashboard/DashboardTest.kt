@@ -1,5 +1,6 @@
 package com.polyforms.vinarium.features.dashboard
 
+import com.polyforms.vinarium.features.cellar.CaveOpening
 import com.polyforms.vinarium.features.dashboard.DashboardCellar.BottleGroup
 import com.polyforms.vinarium.features.dashboard.DashboardCellar.Inventory
 import com.polyforms.vinarium.features.dashboard.DashboardCellar.LegendRow
@@ -131,5 +132,18 @@ class DashboardTest {
         model.load()
         assertEquals(3, model.data?.bottleCount)
         assertTrue(model.loadFailed)
+    }
+
+    @Test
+    fun `the home tile checks the free slots only beside a bottle`() {
+        fun opening(occupied: Int, capacity: Int, isOpen: Boolean = false): CaveOpening {
+            val inventory = Inventory(capacity = capacity, occupied = occupied)
+            return DashboardCellar.caveOpening(DashboardCellar("a", null, isOpen, inventory), inventory)
+        }
+        assertEquals(CaveOpening("a", freeOnly = true), opening(5, 12))
+        assertEquals(CaveOpening("a"), opening(12, 12))
+        assertEquals(CaveOpening("a"), opening(0, 12))
+        assertEquals(CaveOpening("a"), opening(0, 0, isOpen = true))
+        assertEquals(CaveOpening(freeOnly = true), DashboardCellar.caveOpening(null, Inventory(capacity = 12, occupied = 5)))
     }
 }
