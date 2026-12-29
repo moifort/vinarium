@@ -24,8 +24,9 @@ const deafLoops = (source: string): number[] => {
     .replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '))
     .replace(/\/\/.*$/gm, (comment) => ' '.repeat(comment.length))
   const lines = source.split('\n')
-  // Neither the argument label of `sleep(for:)` nor the condition that closes a `repeat` opens a loop.
-  const loops = /(?<!\}[ \t]*)(?<!\.)\b(?:while|for|repeat)\b(?!\s*:)/g
+  // Neither an argument label (`sleep(for:)`, `func open(for item: Item)`) nor the condition that
+  // closes a `repeat` opens a loop.
+  const loops = /(?<!\}[ \t]*)(?<![(,]\s*)(?<!\.)\b(?:while|for|repeat)\b(?!\s*:)/g
   return [...code.matchAll(loops)].flatMap(({ index }) => {
     const open = code.indexOf('{', index)
     if (open < 0) return []
