@@ -8,7 +8,7 @@
  * does not matter:
  *   mock.module('~/system/firebase', () => ({ db: fakeDb }))
  */
-import { FieldPath, FieldValue, Filter, type Firestore } from 'firebase-admin/firestore'
+import { FieldPath, FieldValue, Filter, type Firestore, Timestamp } from 'firebase-admin/firestore'
 
 type Doc = Record<string, unknown>
 type Converter = {
@@ -30,13 +30,14 @@ export type FakeRef = {
 
 export type BatchOp =
   | { type: 'set'; ref: FakeRef; data: Doc }
+  | { type: 'merge'; ref: FakeRef; data: Doc }
   | { type: 'update'; ref: FakeRef; data: Doc }
   | { type: 'delete'; ref: FakeRef }
 
 export type FakeBatch = {
   ops: BatchOp[]
   commits: number
-  set: (ref: FakeRef, data: Doc) => FakeBatch
+  set: (ref: FakeRef, data: Doc, options?: { merge?: boolean }) => FakeBatch
   update: (ref: FakeRef, data: Doc) => FakeBatch
   delete: (ref: FakeRef) => FakeBatch
   commit: () => Promise<void>
@@ -44,7 +45,7 @@ export type FakeBatch = {
 
 export type FakeTransaction = {
   get: (ref: FakeRef) => Promise<FakeSnapshot>
-  set: (ref: FakeRef, data: Doc) => FakeTransaction
+  set: (ref: FakeRef, data: Doc, options?: { merge?: boolean }) => FakeTransaction
   delete: (ref: FakeRef) => FakeTransaction
 }
 
@@ -101,9 +102,9 @@ export const createFakeFirestore = () => {
 
   // Resolve a document write the way Firestore does: FieldValue.increment
   // sentinels add to the stored number (`operand` is the transform's runtime
-  // field), nested maps recurse, and a merge keeps whatever the write does not
-  // name. Only direct ref.set supports this — no production code sends
-  // transforms through a batch or a transaction.
+  // field), a Timestamp reads back as the Date the converter gives, nested maps
+  // recurse, and a merge keeps whatever the write does not name. A batch and a
+  // transaction store what a direct write stores.
   const resolveWrite = (existing: Doc | undefined, data: Doc, merge: boolean): Doc => {
     const result: Doc = merge ? { ...(existing ?? {}) } : {}
     for (const [key, value] of Object.entries(data)) {
@@ -111,6 +112,8 @@ export const createFakeFirestore = () => {
       if (value instanceof FieldValue && 'operand' in value) {
         const operand = (value as unknown as { operand: number }).operand
         result[key] = (typeof current === 'number' ? current : 0) + operand
+      } else if (value instanceof Timestamp) {
+        result[key] = value.toDate()
       } else if (
         value &&
         typeof value === 'object' &&
@@ -123,6 +126,23 @@ export const createFakeFirestore = () => {
       }
     }
     return result
+  }
+
+  // Firestore rejects `undefined` anywhere in a document, including inside an
+  // array: a fake that accepts it lets a write production refuses pass its test.
+  const rejectUndefined = (value: unknown, path: string): void => {
+    if (value === undefined) {
+      throw new Error(`Cannot use "undefined" as a Firestore value (found at ${path})`)
+    }
+    if (Array.isArray(value)) {
+      for (const [index, entry] of value.entries()) rejectUndefined(entry, `${path}[${index}]`)
+      return
+    }
+    if (value === null || typeof value !== 'object' || value instanceof Date) return
+    if (value instanceof FieldValue || value instanceof Timestamp) return
+    for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+      rejectUndefined(entry, path ? `${path}.${key}` : key)
+    }
   }
 
   const encode = (data: Doc, converter?: Converter): Doc =>
@@ -145,16 +165,19 @@ export const createFakeFirestore = () => {
       return { exists: raw !== undefined, id, data: () => decoded }
     },
     set: async (data, options) => {
+      const encoded = encode(data, converter)
+      rejectUndefined(encoded, `${collection}/${id}`)
       directWrites.push({ type: 'set', collection, id })
       docsOf(collection).set(
         id,
-        resolveWrite(docsOf(collection).get(id), encode(data, converter), options?.merge === true),
+        resolveWrite(docsOf(collection).get(id), encoded, options?.merge === true),
       )
     },
     // Like Firestore's update: merges into an existing document, and refuses to
     // create one. A caller racing with a deletion must fail, not resurrect a
     // ghost document holding only the field it wrote.
     update: async (data) => {
+      rejectUndefined(data, `${collection}/${id}`)
       const existing = docsOf(collection).get(id)
       if (existing === undefined) {
         throw new Error(`NOT_FOUND: no document to update at ${collection}/${id}`)
@@ -361,16 +384,52 @@ export const createFakeFirestore = () => {
     count: () => makeQuery(name, { filters: [], orders: [] }, converter).count(),
   })
 
+  // The writes of a batch or a transaction, all or none: each is worked out on
+  // what the ones before it leave, and nothing is stored before the last one is.
+  const applyTogether = (ops: readonly BatchOp[]) => {
+    const staged = new Map<string, { ref: FakeRef; doc: Doc | undefined }>()
+    for (const op of ops) {
+      const { collection, id, converter } = op.ref
+      const path = `${collection}/${id}`
+      const before = staged.get(path)
+      const existing = before ? before.doc : docsOf(collection).get(id)
+      if (op.type === 'update' && existing === undefined)
+        throw new Error(`NOT_FOUND: no document to update at ${path}`)
+      const doc =
+        op.type === 'delete'
+          ? undefined
+          : resolveWrite(
+              existing,
+              op.type === 'update' ? op.data : encode(op.data, converter),
+              op.type !== 'set',
+            )
+      staged.set(path, { ref: op.ref, doc })
+    }
+    for (const { ref, doc } of staged.values())
+      if (doc) docsOf(ref.collection).set(ref.id, doc)
+      else docsOf(ref.collection).delete(ref.id)
+  }
+
+  // Refused as it is enlisted, as Firestore does: nothing of the batch or of the
+  // transaction is written.
+  const enlistedSet = (ref: FakeRef, data: Doc, options?: { merge?: boolean }): BatchOp => {
+    rejectUndefined(encode(data, ref.converter), `${ref.collection}/${ref.id}`)
+    return { type: options?.merge ? 'merge' : 'set', ref, data }
+  }
+
   const makeBatch = (): FakeBatch => {
     const ops: BatchOp[] = []
     const batch: FakeBatch = {
       ops,
       commits: 0,
-      set: (ref, data) => {
-        ops.push({ type: 'set', ref, data })
+      // A merge set is recorded as an update that may create the document, which is
+      // what Firestore does with `{ merge: true }`.
+      set: (ref, data, options) => {
+        ops.push(enlistedSet(ref, data, options))
         return batch
       },
       update: (ref, data) => {
+        rejectUndefined(data, `${ref.collection}/${ref.id}`)
         ops.push({ type: 'update', ref, data })
         return batch
       },
@@ -380,19 +439,10 @@ export const createFakeFirestore = () => {
       },
       commit: async () => {
         if (commitError) throw commitError
-        for (const op of ops) {
-          if (op.type === 'set')
-            docsOf(op.ref.collection).set(op.ref.id, encode(op.data, op.ref.converter))
-          else if (op.type === 'update') {
-            const existing = docsOf(op.ref.collection).get(op.ref.id)
-            if (existing === undefined) {
-              throw new Error(
-                `NOT_FOUND: no document to update at ${op.ref.collection}/${op.ref.id}`,
-              )
-            }
-            docsOf(op.ref.collection).set(op.ref.id, resolveWrite(existing, op.data, true))
-          } else docsOf(op.ref.collection).delete(op.ref.id)
-        }
+        // Firestore refuses a batch of more than 500 writes outright.
+        if (ops.length > 500)
+          throw new Error(`INVALID_ARGUMENT: ${ops.length} writes in one batch, 500 at most`)
+        applyTogether(ops)
         batch.commits += 1
       },
     }
@@ -416,8 +466,8 @@ export const createFakeFirestore = () => {
           const decoded = decode(raw, ref.converter)
           return { exists: raw !== undefined, id: ref.id, data: () => decoded }
         },
-        set: (ref, data) => {
-          writes.push({ type: 'set', ref, data })
+        set: (ref, data, options) => {
+          writes.push(enlistedSet(ref, data, options))
           return tx
         },
         delete: (ref) => {
@@ -427,11 +477,7 @@ export const createFakeFirestore = () => {
       }
       const value = await run(tx)
       // Applied only once the body succeeded — a throw leaves the store untouched.
-      for (const op of writes) {
-        if (op.type === 'set')
-          docsOf(op.ref.collection).set(op.ref.id, encode(op.data, op.ref.converter))
-        else docsOf(op.ref.collection).delete(op.ref.id)
-      }
+      applyTogether(writes)
       transactions.push(writes)
       return value
     })
@@ -475,6 +521,8 @@ export const createFakeFirestore = () => {
       }
     },
     snapshot: (collection: string) => new Map(docsOf(collection)),
+    /** One stored document, or null. */
+    data: (collection: string, id: string) => docsOf(collection).get(id) ?? null,
     batches,
     directWrites,
     transactions,

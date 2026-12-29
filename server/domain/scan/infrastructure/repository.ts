@@ -13,6 +13,7 @@ import {
   findUnderIdOrLegacy,
   genericDataConverter,
   transactionally,
+  withoutAbsentFields,
 } from '~/utils/firestore'
 
 const cache = () =>
@@ -42,8 +43,10 @@ export const findBy = async (
   return found.get(cacheId(imageHash, language))?.data()
 }
 
+// A label leaves out most fields, and Firestore refuses a document holding an
+// `undefined`: unpruned, the entry was never kept and the same photo paid again.
 export const save = async (entry: CachedScanResult): Promise<CachedScanResult> => {
-  await cache().doc(cacheId(entry.imageHash, entry.language)).set(entry)
+  await cache().doc(cacheId(entry.imageHash, entry.language)).set(withoutAbsentFields(entry))
   return entry
 }
 
@@ -56,7 +59,7 @@ export const findEnrichmentBy = async (
 }
 
 export const saveEnrichment = async (entry: CachedEnrichment): Promise<CachedEnrichment> => {
-  await enrichmentCache().doc(cacheId(entry.key, entry.language)).set(entry)
+  await enrichmentCache().doc(cacheId(entry.key, entry.language)).set(withoutAbsentFields(entry))
   return entry
 }
 
