@@ -190,6 +190,17 @@ describe('CellarCommand.placeBeverage (household)', () => {
     expect(fake.snapshot('cellar').get(`${userId}~w1`)).toMatchObject({ row: 0, col: 1 })
   })
 
+  test('leaves no bottle behind when its journal entry cannot be written', async () => {
+    seedBeverage(userId, 'w1')
+    fake.failCollectionWith('journal', new Error('firestore unavailable'))
+
+    await expect(CellarCommand.placeBeverage(userId, wine('w1'), row(0), col(1))).rejects.toThrow(
+      'firestore unavailable',
+    )
+
+    expect(fake.snapshot('cellar').get(`${userId}~w1`)).toBeUndefined()
+  })
+
   test('refuses a slot past the last column of the grid, writing nothing', async () => {
     seedHousehold()
     seedBeverage(userId, 'w1')

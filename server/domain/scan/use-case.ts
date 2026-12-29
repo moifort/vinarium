@@ -64,8 +64,8 @@ const longestWord = (name: string) =>
 
 /** The wines the reader kept, each looked up on the web (price, drinking window,
  *  grapes) and written as one beverage per bottle: a case of six is six
- *  bottles to place. Every wine is checked before the first is written, so a
- *  refused one leaves nothing half added. */
+ *  bottles to place. Every wine is checked before the first is written, and
+ *  they are written together, so nothing is ever left half added. */
 export const addKept = async (
   userId: UserId,
   kept: KeptWine[],
@@ -83,23 +83,16 @@ export const addKept = async (
   const bottles = kept.flatMap(({ count }, index) =>
     Array.from({ length: count }, () => enriched[index].label),
   )
-  const beverages: Beverage[] = []
-  for (const result of await Promise.all(
-    bottles.map((label) =>
-      BeverageUseCase.add(
-        userId,
-        BeverageName(label.name.trim()),
-        label.beverageType,
-        beverageDataOf(label),
-      ),
-    ),
-  )) {
-    // Checked above: a wine without its colour never reaches the command, and
-    // the subtype went through `retainedSubtype` when the label was parsed.
-    if (typeof result === 'string') throw new Error(`kept wine refused: ${result}`)
-    beverages.push(result)
-  }
-  return beverages
+  // Checked above: a wine without its colour never reaches the command, and the
+  // subtype went through `retainedSubtype` when the label was parsed.
+  return await BeverageUseCase.addChecked(
+    userId,
+    bottles.map((label) => ({
+      name: BeverageName(label.name.trim()),
+      beverageType: label.beverageType,
+      data: beverageDataOf(label),
+    })),
+  )
 }
 
 // The web lookup of one kept wine. A failed lookup leaves the wine as read:

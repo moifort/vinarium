@@ -18,6 +18,12 @@ import type { ErasableTastingField, TastingNote } from '~/domain/tasting/types'
 import { atomically } from '~/utils/firestore'
 
 type BeverageData = Parameters<typeof BeverageCommand.add>[3]
+type Extras = {
+  receivedFrom?: PersonName
+  tasting?: Tasting
+  recommendation?: Omit<Recommendation, 'userId' | 'beverageId'>
+  notes?: string
+}
 type Tasting = Omit<TastingNote, 'userId' | 'beverageId'> & { tastingNotes?: string }
 
 // The bottle note builds released before comments still send: a text replaces
@@ -38,6 +44,40 @@ const writeBottleNote = async (
   )
 }
 
+// One new bottle and its extras, enlisted in the caller's batch. A refused wine
+// enlists nothing.
+const enlistBottle = async (
+  batch: WriteBatch,
+  userId: UserId,
+  name: BeverageName,
+  beverageType: BeverageType,
+  data: BeverageData,
+  extras: Extras = {},
+) => {
+  const { receivedFrom, tasting, recommendation } = extras
+  // Compute searchIndex inline from the freshly created beverage and its
+  // initial satellites — saves 5-6 reads + a second update write per add.
+  const result = await BeverageCommand.add(userId, name, beverageType, data, batch, (beverage) =>
+    searchIndexOf({
+      ...beverage,
+      consumption: tasting ? [{ userId, beverageId: beverage.id, ...tasting }] : [],
+      gift: receivedFrom
+        ? [{ userId, beverageId: beverage.id, received: { from: receivedFrom } }]
+        : [],
+      recommendation: recommendation
+        ? [{ userId, beverageId: beverage.id, ...recommendation }]
+        : [],
+    }),
+  )
+  if (typeof result === 'string') return result
+  await writeBottleNote(userId, result.id, extras.notes, batch)
+  if (receivedFrom) await GiftCommand.receiveFrom(userId, result.id, receivedFrom, batch)
+  if (tasting) await TastingCommand.create({ userId, beverageId: result.id, ...tasting }, batch)
+  if (recommendation)
+    await RecommendationCommand.create({ userId, beverageId: result.id, ...recommendation }, batch)
+  return result
+}
+
 export namespace BeverageUseCase {
   // Add a beverage together with what the scan form already knows about it: who
   // gave it (the giftedBy field lives in the gift domain — a beverage only carries
@@ -48,60 +88,42 @@ export namespace BeverageUseCase {
     name: BeverageName,
     beverageType: BeverageType,
     data: BeverageData,
-    extras: {
-      receivedFrom?: PersonName
-      tasting?: Tasting
-      recommendation?: Omit<Recommendation, 'userId' | 'beverageId'>
-      notes?: string
-    } = {},
-  ) =>
-    await atomically(async (batch) => {
-      const { receivedFrom, tasting, recommendation } = extras
-      // Compute searchIndex inline from the freshly created beverage and its
-      // initial satellites — saves 5-6 reads + a second update write per add.
-      const result = await BeverageCommand.add(
-        userId,
-        name,
-        beverageType,
-        data,
-        batch,
-        (beverage) =>
-          searchIndexOf({
-            ...beverage,
-            consumption: tasting ? [{ userId, beverageId: beverage.id, ...tasting }] : [],
-            gift: receivedFrom
-              ? [{ userId, beverageId: beverage.id, received: { from: receivedFrom } }]
-              : [],
-            recommendation: recommendation
-              ? [{ userId, beverageId: beverage.id, ...recommendation }]
-              : [],
-          }),
-      )
-      if (typeof result === 'string') return result
-      await writeBottleNote(userId, result.id, extras.notes, batch)
-      if (receivedFrom) await GiftCommand.receiveFrom(userId, result.id, receivedFrom, batch)
-      if (tasting) await TastingCommand.create({ userId, beverageId: result.id, ...tasting }, batch)
-      if (recommendation)
-        await RecommendationCommand.create(
-          { userId, beverageId: result.id, ...recommendation },
-          batch,
-        )
-      return result
-    })
+    extras: Extras = {},
+  ) => await atomically((batch) => enlistBottle(batch, userId, name, beverageType, data, extras))
 
   // A wine case: one beverage per bottle, the extras (who gave it, the tasting, the
   // recommendation, the note) written once, on the first. The lists show bottles, so
-  // a case offered would otherwise read as six gifts. The first is added alone, so a
-  // refused wine leaves nothing behind.
+  // a case offered would otherwise read as six gifts. One batch for the whole case: a
+  // failure leaves no bottle behind, which trying again would add a second time.
   export const addCase = async (bottles: number, ...wine: Parameters<typeof add>) => {
     const [userId, name, beverageType, data, extras] = wine
-    const first = await add(userId, name, beverageType, data, extras)
-    if (typeof first === 'string') return first
-    const others = await Promise.all(
-      Array.from({ length: bottles - 1 }, () => add(userId, name, beverageType, data)),
-    )
-    return [first, ...others.filter((beverage) => typeof beverage !== 'string')]
+    return await atomically(async (batch) => {
+      const first = await enlistBottle(batch, userId, name, beverageType, data, extras)
+      if (typeof first === 'string') return first
+      const others = await Promise.all(
+        Array.from({ length: bottles - 1 }, () =>
+          enlistBottle(batch, userId, name, beverageType, data),
+        ),
+      )
+      return [first, ...others.filter((beverage) => typeof beverage !== 'string')]
+    })
   }
+
+  // Several bottles the caller has already checked, whatever their wines, all of them
+  // or none, for the same reason as a case.
+  export const addChecked = async (
+    userId: UserId,
+    bottles: { name: BeverageName; beverageType: BeverageType; data: BeverageData }[],
+  ) =>
+    await atomically((batch) =>
+      Promise.all(
+        bottles.map(async ({ name, beverageType, data }) => {
+          const result = await enlistBottle(batch, userId, name, beverageType, data)
+          if (typeof result === 'string') throw new Error(`checked bottle refused: ${result}`)
+          return result
+        }),
+      ),
+    )
 
   export const update = async (
     userId: UserId,
