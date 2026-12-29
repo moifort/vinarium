@@ -30,7 +30,7 @@ struct AsyncToolbarButton: View {
 
 #Preview("Idle") {
     NavigationStack {
-        Text("Contenu")
+        Text(verbatim: "Contenu")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     AsyncToolbarButton(title: "Enregistrer", systemImage: "checkmark") {}
@@ -41,7 +41,7 @@ struct AsyncToolbarButton: View {
 
 #Preview("In progress") {
     NavigationStack {
-        Text("Contenu")
+        Text(verbatim: "Contenu")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     // A long action keeps the spinner on screen in the canvas.
@@ -55,7 +55,7 @@ struct AsyncToolbarButton: View {
 
 #Preview("Destructive") {
     NavigationStack {
-        Text("Contenu")
+        Text(verbatim: "Contenu")
             .toolbar {
                 ToolbarItem(placement: .destructiveAction) {
                     AsyncToolbarButton(
