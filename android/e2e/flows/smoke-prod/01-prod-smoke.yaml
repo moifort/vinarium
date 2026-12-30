@@ -1,0 +1,45 @@
+# Production smoke test (< 3 minutes, no household/friend request):
+# Signs a throwaway reader into production Cloud Run + Firestore via Google Sign-In, completes
+# onboarding to the empty cellar, and deletes the account cleanly back to the sign-in screen.
+appId: ${APP_ID}
+name: Smoke production (création et suppression du compte)
+---
+- extendedWaitUntil:
+    visible: "Continuer avec Google"
+    timeout: 30000
+- tapOn: "Continuer avec Google"
+- extendedWaitUntil:
+    visible: "${PROD_ACCOUNT}"
+    timeout: 30000
+- tapOn: "${PROD_ACCOUNT}"
+- extendedWaitUntil:
+    visible: "Accepter et partager|Commencer|La cave est vide|Cave"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Accepter et partager"
+    commands:
+      - tapOn: "Accepter et partager"
+      - extendedWaitUntil:
+          visible: "Commencer|La cave est vide|Cave"
+          timeout: 30000
+- runFlow:
+    when:
+      visible: "Commencer"
+    commands:
+      - runFlow: ../common/start.yaml
+- runFlow: ../common/settings.yaml
+- tapOn: "Profil"
+- extendedWaitUntil:
+    visible: "Supprimer mon compte"
+    timeout: 20000
+- tapOn: "Supprimer mon compte"
+- extendedWaitUntil:
+    visible: "Supprimer définitivement le compte .*"
+    timeout: 10000
+- tapOn:
+    text: "Supprimer mon compte"
+    below: "Supprimer définitivement le compte .*"
+- extendedWaitUntil:
+    visible: "Continuer avec Google"
+    timeout: 60000

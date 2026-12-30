@@ -9,6 +9,7 @@ import {
   SelfUrl,
   SentryDsn,
   SentryRelease,
+  TestUserEmails,
 } from '~/system/config/primitives'
 
 export const config = () => {
@@ -28,6 +29,7 @@ export const config = () => {
       ? AppleEnvironment(runtimeConfig.appleEnvironment)
       : undefined,
     premiumUserIds: PremiumUserIds(runtimeConfig.premiumUserIds),
+    testUserEmails: TestUserEmails(runtimeConfig.testUserEmails),
     attachmentsBucket: runtimeConfig.attachmentsBucket
       ? AttachmentsBucket(runtimeConfig.attachmentsBucket)
       : undefined,

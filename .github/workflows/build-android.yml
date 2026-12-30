@@ -46,9 +46,27 @@ jobs:
           # Only main writes Gradle caches, keeping the repository under GitHub's 10 GiB cap.
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
           cache-cleanup: on-success
+      - name: Configure Firebase for the short production smoke test (main only)
+        if: github.event_name != 'pull_request'
+        working-directory: android
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
+          E2E_GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_E2E_GOOGLE_SERVICES_JSON }}
+          DEBUG_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        run: |
+          if [ -z "$E2E_GOOGLE_SERVICES_JSON" ] || [ -z "$DEBUG_KEYSTORE" ]; then
+            echo "::notice::ANDROID_E2E_GOOGLE_SERVICES_JSON or ANDROID_DEBUG_KEYSTORE missing: building local-only e2e APK"
+            exit 0
+          fi
+          [ -n "$GOOGLE_SERVICES_JSON" ] && printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          printf '%s' "$E2E_GOOGLE_SERVICES_JSON" > app/src/e2e/google-services.json
+          mkdir -p ~/.android
+          printf '%s' "$DEBUG_KEYSTORE" | base64 --decode > ~/.android/debug.keystore
       - name: Lint, test and build
         # One Gradle call, so Kotlin compiles once. The release build is the one R8 can break.
         working-directory: android
+        env:
+          ANDROID_GOOGLE_WEB_CLIENT_ID: ${{ secrets.ANDROID_GOOGLE_WEB_CLIENT_ID }}
         run: ./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:assembleE2e
       # What android/e2e/run.sh installs on the test phone: main's every night, a pull request's to
       # prove a repair before its merge. It names no real Firebase project and holds no secret.

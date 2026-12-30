@@ -45,6 +45,8 @@ const READ = [
   '1.10',
   'K7M2QX',
   'vinarium-e2e.json',
+  'Accepter et partager',
+  '${PROD_ACCOUNT}',
 ]
 const DATA = [...TYPED, ...CARDS, ...SLOTS, ...FIGURES, ...READ]
 
@@ -92,10 +94,14 @@ const tabsOf = (command: Command): string[] => {
   return env ? Object.values(env).map(String) : []
 }
 
-const calledBy = (command: Command) => {
+const calledBy = (command: Command): string[] => {
   if (typeof command === 'string' || !('runFlow' in command)) return []
-  const called = command.runFlow as string | { file: string }
-  return [typeof called === 'string' ? called : called.file]
+  const called = command.runFlow as string | { file?: string; commands?: Command[] }
+  if (typeof called === 'string') return [called]
+  return [
+    ...(called.file ? [called.file] : []),
+    ...(Array.isArray(called.commands) ? called.commands.flatMap(calledBy) : []),
+  ]
 }
 
 type Rendering = string | Record<string, string>

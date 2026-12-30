@@ -6,9 +6,12 @@ resource "google_identity_platform_config" "this" {
   sign_in {
     allow_duplicate_emails = false
 
+    # Email and password for the short iOS production smoke test alone: Apple's sheet cannot
+    # be driven by a test, and the server refuses every password sign-in outside
+    # NITRO_TEST_USER_EMAILS (server/system/auth/password-sign-in.ts).
     email {
-      enabled           = false
-      password_required = false
+      enabled           = true
+      password_required = true
     }
 
     anonymous {

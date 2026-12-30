@@ -123,12 +123,42 @@ kill $waiting 2>/dev/null && abort "the iPhone 17 never finished booting"
 wait $waiting || abort "the iPhone 17 does not boot"
 log "iPhone 17 ready ($udid)"
 
-# 4. The scenarios.
+# 4. The local scenarios (0 EUR prod).
 rm -rf build/e2e.xcresult
 E2E_DESTINATION="platform=iOS Simulator,id=$udid" scripts/e2e.sh >"$RUN/e2e.log" 2>&1
 status=$?
-log "scenarios: exit $status"
+log "scenarios (local): exit $status"
 xcrun simctl terminate "$udid" com.polyforms.vinarium.app 2>/dev/null
+
+# 4b. Short production smoke test (< 3 min, creation -> deletion, no household/friend).
+# Runs when ~/Code/.vinarium-e2e.env provides VINARIUM_PROD_SMOKE_EMAIL and PASSWORD and maestro is installed.
+smoke_env="${VINARIUM_E2E_ENV:-$HOME/Code/.vinarium-e2e.env}"
+prod_smoke_note=''
+if [ -f "$smoke_env" ] && command -v maestro >/dev/null 2>&1; then
+  VINARIUM_PROD_SMOKE_EMAIL='' VINARIUM_PROD_SMOKE_PASSWORD=''
+  # shellcheck disable=SC1090
+  . "$smoke_env"
+  if [ -n "$VINARIUM_PROD_SMOKE_EMAIL" ] && [ -n "$VINARIUM_PROD_SMOKE_PASSWORD" ]; then
+    smoke_started=$(date +%s)
+    xcrun simctl terminate "$udid" com.polyforms.vinarium.app 2>/dev/null || true
+    xcrun simctl spawn "$udid" defaults delete com.polyforms.vinarium.app serverURL >/dev/null 2>&1 || true
+    SIMCTL_CHILD_VINARIUM_PROD_SMOKE_EMAIL="$VINARIUM_PROD_SMOKE_EMAIL" \
+    SIMCTL_CHILD_VINARIUM_PROD_SMOKE_PASSWORD="$VINARIUM_PROD_SMOKE_PASSWORD" \
+      xcrun simctl launch "$udid" com.polyforms.vinarium.app >/dev/null 2>>"$RUN/run.log"
+    if maestro --device "$udid" test "$REPO/ios/e2e/flows/smoke-prod/01-prod-smoke.yaml" \
+      --format junit --output "$RUN/junit-smoke-prod.xml" --test-output-dir "$RUN/smoke-prod" \
+      >>"$RUN/smoke-prod.log" 2>&1; then
+      smoke_secs=$(($(date +%s) - smoke_started))
+      prod_smoke_note="pass (${smoke_secs}s)"
+      [ "$smoke_secs" -le 180 ] || { prod_smoke_note="FAIL (${smoke_secs}s > 180s)"; status=1; }
+    else
+      prod_smoke_note="FAIL (see smoke-prod.log)"
+      status=1
+    fi
+    xcrun simctl terminate "$udid" com.polyforms.vinarium.app 2>/dev/null || true
+    log "prod smoke (iOS): $prod_smoke_note"
+  fi
+fi
 
 # 5. The report. No result at all is a run that never reached a scenario, not a red one.
 [ -d build/e2e.xcresult ] && xcrun xcresulttool get test-results tests --path build/e2e.xcresult >"$RUN/tests.json" 2>>"$RUN/run.log"

@@ -73,6 +73,10 @@ export const PremiumUserIds = (value: unknown): UserIdType[] =>
     .filter((id) => id.length > 0)
     .map((id) => UserId(id))
 
+// The sign-in emails allowed to authenticate by password for the short production
+// smoke test (`NITRO_TEST_USER_EMAILS`), comma-separated and compared lower case.
+export const TestUserEmails = (value: unknown): string[] => AdminCallers(value)
+
 export const AttachmentsBucket = (value: unknown) => {
   const v = z.string().min(1).parse(value)
   return make<AttachmentsBucketType>()(v)

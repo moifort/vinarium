@@ -8,21 +8,32 @@ import android.util.Log
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
+import com.polyforms.vinarium.shared.ApiEndpoint
 import com.polyforms.vinarium.shared.appScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
 /**
- * The app the nightly journeys drive (`android/e2e/`): Google's account picker is a system sheet a
- * flow should not depend on, so the account comes from the launch and is created on the Firebase
- * emulator the run started, as `UITestEnvironment.swift` does on iOS. This class is in the e2e
- * source set alone: no other build contains it.
+ * The app the nightly journeys drive (`android/e2e/`). This class is in the e2e source set alone:
+ * no other build contains it.
  *
- *     am start -n <package>/com.polyforms.vinarium.MainActivity --es e2eAccount <address>
+ * - **Local (default, whenever `filesDir/e2e-target` is not `"prod"`)**: points GraphQL and
+ *   `/app-config` at `http://127.0.0.1:3000`, binds Firebase to `demo-vinarium` + Auth emulator
+ *   `127.0.0.1:9099`, and signs in via `--es e2eAccount <address>`. Used for all flows + monkey.
+ * - **Production smoke (`filesDir/e2e-target == "prod"`)**: keeps `BuildConfig.SERVER_URL` and
+ *   initializes Firebase from `src/e2e/google-services.json`, for the short (< 3 min)
+ *   creation-to-deletion production smoke test.
  */
 class E2eApplication : VinariumApplication() {
     override fun onCreate() {
+        val target = filesDir.resolve(TARGET_FILE).takeIf { it.exists() }?.readText()?.trim()
+        if (target == TARGET_PROD) {
+            FirebaseApp.initializeApp(this)
+            super.onCreate()
+            return
+        }
+        ApiEndpoint.override = LOCAL_SERVER_URL
         // No google-services.json: the emulator checks neither the key nor the app, only the project,
         // which is the audience the server verifies.
         FirebaseApp.initializeApp(
@@ -69,6 +80,10 @@ class E2eApplication : VinariumApplication() {
     }
 
     private companion object {
+        const val TARGET_FILE = "e2e-target"
+        const val TARGET_PROD = "prod"
+        const val LOCAL_SERVER_URL = "http://127.0.0.1:3000"
+
         /** The project of `scripts/e2e.sh`: no real one bears this name, and `demo-` keeps the emulators off them all. */
         const val PROJECT = "demo-vinarium"
         const val AUTH_PORT = 9099

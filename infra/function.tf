@@ -27,6 +27,7 @@ locals {
     # page, and a Firebase uid names an account without opening it. Plain
     # environment variables, so Secret Manager holds only real secrets.
     NITRO_PREMIUM_USER_IDS = var.premium_user_ids
+    NITRO_TEST_USER_EMAILS = var.test_user_emails
     # The private bucket holding wine attachments (see storage.tf).
     NITRO_ATTACHMENTS_BUCKET = google_storage_bucket.attachments.name
   }

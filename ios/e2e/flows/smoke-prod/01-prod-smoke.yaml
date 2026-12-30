@@ -1,0 +1,53 @@
+# Production smoke test on iOS (< 3 minutes, no household/friend request):
+# Launched by ios/e2e/run.sh after the local XCUITest suite, with credentials handed to the
+# simulator process via SIMCTL_CHILD_VINARIUM_PROD_SMOKE_EMAIL/PASSWORD (never on the CLI).
+# Completes onboarding if fresh, verifies the empty cellar, and deletes the account cleanly.
+appId: com.polyforms.vinarium.app
+name: Smoke production iOS (création et suppression du compte)
+---
+- extendedWaitUntil:
+    visible: "Commencer|La cave est vide|Cave"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "Commencer"
+    commands:
+      - tapOn: "Commencer"
+      - extendedWaitUntil:
+          visible: "Comment vous appelez-vous .*"
+          timeout: 15000
+      - inputText: "Camille"
+      - tapOn: "Continuer"
+      - extendedWaitUntil:
+          visible: "Sur mesure"
+          timeout: 15000
+      - tapOn: "Sur mesure"
+      - extendedWaitUntil:
+          visible: "Dimensions de la cave"
+          timeout: 15000
+      - tapOn: "Continuer"
+      - extendedWaitUntil:
+          visible: "Récapitulatif"
+          timeout: 15000
+      - tapOn: "Terminer"
+      - extendedWaitUntil:
+          visible: "La cave est vide"
+          timeout: 60000
+- tapOn: "Réglages"
+- extendedWaitUntil:
+    visible: "Profil"
+    timeout: 15000
+- tapOn: "Profil"
+- extendedWaitUntil:
+    visible: "Supprimer mon compte"
+    timeout: 20000
+- tapOn: "Supprimer mon compte"
+- extendedWaitUntil:
+    visible: "Supprimer définitivement le compte .*"
+    timeout: 10000
+- tapOn:
+    text: "Supprimer mon compte"
+    below: "Supprimer définitivement le compte .*"
+- extendedWaitUntil:
+    visible: "Continuer avec Apple"
+    timeout: 60000

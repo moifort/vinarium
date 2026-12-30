@@ -31,17 +31,50 @@ enum UITestEnvironment {
     /// Called from `VinariumApp.init()` right after `FirebaseApp.configure()`,
     /// before anything touches `Auth.auth()`.
     @MainActor static func bootstrapIfNeeded() {
+        if let emulator = value(for: "-uiTestAuthEmulator"),
+           let email = value(for: "-uiTestAccount"),
+           let (host, port) = split(emulator)
+        {
+            Auth.auth().useEmulator(withHost: host, port: port)
+            // A previous run leaves its session in the simulator's keychain. Signing
+            // out first means the app never shows the old account's cellar while the
+            // new sign-in is still in flight. Its screen snapshots go with it, for the
+            // same reason: the scenario must start from what the server holds.
+            try? Auth.auth().signOut()
+            SnapshotCaches.clear()
+            WineListFilters.clear()
+            CellarSelection.clear()
+
+            Task {
+                do {
+                    // The emulator starts empty on every run, so the account is
+                    // created here. Falling back to a sign-in covers the app being
+                    // re-launched inside one test, where the account already exists.
+                    do {
+                        _ = try await Auth.auth().createUser(withEmail: email, password: password)
+                    } catch {
+                        _ = try await Auth.auth().signIn(withEmail: email, password: password)
+                    }
+                } catch {
+                    // No XCTFail available here: the test fails on its own when the
+                    // login screen never goes away, and this line says why.
+                    print("[UITestEnvironment] sign-in failed for \(email): \(error)")
+                }
+            }
+            return
+        }
+
+        // Short production smoke test (< 3 min, creation -> deletion): credentials come
+        // from SIMCTL_CHILD_* environment variables (never CLI launch args) and the server
+        // refuses password sign-in for any email outside NITRO_TEST_USER_EMAILS.
+        let env = ProcessInfo.processInfo.environment
         guard
-            let emulator = value(for: "-uiTestAuthEmulator"),
-            let email = value(for: "-uiTestAccount"),
-            let (host, port) = split(emulator)
+            let prodEmail = env["VINARIUM_PROD_SMOKE_EMAIL"]?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+            let prodPassword = env["VINARIUM_PROD_SMOKE_PASSWORD"],
+            !prodEmail.isEmpty,
+            !prodPassword.isEmpty
         else { return }
 
-        Auth.auth().useEmulator(withHost: host, port: port)
-        // A previous run leaves its session in the simulator's keychain. Signing
-        // out first means the app never shows the old account's cellar while the
-        // new sign-in is still in flight. Its screen snapshots go with it, for the
-        // same reason: the scenario must start from what the server holds.
         try? Auth.auth().signOut()
         SnapshotCaches.clear()
         WineListFilters.clear()
@@ -49,18 +82,13 @@ enum UITestEnvironment {
 
         Task {
             do {
-                // The emulator starts empty on every run, so the account is
-                // created here. Falling back to a sign-in covers the app being
-                // re-launched inside one test, where the account already exists.
                 do {
-                    _ = try await Auth.auth().createUser(withEmail: email, password: password)
+                    _ = try await Auth.auth().signIn(withEmail: prodEmail, password: prodPassword)
                 } catch {
-                    _ = try await Auth.auth().signIn(withEmail: email, password: password)
+                    _ = try await Auth.auth().createUser(withEmail: prodEmail, password: prodPassword)
                 }
             } catch {
-                // No XCTFail available here: the test fails on its own when the
-                // login screen never goes away, and this line says why.
-                print("[UITestEnvironment] sign-in failed for \(email): \(error)")
+                print("[UITestEnvironment] prod smoke sign-in failed for \(prodEmail): \(error)")
             }
         }
     }

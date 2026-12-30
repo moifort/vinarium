@@ -193,6 +193,7 @@ jobs:
           google_api_key         = "${{ secrets.GEMINI_API_KEY }}"
           sentry_dsn             = "${{ secrets.SENTRY_DSN }}"
           premium_user_ids       = "${{ vars.PREMIUM_USER_IDS }}"
+          test_user_emails       = "${{ secrets.TEST_USER_EMAILS }}"
           gcp_billing_table      = "${{ vars.GCP_BILLING_TABLE }}"
           android_cert_sha1          = ${{ vars.ANDROID_CERT_SHA1 || '[]' }}
           google_oauth_client_id     = "${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}"
