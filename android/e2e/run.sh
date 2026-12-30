@@ -4,7 +4,7 @@
 # and nothing in it calls a model.
 #
 # Usage: android/e2e/run.sh [--local-only] [--prod-smoke] [flow.yaml ...]
-#   --local-only       run only the local flows + 3,000-event local monkey
+#   --local-only       run only the local flows + 3,000-event local monkey (E2E_MONKEY=1)
 #   --prod-smoke       run only the short (< 3 min) production smoke flow
 #   E2E_APK_RUN=<id>   the APK of that Build Android run (a pull request's) instead of main's
 # Exit: 0 all green, 1 a flow failed, 2 the run could not start (phone, APK, tools, stack).
@@ -160,7 +160,8 @@ if [ "$run_local" = 1 ]; then
   wait "$stack_pid"
   log "stack (local + monkey): exit $?"
   stack_pid=''
-  expected_rows=$((${#flows[@]} + full_run))
+  # The monkey has its row when it plays (play.sh).
+  expected_rows=$((${#flows[@]} + (full_run && ${E2E_MONKEY:-0})))
 fi
 
 adb shell am force-stop "$APP_ID"

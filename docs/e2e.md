@@ -112,7 +112,7 @@ The release fires on a tag that is already pushed, so a failure there means fixi
 
 ## On Android
 
-After the flows, the monkey: 3,000 random events in the e2e app, against the same local stack, its seed being the date.
+After the flows, with `E2E_MONKEY=1`, the monkey: 3,000 random events in the e2e app, against the same local stack, its seed being the date. It is off by default: the Pixel is a personal phone, and random keys and gestures can start its owner's audiobook player and lose their place. The keys are off and the shade is closed in every whole run, but it stays off until a run watched with the owner shows that nothing starts.
 
 `E2E_COMMAND='<command>' scripts/e2e.sh` starts the same emulators and the same server, then plays that command instead of the iOS scenarios. It needs neither Xcode nor macOS. `android/e2e/run.sh` uses it on pi6 to play the Maestro flows of [`android/e2e/flows`](../android/e2e/flows): one for each iOS scenario above, named after what it covers, then the ones below, which visit the rest of the app and have no iOS counterpart.
 

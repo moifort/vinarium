@@ -4,7 +4,7 @@ The routine plays the Android flows on the test Pixel plugged into pi6, repairs 
 a whole green suite. **This page replaces [the shared routine](../../stack/routines/e2e-nightly.md)
 wherever they differ**. A whole run has two parts:
 
-- **Local**: every flow and the 3,000-event monkey, against the emulators and the server of the checkout,
+- **Local**: every flow, against the emulators and the server of the checkout,
   with no permanent test reader and no video. Everything it touches is thrown away.
 - **Production**: one short flow, `smoke-prod`, from an account's creation to its deletion, with no
   invitation and in under three minutes. It runs once the e2e build carries a real Firebase app (the
@@ -36,8 +36,7 @@ SH
 Start it in the background: about 40 minutes, after up to 45 minutes of waiting for the phone.
 [`android/e2e/run.sh`](../../android/e2e/run.sh) installs the e2e build of the newest green Build Android
 run of `main`, starts the server and the emulators from its own checkout, links the phone to them through
-the cable, plays every flow on a new account, then the monkey (its seed is the date, so a crash
-replays), then production's short flow, and puts the phone's settings back. `--local-only` and
+the cable, plays every flow on a new account, then production's short flow, and puts the phone's settings back. `--local-only` and
 `--prod-smoke` play one part alone. Exit 0 is green, 1 is
 red, 2 is a run that did not happen, with its reason on the last line. The reports are in
 `~/.claude/taches-donnees/vinarium-e2e-android/runs`, where `latest` is the last whole run that had the
@@ -73,11 +72,13 @@ connection, a product or visual choice, a secret, an access, a new cost. The rep
 
 ## Limits
 
+- The monkey is off, and never set `E2E_MONKEY=1` here: it could start the audiobook player of the phone's
+  owner and lose their place ([e2e.md](../e2e.md#on-android)). A report without its row is complete.
 - Only `run.sh` uses the phone: no `adb` command and no `maestro` by hand.
 - Never a tag, a release, a manual deployment or a write in production, the short flow's own account apart.
 - The repository is public: no serial number, account, capture or raw log in a commit or a pull request.
 
 ## Report
 
-The verdict first, whether production was checked, then each flow with its time, the monkey, the commits of the build and of the server, what was
+The verdict first, whether production was checked, then each flow with its time, the commits of the build and of the server, what was
 flaky, what was repaired with its pull request, and a flow 1.5 times slower than in the previous runs.
