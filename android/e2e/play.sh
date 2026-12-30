@@ -60,7 +60,11 @@ for flow in "$@"; do
 done
 
 # 3,000-event local monkey pass against the local Nitro + Firebase emulators (never production).
-if [ "${FULL_RUN:-0}" = 1 ]; then
+# The phone is somebody's: the monkey's random keys (« play » among them) reach the player of the
+# owner's audiobook and lose their place, and its gestures reach the home screen. The keys are off
+# and the shade is closed (phone-guard.sh), but it plays only when asked (E2E_MONKEY=1), until a run
+# watched with the owner shows that nothing starts.
+if [ "${FULL_RUN:-0}" = 1 ] && [ "${E2E_MONKEY:-0}" = 1 ]; then
   seed=$(date +%Y%m%d)
   monkey_account="e2e-monkey-${seed}@vinarium.test"
   monkey_started=$(date +%s)
@@ -71,7 +75,7 @@ if [ "${FULL_RUN:-0}" = 1 ]; then
   adb shell pm revoke "$APP_ID" android.permission.CAMERA 2>/dev/null
   adb shell touch /sdcard/Download/.vinarium-e2e-monkey-start
   echo "monkey (local): 3000 events, seed $seed"
-  adb shell monkey -p "$APP_ID" -s "$seed" --throttle 25 --pct-syskeys 0 --pct-appswitch 0 \
+  adb shell monkey -p "$APP_ID" -s "$seed" --throttle 25 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 \
     -v 3000 >"$RUN/monkey.log" 2>&1
   for f in $(adb shell "find /sdcard/Pictures /sdcard/DCIM -type f -newer /sdcard/Download/.vinarium-e2e-monkey-start 2>/dev/null" | tr -d '\r'); do
     adb shell rm -f "$f"

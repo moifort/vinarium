@@ -80,8 +80,10 @@ guard() (
       touch privacy && cmd notification set_dnd none || exit 1
       sleep 1
     fi
-    if [ "$(settings get global zen_mode)" = 2 ] && touch privacy &&
-      cmd statusbar send-disable-flag statusbar-expansion notification-icons notification-peek; then
+    # Whatever Do Not Disturb the owner has on: behind the shade is their own player, one tap away.
+    if touch privacy &&
+      cmd statusbar send-disable-flag statusbar-expansion notification-icons notification-peek &&
+      [ "$(settings get global zen_mode)" = 2 ]; then
       mode=private
     fi
   fi
