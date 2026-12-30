@@ -133,7 +133,16 @@ release_phone() {
 }
 restore() { [ -z "$guard_pid" ] || release_phone || exit 1; }
 trap restore EXIT
-trap 'exit 1' HUP INT TERM
+# The local stack, in a process group of its own: the guard's signal (the cable pulled, the phone taken
+# back) must end the flows and the monkey at once, where bash would wait for a foreground child.
+stack_pid=''
+stop_stack() {
+  [ -n "$stack_pid" ] || return 0
+  kill -TERM -- "-$stack_pid" 2>/dev/null || true
+  wait "$stack_pid" 2>/dev/null || true
+  stack_pid=''
+}
+trap 'log "stopped: the phone no longer answers, or the run was interrupted"; stop_stack; exit 1' HUP INT TERM
 guard_start || abort "could not arm the guard of the phone's settings"
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
@@ -144,8 +153,13 @@ adb reverse tcp:3000 tcp:3000 >/dev/null && adb reverse tcp:9099 tcp:9099 >/dev/
 expected_rows=0
 if [ "$run_local" = 1 ]; then
   export APP_ID RUN FULL_RUN=$full_run
-  E2E_COMMAND="android/e2e/play.sh$(printf ' %q' "${flows[@]}")" scripts/e2e.sh >"$RUN/stack.log" 2>&1 9>&-
+  set -m
+  E2E_COMMAND="android/e2e/play.sh$(printf ' %q' "${flows[@]}")" scripts/e2e.sh </dev/null >"$RUN/stack.log" 2>&1 9>&- &
+  stack_pid=$!
+  set +m
+  wait "$stack_pid"
   log "stack (local + monkey): exit $?"
+  stack_pid=''
   expected_rows=$((${#flows[@]} + full_run))
 fi
 
