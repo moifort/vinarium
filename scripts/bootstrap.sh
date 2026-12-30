@@ -7,7 +7,7 @@
 # state stored in GCS.
 #
 # Required CLIs: gcloud, bun, curl. terraform is auto-installed into
-# infra/.bin/ (pinned + checksum-verified). jq is replaced by bunx node-jq.
+# infra/.bin/ (pinned + checksum-verified).
 # Required files: infra/terraform.tfvars (copy from terraform.tfvars.example
 # and fill in), and the Apple .p8 file at the path declared in tfvars.
 
