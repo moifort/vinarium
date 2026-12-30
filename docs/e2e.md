@@ -13,7 +13,14 @@ Firebase emulators (auth :9099, firestore :8080)   ← the only storage and iden
        └─ test Pixel                                ← the real app, driven by Maestro
 ```
 
-Nothing reaches production. The emulators start empty and are discarded when the run ends, so there is no reset endpoint, no test account to maintain in the cloud project, and no AI quota spent.
+No scenario reaches production. The emulators start empty and are discarded when the run ends, so there is no reset endpoint, no library to maintain in the cloud project, and no AI quota spent.
+
+What the emulators cannot prove, that the deployed service answers, is left to **one short flow against production** at the end of each night: an account created, its home seen, the account deleted, with no invitation and in under three minutes ([Android](../android/e2e/flows/smoke-prod/01-prod-smoke.yaml), [iOS](../ios/e2e/flows/smoke-prod/01-prod-smoke.yaml)). It needs what only the owner can give, and is skipped without it:
+
+| | What it needs |
+|---|---|
+| Android | the repository secrets `ANDROID_E2E_GOOGLE_SERVICES_JSON` (the Firebase app of the e2e build) and `ANDROID_DEBUG_KEYSTORE` (the debug key Firebase trusts), and the test Google account on the phone |
+| iOS | `~/Code/.vinarium-e2e.env` on the Mac (mode 600): `VINARIUM_PROD_SMOKE_EMAIL` and `VINARIUM_PROD_SMOKE_PASSWORD`, and that email in the repository secret `TEST_USER_EMAILS` |
 
 ```bash
 ./scripts/e2e.sh
@@ -104,6 +111,8 @@ the same phone, under the same locks. Their hours are in [`stack.config.json`](.
 The release fires on a tag that is already pushed, so a failure there means fixing and re-tagging: look at the last night before tagging. **e2e_only** on the release workflow plays the scenarios and stops there.
 
 ## On Android
+
+After the flows, the monkey: 3,000 random events in the e2e app, against the same local stack, its seed being the date.
 
 `E2E_COMMAND='<command>' scripts/e2e.sh` starts the same emulators and the same server, then plays that command instead of the iOS scenarios. It needs neither Xcode nor macOS. `android/e2e/run.sh` uses it on pi6 to play the Maestro flows of [`android/e2e/flows`](../android/e2e/flows): one for each iOS scenario above, named after what it covers, then the ones below, which visit the rest of the app and have no iOS counterpart.
 

@@ -2,11 +2,18 @@
 
 The routine plays the Android flows on the test Pixel plugged into pi6, repairs what is red and ends on
 a whole green suite. **This page replaces [the shared routine](../../stack/routines/e2e-nightly.md)
-wherever they differ**, and they differ on what matters: Vinarium's flows run against local emulators,
-never against production, with no Google account, no permanent test reader, no video and no monkey. What
-the flows cover and how the stack is built: [docs/e2e.md](../e2e.md). The report is in French.
+wherever they differ**. A whole run has two parts:
 
-Everything a run touches is local and thrown away. No model is called, so a replay costs nothing.
+- **Local**: every flow and the 3,000-event monkey, against the emulators and the server of the checkout,
+  with no permanent test reader and no video. Everything it touches is thrown away.
+- **Production**: one short flow, `smoke-prod`, from an account's creation to its deletion, with no
+  invitation and in under three minutes. It runs once the e2e build carries a real Firebase app (the
+  secrets `ANDROID_E2E_GOOGLE_SERVICES_JSON` and `ANDROID_DEBUG_KEYSTORE`); until then the run log says
+  « prod smoke skipped », the suite is judged on the local part, and the report says production was not
+  checked.
+
+What the flows cover and how the stack is built: [docs/e2e.md](../e2e.md). No model is called, so a replay
+costs nothing. The report is in French.
 
 ## A run
 
@@ -29,7 +36,9 @@ SH
 Start it in the background: about 40 minutes, after up to 45 minutes of waiting for the phone.
 [`android/e2e/run.sh`](../../android/e2e/run.sh) installs the e2e build of the newest green Build Android
 run of `main`, starts the server and the emulators from its own checkout, links the phone to them through
-the cable, plays every flow on a new account and puts the phone's settings back. Exit 0 is green, 1 is
+the cable, plays every flow on a new account, then the monkey (its seed is the date, so a crash
+replays), then production's short flow, and puts the phone's settings back. `--local-only` and
+`--prod-smoke` play one part alone. Exit 0 is green, 1 is
 red, 2 is a run that did not happen, with its reason on the last line. The reports are in
 `~/.claude/taches-donnees/vinarium-e2e-android/runs`, where `latest` is the last whole run that had the
 phone.
@@ -65,10 +74,10 @@ connection, a product or visual choice, a secret, an access, a new cost. The rep
 ## Limits
 
 - Only `run.sh` uses the phone: no `adb` command and no `maestro` by hand.
-- Never a tag, a release, a manual deployment or a write in production.
+- Never a tag, a release, a manual deployment or a write in production, the short flow's own account apart.
 - The repository is public: no serial number, account, capture or raw log in a commit or a pull request.
 
 ## Report
 
-The verdict first, then each flow with its time, the commits of the build and of the server, what was
+The verdict first, whether production was checked, then each flow with its time, the monkey, the commits of the build and of the server, what was
 flaky, what was repaired with its pull request, and a flow 1.5 times slower than in the previous runs.
