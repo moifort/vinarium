@@ -21,6 +21,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import okhttp3.OkHttpClient
 
+/** The GraphQL endpoint: the deployed server, unless the e2e build points at the local stack. */
+object ApiEndpoint {
+    @Volatile var override: String? = null
+    val baseURL: String get() = override ?: BuildConfig.SERVER_URL
+}
+
 /** What a request that came back refused says: the counterpart of iOS's `APIError`. */
 sealed class ApiError(message: String) : Exception(message) {
     class InvalidResponse : ApiError(L("Réponse invalide du serveur"))
@@ -61,7 +67,7 @@ object GraphQLClient {
     /** Built once, and network only: nothing is read from a normalized cache, as on iOS. */
     private val apollo: ApolloClient by lazy {
         ApolloClient.Builder()
-            .serverUrl(BuildConfig.SERVER_URL + "/graphql")
+            .serverUrl(ApiEndpoint.baseURL.trimEnd('/') + "/graphql")
             .okHttpClient(
                 OkHttpClient.Builder()
                     .addInterceptor(ClientIdentity.interceptor)

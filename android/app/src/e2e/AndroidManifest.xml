@@ -10,5 +10,12 @@
         android:name=".E2eApplication"
         android:label="@string/e2e_name"
         android:networkSecurityConfig="@xml/e2e_network"
-        tools:replace="android:name,android:label" />
+        tools:replace="android:name,android:label">
+        <!-- E2eApplication initializes Firebase itself so local journeys + monkey always use
+             demo-vinarium + the Auth emulator, while the short prod smoke run uses real config. -->
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider"
+            tools:node="remove" />
+    </application>
 </manifest>

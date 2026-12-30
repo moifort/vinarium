@@ -76,6 +76,12 @@ variable "premium_user_ids" {
   default     = ""
 }
 
+variable "test_user_emails" {
+  description = "Comma-separated emails allowed to sign in with email/password for the short production smoke test."
+  type        = string
+  default     = ""
+}
+
 # Apple Sign-In — all required, comes from Apple Developer
 variable "apple_team_id" {
   description = "Apple Developer Team ID (10-char alphanum)"

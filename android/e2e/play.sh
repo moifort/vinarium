@@ -58,4 +58,34 @@ for flow in "$@"; do
   printf '%s\t%s\t%s\t%s\n' "$name" "$verdict" "$(($(date +%s) - began))" "$(cat "$said" 2>/dev/null)" >>"$RUN/results.tsv"
   echo "$name: $verdict"
 done
+
+# 3,000-event local monkey pass against the local Nitro + Firebase emulators (never production).
+if [ "${FULL_RUN:-0}" = 1 ]; then
+  seed=$(date +%Y%m%d)
+  monkey_account="e2e-monkey-${seed}@vinarium.test"
+  monkey_started=$(date +%s)
+  monkey_verdict=pass
+  monkey_note=''
+  adb logcat -b crash -c
+  open_app "$monkey_account" >"$RUN/monkey-launch.log" 2>&1 || true
+  adb shell pm revoke "$APP_ID" android.permission.CAMERA 2>/dev/null
+  adb shell touch /sdcard/Download/.vinarium-e2e-monkey-start
+  echo "monkey (local): 3000 events, seed $seed"
+  adb shell monkey -p "$APP_ID" -s "$seed" --throttle 25 --pct-syskeys 0 --pct-appswitch 0 \
+    -v 3000 >"$RUN/monkey.log" 2>&1
+  for f in $(adb shell "find /sdcard/Pictures /sdcard/DCIM -type f -newer /sdcard/Download/.vinarium-e2e-monkey-start 2>/dev/null" | tr -d '\r'); do
+    adb shell rm -f "$f"
+    adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$f" >/dev/null
+  done
+  if grep -qE "// CRASH|// NOT RESPONDING|ANR in" "$RUN/monkey.log" || adb logcat -b crash -d 2>/dev/null | grep -F "$APP_ID" >/dev/null; then
+    monkey_verdict=FAIL
+    monkey_note='crash or ANR (monkey-crash.log)'
+    red=1
+    adb logcat -d -b crash >"$RUN/monkey-crash.log" 2>&1
+    adb exec-out screencap -p >"$RUN/monkey-crash.png"
+  fi
+  printf 'monkey\t%s\t%s\t%s\n' "$monkey_verdict" "$(($(date +%s) - monkey_started))" "$monkey_note" >>"$RUN/results.tsv"
+  echo "monkey: $monkey_verdict"
+fi
+
 exit $red

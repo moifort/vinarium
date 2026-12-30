@@ -9,8 +9,11 @@ plugins {
 // Without it the app still builds, and opens its pages from their fixtures.
 if (file("google-services.json").exists()) {
     apply(plugin = libs.plugins.google.services.get().pluginId)
-    // The e2e build signs in on the local emulator, configured in E2eApplication: no app of its own.
-    tasks.matching { it.name == "processE2eGoogleServices" }.configureEach { enabled = false }
+    // When src/e2e/google-services.json is absent (local-only builds and PRs), disable the e2e
+    // Google Services task so the build succeeds without Firebase prod credentials.
+    if (!file("src/e2e/google-services.json").exists()) {
+        tasks.matching { it.name == "processE2eGoogleServices" }.configureEach { enabled = false }
+    }
 }
 
 android {
@@ -47,13 +50,13 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         // The nightly journeys (android/e2e/): the debug build beside the owner's own Vinarium on the
-        // test phone, talking to the server and the Firebase emulators the run starts, never to
-        // production. The phone reaches them on its own loopback, through `adb reverse`.
+        // test phone. E2eApplication routes all local journeys and the monkey to http://127.0.0.1:3000
+        // + Auth emulator :9099 by default, and uses BuildConfig.SERVER_URL + real Firebase only when
+        // files/e2e-target == "prod" for the short (< 3 min) production smoke flow.
         create("e2e") {
             initWith(getByName("debug"))
             applicationIdSuffix = ".e2e"
             matchingFallbacks += "debug"
-            buildConfigField("String", "SERVER_URL", "\"http://127.0.0.1:3000\"")
         }
     }
 

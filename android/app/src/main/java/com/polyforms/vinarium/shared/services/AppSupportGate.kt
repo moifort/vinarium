@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.polyforms.vinarium.BuildConfig
+import com.polyforms.vinarium.shared.ApiEndpoint
 import com.polyforms.vinarium.shared.ClientIdentity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -34,7 +35,7 @@ class AppSupportGate {
         if (BuildConfig.DEBUG) return
         val answer = withContext(Dispatchers.IO) {
             runCatching {
-                val connection = URL(BuildConfig.SERVER_URL + "/app-config").openConnection() as HttpURLConnection
+                val connection = URL(ApiEndpoint.baseURL.trimEnd('/') + "/app-config").openConnection() as HttpURLConnection
                 connection.connectTimeout = 10_000
                 connection.readTimeout = 10_000
                 connection.useCaches = false

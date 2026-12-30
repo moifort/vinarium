@@ -3,7 +3,9 @@
 # server and the Firebase emulators this run starts (scripts/e2e.sh). Nothing reaches production,
 # and nothing in it calls a model.
 #
-# Usage: android/e2e/run.sh [flow.yaml ...]     every flow of android/e2e/flows by default
+# Usage: android/e2e/run.sh [--local-only] [--prod-smoke] [flow.yaml ...]
+#   --local-only       run only the local flows + 3,000-event local monkey
+#   --prod-smoke       run only the short (< 3 min) production smoke flow
 #   E2E_APK_RUN=<id>   the APK of that Build Android run (a pull request's) instead of main's
 # Exit: 0 all green, 1 a flow failed, 2 the run could not start (phone, APK, tools, stack).
 # Output: $E2E_DATA/runs/<stamp>/ with report.md, results.tsv, stack.log (the server's included), one
@@ -37,8 +39,18 @@ JAVA_TMP=$E2E_DATA/java-tmp
 mkdir -p "$JAVA_TMP" && find "$JAVA_TMP" -mindepth 1 -mmin +180 -delete
 export JAVA_TOOL_OPTIONS="-Djava.awt.headless=true -Djava.io.tmpdir=$JAVA_TMP"
 
+run_local=1
+run_prod_smoke=1
+while [ $# -gt 0 ]; do
+  case "${1:-}" in
+    --local-only) run_prod_smoke=0; shift ;;
+    --prod-smoke) run_local=0; shift ;;
+    *) break ;;
+  esac
+done
 flows=("$@")
-full_run=$([ $# -eq 0 ] && echo 1 || echo 0)
+full_run=$([ $# -eq 0 ] && [ "$run_local" = 1 ] && echo 1 || echo 0)
+[ $# -gt 0 ] && run_prod_smoke=0
 [ "$full_run" = 0 ] || flows=("$REPO"/android/e2e/flows/*.yaml)
 
 stamp=$(date '+%Y-%m-%d_%H%M%S')
@@ -128,16 +140,60 @@ adb shell wm dismiss-keyguard
 # The phone reaches the server and the Auth emulator on its own loopback, through the cable.
 adb reverse tcp:3000 tcp:3000 >/dev/null && adb reverse tcp:9099 tcp:9099 >/dev/null || abort "adb reverse refused"
 
-# 4. The flows, inside the stack.
-export APP_ID RUN
-E2E_COMMAND="android/e2e/play.sh$(printf ' %q' "${flows[@]}")" scripts/e2e.sh >"$RUN/stack.log" 2>&1 9>&-
-log "stack: exit $?"
+# 4. Phase A: all local flows + 3,000-event monkey inside the local stack (0 EUR prod).
+expected_rows=0
+if [ "$run_local" = 1 ]; then
+  export APP_ID RUN FULL_RUN=$full_run
+  E2E_COMMAND="android/e2e/play.sh$(printf ' %q' "${flows[@]}")" scripts/e2e.sh >"$RUN/stack.log" 2>&1 9>&-
+  log "stack (local + monkey): exit $?"
+  expected_rows=$((${#flows[@]} + full_run))
+fi
+
+adb shell am force-stop "$APP_ID"
+adb reverse --remove tcp:3000 >/dev/null 2>&1 || true
+adb reverse --remove tcp:9099 >/dev/null 2>&1 || true
+
+# Phase B: short production smoke test (< 3 min, creation -> deletion, no household/friend).
+# Requires src/e2e/google-services.json baked into the APK (ANDROID_E2E_GOOGLE_SERVICES_JSON).
+if [ "$run_prod_smoke" = 1 ]; then
+  prod_account="${VINARIUM_PROD_SMOKE_ACCOUNT:-shiori.e2e.a@gmail.com}"
+  if [ "${VINARIUM_ENABLE_PROD_SMOKE:-1}" = 1 ] && [ -f "$E2E_DATA/apk/app-e2e.apk" ] && \
+     unzip -p "$E2E_DATA/apk/app-e2e.apk" resources.arsc 2>/dev/null | grep -a -q google_app_id && \
+     adb shell "run-as $APP_ID sh -c 'mkdir -p files && printf prod > files/e2e-target'" 2>/dev/null; then
+    smoke_started=$(date +%s)
+    smoke_verdict=pass
+    smoke_note=''
+    mkdir -p "$RUN/smoke-prod"
+    adb shell pm clear "$APP_ID" >/dev/null
+    adb shell "run-as $APP_ID sh -c 'mkdir -p files && printf prod > files/e2e-target'"
+    adb shell cmd locale set-app-locales "$APP_ID" --user 0 --locales fr-FR
+    adb shell am start -W -n "$APP_ID/com.polyforms.vinarium.MainActivity" >/dev/null 2>&1
+    if timeout 180 maestro --device "$ANDROID_SERIAL" test "$REPO/android/e2e/flows/smoke-prod/01-prod-smoke.yaml" \
+      -e APP_ID="$APP_ID" -e PROD_ACCOUNT="$prod_account" \
+      --format junit --output "$RUN/smoke-prod/junit.xml" --test-output-dir "$RUN/smoke-prod/artifacts" \
+      >"$RUN/smoke-prod/maestro.log" 2>&1 9>&-; then
+      smoke_verdict=pass
+    else
+      smoke_verdict=FAIL
+      smoke_note=$(sed -n 's/.*<failure[^>]*>\([^<]*\).*/\1/p' "$RUN/smoke-prod/junit.xml" 2>/dev/null | head -1 | tr '\t|' ' /' | cut -c1-200)
+      [ -n "$smoke_note" ] || smoke_note='prod smoke failed or exceeded 180s (smoke-prod/maestro.log)'
+    fi
+    adb shell "run-as $APP_ID rm -f files/e2e-target" 2>/dev/null || true
+    printf 'smoke-prod\t%s\t%s\t%s\n' "$smoke_verdict" "$(($(date +%s) - smoke_started))" "$smoke_note" >>"$RUN/results.tsv"
+    log "prod smoke: $smoke_verdict ($(($(date +%s) - smoke_started))s)"
+    expected_rows=$((expected_rows + 1))
+  else
+    log "prod smoke skipped: set VINARIUM_ENABLE_PROD_SMOKE=1 with ANDROID_E2E_GOOGLE_SERVICES_JSON"
+  fi
+fi
+
 release_phone || abort "the phone's settings are not confirmed restored (the flows are in stack.log)"
 
 # 5. The report. A flow without a result was never played: the stack did not start, or fell.
 [ -s "$RUN/results.tsv" ] || abort "no flow was played: $(grep -m3 -iE 'error' "$RUN/stack.log" | tr '\n' ' ' | cut -c1-600)"
 failed=$(awk -F'\t' '$2 == "FAIL"' "$RUN/results.tsv" | wc -l)
-missing=$((${#flows[@]} - $(wc -l <"$RUN/results.tsv")))
+missing=$((expected_rows - $(wc -l <"$RUN/results.tsv")))
+[ "$missing" -lt 0 ] && missing=0
 status=$([ "$failed" -eq 0 ] && [ "$missing" -eq 0 ] && echo 0 || echo 1)
 seconds=$(($(date +%s) - started))
 {
