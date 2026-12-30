@@ -11,7 +11,7 @@ The final report is written in **French**.
 
 |                 |                                                                             |
 | --------------- | --------------------------------------------------------------------------- |
-| Repository      | `/Users/thibaut/Code/vinarium`                                              |
+| Repository      | This checkout: every command runs from its root                             |
 | GCP project     | `vinarium-prod`, region `europe-west3`                                      |
 | Backend         | Cloud Run `vinarium-server` (Bun), 1 GiB, 60 s timeout, scale-to-zero       |
 | Request logs    | `resource.type="cloud_run_revision"`                                        |
@@ -46,13 +46,22 @@ user's account is never touched. **Never fall back to the user's own gcloud logi
 
 | Use                                                                        | Configuration                                                                                                                |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Production reads (logs, Monitoring, Cloud Scheduler, Cloud Run, Firestore) | `CLOUDSDK_CONFIG=$HOME/.config/vinarium-observer/gcloud` (account `vinarium-observer@vinarium-prod.iam.gserviceaccount.com`) |
+| Production reads (logs, Monitoring, Cloud Scheduler, Cloud Run, Firestore) | `$HOME/.config/vinarium-observer/gcloud`, or the exported `CLOUDSDK_CONFIG` (account `vinarium-observer@vinarium-prod.iam.gserviceaccount.com`) |
 | This project's costs (the view, and jobUser to query it) | the same configuration, queries run with `--project_id=vinarium-prod` |
 
 ```bash
-CLOUDSDK_CONFIG=$HOME/.config/vinarium-observer/gcloud gcloud auth print-access-token >/dev/null && echo ok
-git -C /Users/thibaut/Code/vinarium pull --ff-only
+for tool in gcloud bq jq gh; do command -v "$tool" >/dev/null || echo "$tool is not in the PATH"; done
+export CLOUDSDK_CONFIG="${CLOUDSDK_CONFIG:-$HOME/.config/vinarium-observer/gcloud}"
+gcloud config get-value account   # vinarium-observer@…, nothing else
+gcloud auth print-access-token >/dev/null && echo ok
+git pull --ff-only
 ```
+
+- The commands run unchanged on macOS and on Linux: `jq` computes the dates, since `date -v` exists
+  only on macOS and `date -d` only on Linux. A machine that keeps the observer elsewhere than under
+  `$HOME` exports `CLOUDSDK_CONFIG` first.
+- A tool reported missing is often installed outside the `PATH`: add its folder to the session's
+  `PATH` rather than skipping the step.
 
 - If the vinarium observer directory is missing or the check fails, skip every step that needs it,
   do what remains (CI, `/app-config`) and open the report with: « Le compte de lecture
@@ -71,7 +80,7 @@ Cost plus credits per Paris day and per service (and SKU when something moves) o
 `MAX(export_time)` and say when yesterday is partial.
 
 ```bash
-export CLOUDSDK_CONFIG=$HOME/.config/vinarium-observer/gcloud
+export CLOUDSDK_CONFIG="${CLOUDSDK_CONFIG:-$HOME/.config/vinarium-observer/gcloud}"
 T=vinarium-prod.observer_billing.costs
 bq query --project_id=vinarium-prod --use_legacy_sql=false --format=prettyjson \
   "SELECT MAX(export_time) m FROM \`$T\`"
@@ -108,7 +117,7 @@ the report. Only the user can top up.
 slowest hours, last 24 h against the 24 h before.
 
 ```bash
-export CLOUDSDK_CONFIG=$HOME/.config/vinarium-observer/gcloud
+export CLOUDSDK_CONFIG="${CLOUDSDK_CONFIG:-$HOME/.config/vinarium-observer/gcloud}"
 gcloud logging read --project=vinarium-prod --freshness=2d \
   'resource.type="cloud_run_revision" AND httpRequest.requestUrl:"/graphql"' \
   --format=json --limit=50000 > "$SCRATCH/gql48.json"
@@ -126,11 +135,12 @@ Query the Monitoring REST API with the observer token, aggregated over the day (
 distribution point can carry no mean, so always align):
 
 ```bash
-TOK=$(CLOUDSDK_CONFIG=$HOME/.config/vinarium-observer/gcloud gcloud auth print-access-token)
+export CLOUDSDK_CONFIG="${CLOUDSDK_CONFIG:-$HOME/.config/vinarium-observer/gcloud}"
+TOK=$(gcloud auth print-access-token)
 q() { curl -s -H "Authorization: Bearer $TOK" -G \
   "https://monitoring.googleapis.com/v3/projects/vinarium-prod/timeSeries" \
   --data-urlencode "filter=metric.type=\"run.googleapis.com/$1\" AND resource.labels.service_name=\"vinarium-server\"" \
-  --data-urlencode "interval.startTime=$(date -u -v-1d +%Y-%m-%dT%H:%M:%SZ)" \
+  --data-urlencode "interval.startTime=$(jq -rn 'now - 86400 | strftime("%Y-%m-%dT%H:%M:%SZ")')" \
   --data-urlencode "interval.endTime=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
   --data-urlencode "aggregation.alignmentPeriod=86400s" \
   --data-urlencode "aggregation.perSeriesAligner=$2" \
@@ -138,12 +148,12 @@ q() { curl -s -H "Authorization: Bearer $TOK" -G \
   jq -c '[.timeSeries[]?.points[]?.value]'; }
 q request_latencies ALIGN_PERCENTILE_95            # ms
 q container/startup_latencies ALIGN_PERCENTILE_99  # ms
-q container/memory/utilizations ALIGN_PERCENTILE_99  # ratio of 512 MiB
+q container/memory/utilizations ALIGN_PERCENTILE_99  # ratio of 1 GiB
 q container/instance_count ALIGN_MAX
 ```
 
 Flag: p95 above 2 s that cold starts do not explain, a regression above 50 %, memory p99 above
-80 % of 512 MiB, requests near the 60 s timeout, or frequent cold starts.
+80 % of 1 GiB, requests near the 60 s timeout, or frequent cold starts.
 
 **Scale-to-zero is a choice: never propose min instances.**
 
@@ -174,7 +184,7 @@ Aggregate figures only.
   say so rather than counting them as activity.
 
 ```bash
-export CLOUDSDK_CONFIG=$HOME/.config/vinarium-observer/gcloud
+export CLOUDSDK_CONFIG="${CLOUDSDK_CONFIG:-$HOME/.config/vinarium-observer/gcloud}"
 TOK=$(gcloud auth print-access-token)
 FS='https://firestore.googleapis.com/v1/projects/vinarium-prod/databases/(default)/documents'
 count_since() { curl -s -H "Authorization: Bearer $TOK" -H 'Content-Type: application/json' \
@@ -200,7 +210,7 @@ curl -sS -H "Authorization: Bearer $TOK" -G \
   jq -rs 'if length == 0 then "error: no answer" elif .[0].error then "error: \(.[0].error.message)"
     else .[0].timeSeries[]?.points[]? |
       [(.interval.endTime[0:19] + "Z" | fromdate - 43200 | strftime("%Y-%m-%d")), .value.int64Value] | @tsv end'
-for d in 1 7; do since=$(date -u -v-${d}d +%Y-%m-%dT%H:%M:%SZ)
+for d in 1 7; do since=$(jq -rn "now - $d*86400 | strftime(\"%Y-%m-%dT%H:%M:%SZ\")")
   curl -s -H "Authorization: Bearer $TOK" -H 'Content-Type: application/json' -X POST \
     "${FS}:runAggregationQuery" -d "{\"structuredAggregationQuery\":{\"structuredQuery\":{
       \"from\":[{\"collectionId\":\"beverages\"}],
@@ -242,7 +252,7 @@ apply" and "Run Firestore migrations" steps.
 ### Cloud Scheduler
 
 ```bash
-export CLOUDSDK_CONFIG=$HOME/.config/vinarium-observer/gcloud
+export CLOUDSDK_CONFIG="${CLOUDSDK_CONFIG:-$HOME/.config/vinarium-observer/gcloud}"
 gcloud scheduler jobs list --project=vinarium-prod --location=europe-west3 --format=json |
   jq -r '.[] | [(.name|split("/")[-1]), .schedule, .state, .lastAttemptTime, (.status.code//0), .httpTarget.uri] | @tsv'
 gcloud logging read --project=vinarium-prod --freshness=8d \
@@ -282,7 +292,7 @@ For each real problem with a clear cause in the code:
   included. `gh run list --commit` returns nothing: filter on `headSha` in jq, then
   `gh run watch <id> --exit-status`. On failure, read `gh run view <id> --log-failed`, fix
   forward with a new commit, push, watch again.
-- Never touch the changelogs. Never `terraform apply` or deploy from the Mac. Never run
+- Never touch the changelogs. Never `terraform apply` or deploy from the machine that runs this. Never run
   migrations by hand.
 
 **Do not apply on your own, only propose in the report:**
