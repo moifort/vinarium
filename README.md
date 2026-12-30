@@ -65,7 +65,8 @@ is provisioned by `bun run bootstrap`.
 
 > `terraform` is auto-downloaded (pinned version, checksum-verified) into
 > `infra/.bin/` on first `bun run bootstrap` / `bun run infra:plan|infra:apply|destroy`.
-> `jq` is replaced by `bunx node-jq` (pulled in by `bun install`).
+> The bootstrap does not need `jq`; `scripts/ci-cache.sh`, `scripts/check-tests-ran.sh` and
+> `android/e2e/run.sh` use the system's.
 
 ### Run
 
