@@ -1,0 +1,41 @@
+name: Server
+
+# The other tests run the sources. This builds the server a merge would ship, compiles it as the
+# Dockerfile does and asks it for an answer, before the merge: Deploy, which does the same before it
+# ships, only runs after. No secret, no registry, nothing deployed.
+on:
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - 'ios/**'
+      - 'android/**'
+      - 'site/**'
+      - 'docs/**'
+      - 'screenshots/**'
+      - 'README.md'
+      - 'CLAUDE.md'
+
+concurrency:
+  group: test-server-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    name: 📦 Compiled server
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      # Against the committed schema, not exported again first: a forgotten export fails here.
+      - run: bun run bundle:check
+      - run: bun run server:check
