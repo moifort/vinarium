@@ -1,0 +1,5 @@
+# Runner labels GitHub hosts and actionlint does not know yet. Add a project's own here,
+# never an `ignore` for a real error.
+self-hosted-runner:
+  labels:
+    - xcode-27

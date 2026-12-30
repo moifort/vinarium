@@ -99,9 +99,9 @@ private struct FilterChip: View {
     @Previewable @State var filters = SearchFilters()
     return VStack(alignment: .leading, spacing: 16) {
         SearchFilterChips(filters: $filters)
-        Text("colors: \(filters.colors.map(\.label).joined(separator: ", "))")
+        Text(verbatim: "colors: \(filters.colors.map(\.label).joined(separator: ", "))")
             .font(.caption)
-        Text("favorite: \(String(filters.favorite)) · status: \(filters.status.rawValue)")
+        Text(verbatim: "favorite: \(String(filters.favorite)) · status: \(filters.status.rawValue)")
             .font(.caption)
     }
 }

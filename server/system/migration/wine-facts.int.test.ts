@@ -140,10 +140,8 @@ describe('fillWineFacts', () => {
   })
 
   test('writes no wine detail on another beverage', async () => {
-    fake.seed('beverages', 'b1', {
-      ...record({ beverageType: 'spirit', name: 'Rhum Témoin' }),
-      wine: undefined,
-    })
+    const { wine: _wine, ...spirit } = record({ beverageType: 'spirit', name: 'Rhum Témoin' })
+    fake.seed('beverages', 'b1', spirit)
     const rum: WineFacts = {
       ...meursault,
       wine: {
@@ -195,7 +193,8 @@ describe('fillWineFacts', () => {
   })
 
   test('gives a record without sort keys all of them', async () => {
-    fake.seed('beverages', 'b1', record({ _sort: undefined, purchase: undefined }))
+    const { _sort, purchase, ...unsorted } = record()
+    fake.seed('beverages', 'b1', unsorted)
     await fill()
     expect(stored()?._sort).toEqual({
       vintage: 2020,

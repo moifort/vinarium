@@ -2,6 +2,7 @@
   "name": "vinarium",
   "private": true,
   "scripts": {
+    "bundle:check": "bun scripts/check-bundle-schema.ts",
     "prepare": "bun run generate:assets && nitro prepare",
     "build": "bun run generate:assets && nitro build",
     "dev": "bun run generate:assets && nitro dev --host 0.0.0.0",
@@ -24,13 +25,14 @@
     "infra:init": "cd infra && ../scripts/tf init",
     "infra:plan": "bun run infra:build && cd infra && ../scripts/tf plan",
     "infra:apply": "bun run infra:build && cd infra && ../scripts/tf apply",
-    "rules:check": "bun scripts/check-rules.ts",
+    "rules:check": "bun scripts/check-rules.ts && bun scripts/check-ios-components.ts",
     "stack:check": "bunx stack check && bunx stack doctor",
-    "ios:release-check": "scripts/check-ios-release.sh"
+    "ios:release-check": "scripts/check-ios-release.sh",
+    "ios:strings": "DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer bun scripts/check-strings.ts ${IOS_DERIVED_DATA:-build/dd}"
   },
   "devDependencies": {
     "@graphql-inspector/cli": "8.0.1",
-    "@moifort/stack": "1.6.0",
+    "@moifort/stack": "1.16.0",
     "@types/bun": "1.5.0",
     "@types/lodash-es": "4.17.12",
     "@types/node": "26.6.12",

@@ -21,7 +21,26 @@ type Check = {
   extensions: string[]
   /** Matched against the whole file, so a call chained over several lines is caught. */
   pattern: RegExp
+  /** Whether a match is allowed after all, from the text around it. */
+  allowed?: (text: string, match: RegExpExecArray, file: string) => boolean
 }
+
+/** What a call was given: the text up to the parenthesis that closes it. */
+const argumentsOf = (text: string, open: number): string => {
+  let depth = 0
+  for (let index = open; index < text.length; index += 1) {
+    if (text[index] === '(') depth += 1
+    else if (text[index] === ')' && --depth === 0) return text.slice(open, index)
+  }
+  return text.slice(open)
+}
+
+/** A `// deadline: <why>` comment on the lines just above a call. */
+const saysDeadline = (text: string, index: number) =>
+  /\/\/ deadline: \S/.test(text.slice(0, index).split('\n').slice(-4).join('\n'))
+
+const isComment = (text: string, index: number) =>
+  /^\s*(?:\/\/|\/?\*)/.test(text.slice(text.lastIndexOf('\n', index - 1) + 1, index + 1))
 
 const CHECKS: Check[] = [
   {
@@ -45,6 +64,28 @@ const CHECKS: Check[] = [
     paths: ['scripts', 'package.json'],
     extensions: ['.ts', '.sh', '.json'],
     pattern: /derivedDataPath.{0,3}(\/private)?\/tmp/g,
+  },
+  {
+    name: 'outbound-deadline',
+    rule: 'stack/rules/09-backend.md#external-apis-and-shared-helpers: every outgoing call has a deadline (`signal`, `timeout`), or a `// deadline: <where it is set>` comment above',
+    paths: ['server'],
+    extensions: ['.ts'],
+    pattern:
+      /(?<![.\w$])(?:globalThis\.)?(?:\$?fetch(?:\.raw)?|fetchJson|fetchPublic|http2\.connect)(?:<[^()]*?>)?\(/g,
+    allowed: (text, match) => {
+      if (isComment(text, match.index) || saysDeadline(text, match.index)) return true
+      if (match[0].includes('http2')) return /\.setTimeout\(/.test(text)
+      return /\b(?:signal|timeout)\b/.test(argumentsOf(text, match.index + match[0].length - 1))
+    },
+  },
+  {
+    name: 'direct-fetch',
+    rule: 'stack/rules/09-backend.md#external-apis-and-shared-helpers: an external API has one client under server/system, an address found elsewhere goes through fetchPublic',
+    paths: ['server'],
+    extensions: ['.ts'],
+    pattern: /(?<![.\w$])(?:globalThis\.)?\$?fetch(?:\.raw)?(?:<[^()]*?>)?\(/g,
+    allowed: (text, match, file) =>
+      /^server\/(?:system|utils)\//.test(file) || isComment(text, match.index),
   },
 ]
 
@@ -82,7 +123,8 @@ for (const check of CHECKS) {
   for (const file of check.paths.flatMap((path) => filesUnder(path, check.extensions))) {
     const text = readFileSync(join(root, file), 'utf8')
     for (const match of text.matchAll(check.pattern))
-      found.push(`  ${file}:${lineOf(text, match.index)}: ${match[0].replace(/\s+/g, ' ')}`)
+      if (!check.allowed?.(text, match, file))
+        found.push(`  ${file}:${lineOf(text, match.index)}: ${match[0].replace(/\s+/g, ' ')}`)
   }
   if (found.length === 0) continue
   failures += found.length

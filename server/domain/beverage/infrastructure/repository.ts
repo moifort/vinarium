@@ -132,6 +132,12 @@ export const findAllByUser = (userId: UserId): Promise<Beverage[]> =>
     return docs
   })
 
+// Every write of a wine drops all the request remembers of it.
+const forget = (userId: UserId, id: BeverageId) => {
+  docMap().delete(id)
+  evictFromRequestCache(allCacheKey(userId))
+}
+
 // Replace the search terms of one wine. A targeted update, never a full write:
 // the caller recomputes the tokens, it does not hold the rest of the document.
 export const saveSearchIndex = async (id: BeverageId, tokens: string[]): Promise<void> => {
@@ -305,16 +311,15 @@ export const save = async (beverage: Beverage, batch?: WriteBatch): Promise<Beve
   const ref = beverages().doc(beverage.id)
   if (batch) batch.set(ref, beverage)
   else await ref.set(beverage)
-  docMap().delete(beverage.id)
-  evictFromRequestCache(allCacheKey(beverage.userId))
+  forget(beverage.userId, beverage.id)
   return beverage
 }
 
-export const remove = async (id: BeverageId, batch?: WriteBatch): Promise<void> => {
+export const remove = async (userId: UserId, id: BeverageId, batch?: WriteBatch): Promise<void> => {
   const ref = beverages().doc(id)
   if (batch) batch.delete(ref)
   else await ref.delete()
-  docMap().delete(id)
+  forget(userId, id)
 }
 
 export const removeAllByUser = async (userId: UserId): Promise<void> => {

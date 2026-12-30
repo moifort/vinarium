@@ -58,7 +58,8 @@ port that changes a label or a journey changes its flow in the same pull request
 `bun scripts/android-strings.ts` writes `assets/strings.json` from the iOS catalogue. The sentences
 only Android says (Google where iOS says Apple, Play where it says the App Store) are in
 `assets/strings.android.json`, kept by hand in every served language. `--check` refuses an `L("…")`
-whose key is in neither.
+whose key is in neither. `bun scripts/port-texts.ts` lists the texts iOS shows and Android never
+names: a wanted difference goes to `android/texts-not-ported.json` with its reason.
 
 ## Checking a screen
 

@@ -19,17 +19,17 @@ What each stack brings today. Every project gets the process rules (`00` to `06`
 
 | Stack | Rules | Routines, skills, hook | Templates |
 |---|---|---|---|
-| `backend` | `09`, `11`, `12`, `14` | `daily-health`, `deprecations`; `domain`, `graphql`, `cold-start` | The server, Terraform, workflows, scripts |
+| `backend` | `09`, `11`, `12`, `14` | `daily-health`, `data-catch-up`, `deprecations`; `domain`, `graphql`, `cold-start` | The server, Terraform, workflows, scripts |
 | `ios` | `07`, `10`, `12`, `18` | `deprecations`, `ios-disk-cleanup`; `ios-feature`, `ios-simulator`, `appstore`; the push hook | The app, workflows, fastlane, scripts |
-| `android` | `18`, `19` | None | The components check only |
+| `android` | `18`, `19` | `android-catch-up`, `e2e-nightly` | The components check only |
 | `ai` | `13` | `ai-calls` | None |
 | `site` | `17` | None | None |
 | `paid` | None | None | None |
 | `admin` | None | None | None |
-| `e2e` | None | None | None |
+| `e2e` | None | `e2e-nightly` | None |
 
-`paid`, `admin` and `e2e` select nothing yet: they state what the project has, and rules `05`
-and `15` read `e2e` for the end-to-end gate and its tools.
+`paid` and `admin` select nothing yet: they state what the project has. Rules `05` and `15` also read
+`e2e` for the end-to-end gate and its tools.
 
 `init` stops and names every placeholder the chosen stacks use that it cannot derive: pass each
 with `--set NAME=value`. Derived ones (name, slug, bundle id, repository) come from the folder

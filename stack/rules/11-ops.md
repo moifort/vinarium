@@ -14,6 +14,11 @@ its index, tracked in a `migration-meta` collection, triggered by `POST /admin/m
 Deploy workflow right after `terraform apply`. After a push that adds one, read that step's log
 line (`{"outcome":"migrated","from":7,"to":8,"applied":1}`) instead of telling anyone to run it.
 
+**The numbers of the index have no hole and no double**, which the unit test beside it refuses. Only the
+last version applied is stored: 102 deployed before 101, still on another branch, would leave 101
+skipped for good and without an error. The one that lands first takes the lower number; a number
+already deployed never changes.
+
 Between the push and the end of the deploy, a local server runs new code against unmigrated data:
 errors in that window are expected.
 
@@ -95,6 +100,10 @@ One Sentry project per side (`<app>-node`, `<app>-ios`), org `polyforms`. Triage
 6. Mark the issue `resolvedInNextRelease` (never plain `resolved`, so a regression is flagged)
    only after the push **and** a green pipeline.
 
+An app fix is judged on a build that has it. A green release workflow proves a submission, not a
+version on sale: before calling an iOS error a relapse, or a fix confirmed, check the store of the
+reader's country ([sentry-autofix](../routines/sentry-autofix.md) says how).
+
 **No issue stays open without a reason.** One whose cause is understood and needs no code change
 (a third party down, a timeout, a quota), one a deployed fix already covers, or one silent for
 seven days with no usable lead is ignored until its next occurrence:
@@ -128,6 +137,12 @@ secret store. The chain to production: GitHub secret, Terraform variable, Secret
 environment. Every place a token is replicated is listed in `project-context.md`; a rotation that
 forgets one is found by an outage. A local API key is distinct from production's; keys are
 compared by fingerprint (`printf '%s' "$k" | shasum`), never displayed.
+
+**A secret leaves in two deploys.** In the first, the service stops naming it and the secret stays,
+with its value. The next one removes it from Terraform. Removed in one go, Terraform destroys the
+secret before it updates the service, whatever `depends_on` or `create_before_destroy` say: an
+instance started in between, or after a rollout that failed, finds no secret and does not boot, and
+a service scaled to zero starts one at the next request.
 
 ## Dependencies
 

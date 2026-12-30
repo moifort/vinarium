@@ -18,7 +18,7 @@ struct ToolbarIconButton: View {
 
 #Preview("Close and confirm") {
     NavigationStack {
-        Text("Contenu")
+        Text(verbatim: "Contenu")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     ToolbarIconButton(title: "Fermer", systemImage: "xmark", role: .cancel) {}
@@ -32,7 +32,7 @@ struct ToolbarIconButton: View {
 
 #Preview("Destructive") {
     NavigationStack {
-        Text("Contenu")
+        Text(verbatim: "Contenu")
             .toolbar {
                 ToolbarItem(placement: .destructiveAction) {
                     ToolbarIconButton(

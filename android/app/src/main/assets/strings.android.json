@@ -150,5 +150,13 @@
   "it": "Io",
   "ja": "自分",
   "pt": "Eu"
+ },
+ "Connexion impossible": {
+  "en": "Sign-in failed",
+  "de": "Anmeldung fehlgeschlagen",
+  "es": "No se pudo iniciar sesión",
+  "it": "Accesso non riuscito",
+  "ja": "サインインできませんでした",
+  "pt": "Não foi possível iniciar sessão"
  }
 }

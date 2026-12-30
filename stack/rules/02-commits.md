@@ -63,7 +63,7 @@ its task is done. If it already edited files on `main`, it carries only its own 
 this: when it hands code work to a child while another is already changing code, the brief tells
 the child to work in a worktree. The merge is part of the person's validation (« Valider et
 fusionner dans main »): on that yes, the child rebases onto `main`, fast-forwards `main`, then
-removes its worktree. It never pushes. When the child is done, the orchestrator checks that the worktree is
+removes its worktree. It never pushes, and never offers to: [Push](#push). When the child is done, the orchestrator checks that the worktree is
 gone, its branch merged and deleted, and `main` clean (`git worktree list`, `git branch`,
 `git status`), and cleans up whatever the child left. It does the same sweep on each of the
 person's messages: a worktree with no live session is removed without asking. If it holds
@@ -71,6 +71,30 @@ uncommitted or unmerged work, that work is first saved as a patch under `build/s
 (`git diff` plus `git log main..HEAD -p`), and the person hears of it in one line. A fresh worktree lacks the
 gitignored files the build needs (app secrets, Firebase plist, package resolution, generated API
 client): copy them from the main checkout first, see [15-tooling.md](15-tooling.md).
+
+**A session that waits checks that the one it waits for is alive.** Files left modified on `main` block
+the merges and the installs of everyone, and an interrupted session never comes back for them. After
+five minutes, look for who holds them in the list of sessions (`ListAgents`, `t3_thread_list`);
+`scripts/orchestrator-sweep.sh`, where the project has it, gives the age of the oldest one and the
+holder of each slot. An age signals, it decides nothing:
+
+- the session is active, or there is a doubt: wait;
+- it stopped, and the person had validated the work in its last exchange: wake it, or finish the work;
+- it stopped before that: the work becomes a patch, proven on the last commit before any file is
+  freed, and the person hears of it in one line, with the link of the session and the names of the
+  untracked files, which stay where they are.
+
+```bash
+mkdir -p build/stale-worktrees && patch="$PWD/build/stale-worktrees/$(date +%F-%H%M%S).patch"
+git diff --binary HEAD >"$patch" && git ls-files --others --exclude-standard
+index=$(mktemp -u) && GIT_INDEX_FILE=$index git read-tree HEAD
+GIT_INDEX_FILE=$index git apply --cached --check "$patch" && rm -f "$index"
+```
+
+Only once the last line succeeded are the files of the patch, and no other, given back to `HEAD`.
+
+**No session hands back with tracked files modified on `main`**: they are committed, or they move to a
+branch in a worktree, even when only the person's answer is missing.
 
 Fallback rules when two sessions share a checkout anyway:
 
@@ -85,7 +109,19 @@ Fallback rules when two sessions share a checkout anyway:
 
 ## Push
 
-Never on your own initiative. Commits accumulate locally until the person says "push"; then the
-checklist of [04-push.md](04-push.md) applies. The one exception: a scheduled routine the person
+Never on your own initiative, and never asked about. Several sessions finish within minutes of each
+other: one push each means as many runs of every check, deploys and installs for the same result.
+
+- **A session ends once its work is on `main`**, with one line that says what waits: « Merged into
+  `main`, 3 commits wait for a push ». The count is `git rev-list --count origin/main..main`. When
+  the oldest one dates from an earlier day, the line says so: until the push, that work exists on
+  this machine alone.
+- **It asks neither to push nor to install**, and no choice it offers contains either: « Validate
+  and merge », never « Validate, merge and push ».
+- **The person says "push" once, in any session.** It takes everything that waits on `main`, the
+  commits of the other sessions included: a commit on `main` was validated by its merge. The
+  checklist of [04-push.md](04-push.md) applies.
+
+The one exception: a scheduled routine the person
 has explicitly authorised to push (see [16-routines.md](16-routines.md)) pushes its own fixes and
 watches CI like any push.

@@ -5,7 +5,13 @@ import {
   memoizedPerRequest,
   rememberInRequestCache,
 } from '~/system/request-cache'
-import { compositeId, deleteAllOwnedBy, withoutAbsentFields } from '~/utils/firestore'
+import {
+  compositeId,
+  deleteAllOwnedBy,
+  readDocuments,
+  transactionally,
+  withoutAbsentFields,
+} from '~/utils/firestore'
 
 // The two shapes most private documents take, written once for every
 // repository that stores one: a document per user, and a document per user and
@@ -35,8 +41,30 @@ export const oneDocumentPerUser = <T extends OwnedDocument>({
    *  the job passes over each user once. */
   findAll: async (): Promise<T[]> => (await collection().get()).docs.map((doc) => doc.data()),
 
-  /** A full set rather than a merge: a field the document no longer holds has
-   *  to disappear from what is stored. */
+  /** Changes what is stored now, in one transaction. A `save` of a document read
+   *  earlier in the request, or before a slow call, puts back a setting changed
+   *  or a connection removed in between. `change` answers the whole document, or
+   *  undefined to leave it as it is; Firestore may replay it, so it only computes.
+   *  One read more than a `save`. */
+  revise: async (
+    userId: T['userId'],
+    change: (stored: T | undefined) => T | undefined,
+  ): Promise<T | undefined> => {
+    const ref = collection().doc(userId)
+    const current = await transactionally(async (tx) => {
+      const stored = (await tx.get(ref)).data()
+      const changed = change(stored)
+      if (changed === undefined) return stored
+      tx.set(ref, withoutAbsentFields(changed))
+      return changed
+    })
+    rememberInRequestCache(cacheKeyOf(userId), Promise.resolve(current))
+    return current
+  },
+
+  /** For a document written whole, whatever was stored: a first connection. One
+   *  read before goes through `revise`. A full set rather than a merge: a field
+   *  the document no longer holds has to disappear from what is stored. */
   save: async (document: T): Promise<T> => {
     await collection().doc(document.userId).set(withoutAbsentFields(document))
     rememberInRequestCache(cacheKeyOf(document.userId), Promise.resolve(document))
@@ -49,13 +77,34 @@ export const oneDocumentPerUser = <T extends OwnedDocument>({
   },
 })
 
+/** The lookups of one document at a time a request made in one collection, for
+ *  one user. */
+type Lookups<T> = {
+  /** By key, from the moment each is asked: an absent one is remembered too. */
+  documents: Map<string, Promise<T | undefined>>
+  /** The lookups asked in this turn, which leave as one read. */
+  gathering?: { keys: Set<string>; read: Promise<Map<string, T | undefined>> }
+  /** The keys a batch of this request writes. Nothing tells when it commits, so
+   *  what is read of them is never remembered. */
+  enlisted: Set<string>
+}
+
+/** Once every promise already settled has run what waited on it: the resolvers
+ *  of a list have all asked by then. */
+const endOfTurn = () =>
+  new Promise<void>((resolve) => {
+    void Promise.resolve().then(() => process.nextTick(resolve))
+  })
+
 /** One document per user and thing — an item they rated, one they hearted,
  *  one they turned down — keyed by the pair, which IS the identity: the thing
  *  not held has no document at all, rather than one saying so.
  *
  *  With `cacheTag`, the user's documents are read once per request, shared in
  *  flight with the requests the app sends alongside, and every write forgets
- *  them; one document is then taken from that read when the request holds it. */
+ *  them; one document is then taken from that read when the request holds it.
+ *  Without that read, the documents asked one by one in the same turn (a field
+ *  of each row of a list) leave together, each asked once per request. */
 export const oneDocumentPerUserAndKey = <T extends OwnedDocument>({
   collection,
   keyOf,
@@ -72,8 +121,25 @@ export const oneDocumentPerUserAndKey = <T extends OwnedDocument>({
 }) => {
   const idOf = (userId: T['userId'], key: string) => compositeId(userId, key)
   const allCacheKey = (userId: T['userId']) => `${cacheTag}:all:${userId}`
-  const forget = (userId: T['userId']) => {
-    if (cacheTag) evictFromRequestCache(allCacheKey(userId))
+  const lookupsKey = (userId: T['userId']) => `${cacheTag}:one:${userId}`
+  const lookupsOf = (userId: T['userId']) =>
+    memoizedPerRequest<Lookups<T>>(lookupsKey(userId), () => ({
+      documents: new Map(),
+      enlisted: new Set(),
+    }))
+  /** The one place every write goes through to drop what the request remembers,
+   *  exported for a write a repository makes beside this helper. */
+  const forget = (userId: T['userId'], key: string, batch?: WriteBatch) => {
+    if (!cacheTag) return
+    evictFromRequestCache(allCacheKey(userId))
+    const lookups = lookupsOf(userId)
+    lookups.documents.delete(key)
+    if (batch) lookups.enlisted.add(key)
+  }
+  const forgetAll = (userId: T['userId']) => {
+    if (!cacheTag) return
+    evictFromRequestCache(allCacheKey(userId))
+    lookupsOf(userId).documents.clear()
   }
   // A document stored under both ids — written again before the migration
   // moved it — answers once, as written last: under its current id.
@@ -94,15 +160,56 @@ export const oneDocumentPerUserAndKey = <T extends OwnedDocument>({
       ? memoizedPerRequest(allCacheKey(userId), () => readAll(userId), { shareInFlight: true })
       : readAll(userId)
 
+  const readOne = async (userId: T['userId'], key: string): Promise<T | undefined> => {
+    const stored = (await collection().doc(idOf(userId, key)).get()).data()
+    if (stored || !legacyIdOf) return stored
+    return (await collection().doc(legacyIdOf(userId, key)).get()).data()
+  }
+
+  const readTogether = async (userId: T['userId'], keys: readonly string[]) => {
+    const stored = await readDocuments(
+      collection(),
+      keys.map((key) => idOf(userId, key)),
+    )
+    const found = new Map(keys.map((key, index) => [key, stored[index]]))
+    if (!legacyIdOf) return found
+    const missing = keys.filter((key) => !found.get(key))
+    const legacy = await readDocuments(
+      collection(),
+      missing.map((key) => legacyIdOf(userId, key)),
+    )
+    for (const [index, key] of missing.entries()) found.set(key, legacy[index])
+    return found
+  }
+
+  /** The read the lookups of this turn share. Closed as it starts, so a lookup
+   *  asked after a write never joins one that began before it. */
+  const gather = (userId: T['userId'], lookups: Lookups<T>) => {
+    const keys = new Set<string>()
+    const read = endOfTurn().then(() => {
+      lookups.gathering = undefined
+      return readTogether(userId, [...keys])
+    })
+    return { keys, read }
+  }
+
   return {
     findAllByUser,
+    forget,
 
     findOne: async (userId: T['userId'], key: string): Promise<T | undefined> => {
-      if (cacheTag && isInRequestCache(allCacheKey(userId)))
+      if (!cacheTag) return readOne(userId, key)
+      if (isInRequestCache(allCacheKey(userId)))
         return (await findAllByUser(userId)).find((document) => keyOf(document) === key)
-      const stored = (await collection().doc(idOf(userId, key)).get()).data()
-      if (stored || !legacyIdOf) return stored
-      return (await collection().doc(legacyIdOf(userId, key)).get()).data()
+      const lookups = lookupsOf(userId)
+      if (lookups.enlisted.has(key)) return readOne(userId, key)
+      const known = lookups.documents.get(key)
+      if (known) return known
+      lookups.gathering ??= gather(userId, lookups)
+      lookups.gathering.keys.add(key)
+      const found = lookups.gathering.read.then((documents) => documents.get(key))
+      lookups.documents.set(key, found)
+      return found
     },
 
     /** Enlisted in the caller's batch when it gives one. */
@@ -111,7 +218,7 @@ export const oneDocumentPerUserAndKey = <T extends OwnedDocument>({
       const data = withoutAbsentFields(document)
       if (batch) batch.set(ref, data)
       else await ref.set(data)
-      forget(document.userId)
+      forget(document.userId, keyOf(document), batch)
       return document
     },
 
@@ -125,12 +232,12 @@ export const oneDocumentPerUserAndKey = <T extends OwnedDocument>({
         if (batch) batch.delete(ref)
         else await ref.delete()
       }
-      forget(userId)
+      forget(userId, key, batch)
     },
 
     removeAllByUser: async (userId: T['userId']): Promise<void> => {
       await deleteAllOwnedBy(collection(), userId)
-      forget(userId)
+      forgetAll(userId)
     },
   }
 }

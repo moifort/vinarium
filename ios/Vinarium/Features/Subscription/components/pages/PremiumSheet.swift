@@ -291,8 +291,7 @@ private struct OfferButton: View {
 #Preview("Benefit rows") {
     VStack(alignment: .leading, spacing: 14) {
         BenefitRow(icon: "infinity", text: "Scans illimités")
-        BenefitRow(icon: "sparkles", text: "Fiches enrichies par l'IA")
-        BenefitRow(icon: "person.2", text: "Cave partagée avec le foyer")
+        BenefitRow(icon: "square.stack.3d.up", text: "Plusieurs caves, avec ou sans emplacements")
     }
     .padding()
 }

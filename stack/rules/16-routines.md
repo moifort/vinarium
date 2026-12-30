@@ -13,7 +13,9 @@ for independent installations.
 ## When a routine cannot decide
 
 Document blockers in the private task report. Shared improvements go to the private
-approval inbox. Never publish a question, decision or report externally without permission.
+approval inbox, where the person decides them once a day: the report names their ids and asks for
+no decision ([00-collaboration.md](00-collaboration.md#where-feedback-goes)). Never publish a question,
+decision or report externally without permission.
 
 | Routine | Cadence, runtime | Does | Never |
 |---|---|---|---|
@@ -23,6 +25,26 @@ approval inbox. Never publish a question, decision or report externally without 
 | Upgrades | Every morning after Renovate, cloud | Stack pull requests (label `stack`): the `stack-upgrade` skill, sync, migrations with their checks, merge when every migration is safe and CI is green | Force-merges; edits rules; touches a pull request without the `stack` label |
 | Deprecations | Monthly, cloud, per app | Runs the deprecations script, removes what is removable, raises the build floor, pushes, watches CI and Deploy | Removes anything in grace or still asked; raises the floor by hand |
 | iOS disk cleanup | Weekly, desktop, the machine | Trims old derived data, unavailable simulators, stale Swift package caches, Xcode caches; reports runtimes and `/tmp` to clean by hand | Deletes a runtime, an archive, a project or anything under `/tmp`; downloads a runtime |
+
+## The person's requests are written down
+
+Everything the person asks of a routine, in its session or anywhere else, outlives that session:
+the same day, before the reply, it is written
+
+- in the routine's own document on the machine (its instructions, or the "requests" section of
+  its state file when the instructions are read-only there), with its date;
+- in this package, when it holds for every project: the rule or the prompt in `routines/`,
+  without a project's name or a person's, through a pull request.
+
+The routine reads these requests first at every run. A newer request replaces the older text it
+contradicts, which is corrected in the same edit. A request that lifts a guard lifts that one
+alone, in the case it was given for.
+
+A routine is independent of the others: another run being closed, late or failed never holds back
+its own finished work. When run tracking refuses a reservation only because an earlier pass is
+closed, the routine goes on and merges its own pull request, every check green, and says so in
+its report. A file another session is changing, or a red, pending or missing check, still stops
+it.
 
 ## Shipped by the package, installed on the machine
 
@@ -48,6 +70,17 @@ and project at the next version.
   that says "pushed" always carries the CI result per workflow.
 - A routine never asks the person in its session; a decision becomes a `decision` issue.
 - A routine reads production through the observer account, never through the person's login.
+- **A routine proves where it stands before it works.** The Bun it runs is the project's:
+  `bun --version` equals `.bun-version`, or it uses that version from the machine's cache, or stops
+  and says so. Its worktree exists: an empty path makes `cd ""` succeed in the shared checkout, so
+  the path is tested (`[ -n "$wt" ]`), `git rev-parse --show-toplevel` answers it and `HEAD` is the
+  commit expected, before any lock or script.
+- **Room before installs.** `df -h` and `df -i` on the volume of the worktrees and of `TMPDIR`: `/tmp` is
+  often a small memory disk shared by every session. Heavy installs go one after the other, with
+  the worktree and `TMPDIR` on the disk, and a routine frees only what its own finished run left. A
+  publication cut short by a full disk is resumed by looking at the remote branch and the pull
+  request first.
+- A routine that enriches records runs after the ones that create them.
 - No workflow stays red on `main`: the session that pushed follows its CI and fixes forward, the
   CI and pull requests routine (`ci-autofix`) takes, once a day, every red run left, whatever
   started it, and the daily health routine reports one still red after that round.

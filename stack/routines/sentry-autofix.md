@@ -26,7 +26,8 @@ A pull request is merged only when its checks **build or test the code it change
 needs the test workflows on the pull request; an iOS fix needs `Build / 📱 iOS` on the pull request
 (`12-ci`); a macOS or other app fix needs that app's build on the pull request. When the repository
 runs no such check on pull requests, the pull request stays open, labelled `sentry`, for the person
-to build and merge; the report says so. Never call a fix verified when nothing built it.
+to build and merge; the report says so. Never call a fix verified when nothing built it, nor on a
+regression test the job's log does not show running.
 
 ## State between nights
 `<data dir>/state.md` (persistent across runs) lists the pull requests opened with their issue and
@@ -73,10 +74,19 @@ person (no check builds it): leave it, list it in the report.
    whose only app frame is `main` share one hash, see `events/{event_id}/grouping-info/`), so do
    not blame the fix, and correct the grouping. A different stack does not prove a different
    cause: without a proven one, the regression stays open and the report says so.
+   Before calling an app fix wrong, or confirmed, find out whether anyone has it: Apple's public
+   catalogue (`https://itunes.apple.com/lookup?bundleId=<bundle>&country=<country>`) gives the
+   version on sale in that country and its date. Match separately the build of the release
+   workflow (its tag's commit count) and the build of the event. One store says nothing of the
+   others, nor of the build a reader installed: when they do not agree, the follow-up stays open.
 3. Fetch the latest event (`/organizations/polyforms/issues/{id}/events/latest/`): stack, message,
    `.context`, tags, release. Find the root cause in the code. Without a confident root cause, do
    not guess: report "to investigate" with the findings.
-4. Look for the same cause elsewhere before the fix is done (the same mechanism in the other
+4. An empty Sentry proves nothing until the logger is known to reach it: where
+   `server/system/logger.ts` does not report `warn` and `error`, count them in Cloud Logging over
+   the period (`severity>=WARNING`, or `WARN` and `ERROR` in the text of plain logs), treat them as
+   issues, and say in the report that the `logger-reaches-sentry` migration is missing.
+5. Look for the same cause elsewhere before the fix is done (the same mechanism in the other
    features, both sides of one piece of data) and fix every place found in the same pull request.
 
 ### User feedback

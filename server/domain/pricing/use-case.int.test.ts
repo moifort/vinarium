@@ -66,6 +66,22 @@ describe('refreshPrices', () => {
     expect(JSON.stringify(stored)).not.toContain('paying')
   })
 
+  test('keeps a reading another pass wrote while the web was answering', async () => {
+    const key = bottle('a')
+    const other = { price: 28, at: new Date('2026-05-31T02:00:00Z') }
+    answer = () => {
+      fake.seed('price-histories', key, { key, readings: [other], lookedUpAt: other.at })
+      return { prices: [30] }
+    }
+
+    await PricingUseCase.refreshPrices(now)
+
+    expect(fake.snapshot('price-histories').get(key)?.readings).toEqual([
+      other,
+      { price: 30, at: now },
+    ])
+  })
+
   test('a replay pays nothing, the next month reads again from the last price', async () => {
     const key = bottle('a')
     await PricingUseCase.refreshPrices(now)

@@ -96,6 +96,9 @@ A newer run of that workflow exists: in progress, watch it (`gh run watch <id> -
 green, the run is `superseded`, nothing to do; red, handle the newer one instead. An open pull
 request, or a commit on the default branch after the red one, that already fixes the cause:
 watch it rather than fix it twice.
+A workflow with no trigger but `workflow_call` never gets a newer run of its own: its next runs show
+under the workflow that calls it. Its red is `superseded` only by a green run of the caller, after
+the fix, whose job is named in the state (`gh run view <caller's run> --json jobs`).
 
 ## 2. Diagnose
 Read the failure: `gh run view <id> --attempt <n> --log-failed` (stale logs survive in
@@ -187,7 +190,8 @@ Only when `daily` is true. For every repository:
    its owner, untouched. Any other branch is **a person's**: never pushed to, rerun, merged or
    opened as a pull request; it is closed or deleted only by the 7-day rule (steps 4 and 5).
 4. **Every other open pull request**, whatever its checks say. Read them all
-   (`gh pr checks <n> --json name,state,bucket,workflow,link`) and the workflows its changes should
+   (`gh pr view <n> --json statusCheckRollup`; an error of `gh` is not a missing check,
+   [04-push](../rules/04-push.md#who-pushes-to-main)) and the workflows its changes should
    trigger. A check is green only when it succeeded: **cancelled, timed out, skipped where the
    change should run it, pending or queued for more than 6 hours, or missing is not green**, like an
    empty check list. For a routine's pull request whose owner is gone:

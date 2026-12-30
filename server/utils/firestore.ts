@@ -218,6 +218,12 @@ export const userBeverageRecordRepository = <T extends { userId: UserId; beverag
     }
   }
 
+  /** The one place every write drops what the request remembers of a record. */
+  const forget = (userId: UserId, beverageId: BeverageId) => {
+    docMap().delete(docId(userId, beverageId))
+    evictFromRequestCache(allCacheKey(userId))
+  }
+
   const findAllByUser = (userId: UserId): Promise<T[]> =>
     memoizedPerRequest(allCacheKey(userId), async () => {
       const snap = await records().where('userId', '==', userId).get()
@@ -287,24 +293,40 @@ export const userBeverageRecordRepository = <T extends { userId: UserId; beverag
     // same request sees them. Search reindexing does exactly that: it rewrites
     // the wine's terms right after a satellite changed.
     save: async (record: T, batch?: WriteBatch): Promise<T> => {
-      const key = docId(record.userId, record.beverageId)
-      const ref = records().doc(key)
+      const ref = records().doc(docId(record.userId, record.beverageId))
       if (batch) batch.set(ref, record)
       else await ref.set(record)
-      docMap().delete(key)
-      evictFromRequestCache(allCacheKey(record.userId))
+      forget(record.userId, record.beverageId)
       return record
+    },
+    /** Changes the record as it is stored now, in one transaction: a `save` built on
+     *  an earlier read puts back what another request changed in between. Firestore may
+     *  replay `change`, so it only computes. */
+    revise: async (
+      userId: UserId,
+      beverageId: BeverageId,
+      change: (stored: T | undefined) => T,
+    ): Promise<T> => {
+      const { id, legacyId } = pairOf(userId, beverageId)
+      const ref = records().doc(id)
+      const revised = await transactionally(async (tx) => {
+        const current = (await tx.get(ref)).data()
+        const changed = change(current ?? (await tx.get(records().doc(legacyId))).data())
+        tx.set(ref, changed)
+        return changed
+      })
+      forget(userId, beverageId)
+      return revised
     },
     // Under the legacy id too, or a record the migration had not moved yet
     // would come back.
     remove: async (userId: UserId, beverageId: BeverageId, batch?: WriteBatch): Promise<void> => {
-      const key = docId(userId, beverageId)
-      for (const ref of [records().doc(key), records().doc(legacyDocId(userId, beverageId))]) {
+      const { id, legacyId } = pairOf(userId, beverageId)
+      for (const ref of [records().doc(id), records().doc(legacyId)]) {
         if (batch) batch.delete(ref)
         else await ref.delete()
       }
-      docMap().delete(key)
-      evictFromRequestCache(allCacheKey(userId))
+      forget(userId, beverageId)
     },
     removeAllByUser: async (userId: UserId): Promise<void> => {
       await deleteAllOwnedBy(records(), userId)

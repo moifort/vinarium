@@ -1,10 +1,6 @@
 package com.polyforms.vinarium.features.scan
 
-import android.Manifest
-import android.app.Activity
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.graphics.Rect
@@ -12,12 +8,7 @@ import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.CaptureResult
 import android.hardware.camera2.TotalCaptureResult
-import android.net.Uri
-import android.provider.Settings
 import android.util.Size
-import androidx.activity.compose.LocalActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
 import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
@@ -55,8 +46,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -65,6 +54,7 @@ import com.polyforms.vinarium.shared.L
 import com.polyforms.vinarium.shared.components.molecules.EmptyState
 import com.polyforms.vinarium.shared.components.styles.VinariumTheme
 import com.polyforms.vinarium.shared.platform.jpeg
+import com.polyforms.vinarium.shared.platform.rememberCameraPermission
 import com.polyforms.vinarium.shared.reportError
 import java.util.concurrent.Executors
 import kotlin.math.log2
@@ -78,15 +68,9 @@ import kotlinx.coroutines.withContext
 private const val LABEL_SIDE = 2400
 private const val SCENE_SIDE = 4032
 
-private fun Context.allowsCamera() = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-
-/** Whether the camera was refused once and Android will still ask. */
-private fun Activity.canShowCameraQuestion() = ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.CAMERA)
-
 /**
  * The live camera, asked for first. It meters and advises on the part of the image where the label
- * stands, and hands back the photo cut to the viewfinder (`CameraView.swift`). Android stops showing
- * its question after two refusals: asking again then opens the app's settings.
+ * stands, and hands back the photo cut to the viewfinder (`CameraView.swift`).
  */
 @Composable
 fun CameraView(
@@ -96,30 +80,12 @@ fun CameraView(
     /** Receives the photo, sized for the reading. */
     onCapture: (ByteArray) -> Unit,
 ) {
-    val context = LocalContext.current
-    val activity = LocalActivity.current
-    var granted by remember { mutableStateOf(context.allowsCamera()) }
-    var refused by remember { mutableStateOf(false) }
-    // Asked again from the page, and whether Android could still show its question then.
-    var couldAskAgain by remember { mutableStateOf<Boolean?>(null) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        granted = it
-        refused = !it
-        if (!it && couldAskAgain == false && activity?.canShowCameraQuestion() == false) {
-            activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", activity.packageName, null)))
-        }
-        couldAskAgain = null
-    }
-    // Back from the settings, where the camera may have been allowed.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (!granted) granted = context.allowsCamera() }
-    LaunchedEffect(Unit) { if (!granted) ask.launch(Manifest.permission.CAMERA) }
-    SideEffect { state.isRefused = refused && !granted }
-    if (granted) return LiveCamera(state, hasViewfinder, onCapture)
-    if (refused) VinariumTheme(dark = true) {
-        EmptyState("camera.fill", L("Caméra indisponible"), L("Autoriser l'accès à la caméra dans les réglages permet de scanner une étiquette."), L("Autoriser"), {
-            couldAskAgain = activity?.canShowCameraQuestion()
-            ask.launch(Manifest.permission.CAMERA)
-        })
+    val permission = rememberCameraPermission()
+    LaunchedEffect(Unit) { if (!permission.isGranted) permission.request() }
+    SideEffect { state.isRefused = permission.isRefused }
+    if (permission.isGranted) return LiveCamera(state, hasViewfinder, onCapture)
+    if (permission.isRefused) VinariumTheme(dark = true) {
+        EmptyState("camera.fill", L("Caméra indisponible"), L("Autoriser l'accès à la caméra dans les réglages permet de scanner une étiquette."), L("Autoriser"), permission.request)
     }
 }
 

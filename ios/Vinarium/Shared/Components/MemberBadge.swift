@@ -46,7 +46,7 @@ struct MemberTagLine<Content: View>: View {
     VStack(alignment: .leading) {
         MemberBadge(name: "Marie")
         MemberTagLine(name: "Marie") {
-            Text("2022 \u{2022} Bandol")
+            Text(verbatim: "2022 \u{2022} Bandol")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }

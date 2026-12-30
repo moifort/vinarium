@@ -168,6 +168,7 @@ final class CameraViewController: UIViewController {
         guard captureSession.isRunning, !state.isShooting else { return }
         state.isShooting = true
         Task {
+            // never cancelled: nobody keeps this task, and it waits ten turns at most.
             for _ in 0..<10 where camera?.isAdjustingFocus == true || state.guidance == .moving {
                 try? await Task.sleep(for: .milliseconds(50))
             }

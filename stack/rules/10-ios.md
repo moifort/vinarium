@@ -67,6 +67,12 @@ Features/{Domain}/
   domain function; formatting a line is a pure function on the model.
 - No singleton read in a component: app services are read by the screen and passed down, or
   injected through the environment.
+- **A loop that waits asks whether its task was cancelled.** Once the view is gone,
+  `try? await Task.sleep` returns at once and the loop holds the main thread: test
+  `Task.isCancelled` in its condition, or let `try await` throw. `bun run ios:components` refuses the
+  loop that does neither; `// never cancelled: <why>` above it accepts one nothing can cancel.
+- **What the person did during a wait stays.** A page that reloads after a slow call merges the answer
+  into the current state: a heart given meanwhile is still there. A test toggles it during the wait.
 
 ## Loading and failures
 
@@ -97,6 +103,12 @@ page**, versioned (bump when the type changes shape; an older file is ignored), 
 sign-out and account deletion. The refresh that follows animates rows into place. Images are
 cached by what they are, not by their signed URL. No normalised client cache beyond this.
 
+**The first frame reads and decodes no picture from disk.** That synchronous read is for a small file of
+rows. A blurred background or a wall of covers shows at once what memory holds, else its placeholder,
+then reads and decodes off the main actor and fades in; one the person opens often is prepared a few
+seconds after launch. No `UIImage(contentsOfFile:)` nor `Data(contentsOf:)` in a `body`, in the `init`
+of a view or on the main actor.
+
 ## Pagination
 
 Long lists load by **cursor, never offset**: an offset shifts under a list that changed between
@@ -112,6 +124,13 @@ a pattern to copy, not a requirement.
 Every mutation goes through one helper that posts a single data-changed notice once the write
 landed, carrying what changed when it is one row. Only screens listen; a page never subscribes.
 Coming back to a tab asks nothing once the server has answered.
+
+## Signing out leaves nothing of the account
+
+Signing out, or deleting the account, cancels the local reminders that carry the reader's data,
+ends the Live Activities and empties the widgets, beside the snapshots. Nothing is scheduled again,
+at launch or from a local journal, while nobody is signed in. A generic notification that names
+nothing of the account may stay. Unit test: sign out, then relaunch, nothing pending.
 
 ## Previews and tests
 
@@ -225,13 +244,18 @@ bun run ios:build
 
 ## Physical device
 
-The install on the person's phone closes a task that touched the app, once the screenshot of the
-change is approved, never before:
+The install on the person's phone closes a push, not a task: one install for everything the push
+carried, by the session that pushed, without asking.
 
-- **App only**: install right away, before any push. The phone talks to production, which has
-  not changed.
-- **Backend and app**: install after the push, once the Deploy workflow is green. Installing
-  earlier ships an app against a server that does not have its changes yet.
+- **The push started a Deploy**: install once it is green. Installing earlier ships an app against
+  a server that does not have its changes yet.
+- **It started none** (the app alone changed): install right after the push.
+- **A phone that does not answer** is said in the report, with what is left to install. The push
+  itself is done.
+
+A session that has not pushed installs only when the person asks for it, or to capture a screen
+they validate. It says so when `main` holds server changes that wait: the app would run against
+a server that lacks them.
 
 A build behind `origin/main` never goes on the phone: the install scripts run
 `scripts/require-current-main.sh` first, which refuses while the checkout lacks a commit of

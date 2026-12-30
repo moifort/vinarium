@@ -90,10 +90,18 @@ Complete the local objective independently. At every intervention, including sch
 review lessons about architecture, performance, cost, failures, notifications, delivery and tooling.
 Keep product facts in the project. Compare reusable findings with existing rules, open proposals
 and rejected decisions. Propose only a new or materially changed improvement. Include scope,
-evidence, risk, verification and an upgrade path in the report. Ask for explicit approval of the
-rule without waiting to finish the task. Silence grants nothing. Only approved changes enter
-the shared package, with tests, a template for new installs and a checked migration or an
-explicit reason existing installations need none. Release permission is separate.
+evidence, risk, verification and an upgrade path.
+
+**A proposal is sent, never asked about in the conversation.** In a project the private supervisor
+follows, every session, interactive ones included, sends it to the supervisor's inbox and names its id
+in one line of the final answer. The person decides all of them once a day, in one list. A session that
+cannot reach the inbox says so and gives the proposal in its report. A real blocker of the task is not
+a proposal: it is raised at once. A project without a supervisor has no list: the proposal goes in the
+report, with the request to approve it, and the task ends without waiting for the answer.
+
+Silence grants nothing. Only approved changes enter the shared package, with tests, a template for
+new installs and a checked migration or an explicit reason existing installations need none. Release
+permission is separate.
 
 ## "Remember this" means this package
 
