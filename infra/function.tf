@@ -24,10 +24,13 @@ locals {
     NITRO_SELF_URL      = local.self_url
     NITRO_ADMIN_CALLERS = join(",", local.admin_callers)
     # Public, not credentials: the app's App Store id is printed on its store
-    # page, and a Firebase uid names an account without opening it. Plain
-    # environment variables, so Secret Manager holds only real secrets.
+    # page, a Firebase uid names an account without opening it, and a Sentry
+    # DSN is a public ingest endpoint (embedded in plaintext in the mobile
+    # apps). Plain environment variables, so Secret Manager holds only real
+    # secrets.
     NITRO_PREMIUM_USER_IDS = var.premium_user_ids
     NITRO_TEST_USER_EMAILS = var.test_user_emails
+    NITRO_SENTRY_DSN       = var.sentry_dsn
     # The private bucket holding wine attachments (see storage.tf).
     NITRO_ATTACHMENTS_BUCKET = google_storage_bucket.attachments.name
   }
