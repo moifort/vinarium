@@ -4,8 +4,11 @@ The routine plays the iOS scenarios on the Mac hub's iPhone 17, repairs what is 
 whole green suite. What the scenarios cover and how the stack is built: [docs/e2e.md](../e2e.md).
 The report is in French.
 
-Everything a run touches is local and thrown away: Firebase emulators, the Nitro server, a stubbed
-scan. Production is never reached and no model is called, so a replay costs nothing.
+The scenarios are local and thrown away: Firebase emulators, the Nitro server, a stubbed scan. One short
+flow then checks production, from an account's creation to its deletion, with no invitation and in under
+three minutes. It runs once `~/Code/.vinarium-e2e.env` exists on the Mac with its account's email and
+password; without it the run skips it, and the report says production was not checked. No model is called,
+so a replay costs nothing.
 
 ## Access
 
@@ -64,12 +67,12 @@ secret, an access, a new cost, a change on the Mac itself. The report names that
 ## Limits
 
 - Never drive the interface by hand, never another simulator, never a runtime download.
-- Never a tag, a release, a manual deployment or a write in production.
+- Never a tag, a release, a manual deployment or a write in production, the short flow's own account apart.
 - The repository is public: no address, account, capture or raw log in a commit or a pull request.
 
 ## Report
 
-The verdict first, then each scenario with its time, the commit played, where it was played (hub or
+The verdict first, whether production was checked, then each scenario with its time, the commit played, where it was played (hub or
 GitHub), what was flaky, what was repaired with its pull request, and a scenario 1.5 times slower than
 in the previous runs of `$K/runs`.
 
