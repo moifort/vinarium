@@ -1,17 +1,12 @@
 locals {
   secret_values = {
     google-api-key = var.google_api_key
-    sentry-dsn     = var.sentry_dsn
   }
 
-  # Secret Manager rejects empty payloads, so we drive iteration off a
-  # non-sensitive set of secret IDs and skip an optional one (sentry-dsn) when
-  # its value is empty. Iterating a map of sensitive values would propagate
-  # sensitivity into for_each keys, which Terraform forbids, hence nonsensitive().
-  secret_ids = toset(compact([
-    "google-api-key",
-    nonsensitive(var.sentry_dsn) != "" ? "sentry-dsn" : "",
-  ]))
+  # Secret Manager holds only real credentials (each active version beyond the
+  # billing account's free six is billed). Public ingest keys such as the
+  # Sentry DSN ride plain environment variables in function.tf instead.
+  secret_ids = toset(["google-api-key"])
 }
 
 resource "google_secret_manager_secret" "this" {

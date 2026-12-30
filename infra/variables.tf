@@ -111,9 +111,8 @@ variable "google_api_key" {
 }
 
 variable "sentry_dsn" {
-  description = "Sentry DSN for error reporting and tracing (empty disables Sentry). Exposed to the function as NITRO_SENTRY_DSN, read via runtimeConfig in the Nitro plugin. The plugin also skips Sentry entirely in dev builds, so this only ever takes effect in the deployed function."
+  description = "Sentry DSN for error reporting and tracing (empty disables Sentry). Public ingest endpoint exposed to the server as NITRO_SENTRY_DSN (plain env var, not Secret Manager), read via runtimeConfig in the Nitro plugin. The plugin skips Sentry in dev builds."
   type        = string
-  sensitive   = true
   default     = ""
 }
 
