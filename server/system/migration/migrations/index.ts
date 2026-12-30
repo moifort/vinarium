@@ -14,6 +14,7 @@ import { migration0012 } from './0012-journal-grid-cellar'
 import { migration0013 } from './0013-admin-metrics'
 import { migration0014 } from './0014-wine-facts'
 import { migration0015 } from './0015-wine-facts'
+import { migration0016 } from './0016-wine-facts'
 
 export const migrations: Migration[] = [
   migration0001,
@@ -31,4 +32,5 @@ export const migrations: Migration[] = [
   migration0013,
   migration0014,
   migration0015,
+  migration0016,
 ]

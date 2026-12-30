@@ -12,6 +12,7 @@ mock.module('~/system/firebase', () => ({ db: fakeDb }))
 const { DashboardQuery } = await import('~/domain/dashboard/query')
 const { DashboardCommand } = await import('~/domain/dashboard/command')
 const { CellarCommand } = await import('~/domain/cellar/command')
+const { CellarUseCase } = await import('~/domain/cellar/use-case')
 
 const userId = 'user-1' as UserId
 const currentYear = new Date().getFullYear()
@@ -456,7 +457,7 @@ describe('DashboardQuery.view', () => {
   test('taking a bottle out drops its price from the total value', async () => {
     seedDashboardData()
 
-    await CellarCommand.removeBeverage(userId, 'w1' as BeverageId)
+    await CellarUseCase.removeBottle(userId, 'w1' as BeverageId)
     const view = await DashboardQuery.view(userId)
 
     // The wine stays in the library, its price leaves the cellar with the bottle.
@@ -612,7 +613,7 @@ describe('DashboardQuery.projected (read model)', () => {
     expect(first.bottleCount).toBe(1)
     expect(first.rebuy).toMatchObject([{ id: 'w2' }])
 
-    await CellarCommand.removeBeverage(userId, 'w1' as BeverageId)
+    await CellarUseCase.removeBottle(userId, 'w1' as BeverageId)
     await DashboardCommand.stamp(userId, new Date(`${currentYear}-06-15T10:01:00.000Z`))
 
     const rebuilt = await DashboardQuery.projected(

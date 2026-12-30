@@ -148,6 +148,13 @@ describe('addCase', () => {
       expect([collection, fake.snapshot(collection).size]).toEqual([collection, 1])
   })
 
+  test('writes the whole case in one batch, so a failure never leaves part of it', async () => {
+    await addCase(6)
+
+    expect(fake.directWrites).toEqual([])
+    expect(fake.batches.filter(({ commits }) => commits > 0)).toHaveLength(1)
+  })
+
   test.each([0, 61])('refuses a case of %d bottles', async (bottles) => {
     expect((await addCase(bottles)).errors?.[0]?.extensions?.code).toBe('BAD_USER_INPUT')
     expect(fake.snapshot('beverages').size).toBe(1)

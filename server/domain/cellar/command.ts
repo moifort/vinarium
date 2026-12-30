@@ -138,38 +138,52 @@ export namespace CellarCommand {
     const occupant = await occupantOf(userId, cellar, place)
     if (occupant && occupant.beverageId !== beverageId) return 'position-occupied' as const
 
+    // One batch: no bottle stands in a cellar without its entry in the journal.
     const now = new Date()
-    const entry = await repository.save({
-      userId,
-      beverageId,
-      cellarId: cellar.id,
-      ...place,
-      createdAt: now,
-      updatedAt: now,
+    return await atomically(async (batch) => {
+      const entry = await repository.save(
+        {
+          userId,
+          beverageId,
+          cellarId: cellar.id,
+          ...place,
+          createdAt: now,
+          updatedAt: now,
+        },
+        batch,
+      )
+      await JournalCommand.bottleIn(
+        userId,
+        { type: 'in', beverageId, ...journaled(cellar, entry), date: now },
+        batch,
+      )
+      return entry
     })
-    await JournalCommand.bottleIn(userId, {
-      type: 'in',
-      beverageId,
-      ...journaled(cellar, entry),
-      date: now,
-    })
-    return entry
   }
 
   // Remove a bottle from the shared grid. Any member may remove any bottle, but
   // the cellar doc and the journal 'out' belong to the bottle's owner. Returns
-  // the owner so the use-case can attribute a gift to them.
-  export const removeBeverage = async (actorId: UserId, beverageId: BeverageId) => {
+  // the owner so the use-case can attribute a gift to them. Enlisted in the caller's
+  // batch: a bottle gone without its reason could not be removed again to record it.
+  export const removeBeverage = async (
+    actorId: UserId,
+    beverageId: BeverageId,
+    batch: WriteBatch,
+  ) => {
     const scope = await HouseholdQuery.cellarScope(actorId)
     const existing = await repository.findByForUsers(scope.memberIds, beverageId)
     if (!existing) return 'not-in-cellar' as const
-    await JournalCommand.bottleOut(existing.userId, {
-      type: 'out',
-      beverageId: existing.beverageId,
-      ...journaled(await CellarQuery.holding(actorId, existing), existing),
-      date: new Date(),
-    })
-    await repository.remove(existing.userId, beverageId)
+    await JournalCommand.bottleOut(
+      existing.userId,
+      {
+        type: 'out',
+        beverageId: existing.beverageId,
+        ...journaled(await CellarQuery.holding(actorId, existing), existing),
+        date: new Date(),
+      },
+      batch,
+    )
+    await repository.remove(existing.userId, beverageId, batch)
     return { ownerId: existing.userId }
   }
 
