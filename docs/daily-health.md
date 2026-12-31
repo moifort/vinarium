@@ -310,9 +310,25 @@ In French, short.
 2. Four sections, each in plain words:
    - **Coûts**: yesterday's total and per service, against the 7-day average.
    - **Performances**: p50 / p95 / p99, 5xx rate, instances, cold starts.
-   - **Activité**: users, active users, subscribers, requests, devices, content added, trend.
+   - **Activité**: the two tables below, then the trend in one line, with the devices and the builds seen.
    - **Monitoring**: CI, Deploy, and a table of every scheduler job.
 3. **Corrigé**: commit hashes and the CI result per workflow.
 4. **À décider**: the proposals that need the user.
 
-If nothing is wrong, say so in a few lines.
+**The two activity tables are in the report itself, on a quiet day too**, never replaced by a sentence:
+
+1. Accounts, one row per figure: total, new since the previous report, new this month, subscribers,
+   on trial, active in 24 hours, active in 7 days.
+2. Use, one row per day over 8 days: active accounts, requests of the published app, mutations,
+   requests of development builds, wines added.
+
+- The active accounts per day are the sign-ins of Firebase Auth (section 3), and the report names that
+  source. Its days are in UTC. It counts accounts per day, so the 7-day figure is "not measured": the
+  days added together would count one person several times.
+- Nothing tells a trial from a paid subscription in an aggregate: "on trial" is "not measured". The
+  subscribers of the month include the trials.
+- A figure without a source says "not measured", never zero, and a day still running says so.
+- Totals only: no identifier, name, email or IP address. The test account of the short production
+  journey is created and deleted each night: say that the sign-ins include it.
+
+If nothing else is wrong, say so in a few lines under the tables.
