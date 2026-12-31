@@ -46,6 +46,15 @@ trigger included: the cadence is the fallback time.
   ".e2e"`, its own launcher name and Firebase app, signed with the debug key Firebase trusts),
   built by Build Android on every push to `main` and on demand, kept as the artifact
   `<app>-e2e-apk`. The owner's own install on the phone is never opened, read or touched.
+- **The owner's app on the same phone is one "back" away.** Both apps show the same words: a flow that ends
+  on a launch leaves the next one to press back on an app still opening, which uncovers the owner's, and
+  the journeys go on in it. So, on a phone that carries both:
+  - a flow never ends on `launchApp` without waiting for a screen of the app, and a test that reads every
+    flow refuses one that does;
+  - a runner of the project's own reads which app is in front (`dumpsys window`, the focused window) before
+    each read and each touch. Another app: it brings the test app back, and nothing of the other is
+    returned; the other still in front, the flow fails. Its test plays both;
+  - the standard Maestro CLI has no such guard: a project that runs it alone says so in the report.
 - **Test accounts, against production.** Two test Google accounts, both on the phone (added
   once by the person, who types their passwords; the routine never does). **B is permanent**
   and holds a one-time copy of a real reader's library (a dry-run-first script with the
@@ -55,16 +64,16 @@ trigger included: the cadence is the fallback time.
   sign-up and deletion are tested too. Switching account is a tap in Google's account picker.
   Since A comes back under a new uid, the server knows the test accounts by **sign-in email**
   (`TEST_USER_EMAILS`): Premium from their first request, left out of the admin metrics and of
-  the daily-health activity. B takes part in the nightly passes like any subscriber (a few
-  cents a month), so A's journeys over B's shelves find its recommendations filled.
-- **What the flows may cost.** Nothing after the first night. A flow calls only the paths that
-  call no paid API (a book typed in by hand), or a call paid once for every reader and kept:
-  the scan flow sends the same image bytes every night, so the server's scan cache answers
-  after that; a page the model describes once for everyone (an announced volume, a person) is
-  opened only on one fixed entry, never "the first" of a list that moves. A page that would
-  build a shared catalogue for a name typed by the test (an uncatalogued series) is never
-  opened, and nothing the test does may write to a shared catalogue. Count it in the commit
-  that adds a flow (CLAUDE.md, "Paid API calls").
+  the daily-health activity. Both stay out of the scheduled passes, B included: a pass over the
+  subscribers would pay for them ([09-backend](../rules/09-backend.md#end-to-end-tests-pay-nothing)). A journey that
+  needs recommendations on B's shelves gets fixed ones.
+- **What the flows may cost.** Nothing, the first night included: the server refuses every paid call of a
+  test account at one point, and answers a fixed content where a journey needs one
+  ([09-backend](../rules/09-backend.md#end-to-end-tests-pay-nothing)). Until the project has that refusal, a flow
+  opens no path that leads to a paid call, and the report says it is missing. Whatever the server refuses, a
+  flow opens a page made for everyone (an announced volume, a person) on one fixed entry, never "the
+  first" of a list that moves, and nothing the test does may write to a shared catalogue. A flow added
+  says in its commit which paid steps it goes by, and that none is called.
 - **What a test account cannot reach.** Test accounts are Premium by email, so a subscription
   wall or a quota gate is captured through the debug build's previews (an intent extra), on
   fixture data, and its live counterpart (the Premium sheet, restoring purchases) checked as
@@ -99,13 +108,17 @@ trigger included: the cadence is the fallback time.
   system keys off, camera permission revoked (no paid scan), a seed taken from the date so a
   crash replays; a crash or an ANR fails the night with its stack. Every picture it leaves in
   the gallery (a random gesture can take a system screenshot) is deleted right after it: a
-  journey that picks the newest photo would otherwise scan it the next night, and pay.
+  journey that picks the newest photo would otherwise scan it the next night.
 - **One failure counts once.** With `stopApp: false`, a sheet a failed flow left open fails every flow
   after it. Each flow starts by closing what is open, or relaunches the app; the closing of the
   sheet itself is checked in the flow it belongs to, so that this hides no defect.
 - **The cleanup has its own verdict.** The script logs the exit code of the deletion of A by itself, and
   exits non-zero when either the journeys or the cleanup failed: a code added up says "A was not
   deleted" when three journeys failed and the deletion went well.
+- **A script that calls `adb shell` closes its standard input** (`exec </dev/null` at its top), unless it
+  reads it on purpose: `adb shell` reads it to the end, and swallows the rest of a command given through
+  `bash -s`. The exit code after it is then never printed, and a red run answers 0. Checked on a red suite
+  too: its `exit 1` shows.
 - **A flow touches a name, never a point.** A button found by its position has no accessible name: it
   gets one (rule 19-android on Android, the accessibility rule of 10-ios on iOS). Two rows whose labels differ only by
   case, or a counter and the row below it, are told apart by an id (`testTagsAsResourceId`), once
@@ -142,8 +155,8 @@ Android run, as a second task of this routine (`<app>-e2e-ios`, 5:45, Opus).
   a report only for what needs the person: a product choice, a secret, an access, a new cost.
 - **A simulator shared with other projects** holds their photos too, some dated later than the
   test's own: the e2e build finds its test photo by what it is (its size), never as the newest, and
-  the suite stops before the scan, with a clear message, when it is not there. An unknown photo is
-  never kept by the scan cache, so each night pays for it. The library itself is never emptied.
+  the suite stops before the scan, with a clear message, when it is not there: another photo would not
+  get the fixed answer. The library itself is never emptied.
 - **A failure is read before it is looked at**: `screen-hierarchy/*.json` gives the texts on screen, and
   `device-simulator.log` the size and the duration of each request. Take the useful lines only
   (the log reaches 30 MB and may hold identifiers) and delete the copy. A picture comes after.

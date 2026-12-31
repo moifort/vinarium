@@ -94,6 +94,10 @@ Aggregate figures only: never a name, an email, a user id or an IP address in th
 - Per day over 8 days, from the API request logs: requests, mutations (from the `operation served`
   lines), distinct devices (approximated by distinct `remoteIp`), app builds seen (first token of
   `httpRequest.userAgent`), 5xx count.
+- Active accounts, per day over 8 days, in 24 hours and in 7 days: distinct accounts, by the source the
+  project has (the `userId` of the `operation served` lines without the debug and end-to-end builds, else
+  the sign-ins of Firebase Auth), which the report names. Counted, never listed. No source: "not
+  measured", never zero.
 - Content added in 24 hours and 7 days: a count aggregation (`runAggregationQuery`) on the app's
   main content collection, on its creation date field.
 - Say plainly whether activity is rising, stable or falling, and whether a drop looks like an
@@ -179,7 +183,17 @@ deprecations). One that missed two cadences is a finding at the top of the repor
 ## 5. Report (short)
 One-line verdict first (all fine / fixed / action needed from you). Then Costs (yesterday's total
 and per service versus the 7-day average), Performance (p50, p95, 5xx, instances), Activity
-(users and new users, sessions when the project measures them, requests, devices, content added,
-trend), Data (each check: today, yesterday, of which in 48 h, and the cause of any rise), Monitoring
+(the two tables below, then the trend in one line), Data (each check: today, yesterday, of which in
+48 h, and the cause of any rise), Monitoring
 (CI, Deploy, and a table of every scheduler job: schedule, state, last run, status, runs over 8
 days). Then "Fixed" (hashes, CI result per workflow) and "To decide".
+
+**The two activity tables are in the report itself, on a quiet day too**, never replaced by a sentence:
+
+1. Accounts, one row per figure: total, new since the previous report, new this month, premium, on trial,
+   active in 24 hours, active in 7 days.
+2. Use, one row per day (`Europe/Paris`) over 8 days: active accounts, requests of the published app,
+   mutations, requests of development builds, content added. Sessions when the project measures them.
+
+A figure the project does not record says "not measured", never zero, and a day still running says so.
+Totals only: no identifier, name, email or IP address. The test accounts are left out, or said to be in.

@@ -143,6 +143,14 @@ patched), and pure functions on models. Never a test of a SwiftUI `body`. A cach
 a no-cache option in tests. The unit test target runs in `build-ios`: before every release, and by
 hand at any time ([12-ci.md](12-ci.md#rules)).
 
+**In a UI test (XCUITest), the keyboard is given back to the field before a button is tapped.** Typing
+probably folds the keyboard on screen, as a hardware one does, and the next tap brings it back and moves the
+button: the tap is lost now and then. One shared function types, checks the field's value, then taps the
+field; every page goes through it. The caret may have moved, so nothing more is typed there without placing
+it again. Never a second tap on the button, which would hide a real defect, and no assertion is removed.
+The script that runs the suite exports the captures of a scenario green on its second try too, or the
+cause of the first is lost.
+
 ## Design conventions
 
 - Screens showing the same kind of object compose the same shared parts (the read-only header,

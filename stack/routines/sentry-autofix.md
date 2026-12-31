@@ -62,6 +62,22 @@ checked as above: merge (`gh pr merge <n> --squash --delete-branch`), then step 
 fix round as in step 3, or close it with the reason if the cause is not clear. Waiting for the
 person (no check builds it): leave it, list it in the report.
 
+## 1b. Fixes not on sale yet
+An app issue resolved in the next release leaves `is:unresolved` at once, while readers keep the build
+without the fix for days: it can grow unseen. When resolving one, write in the state the commit of the fix,
+its `count`, its number of people and its events per day over the 7 days before. Each night, until a build
+holding the fix is on sale (step 2.2 says how to know), read the issue again by its id:
+
+| What arrives | What to do |
+|---|---|
+| On a build without the fix, under the thresholds | One line of figures in the report, nothing else |
+| Without the fix, same stack, above a threshold: in 24 h, at least 10 events **and** more than 3 times the noted average, or 5 new people | The issue stays resolved, the fix exists. The report opens on it: events, people, build, and the proposal to bring the release forward. The person decides |
+| Without the fix, above a threshold, another stack | The grouping hides another problem: reopen the issue, treat it as new |
+| A single event on a build that holds the fix | Reopen the issue, the fix is examined again |
+
+Never a release started by this routine. The thresholds are a judgement, not a measure: starting values,
+to be looked at again with the person after a month (from 2027-01-29).
+
 ## 2. Issues
 1. Per project: `GET /projects/polyforms/{slug}/issues/?query=is:unresolved&statsPeriod=14d&sort=freq`.
    Keep issues with events in the last 7 days. Skip external or transient causes (timeouts,
@@ -86,7 +102,18 @@ person (no check builds it): leave it, list it in the report.
    `server/system/logger.ts` does not report `warn` and `error`, count them in Cloud Logging over
    the period (`severity>=WARNING`, or `WARN` and `ERROR` in the text of plain logs), treat them as
    issues, and say in the report that the `logger-reaches-sentry` migration is missing.
-5. Look for the same cause elsewhere before the fix is done (the same mechanism in the other
+5. **Before reporting nothing**, prove that events still arrive, per project that sends traces, read only:
+   - `GET /organizations/polyforms/stats_v2/` over 24 h (`category=transaction`, grouped by `outcome`):
+     accepted transactions of the server are not zero;
+   - `GET /organizations/polyforms/events/` with `dataset=spans` and `is_transaction:true` (the datasets
+     `transactions` and `discover` answer 410): the last version of the app seen, the scheduled jobs seen
+     with their status, and the transactions whose `span.status` is not `ok`.
+
+   Traces are sampled at 10 %: a run absent from the dataset never proves it did not happen, counts are
+   extrapolated, and `ok` does not say the job wrote anything. Ask for the transaction names, statuses and
+   dates only: a span's description may hold an address, so none is printed or copied. A read that failed
+   is "not verified", never "no error".
+6. Look for the same cause elsewhere before the fix is done (the same mechanism in the other
    features, both sides of one piece of data) and fix every place found in the same pull request.
 
 ### User feedback
@@ -162,7 +189,9 @@ kept open because its cause is still being investigated.
 
 ## Report (short, scannable)
 New user feedback first: bugs fixed, then requests to validate, with the question to answer.
-Nothing found and nothing fixed: one line, plus any access problem. Otherwise per project: issues
+Nothing found and nothing fixed: one line, with what proves events still arrive (step 2.5), the fixes not
+on sale yet, and any access problem. Otherwise per project: issues
 examined, fixed (short id, root cause in one sentence, pull request, CI and `main` status, merged,
-resolved), ignored until the next occurrence (reason), waiting for the person (pull requests no
-check builds), skipped (reason), to investigate (leads). Access problems at the end.
+resolved), fixed and not on sale yet (step 1b, one line each), ignored until the next occurrence
+(reason), waiting for the person (pull requests no check builds), skipped (reason), to investigate
+(leads). Access problems at the end.

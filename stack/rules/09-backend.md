@@ -192,7 +192,8 @@ model**, one document per reader (and per variant: a format, a language), and re
   stamped, once the removal succeeded: their cache dates from before they joined. An account
   deleted stamps the shared scope while a member remains, and leaves no stamp behind when none does.
   One test for each, and one for the last member.
-- **An end-to-end run warms nothing.** For a request of the e2e build, the stamp is written as ever,
+- **An end-to-end run warms nothing**, and pays for nothing
+  ([below](#end-to-end-tests-pay-nothing)). For a request of the e2e build, the stamp is written as ever,
   and neither the task that only rebuilds ahead of time nor the usage analytics are sent. A task
   whose result a test checks still runs.
 - The read model holds the reader's data: the account deletion deletes it and its stamp.
@@ -237,6 +238,29 @@ Deploy workflow mints a token through the IAM Credentials API. A static bearer i
 is readable by every viewer of the project: never one. A dev server sets neither variable, so its
 admin routes refuse everybody.
 
+## End-to-end tests pay nothing
+
+For a project whose test accounts (`TEST_USER_EMAILS`) run on a real server: **no paid call, to a model or
+to any other billed service, leaves during an end-to-end test**, scheduled passes included.
+
+- **One refusal, where the paid call leaves**: the client of the paid service, or the counter every paid
+  step goes through, never a guard in each function. The next function added would forget it.
+- **It knows the reader behind the call**, by the account and not by the build alone, and a real reader is
+  never refused. A call without a reader (a scheduled pass) is not a test's: the next point covers it.
+- **The test accounts keep their paid access and leave the scheduled passes.** Their entitlement carries a
+  source of its own (`source: 'test'`): `planOf()` still answers `premium` in the journeys, and the list of
+  subscribers a pass goes over leaves that source out, permanent test account included. An entitlement
+  written before under another source is reclassified at its next check. A real tester is never put in
+  `TEST_USER_EMAILS`.
+- **A journey that needs an answer gets a fixed one**, served at the same point: a scan, a description, a
+  list of recommendations.
+- **A refusal is never kept as an absence.** What a test account was refused is not written to a shared
+  catalogue or cache as "not found": the next real reader would find nothing.
+- Tests: with a test account, each operation that leads to a paid step leaves the paid client uncalled, and
+  the test fails when one is called; a real reader's call goes through; a refusal leaves the shared
+  document as it was; a test account is `premium` and absent from the subscribers of a pass. In production,
+  the usage lines of a whole night of tests count none from a test account.
+
 ## Observability
 
 Never `console.*` (`bun lint`'s `no-console` refuses it under `server/`, tests excepted). One logger per
@@ -248,11 +272,17 @@ component, `createLogger(tag)`. Three levels with a meaning:
 | `warn` | Recovered, but a human should look one day (a fallback taken, a limit approached) | Yes |
 | `info` | Expected, including expected failures: a third-party 503, an item a provider lacks, a cancelled request. Counted, never alerted | No |
 
-A caught-and-recovered failure is logged at the level its meaning says, never swallowed. An
+A caught-and-recovered failure is logged at the level its meaning says, never swallowed: a write
+Firestore refused in silence leaves a cache empty, and the paid call behind it is paid again.
+`bun run rules:check` refuses a `.catch` with an empty body under `server/`, tests excepted, unless an
+`// ignored: <why>` comment inside it or right above gives the reason (a cache warmed ahead). An
 expected failure logged as `warn` creates a Sentry issue nobody can fix and trains the triage
 routine to ignore warnings. Keep the message
 constant and pass the rest apart (`logger.warn('cover lookup failed', { error, isbn13 })`), so
-Sentry groups one problem into one issue and keeps the stack. Sentry activates only in a built
+Sentry groups one problem into one issue and keeps the stack. **A line without an error is grouped by
+its logger and its message** (`reportToSentry` sets the fingerprint): the stack Sentry joins to it is the
+logger's own, the same for all, and unrelated warnings would share one issue. A value inside the message
+would open one issue per value. Sentry activates only in a built
 bundle with its DSN set, never in local development. The logger's extras appear under `.context`
 in the event.
 
@@ -260,6 +290,20 @@ What a person typed (a name, a note) goes under `typed`
 (`logger.warn('enrichment failed', { error, typed: { name } })`): it stays in our own logs and never
 reaches Sentry. A failure logged and then thrown to a caller that logs it is reported twice: log it
 once, where it is handled. A call anyone can forge (a public webhook) is refused at `info`.
+
+**A store's server notification leaves one line, whatever became of it.** The webhook answers 200 to one it
+applied and to one it set aside, so without a line nobody can say whether a renewal was recorded. At
+`info`, with the type, the subtype and the outcome (applied, unknown account, no subscription), never the
+account, the token nor the transaction. At `warn`, an account not synchronised yet would raise an alert
+nobody can fix. An integration test plays the three and reads the lines.
+
+**A reader refused leaves one line, with its reason alone.** The app is told 401 whatever happened, and
+firebase-admin gives one code to a forged token and to Google's keys it could not download: without a
+line, a failure of ours that signs everybody out looks like nothing. `server/middleware/auth.ts` logs
+`reader refused` at `info` with `missing-token`, `expired`, `invalid`, `certificates-unavailable` or
+`unrecognised`, never the token, the account nor the library's message. One test per reason, on the
+library itself: its wording is no contract. Answering anything else than 401 is the person's decision,
+once both apps are known to handle it.
 
 **One log line per GraphQL operation.** The `operationMetrics` plugin (`server/plugins/02-graphql.ts`)
 logs `operation served` at `info` with the operation name, its type, `durationMs`, and the
@@ -298,6 +342,10 @@ Three suffixes, three CI workflows, co-located with the code:
   passes its 5 s in CI, and never bills a paid API. Loopback (a local server, an emulator)
   passes. The fix is a mock of the module that asks, never a host allowed in the guard; a suite
   that exercises a real third party on purpose is a script outside `bun test`.
+- **A test of a time budget moves the clock itself**: for code that compares `Date.now()` to a budget or a
+  deadline, `setSystemTime`, put back in `afterEach`. A few real milliseconds pass on an idle machine and
+  fail on a busy one. It moves neither `setTimeout` nor `performance.now()`: code that reads those takes
+  its clock as a parameter. The test still fails once the comparison is removed.
 - Read budgets are asserted with the split counters `docReads` and `queryReads`, never the total.
 - **The read budget of a key screen is asserted on the query the app sends**: the test reads the
   app's own `.graphql` operation with its fragments, or fails when a field of them is missing from
