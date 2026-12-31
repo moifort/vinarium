@@ -37,8 +37,11 @@ export const Producer = (value: unknown) => {
   return make<ProducerType>()(v)
 }
 
+// Kept, not built on each call: a list checks one note per bottle.
+const notesSchema = z.string().min(1)
+
 export const Notes = (value: unknown) => {
-  const v = z.string().min(1).parse(value)
+  const v = notesSchema.parse(value)
   return make<NotesType>()(v)
 }
 
