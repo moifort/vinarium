@@ -468,7 +468,9 @@ final class WineDetailGalleryTest: XCTestCase {
         XCTAssertFalse(save.isEnabled)
         let field = try app.descendants(matching: .any)["wine-comment-text"].firstMatch.waitOrFail()
         field.tap()
+        // Typed after what the comment held already: see `typeOrFail`.
         field.typeText(" Cassis.")
+        field.tap()
         XCTAssertTrue(save.isEnabled)
         save.tap()
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))

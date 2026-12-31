@@ -76,7 +76,7 @@ final class CupboardGalleryTest: XCTestCase {
         let app = open("cupboardMoveOut", extra: ["-debugHoldUndo"])
         try app.buttons["slot-search-open"].tapOrFail()
         let field = try app.textFields["slot-search"].waitOrFail()
-        field.typeText("nikka")
+        try field.typeOrFail("nikka")
         try app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'move-loose-'")).firstMatch.tapOrFail()
         XCTAssertTrue(app.buttons["move-undo"].waitForExistence(timeout: 3))
         let route = app.descendants(matching: .any)["move-route"].label

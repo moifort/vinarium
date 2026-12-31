@@ -138,7 +138,9 @@ final class CaveGalleryTest: XCTestCase {
         let app = open(cellar: "bas")
         let field = try app.textFields["cave-search"].waitOrFail()
         field.tap()
+        // The text becomes a tag, so the field holds nothing to check: see `typeOrFail`.
         field.typeText("c1 ")
+        field.tap()
         XCTAssertTrue(app.buttons["cave-search-tag-C01"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["cave-free-slot-C1"].exists)
         XCTAssertFalse(app.buttons["cave-found-charmes-2"].exists)
@@ -154,7 +156,7 @@ final class CaveGalleryTest: XCTestCase {
         XCTAssertFalse(app.buttons["cellar-mode-Journal"].exists)
         XCTAssertTrue(app.buttons["cellar-picker-all"].isSelected)
         field.tap()
-        field.typeText("Bandol")
+        try field.typeOrFail("Bandol")
         let bandol = try app.buttons["cave-found-bandol-1"].waitOrFail()
         let garage = try app.buttons["cellar-picker-garage"].waitOrFail()
         garage.tap()
@@ -175,7 +177,7 @@ final class CaveGalleryTest: XCTestCase {
         // "a01" names the slot the way its tag reads it.
         try app.buttons["slot-search-open"].tapOrFail()
         let field = try app.textFields["slot-search"].waitOrFail()
-        field.typeText("a01")
+        try field.typeOrFail("a01")
         XCTAssertTrue(app.buttons["move-A2"].waitForNonExistence(timeout: 3))
         try app.buttons["move-A1"].tapOrFail()
         let undo = try app.buttons["move-undo"].waitOrFail()
