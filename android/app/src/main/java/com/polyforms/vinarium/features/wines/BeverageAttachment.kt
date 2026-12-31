@@ -15,6 +15,7 @@ import com.polyforms.vinarium.graphql.RegisterAttachmentMutation
 import com.polyforms.vinarium.graphql.fragment.BeverageAttachmentFields
 import com.polyforms.vinarium.shared.AppContext
 import com.polyforms.vinarium.shared.GraphQLClient
+import com.polyforms.vinarium.shared.L
 import com.polyforms.vinarium.shared.Moment
 import com.polyforms.vinarium.shared.SnapshotCaches
 import com.polyforms.vinarium.shared.parseDate
@@ -92,7 +93,7 @@ object AttachmentClient {
             connection.connectTimeout = 20_000
             connection.readTimeout = 120_000
             connection.prepare()
-            if (connection.responseCode !in 200..299) throw IOException("HTTP ${connection.responseCode}")
+            if (connection.responseCode !in 200..299) throw IOException(L("Erreur serveur (%lld)", connection.responseCode))
             connection.inputStream.use { it.readBytes() }
         } finally {
             connection.disconnect()
