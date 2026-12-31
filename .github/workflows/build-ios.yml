@@ -91,7 +91,7 @@ jobs:
           spm_hash=$(shasum -a 256 "$resolved" | cut -c1-16)
           xcode=$(basename "$MD_APPLE_SDK_ROOT" .app)
           echo "SPM_KEY=spm-sim-v2-${spm_hash}" >> "$GITHUB_ENV"
-          echo "CAS_KEY=cas-ios-sim-v1-${xcode}-${spm_hash}" >> "$GITHUB_ENV"
+          echo "CAS_KEY=cas-ios-sim-v2-${xcode}-${spm_hash}-$(date -u +%G-W%V)" >> "$GITHUB_ENV"
           echo "CI_CACHE_BUCKET=${{ vars.GCP_PROJECT_ID }}-ci-cache" >> "$GITHUB_ENV"
 
       - name: Authenticate to the CI cache
@@ -198,7 +198,7 @@ jobs:
           after_kb=$(du -sk "$RUNNER_TEMP/CompilationCache" | awk '{print $1}')
           delta_kb=$((after_kb - BEFORE_KB))
           echo "Compilation cache: $((after_kb / 1024)) MB (+$((delta_kb / 1024)) MB)"
-          if [ "$BEFORE_KB" -eq 0 ] || [ "$delta_kb" -gt 5120 ]; then
+          if [ "$BEFORE_KB" -eq 0 ]; then
             scripts/ci-cache.sh save "$CI_CACHE_BUCKET" "$CAS_KEY" "$RUNNER_TEMP/CompilationCache" 2500
           fi
 
@@ -266,7 +266,7 @@ jobs:
           spm_hash=$(shasum -a 256 "$resolved" | cut -c1-16)
           xcode=$(basename "$MD_APPLE_SDK_ROOT" .app)
           echo "SPM_KEY=spm-sim-v2-${spm_hash}" >> "$GITHUB_ENV"
-          echo "CAS_KEY=cas-ios-rel-v1-${xcode}-${spm_hash}" >> "$GITHUB_ENV"
+          echo "CAS_KEY=cas-ios-rel-v2-${xcode}-${spm_hash}-$(date -u +%G-W%V)" >> "$GITHUB_ENV"
           echo "CI_CACHE_BUCKET=${{ vars.GCP_PROJECT_ID }}-ci-cache" >> "$GITHUB_ENV"
 
       - name: Authenticate to the CI cache
@@ -368,6 +368,6 @@ jobs:
           after_kb=$(du -sk "$RUNNER_TEMP/CompilationCache" | awk '{print $1}')
           delta_kb=$((after_kb - BEFORE_KB))
           echo "Release compilation cache: $((after_kb / 1024)) MB (+$((delta_kb / 1024)) MB)"
-          if [ "$BEFORE_KB" -eq 0 ] || [ "$delta_kb" -gt 5120 ]; then
+          if [ "$BEFORE_KB" -eq 0 ]; then
             scripts/ci-cache.sh save "$CI_CACHE_BUCKET" "$CAS_KEY" "$RUNNER_TEMP/CompilationCache" 2500
           fi
