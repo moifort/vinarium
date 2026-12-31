@@ -31,6 +31,9 @@
     "enabled": true,
     "profile": "production",
     "overrides": {
+      "data-catch-up": {
+        "weekly": "Mon"
+      },
       "e2e-android": {
         "time": "08:00"
       },
