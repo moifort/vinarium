@@ -48,6 +48,9 @@ export const reportToSentry = (
     scope.setExtras({ ...extra, message })
     const fingerprint = (error as { fingerprint?: unknown } | undefined)?.fingerprint
     if (Array.isArray(fingerprint)) scope.setFingerprint(fingerprint)
+    // Sentry joins a stack to a message, this function's own, the same for all of them: without a
+    // fingerprint, two unrelated warnings share one issue.
+    else if (!(error instanceof Error)) scope.setFingerprint([tag, message])
     if (error instanceof Error) Sentry.captureException(error)
     else {
       if (error !== undefined) scope.setExtra('error', String(error))
@@ -70,9 +73,10 @@ if (import.meta.dev !== false) {
  *  code catches and recovers from — a model call that failed, a cover lookup
  *  that answered 500, a dashboard left stale — is still a problem, and one
  *  nobody reads the logs for. An error the line carries is reported with its
- *  stack; a line with none is reported as a message. An error naming its own
- *  `fingerprint` is one problem wherever it is caught, and is grouped so. A no-op until the Sentry
- *  plugin initialized the SDK, so a local run reports nothing. */
+ *  stack; a line with none is reported as a message, grouped by its logger and
+ *  its text. An error naming its own `fingerprint` is one problem wherever it is
+ *  caught, and is grouped so. A no-op until the Sentry plugin initialized the
+ *  SDK, so a local run reports nothing. */
 const sentryReport: ErrorReporter = (level, tag, message, context) => {
   if (activeReporter) {
     reportedSinceFlush = true
