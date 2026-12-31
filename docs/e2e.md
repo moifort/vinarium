@@ -91,6 +91,12 @@ On iOS, the emulators run under the project id read from `GoogleService-Info.pli
 
 `NITRO_SCAN_STUB=1` makes `Scan.scanWithCache` answer with a fixed label instead of calling the models. The models cost money, take seconds and never answer twice the same — none of which a release gate can rely on. The real scan path stays covered by `server/domain/scan/scan.int.test.ts`.
 
+The short production flow reaches no paid call either: its account never holds Premium, and the server
+refuses every paid step to an account without it (`reserveScans`, `reserveLookups`, `planOf`), the
+nightly price pass included. An account of `TEST_USER_EMAILS` given Premium, or joined to a household
+that has it, would lose that: the refusal then has to know the test account
+([09-backend.md](../stack/rules/09-backend.md#end-to-end-tests-pay-nothing)).
+
 ### Not writing to production
 
 `scripts/e2e.sh` exports `FIRESTORE_EMULATOR_HOST` and `FIREBASE_AUTH_EMULATOR_HOST`, and refuses to start the server if either is missing. Without them, `initializeApp()` connects to the real project and the run would write test bottles into production.
