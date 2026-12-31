@@ -9,15 +9,18 @@ import type {
 import type { UserId } from '~/domain/shared/types'
 import { compositeId } from '~/utils/firestore'
 
+// Kept, not built on each call: a list names one comment per bottle, and building
+// a schema costs some twenty times what checking a value against it does.
+const commentIdSchema = z
+  .string()
+  .min(1)
+  .max(200)
+  .regex(/^[A-Za-z0-9_~-]+$/)
+
 // `<author>~<beverage>`: one comment per person and per bottle. Stored before
 // 0011 as `<author>_<beverage>`, which the repository still reads until then.
 export const CommentId = (value: unknown) => {
-  const v = z
-    .string()
-    .min(1)
-    .max(200)
-    .regex(/^[A-Za-z0-9_~-]+$/)
-    .parse(value)
+  const v = commentIdSchema.parse(value)
   return make<CommentIdType>()(v)
 }
 
