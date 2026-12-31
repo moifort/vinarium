@@ -36,6 +36,12 @@ jobs:
           bun-version-file: .bun-version
       - run: bun install --frozen-lockfile
       - run: bunx nitro prepare
+      # The schema check and the apps read this file, never the code: a field removed without
+      # exporting would pass every check, then leave production.
+      - name: shared/schema.graphql is the export of the code
+        run: |
+          bun run generate:graphql
+          git diff --exit-code shared/schema.graphql
       - run: bun check --no-script
       - run: bun lint --no-script
       - run: bun fmt --check -u --no-script
