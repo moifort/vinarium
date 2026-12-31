@@ -62,6 +62,7 @@ import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -146,6 +147,7 @@ private val symbols: Map<String, ImageVector> = mapOf(
     "calendar" to Icons.Rounded.CalendarToday,
     "calendar.badge.clock" to Icons.Rounded.EditCalendar,
     "camera" to Icons.Outlined.CameraAlt,
+    "camera.fill" to Icons.Rounded.CameraAlt,
     "camera.viewfinder" to Icons.Rounded.CenterFocusStrong,
     "cart" to Icons.Outlined.ShoppingCart,
     "character.cursor.ibeam" to Icons.Rounded.TextFields,

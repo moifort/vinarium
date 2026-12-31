@@ -85,7 +85,7 @@ fun WinesPage(
                 when (section.drink) {
                     WinesShowcase.Drink.WINE -> L("Régions")
                     WinesShowcase.Drink.BEER -> L("Bières")
-                    WinesShowcase.Drink.SPIRIT -> L("wines.spirits")
+                    WinesShowcase.Drink.SPIRIT -> L("wines.spirits") // not a symbol
                 },
             ) { landscapeColumns(section.cards, onOpenList) }
         }

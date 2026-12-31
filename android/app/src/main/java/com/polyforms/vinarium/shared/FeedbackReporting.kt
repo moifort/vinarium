@@ -17,7 +17,7 @@ fun sendFeedback(kind: FeedbackKind, message: String) {
     if (!Sentry.isEnabled()) return
     // The tag goes with this message alone, never with a crash reported meanwhile.
     Sentry.withScope {
-        it.setTag("feedback.kind", kind.name.lowercase())
+        it.setTag("feedback.kind", kind.name.lowercase()) // not a symbol
         Sentry.captureFeedback(Feedback(message))
     }
 }

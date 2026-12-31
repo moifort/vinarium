@@ -70,7 +70,7 @@ data class WinesShowcase(
 
     /** Every beverage type and wine style falls into one of these. */
     enum class Kind(private val key: String) {
-        RED("Rouge"), WHITE("Blanc"), ROSE("Rosé"), SPARKLING("Bulles"), SWEET("wines.sweet"), BEER("Bières"), SPIRIT("wines.spirits"),
+        RED("Rouge"), WHITE("Blanc"), ROSE("Rosé"), SPARKLING("Bulles"), SWEET("wines.sweet"), BEER("Bières"), SPIRIT("wines.spirits"), // not a symbol
         SAKE("Saké"), CIDER("Cidre"), OTHER("Autres");
 
         val label: String get() = L(key)
