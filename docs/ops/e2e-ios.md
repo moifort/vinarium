@@ -30,7 +30,7 @@ or commit it. `run` plays `origin/main` and nothing else, never a branch.
 
 1. `mac status` must say `target: hub iPhone 17`, `simulator lock: free`, `xcodebuild: none`,
    `ports taken: none`, and the console user expected. Boukin's own night uses the same simulator from
-   05:45 and holds the same lock: while it is busy, look again every ten minutes, for two hours.
+   04:00 and holds the same lock: while it is busy, look again every ten minutes, for two hours.
    Never remove the lock, never take another simulator.
 2. `rc=0; "$K/mac" run >"$K/last-run.log" 2>&1 || rc=$?`, in the background, for 60 minutes. A lost
    connection does not stop the run on the Mac: wait for the lock to be free before anything else, and

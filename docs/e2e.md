@@ -99,8 +99,8 @@ On iOS, the emulators run under the project id read from `GoogleService-Info.pli
 
 | | Where | When | Runner | Procedure |
 |---|---|---|---|---|
-| iOS | the Mac hub's iPhone 17, started by pi6 | `e2e-ios`, 06:30 | [`ios/e2e/run.sh`](../ios/e2e/run.sh) | [ops/e2e-ios.md](ops/e2e-ios.md) |
-| Android | the test Pixel plugged into pi6 | `e2e-android`, 08:00 | [`android/e2e/run.sh`](../android/e2e/run.sh) | [ops/e2e-android.md](ops/e2e-android.md) |
+| iOS | the Mac hub's iPhone 17, started by pi6 | `e2e-ios`, 04:45 | [`ios/e2e/run.sh`](../ios/e2e/run.sh) | [ops/e2e-ios.md](ops/e2e-ios.md) |
+| Android | the test Pixel plugged into pi6 | `e2e-android`, 05:30 | [`android/e2e/run.sh`](../android/e2e/run.sh) | [ops/e2e-android.md](ops/e2e-android.md) |
 | iOS, before a release | a GitHub macOS runner | [`e2e.yml`](../.github/workflows/e2e.yml) | `scripts/e2e.sh` | below |
 
 Both routines repair until the whole suite is green. They run after Boukin's, on the same simulator and

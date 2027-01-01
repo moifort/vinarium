@@ -35,10 +35,10 @@
         "weekly": "Mon"
       },
       "e2e-android": {
-        "time": "08:00"
+        "time": "05:30"
       },
       "e2e-ios": {
-        "time": "06:30"
+        "time": "04:45"
       }
     }
   },
