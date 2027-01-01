@@ -311,6 +311,58 @@ describe('a label read without the web', () => {
     expect(asked).toHaveLength(1)
   })
 
+  // iOS 1.9 and 1.10 on iOS 27.3 sent some photos twice within 0.2 s.
+  test('is read once when the same photo is sent twice at the same moment', async () => {
+    const [first, twin] = await Promise.all([
+      Scan.scanWithCache(image, 'fr', undefined, { enrich: false }),
+      Scan.scanWithCache(image, 'fr', undefined, { enrich: false }),
+    ])
+
+    expect(first).toMatchObject({ cacheHit: false, searched: false })
+    expect(twin).toMatchObject({ cacheHit: true, searched: false })
+    expect(twin.result).toEqual(first.result)
+    expect(asked).toHaveLength(1)
+  })
+
+  test('is read for each language, note or other photo sent at the same moment', async () => {
+    await Promise.all([
+      Scan.scanWithCache(image, 'fr', undefined, { enrich: false }),
+      Scan.scanWithCache(image, 'en', undefined, { enrich: false }),
+      Scan.scanWithCache(image, 'fr', BottleDescription('magnum'), { enrich: false }),
+      Scan.scanWithCache(Buffer.from('another-label'), 'fr', undefined, { enrich: false }),
+    ])
+
+    expect(visionCalls()).toBe(4)
+  })
+
+  test('is looked up on the web once when two lookups of the bottle run together', async () => {
+    const bottle = { name: 'Clos Rouge', beverageType: 'wine', color: 'red' } as const
+    const [first, twin] = await Promise.all([
+      Scan.enrichBeverage(bottle, 'fr'),
+      Scan.enrichBeverage(bottle, 'fr'),
+    ])
+
+    expect(first).toMatchObject({ cacheHit: false, searched: true })
+    expect(twin).toMatchObject({ cacheHit: true, searched: false })
+    expect(twin.result).toEqual(first.result)
+    expect(asked).toHaveLength(1)
+  })
+
+  test('is identified once when the same name is sent twice at the same moment', async () => {
+    globalThis.$fetch = (async (url: string) => {
+      asked.push(url)
+      return { candidates: [{ content: { parts: [{ text: JSON.stringify(label) }] } }] }
+    }) as unknown as typeof $fetch
+    const answers = await Promise.all([
+      Scan.identifyWithCache(BottleDescription('Clos Rouge'), 'fr'),
+      Scan.identifyWithCache(BottleDescription('clos  rouge'), 'fr'),
+    ])
+
+    expect(answers.map(({ cacheHit }) => cacheHit)).toEqual([false, true])
+    expect(answers[1].result).toEqual(answers[0].result)
+    expect(asked).toHaveLength(1)
+  })
+
   test('is looked up at once when the web is asked for, then kept complete', async () => {
     await Scan.scanWithCache(image, 'fr', undefined, { enrich: false })
 
