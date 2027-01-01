@@ -9,8 +9,8 @@ fix work.
 
 ## Stack
 
-- **Kotlin, Jetpack Compose**, minSdk 29, target SDK 37, JDK 21
-  (`JAVA_HOME=$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home`). Versions are in
+- **Kotlin, Jetpack Compose**, minSdk 29, target SDK 37, JDK 25
+  (`JAVA_HOME=$(brew --prefix openjdk@25)/libexec/openjdk.jdk/Contents/Home`). Versions are in
   [`libs.versions.toml`](../android/gradle/libs.versions.toml).
 - **Apollo Kotlin** reads the iOS operation documents (`ios/Vinarium/Features/*/GraphQL/*.graphql`)
   and `shared/schema.graphql`: an operation moved or renamed on iOS changes the Kotlin classes.

@@ -29,7 +29,7 @@ E2E_DATA=${E2E_DATA:-$DATA/vinarium-e2e-android}
 PHONE_DATA=${PHONE_DATA:-$DATA/shiori-e2e-android}
 TOOLS=/opt/outils
 
-export JAVA_HOME=${JAVA_HOME:-$TOOLS/jre21}
+export JAVA_HOME=${JAVA_HOME:-$TOOLS/jre25}
 export PATH=$TOOLS/bun/bin:$TOOLS/android/bin:$TOOLS/maestro/bin:$JAVA_HOME/bin:$PATH
 export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
 # Maestro reads screenshots through AWT: an inherited DISPLAY without a server fails the flow. Its
