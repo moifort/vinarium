@@ -41,13 +41,14 @@ describe('the logger', () => {
 })
 
 describe('what leaves for Sentry', () => {
-  const sent = (context: LogContext) => {
+  const sent = (context: LogContext, message = 'enrichment failed') => {
     const extras: Record<string, unknown> = {}
     const captured: unknown[] = []
+    const fingerprints: unknown[] = []
     const scope = {
       setLevel: () => {},
       setTag: () => {},
-      setFingerprint: () => {},
+      setFingerprint: (fingerprint: unknown) => fingerprints.push(fingerprint),
       setExtra: (key: string, value: unknown) => Object.assign(extras, { [key]: value }),
       setExtras: (values: Record<string, unknown>) => Object.assign(extras, values),
     }
@@ -60,10 +61,10 @@ describe('what leaves for Sentry', () => {
       sentry as unknown as Parameters<typeof reportToSentry>[0],
       'warning',
       'scan',
-      'enrichment failed',
+      message,
       context,
     )
-    return { extras, captured }
+    return { extras, captured, fingerprints }
   }
 
   test('sends the error once, with the context that identifies the case', () => {
@@ -71,7 +72,22 @@ describe('what leaves for Sentry', () => {
     expect(sent({ error: cause, status: 400 })).toEqual({
       extras: { status: 400, message: 'enrichment failed' },
       captured: [cause],
+      // Grouped by its own stack.
+      fingerprints: [],
     })
+  })
+
+  test('groups a line without an error by its logger and its message', () => {
+    const [cover] = sent({ status: 502 }, 'cover lookup failed').fingerprints
+    expect(cover).toEqual(['scan', 'cover lookup failed'])
+    expect(sent({ status: 404 }, 'cover lookup failed').fingerprints).toEqual([cover])
+    expect(sent({ error: 'refused' }, 'cover lookup failed').fingerprints).toEqual([cover])
+    expect(sent({}, 'ranking not read').fingerprints).not.toEqual([cover])
+  })
+
+  test('keeps the fingerprint an error names', () => {
+    const error = Object.assign(new Error('quota spent'), { fingerprint: ['quota'] })
+    expect(sent({ error }).fingerprints).toEqual([['quota']])
   })
 
   // The wine's name is the reader's: our logs keep it, Sentry never sees it.

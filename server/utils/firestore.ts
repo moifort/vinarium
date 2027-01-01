@@ -8,7 +8,7 @@ import {
   type Transaction,
   type WriteBatch,
 } from 'firebase-admin/firestore'
-import { chunk, uniq } from 'lodash-es'
+import { chunk, isPlainObject, uniq } from 'lodash-es'
 import type { BeverageId } from '~/domain/beverage/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
@@ -55,8 +55,8 @@ export const withoutAbsentFields = <T extends DocumentData>(data: T): T => prune
 const pruneUndefined = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(pruneUndefined)
   // Dates and other class instances are values, not maps: recursing into them
-  // would flatten a Timestamp into a plain object.
-  if (value === null || typeof value !== 'object' || value instanceof Date) return value
+  // would store a Timestamp, a reference or a `FieldValue.increment` as a map.
+  if (!isPlainObject(value)) return value
   return Object.fromEntries(
     Object.entries(value as Record<string, unknown>)
       .filter(([, entry]) => entry !== undefined)

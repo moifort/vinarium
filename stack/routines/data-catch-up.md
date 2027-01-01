@@ -86,9 +86,14 @@ most held first.
 Open Library (`/search.json`, `/isbn/<isbn>.json`), the national library's catalogue by ISBN for
 its language (the BnF SRU for French), web search. Never a paid AI or search API: the session
 itself is the only model. Keep the source of each value.
-**One work per web search**, five searches a night at most, the most held works first: a search that
-names several unrelated works answers on one of them, in a summary that does not say which page
-holds which fact. A value whose page is not known is not written.
+**How many works a web search takes depends on the tool of the session**, the most held works first:
+- Claude's `WebSearch`: **one work per search**, in `standard` mode, five searches a night at most, sent in
+  the same turn. Asked about several unrelated works, it answers on the first alone, in `extended` mode
+  too. `extended` only when the standard search of that work gave nothing, and it counts in the five.
+- A grounded Gemini session: one search for the night, ten works at most in it.
+
+Either way, a value whose page is not known is not written, and the report says how many works got at
+least one page they can name.
 
 - A value fills an empty field only; what a reader, a scan or an import set is never replaced.
 - Genre from the project's closed list; at most three subgenres, title-cased, in the edition's

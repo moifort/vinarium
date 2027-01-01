@@ -82,3 +82,6 @@ connection, a product or visual choice, a secret, an access, a new cost. The rep
 
 The verdict first, whether production was checked, then each flow with its time, the commits of the build and of the server, what was
 flaky, what was repaired with its pull request, and a flow 1.5 times slower than in the previous runs.
+It says too that nothing checks which app is in front: the flows run on Maestro alone, and the owner's
+Vinarium shows the same words. `flows.unit.test.ts` refuses a launch no screen is waited for, which is
+what would let a "back" uncover it.

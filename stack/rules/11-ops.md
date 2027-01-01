@@ -98,11 +98,18 @@ One Sentry project per side (`<app>-node`, `<app>-ios`), org `polyforms`. Triage
 4. For a serious functional bug, write the failing test before the fix.
 5. Verify locally, commit.
 6. Mark the issue `resolvedInNextRelease` (never plain `resolved`, so a regression is flagged)
-   only after the push **and** a green pipeline.
+   only after the push **and** a green pipeline. That takes it out of `is:unresolved` while the old
+   build is still on sale: it is followed by hand until the build with the fix is, with the thresholds
+   of [sentry-autofix](../routines/sentry-autofix.md#1b-fixes-not-on-sale-yet).
 
 An app fix is judged on a build that has it. A green release workflow proves a submission, not a
 version on sale: before calling an iOS error a relapse, or a fix confirmed, check the store of the
 reader's country ([sentry-autofix](../routines/sentry-autofix.md) says how).
+
+**No error is only good news when events still arrive.** Before concluding to a quiet day, read what the
+project received: the `spans` dataset says whether the server and the version on sale still send, and which
+scheduled jobs it saw. Traces are sampled (10 %): a run absent from it is never proof that it did not
+happen, and a count is an extrapolation.
 
 **No issue stays open without a reason.** One whose cause is understood and needs no code change
 (a third party down, a timeout, a quota), one a deployed fix already covers, or one silent for
@@ -154,3 +161,15 @@ checks for major changes where configured. Never treat missing checks as success
 Read Dependabot alerts independently. Local Renovate lookups cannot certify the absence
 of vulnerabilities. Prioritize a verified fix and check the alert after delivery. Report
 unavailable access explicitly and never disable existing protection.
+
+**An empty list of alerts proves nothing for a Bun project.** GitHub reads the direct dependencies of
+`package.json`, not what `bun.lock` installs: some twenty packages out of several hundred. `bun audit` reads
+the lock file, and completes the alerts:
+
+- `bun audit --prod --json` for what production runs, `bun audit --json` for the build tools too, reported
+  apart. Only the advisories not reported before are news.
+- It exits 1 both on an advisory and on a registry it cannot reach. A JSON object on the standard output, `{}`
+  included, is an answer; anything else is a check that failed, said so and never counted as zero.
+- The report gives the number of packages checked (`bun pm ls --all`, its first line apart).
+- Never `bun audit fix`. A fix inside the ranges already asked is taken as the
+  [dependency routine](../routines/dependency-upgrade.md) says.

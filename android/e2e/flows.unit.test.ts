@@ -89,6 +89,25 @@ const looked = (command: Command): string[] => {
   return WAITING.flatMap((option) => (option in options ? textsOf(options[option]) : []))
 }
 
+/** The launches nothing waits for. The next gesture would then reach an app still opening, and a
+ *  "back" uncover the owner's own Vinarium, on the same phone, where the journey would go on. */
+const unwaitedLaunches = (commands: Command[]): Command[] =>
+  commands.filter((command, index) => {
+    const name = typeof command === 'string' ? command : Object.keys(command)[0]
+    return name === 'launchApp' && !waitsForTheApp(commands[index + 1])
+  })
+
+const waitsForTheApp = (command: Command | undefined) => {
+  if (command === undefined || typeof command === 'string') return false
+  const [name, value] = Object.entries(command)[0]
+  if (name === 'assertVisible') return true
+  if (name === 'extendedWaitUntil') return 'visible' in (value as object)
+  // A shared flow waits for its own first screen.
+  const [file] = calledBy(command)
+  return file !== undefined && WAITS_FIRST.includes(file)
+}
+const WAITS_FIRST = ['common/start.yaml']
+
 const tabsOf = (command: Command): string[] => {
   const env = typeof command === 'string' ? undefined : (command.runFlow as { env?: object })?.env
   return env ? Object.values(env).map(String) : []
@@ -138,6 +157,21 @@ describe('the Android flows', () => {
       expect(called.filter((path) => !existsSync(path))).toEqual([])
     },
   )
+
+  test('every launch waits for a screen of the app', () => {
+    for (const file of files) expect([file, unwaitedLaunches(commandsOf(file))]).toEqual([file, []])
+    const [start] = commandsOf(join(FLOWS, 'common/start.yaml'))
+    expect(waitsForTheApp(start)).toBe(true)
+  })
+
+  test('a launch nothing waits for is seen', () => {
+    const launch = { launchApp: { appId: 'x' } }
+    const seen = { extendedWaitUntil: { visible: 'Commencer' } }
+    expect(unwaitedLaunches([launch, seen])).toEqual([])
+    expect(unwaitedLaunches([seen, launch])).toEqual([launch])
+    expect(unwaitedLaunches(['launchApp', { tapOn: 'Retour' }])).toEqual(['launchApp'])
+    expect(unwaitedLaunches([launch, 'back', seen])).toEqual([launch])
+  })
 
   test('a text the app does not say is seen', () => {
     expect(isSaid('Mes Vins')).toBe(true)

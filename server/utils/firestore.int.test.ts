@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { FieldValue, GeoPoint, Timestamp } from 'firebase-admin/firestore'
 import type { BeverageId } from '~/domain/beverage/types'
 import type { UserId } from '~/domain/shared/types'
 import {
@@ -19,6 +20,7 @@ const {
   readDocuments,
   setInBatches,
   userBeverageRecordRepository,
+  withoutAbsentFields,
 } = await import('~/utils/firestore')
 
 const userId = 'user-1' as UserId
@@ -153,6 +155,30 @@ describe('findDocumentsPerRequest', () => {
 
     expect(again.map((note) => note.text)).toEqual(['A'])
     expect(fake.docReads).toBe(2)
+  })
+})
+
+describe('withoutAbsentFields', () => {
+  test('drops the absent fields of maps and of the maps inside lists', () => {
+    const stored = { title: 'A', year: undefined, volumes: [{ name: 'B', number: undefined }] }
+    expect(withoutAbsentFields(stored)).toStrictEqual({
+      title: 'A',
+      volumes: [{ name: 'B' }],
+    } as unknown as typeof stored)
+  })
+
+  test('leaves the values Firestore gives a meaning to as they are', () => {
+    const values = {
+      date: new Date(0),
+      count: FieldValue.increment(1),
+      writtenAt: FieldValue.serverTimestamp(),
+      moment: Timestamp.fromMillis(5),
+      place: new GeoPoint(1, 2),
+      bytes: Buffer.from('ab'),
+    }
+    const kept = withoutAbsentFields({ inside: values }).inside
+    for (const key of Object.keys(values) as (keyof typeof values)[])
+      expect(kept[key]).toBe(values[key])
   })
 })
 

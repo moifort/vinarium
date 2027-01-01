@@ -110,6 +110,33 @@ describe('findOne', () => {
     expect(await starsOf('a', 'b')).toEqual([5, undefined])
   })
 
+  test('sees a batch once it commits, even when the whole collection was read meanwhile', async () => {
+    seeded('a', 'b')
+    const all = async () =>
+      (await rating.findAllByUser('r')).map(({ item, stars }) => [item, stars])
+    await atomically(async (batch) => {
+      await rating.save(rated('a', 5), batch)
+      await rating.remove('r', 'b', batch)
+      expect(await all()).toEqual([
+        ['a', 1],
+        ['b', 1],
+      ])
+    })
+    expect(await starsOf('a', 'b')).toEqual([5, undefined])
+    expect(await all()).toEqual([['a', 5]])
+  })
+
+  test('a batch of one reader leaves the reads of another shared', async () => {
+    seeded('a')
+    fake.seed('ratings', 's~a', { userId: 's', item: 'a', stars: 2 })
+    await atomically(async (batch) => {
+      await rating.save(rated('a', 5), batch)
+    })
+    await rating.findAllByUser('s')
+    await rating.findAllByUser('s')
+    expect(fake.queryReads).toBe(1)
+  })
+
   test('sees a write made beside the helper once it is told to forget', async () => {
     seeded('a')
     await starsOf('a')

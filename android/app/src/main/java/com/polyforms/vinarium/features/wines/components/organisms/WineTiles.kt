@@ -64,7 +64,7 @@ fun DrinksHeader(figures: WinesShowcase.Figures, mainDrink: WinesShowcase.Drink,
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = 13.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Figure(figures.drinks, L("Alcools"))
             Figure(figures.tastings, L("Dégustations"))
-            Figure(figures.countries, L("wines.countries"))
+            Figure(figures.countries, L("wines.countries")) // not a symbol
             Figure(figures.favorites, L("Favoris"))
         }
     }

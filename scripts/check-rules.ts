@@ -42,6 +42,13 @@ const saysDeadline = (text: string, index: number) =>
 const isComment = (text: string, index: number) =>
   /^\s*(?:\/\/|\/?\*)/.test(text.slice(text.lastIndexOf('\n', index - 1) + 1, index + 1))
 
+/** `// ignored: <why>` inside a catch, or in the comment lines right above it. */
+const saysIgnored = (text: string, match: RegExpExecArray) => {
+  const above = text.slice(0, match.index).split('\n').slice(0, -1)
+  const comments = above.slice(above.findLastIndex((line) => !/^\s*\/\//.test(line)) + 1)
+  return /\/\/ ignored: \S/.test([...comments, match[0]].join('\n'))
+}
+
 const CHECKS: Check[] = [
   {
     name: 'flat-collections',
@@ -86,6 +93,16 @@ const CHECKS: Check[] = [
     pattern: /(?<![.\w$])(?:globalThis\.)?\$?fetch(?:\.raw)?(?:<[^()]*?>)?\(/g,
     allowed: (text, match, file) =>
       /^server\/(?:system|utils)\//.test(file) || isComment(text, match.index),
+  },
+  {
+    name: 'swallowed-failure',
+    rule: 'stack/rules/09-backend.md#observability: a caught failure is logged, or an `// ignored: <why>` comment says why it is not',
+    paths: ['server'],
+    extensions: ['.ts'],
+    // An empty body, comments aside. `() => undefined` gives a value on purpose: not one.
+    pattern:
+      /\.catch\(\s*(?:async\s+)?(?:\([^()]*\)|[\w$]+)\s*=>\s*\{(?:\s|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*\}\s*,?\s*\)/g,
+    allowed: (text, match) => isComment(text, match.index) || saysIgnored(text, match),
   },
 ]
 
