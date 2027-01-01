@@ -57,8 +57,19 @@ struct DebugGallery: View {
         case "winesEmpty":
             NavigationStack { WinesPage(showcase: WinesShowcase(), onAction: { _ in }) }
                 .environment(SearchPresenter())
-        case "wineList":
-            NavigationStack { wineList }
+        case "winesFew":
+            NavigationStack { WinesPage(showcase: .previewFew, onAction: { _ in }) }
+                .environment(SearchPresenter())
+        case "wineList": DebugWineList()
+        case "wineListRated": DebugWineList(opening: .init(sort: .rating))
+        case "wineListPrice": DebugWineList(opening: .init(sort: .price))
+        case "wineListDomain": DebugWineList(opening: .init(scope: .domain("Distillerie Boréal")))
+        case "wineListLong":
+            DebugWineList(opening: .init(scope: .domain("Domaine de la Vieille Combe d’Orient")))
+        case "wineListWishes": DebugWineList(opening: .wishes)
+        case "wineListNone": DebugWineList(opening: .init(scope: .inCellar, kind: .rose))
+        case "wineListEmpty": DebugWineList(wines: [])
+        case "search": NavigationStack { searchResults }
         case "cellar":
             DebugCellarHost()
         case "cellarRefresh":
@@ -247,8 +258,8 @@ struct DebugGallery: View {
                     Button("Paywall, scans épuisés") { paywallTrigger = .scanAllowanceSpent }
                 }
                 Section("Listes") {
-                    NavigationLink("Liste des vins, domaines en surtitre") {
-                        wineList
+                    NavigationLink("Recherche, domaines en surtitre") {
+                        searchResults
                     }
                     NavigationLink("Cave, domaines en surtitre") {
                         DebugCellarHost()
@@ -271,11 +282,8 @@ struct DebugGallery: View {
                     NavigationLink("Spinner système (tout le reste)") {
                         LoadingStateView()
                     }
-                    NavigationLink("Liste en cache") {
-                        cachedList
-                    }
                     NavigationLink("Liste, page suivante") {
-                        paginatedList
+                        WineListContent(groups: WineListContent.Group.previews, hasMore: true) { _ in }
                     }
                     NavigationLink("Accueil en cache") {
                         cachedDashboard
@@ -327,9 +335,8 @@ extension DebugGallery {
 
     /// The producer above the name, and left out where the name already says it
     /// (Château Margaux, Domaine Tempier).
-    private var wineList: some View {
-        WineListContent(
-            mode: .all,
+    private var searchResults: some View {
+        SearchResultList(
             groups: [
                 .init(label: "Octobre 2026", items: [
                     .init(id: "1", color: .white, domain: "Domaine Leflaive", name: "Les Pucelles", subtitle: "2019 • Bourgogne • 120 €", rating: 4, isFavorite: true, isInCellar: true),
@@ -344,7 +351,7 @@ extension DebugGallery {
             ],
             onWineTapped: { _ in }
         )
-        .navigationTitle("Mes Vins")
+        .navigationTitle("Recherche")
     }
 
     /// The home tab's recent moves, the producer written on each bottle's label.
@@ -354,41 +361,6 @@ extension DebugGallery {
         )
             .navigationDestination(isPresented: $dashboardWineShown) { Text(verbatim: "Fiche") }
             .sheet(isPresented: $journalShown) { JournalScreen(preview: .sample) }
-    }
-
-    /// A relaunch on last session's wines, before the server has answered.
-    private var cachedList: some View {
-        WineListContent(
-            mode: .all,
-            groups: [
-                .init(label: "Septembre 2026", items: [
-                    .init(id: "1", color: .red, name: "Château La Sauvageonne", subtitle: "2018 • Languedoc", rating: 4, isFavorite: true, isInCellar: true),
-                    .init(id: "2", color: .white, name: "Pouilly-Fumé", subtitle: "2021 • Loire", rating: 5, isFavorite: false),
-                ]),
-                .init(label: "Août 2026", items: [
-                    .init(id: "3", color: .rosé, name: "Domaine Tempier", subtitle: "2022 • Bandol", rating: 3, isFavorite: false, isInCellar: true, ownerName: "Marie"),
-                ]),
-            ],
-            onWineTapped: { _ in }
-        )
-        .navigationTitle("Mes Vins")
-    }
-
-    /// The bottom of a list with another page on its way: the sentinel row spins
-    /// below the last wine, on the list's background rather than on a card.
-    private var paginatedList: some View {
-        WineListContent(
-            mode: .all,
-            groups: [
-                .init(label: "Septembre 2026", items: [
-                    .init(id: "1", color: .red, name: "Château La Sauvageonne", subtitle: "2018 • Languedoc", rating: 4, isFavorite: true, isInCellar: true),
-                    .init(id: "2", color: .white, name: "Pouilly-Fumé", subtitle: "2021 • Loire", rating: 5, isFavorite: false),
-                ]),
-            ],
-            hasMore: true,
-            onWineTapped: { _ in }
-        )
-        .navigationTitle("Mes Vins")
     }
 
     /// The home tab reopened on last session's figures.

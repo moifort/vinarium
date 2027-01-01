@@ -7,8 +7,12 @@ import SwiftUI
 struct LandscapeFill: View {
     let landscape: BeverageArtwork.Landscape?
     var framing = Framing()
-    /// Melts the lower part into its own blur, for white words.
-    var blursCaption = false
+    /// Melts the lower part into its own blur, for white words: wholly up to the first
+    /// height, not at all from the second, counted from the bottom.
+    var captionBlur: ClosedRange<CGFloat>?
+
+    /// Under three lines of words.
+    static let tallCaption: ClosedRange<CGFloat> = 0.48...0.74
 
     /// Which part of the picture the card shows, once the picture covers it.
     struct Framing: Hashable, Sendable {
@@ -28,13 +32,13 @@ struct LandscapeFill: View {
         let size: CGSize
         let scale: CGFloat
         let framing: Framing
-        let blursCaption: Bool
+        let captionBlur: ClosedRange<CGFloat>?
     }
 
     var body: some View {
         GeometryReader { geometry in
             let request = Request(
-                file: landscape?.file, size: geometry.size, scale: displayScale, framing: framing, blursCaption: blursCaption
+                file: landscape?.file, size: geometry.size, scale: displayScale, framing: framing, captionBlur: captionBlur
             )
             ZStack {
                 LinearGradient(
@@ -80,10 +84,10 @@ struct LandscapeFill: View {
             // the last column half black.
             picture.draw(in: frame.insetBy(dx: -1, dy: -1))
         }
-        return request.blursCaption ? blurringCaption(of: card) : card
+        return request.captionBlur.map { blurringCaption(of: card, under: $0) } ?? card
     }
 
-    private nonisolated static func blurringCaption(of card: UIImage) -> UIImage {
+    private nonisolated static func blurringCaption(of card: UIImage, under height: ClosedRange<CGFloat>) -> UIImage {
         guard let bitmap = card.cgImage else { return card }
         let sharp = CIImage(cgImage: bitmap)
         let blur = CIFilter.gaussianBlur()
@@ -96,8 +100,8 @@ struct LandscapeFill: View {
         dim.bVector = CIVector(x: 0, y: 0, z: 0.72, w: 0)
         // Core Image counts from the bottom.
         let mask = CIFilter.linearGradient()
-        mask.point0 = CGPoint(x: 0, y: sharp.extent.height * 0.48)
-        mask.point1 = CGPoint(x: 0, y: sharp.extent.height * 0.74)
+        mask.point0 = CGPoint(x: 0, y: sharp.extent.height * height.lowerBound)
+        mask.point1 = CGPoint(x: 0, y: sharp.extent.height * height.upperBound)
         mask.color0 = .white
         mask.color1 = .black
         let blend = CIFilter.blendWithMask()
@@ -114,7 +118,7 @@ struct LandscapeFill: View {
 #Preview("Landscape") {
     VStack {
         LandscapeFill(landscape: VineyardAtlas.shipped?.neutral.photo)
-        LandscapeFill(landscape: VineyardAtlas.shipped?.neutral.photo, blursCaption: true)
+        LandscapeFill(landscape: VineyardAtlas.shipped?.neutral.photo, captionBlur: LandscapeFill.tallCaption)
     }
     .frame(width: 300, height: 340)
 }

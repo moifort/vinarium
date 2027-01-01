@@ -19,12 +19,15 @@ struct CaveCardArt: View {
         case card
         /// Leaning to the left, whole down to the edge: the slot's tag has the top right corner.
         case thumbnail
+        /// Leaning to the right, whole, the label in the middle of a list's row.
+        case row(bottle: CGFloat)
 
         /// The bottle's drawn height, cropped by the card to its label.
         func bottleHeight(in size: CGSize) -> CGFloat {
             switch self {
             case .card: 204
             case .thumbnail: min(size.height * 2.2, size.width * 3.1)
+            case let .row(bottle): bottle
             }
         }
 
@@ -33,12 +36,13 @@ struct CaveCardArt: View {
             switch self {
             case .card: CGPoint(x: min(size.width * 0.23, 42), y: size.height * 0.40)
             case .thumbnail: CGPoint(x: size.width * 0.45, y: size.height * 0.72)
+            case .row: CGPoint(x: size.width / 2, y: size.height * 0.54)
             }
         }
 
         var lean: Angle {
             switch self {
-            case .card: .degrees(12)
+            case .card, .row: .degrees(12)
             case .thumbnail: .degrees(-20)
             }
         }

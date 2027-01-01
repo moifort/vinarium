@@ -3,7 +3,7 @@ import SwiftUI
 struct DashboardView: View {
     @Binding var selectedTab: TabSelection
     /// The list the wines tab opens on, for a shortcut of the home.
-    var wineListOpening: Binding<WineListOpening?> = .constant(nil)
+    var wineListOpening: Binding<WineListFilters?> = .constant(nil)
     /// The cellar and filter the cave tab opens on, from the free slots' tile.
     var caveOpening: Binding<CaveOpening?> = .constant(nil)
     @State private var journalShown = false

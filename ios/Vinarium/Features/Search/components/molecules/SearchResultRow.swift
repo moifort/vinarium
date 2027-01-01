@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct WineListRow: View {
+struct SearchResultRow: View {
     var beverageType: BeverageType = .wine
     let color: WineColor?
     /// The producer, shown above the name like on a merchant's list.
@@ -62,7 +62,7 @@ struct WineListRow: View {
 
 #Preview {
     List {
-        WineListRow(
+        SearchResultRow(
             color: .red,
             name: "Ch\u{00E2}teau Margaux",
             subtitle: "2018 \u{2022} Bordeaux \u{2022} 45 \u{20AC}",
@@ -70,7 +70,7 @@ struct WineListRow: View {
             isFavorite: false,
             isInCellar: true
         )
-        WineListRow(
+        SearchResultRow(
             color: .white,
             domain: "Domaine Leflaive",
             name: "Les Pucelles",
@@ -79,7 +79,7 @@ struct WineListRow: View {
             isFavorite: false,
             isInCellar: true
         )
-        WineListRow(
+        SearchResultRow(
             color: .white,
             name: "Château La Sauvageonne Cuvée Les Oliviers",
             subtitle: "2021",
@@ -87,7 +87,7 @@ struct WineListRow: View {
             isFavorite: true,
             isInCellar: true
         )
-        WineListRow(
+        SearchResultRow(
             color: .red,
             name: "Pauillac Grand Cru",
             subtitle: "2016 \u{2022} Bordeaux",
@@ -96,7 +96,7 @@ struct WineListRow: View {
             isInCellar: true,
             ownerName: "Marie"
         )
-        WineListRow(
+        SearchResultRow(
             beverageType: .cider,
             color: nil,
             name: "Cidre de Normandie",
@@ -104,14 +104,14 @@ struct WineListRow: View {
             rating: 3,
             isFavorite: true
         )
-        WineListRow(
+        SearchResultRow(
             color: .rosé,
             name: "C\u{00F4}tes de Provence",
             subtitle: nil,
             rating: nil,
             isFavorite: false
         )
-        WineListRow(
+        SearchResultRow(
             beverageType: .beer,
             color: nil,
             name: "La Chouffe",

@@ -112,7 +112,7 @@ struct RatingsTile: View {
 
     private var bars: some View {
         let most = levels.map(\.count).max() ?? 1
-        return VStack(spacing: levels.count > 3 ? 6 : 14) {
+        return VStack(spacing: levels.count > 3 ? 7 : 14) {
             ForEach(levels, id: \.stars) { level in
                 HStack(spacing: 7) {
                     HStack(spacing: 3) {
@@ -130,6 +130,11 @@ struct RatingsTile: View {
                             .frame(width: max(10, geometry.size.width * CGFloat(level.count) / CGFloat(most)))
                     }
                     .frame(height: 10)
+                    Text(level.count, format: .number)
+                        .font(.system(size: 13, weight: .medium))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .frame(minWidth: 18, alignment: .trailing)
                 }
                 .frame(height: 15)
             }
@@ -138,6 +143,37 @@ struct RatingsTile: View {
         .padding(.top, 17)
         .frame(maxHeight: .infinity, alignment: .top)
         .accessibilityHidden(true)
+    }
+}
+
+/// What a drink worth four stars or more costs on average.
+struct GoodPriceTile: View {
+    /// In euros.
+    let price: Double
+    let onTapped: () -> Void
+
+    var body: some View {
+        WineTile(identifier: "wines-good-price", onTapped: onTapped) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: Money.glued(price))
+                    .font(.system(size: 40, weight: .bold))
+                    .tracking(-1.6)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                Text("en moyenne pour un 4 ou 5 étoiles")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(3)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: 130, alignment: .leading)
+            }
+            .padding(.horizontal, 15)
+            .padding(.top, 13)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .overlay(alignment: .bottomLeading) { WineTileTitle("Le bon prix") }
+            .background(tileGround)
+        }
     }
 }
 
@@ -174,46 +210,6 @@ private struct WineTileTitle: View {
     }
 }
 
-/// The three lists, one under the other.
-struct WineListLinks: View {
-    let onOpen: () -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            link("Tout", icon: Image("tab.drinks.fill"), identifier: "all")
-            divider
-            link("Mes préférés", icon: Image(systemName: "heart.fill"), identifier: "favorites")
-            divider
-            link("Liste d’envies", icon: Image(systemName: "bookmark.fill"), identifier: "wishes")
-        }
-        .background(tileGround, in: .rect(cornerRadius: 20))
-    }
-
-    private var divider: some View { Divider().padding(.leading, 54) }
-
-    private func link(_ title: LocalizedStringKey, icon: Image, identifier: String) -> some View {
-        Button(action: onOpen) {
-            HStack(spacing: 13) {
-                icon
-                    .font(.system(size: 19))
-                    .frame(width: 26)
-                    .accessibilityHidden(true)
-                Text(title).font(.body.weight(.medium))
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 52)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("wines-list-\(identifier)")
-    }
-}
-
 #Preview("Tiles") {
     ScrollView {
         VStack(spacing: 13) {
@@ -225,11 +221,14 @@ struct WineListLinks: View {
                 RatingsTile(levels: WinesShowcase.preview.ratings) {}
             }
             HStack(spacing: 13) {
+                GoodPriceTile(price: 38) {}
+                GoodPriceTile(price: 12_400) {}
+            }
+            HStack(spacing: 13) {
                 GiftsTile(bottles: WinesShowcase.previewBeer.gifts) {}
                 GiftsTile(bottles: WinesShowcase.previewSpirits.gifts) {}
             }
             GiftsTile(bottles: [.oaked]) {}
-            WineListLinks {}
         }
         .padding(20)
     }

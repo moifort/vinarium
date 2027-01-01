@@ -3,7 +3,7 @@ import SwiftUI
 /// The last tab: a first page of tiles and shelves, and the full list behind it.
 struct WinesScreen: View {
     /// A list to open at once, asked by the home or by a scan.
-    @Binding var listOpening: WineListOpening?
+    @Binding var listOpening: WineListFilters?
     /// Bumped after joining a household, whose shared wines then appear.
     var refreshTrigger: UUID = UUID()
 
@@ -50,7 +50,7 @@ struct WinesScreen: View {
 
     private struct Opened: Identifiable {
         enum Target {
-            case list(WineListOpening)
+            case list(WineListFilters)
             case wine(WinesShowcase.Bottle)
         }
 
@@ -61,15 +61,15 @@ struct WinesScreen: View {
     @ViewBuilder
     private func destination(_ opened: Opened) -> some View {
         switch opened.target {
-        case let .list(opening): WineListView(opening: opening)
+        case let .list(filters): WineListView(opening: filters)
         case let .wine(bottle): WineDetailView(wineId: bottle.id, preview: WineSheetPreview(bottle: bottle))
         }
     }
 
     private func perform(_ action: WinesPage.Action) {
         switch action {
-        case .openList:
-            opened = Opened(target: .list(.all))
+        case let .openList(filters):
+            opened = Opened(target: .list(filters))
         case let .openWine(bottle):
             WineDetailCache.shared.prefetch(id: bottle.id)
             opened = Opened(target: .wine(bottle))

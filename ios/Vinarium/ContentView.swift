@@ -38,7 +38,7 @@ struct ContentView: View {
     @State private var cellarRefreshTrigger: UUID?
     @State private var wineListRefreshTrigger = UUID()
     /// The list the wines tab must open, asked by the home or by a scan.
-    @State private var wineListOpening: WineListOpening?
+    @State private var wineListOpening: WineListFilters?
     /// The cellar and filter the cave tab must open on, asked by the home.
     @State private var caveOpening: CaveOpening?
     @State private var searchPresenter = SearchPresenter()
@@ -167,7 +167,7 @@ struct ContentView: View {
                     wineListOpening = .favorites
                 case .addedToRecommendations:
                     selectedTab = .wines
-                    wineListOpening = .recommended
+                    wineListOpening = .wishes
                 case .added:
                     selectedTab = .wines
                     // The list, where the new wine comes first.

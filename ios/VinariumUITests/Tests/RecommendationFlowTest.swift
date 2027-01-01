@@ -22,7 +22,7 @@ final class RecommendationFlowTest: BaseUITest {
         try review.justSave()
 
         // 4. WINE LIST (CONSEILLÉS): verify navigation to Vins tab with recommended segment
-        let wineList = try WineListPage(app: app).verify("Recommended")
+        let wineList = try WineListPage(app: app).verify("Wish list")
         try wineList.verifyWineVisible(wineName)
 
         // 5. DETAIL: tap wine → verify recommendation section

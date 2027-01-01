@@ -5,35 +5,66 @@ import Foundation
 struct WinePage {
     let items: [Wine]
     let hasMore: Bool
-    let totalCount: Int
 }
 
 enum WineAPI {
-    static func list(
-        mode: WineListMode,
-        sort: WineSort,
-        sortDescending: Bool,
-        statusFilter: WineStatusFilter,
-        color: WineColor?,
-        beverageType: BeverageType?,
-        limit: Int,
-        after: String?
+    /// The views the server answers whole, whatever the page asked.
+    enum View: Sendable {
+        case inCellar, tasted, favorites, gifts, wishes
+
+        fileprivate var arguments: (mode: VinariumGraphQL.BeverageListMode, status: VinariumGraphQL.BeverageStatusFilter) {
+            switch self {
+            case .inCellar: (.all, .inCellar)
+            case .tasted: (.all, .consumed)
+            case .favorites: (.favorites, .all)
+            case .gifts: (.gifted, .all)
+            case .wishes: (.recommended, .all)
+            }
+        }
+    }
+
+    static func whole(_ view: View) async throws -> [Wine] {
+        let (mode, status) = view.arguments
+        return try await page(mode: mode, status: status, kind: nil, sort: .recent, limit: 15, after: nil).items
+    }
+
+    /// Every drink known, kept in a cellar or tasted elsewhere, each once: what the first
+    /// page counts and what its cards open.
+    static func known() async throws -> [Wine] {
+        async let inCellar = whole(.inCellar)
+        async let tasted = whole(.tasted)
+        async let favorites = whole(.favorites)
+        async let gifted = whole(.gifts)
+        return try await WinesShowcase.known(inCellar: inCellar, tasted: tasted, favorites: favorites, gifted: gifted)
+    }
+
+    /// A page of every drink.
+    static func list(kind: WinesShowcase.Kind?, sort: WineSort, limit: Int, after: String?) async throws -> WinePage {
+        try await page(mode: .all, status: .all, kind: kind, sort: sort, limit: limit, after: after)
+    }
+
+    private static func page(
+        mode: VinariumGraphQL.BeverageListMode, status: VinariumGraphQL.BeverageStatusFilter,
+        kind: WinesShowcase.Kind?, sort: WineSort, limit: Int, after: String?
     ) async throws -> WinePage {
         let query = VinariumGraphQL.WineListQuery(
-            mode: .some(.case(gqlMode(mode))),
-            status: .some(.case(gqlStatus(statusFilter))),
-            color: color.map { .some(graphQLColor($0)) } ?? .none,
-            beverageType: beverageType.map { .some($0.graphQLValue) } ?? .none,
-            sort: .some(.case(gqlSort(sort))),
-            order: .some(.case(sortDescending ? .desc : .asc)),
+            mode: .some(.case(mode)),
+            status: .some(.case(status)),
+            color: .none,
+            beverageType: .none,
+            kind: kind.map { .some(.case($0.graphQLValue)) } ?? .none,
+            sort: .some(.case(sort.graphQLValue)),
+            order: .some(.case(sort.isDescending ? .desc : .asc)),
+            // By date or by stars nothing is missing or the server already puts it last; left
+            // out, the default list stays a page read straight from the database.
+            unknownLast: sort == .recent || sort == .rating ? .none : .some(true),
             limit: .some(Int32(limit)),
             after: GraphQLHelpers.graphQLNullable(after)
         )
         let data = try await GraphQLHelpers.fetch(GraphQLClient.shared.apollo, query: query)
         return WinePage(
             items: data.beverages.items.map { Wine(listFields: $0.fragments.wineListFields) },
-            hasMore: data.beverages.hasMore,
-            totalCount: data.beverages.totalCount
+            hasMore: data.beverages.hasMore
         )
     }
 
@@ -312,34 +343,32 @@ private func graphQLColor(_ color: WineColor) -> GraphQLEnum<VinariumGraphQL.Win
     color.graphQLValue
 }
 
-private func gqlMode(_ mode: WineListMode) -> VinariumGraphQL.BeverageListMode {
-    switch mode {
-    case .all: .all
-    case .favorites: .favorites
-    case .gifted: .gifted
-    case .recommended: .recommended
+private extension WinesShowcase.Kind {
+    var graphQLValue: VinariumGraphQL.BeverageKind {
+        switch self {
+        case .red: .red
+        case .white: .white
+        case .rose: .rose
+        case .sparkling: .sparkling
+        case .sweet: .sweet
+        case .beer: .beer
+        case .spirit: .spirit
+        case .sake: .sake
+        case .cider: .cider
+        case .other: .other
+        }
     }
 }
 
-private func gqlStatus(_ status: WineStatusFilter) -> VinariumGraphQL.BeverageStatusFilter {
-    switch status {
-    case .all: .all
-    case .inCellar: .inCellar
-    case .consumed: .consumed
-    }
-}
-
-private func gqlSort(_ sort: WineSort) -> VinariumGraphQL.BeverageSort {
-    switch sort {
-    case .updatedAt: .updatedAt
-    case .vintage: .vintage
-    case .region: .region
-    case .color: .color
-    case .price: .price
-    // Sorting by person is a purely client-side grouping, reserved for the
-    // gifted/recommended views where the server returns the complete subset: the sort
-    // asked of the server then has no effect on the sections.
-    case .person: .updatedAt
+private extension WineSort {
+    var graphQLValue: VinariumGraphQL.BeverageSort {
+        switch self {
+        case .recent: .updatedAt
+        case .rating: .rating
+        case .price: .price
+        case .vintage: .vintage
+        case .region: .region
+        }
     }
 }
 

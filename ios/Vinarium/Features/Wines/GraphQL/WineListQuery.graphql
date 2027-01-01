@@ -1,10 +1,13 @@
 query WineList(
   $mode: BeverageListMode
   $status: BeverageStatusFilter
+  # Android still filters by these two; the iOS list asks for a kind.
   $color: WineColor
   $beverageType: BeverageType
+  $kind: BeverageKind
   $sort: BeverageSort
   $order: SortOrder
+  $unknownLast: Boolean
   $limit: Int
   $after: BeverageId
 ) {
@@ -13,8 +16,10 @@ query WineList(
     status: $status
     color: $color
     beverageType: $beverageType
+    kind: $kind
     sort: $sort
     order: $order
+    unknownLast: $unknownLast
     limit: $limit
     after: $after
   ) {

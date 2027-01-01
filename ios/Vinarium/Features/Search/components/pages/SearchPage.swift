@@ -2,7 +2,7 @@ import SwiftUI
 
 struct SearchPage: View {
     @Binding var filters: SearchFilters
-    let sections: [WineListContent.Group]
+    let sections: [SearchResultList.Group]
     var hasActiveSearch: Bool
     var isLoading: Bool = false
     var errorMessage: String?
@@ -54,7 +54,7 @@ struct SearchPage: View {
                 description: Text("Aucun vin ne correspond à cette recherche.")
             )
         } else {
-            WineListContent(mode: .all, groups: sections, onWineTapped: onWineTapped)
+            SearchResultList(groups: sections, onWineTapped: onWineTapped)
         }
     }
 }

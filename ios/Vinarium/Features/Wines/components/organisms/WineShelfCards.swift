@@ -18,15 +18,22 @@ struct AdviceCard: View {
                         .tracking(-0.3)
                         .lineLimit(3)
                     Spacer(minLength: 6)
-                    Text(verbatim: advice.bottle.name)
-                        .font(.footnote)
-                        .opacity(0.86)
-                        .lineLimit(1)
+                    HStack(spacing: 4) {
+                        Text(verbatim: advice.bottle.name)
+                        if let price {
+                            Text(verbatim: "·").accessibilityHidden(true)
+                            Text(verbatim: price).fixedSize()
+                        }
+                    }
+                    .font(.footnote)
+                    .opacity(0.86)
+                    .lineLimit(1)
                 } else {
                     Text(verbatim: advice.bottle.name)
                         .font(.system(size: 20, weight: .bold))
                         .tracking(-0.5)
                         .lineLimit(3)
+                    if let price { Text(verbatim: price).font(.footnote).opacity(0.86) }
                     Spacer(minLength: 6)
                 }
                 if let person = advice.person {
@@ -58,6 +65,8 @@ struct AdviceCard: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("wines-advice")
     }
+
+    private var price: String? { advice.bottle.price.flatMap { $0.isFinite && $0 > 0 ? Money.glued($0) : nil } }
 }
 
 /// A drink opened around this day last year, in the landscape it comes from.
@@ -121,7 +130,7 @@ struct MemoryCard: View {
         GeometryReader { geometry in
             LandscapeFill(
                 landscape: memory.bottle.landscape,
-                framing: .init(zoom: 1.15, anchor: UnitPoint(x: 0, y: 0.83)), blursCaption: true
+                framing: .init(zoom: 1.15, anchor: UnitPoint(x: 0, y: 0.83)), captionBlur: LandscapeFill.tallCaption
             )
             .overlay(.black.opacity(colorScheme == .dark ? 0.25 : 0))
             TiltedBottle(
@@ -136,45 +145,76 @@ struct MemoryCard: View {
 /// The places or the styles two by two, one above the other, on a single shelf. An odd
 /// last one takes both rows.
 struct LandscapeColumns: View {
-    let cards: [WinesShowcase.Card]
-    let onTapped: () -> Void
+    let places: [WinesShowcase.Place]
+    let onTapped: (WinesShowcase.Card) -> Void
 
     static let rowHeight: CGFloat = 132
     static let spacing: CGFloat = 12
 
     var body: some View {
-        ForEach(Array(stride(from: 0, to: cards.count, by: 2)), id: \.self) { index in
+        ForEach(Array(stride(from: 0, to: places.count, by: 2)), id: \.self) { index in
             VStack(spacing: Self.spacing) {
-                LandscapeCard(card: cards[index], onTapped: onTapped)
-                if index + 1 < cards.count { LandscapeCard(card: cards[index + 1], onTapped: onTapped) }
+                card(places[index], height: index + 1 < places.count || places.count == 1 ? Self.rowHeight : Self.rowHeight * 2 + Self.spacing)
+                if index + 1 < places.count { card(places[index + 1], height: Self.rowHeight) }
             }
-            .frame(width: 160, height: cards.count == 1 ? Self.rowHeight : Self.rowHeight * 2 + Self.spacing)
+            .frame(width: 160)
         }
+    }
+
+    private func card(_ place: WinesShowcase.Place, height: CGFloat) -> some View {
+        LandscapeCard(place: place, height: height) { onTapped(place.card) }
     }
 }
 
 private struct LandscapeCard: View {
-    let card: WinesShowcase.Card
+    let place: WinesShowcase.Place
+    let height: CGFloat
     let onTapped: () -> Void
+
+    private var card: WinesShowcase.Card { place.card }
 
     var body: some View {
         Button(action: onTapped) {
-            Text(verbatim: card.name)
-                .font(.system(size: 17, weight: .bold))
-                .tracking(-0.4)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .foregroundStyle(card.hasDarkSky ? .white : ink)
-                .shadow(color: .black.opacity(card.hasDarkSky ? 0.4 : 0), radius: 1.5, y: 1)
-                .padding(.horizontal, 13)
-                .padding(.top, 11)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background { LandscapeFill(landscape: card.landscape, framing: card.framing) }
-                .clipShape(.rect(cornerRadius: 18))
-                .contentShape(.rect)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: card.name)
+                    .font(.system(size: 17, weight: .bold))
+                    .tracking(-0.4)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .foregroundStyle(card.hasDarkSky ? .white : ink)
+                    .shadow(color: .black.opacity(card.hasDarkSky ? 0.4 : 0), radius: 1.5, y: 1)
+                Spacer(minLength: 0)
+                HStack(spacing: 6) {
+                    if let average = place.average { AverageRating(average: average, star: AverageRating.overPicture) }
+                    Spacer(minLength: 0)
+                    count
+                        .font(.system(size: 13, weight: .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.35), radius: 1.5, y: 1)
+            }
+            .padding(EdgeInsets(top: 11, leading: 13, bottom: 10, trailing: 13))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: height)
+            .background {
+                // The same band under the figures, whatever the card's height.
+                LandscapeFill(
+                    landscape: card.landscape, framing: card.framing,
+                    captionBlur: (17 / height)...(40 / height)
+                )
+            }
+            .clipShape(.rect(cornerRadius: 18))
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("wines-landscape")
+    }
+
+    private var count: Text {
+        if case .style = card { Text("\(place.count) alcools") } else { Text("\(place.count) vins") }
     }
 }
 
@@ -202,16 +242,23 @@ private extension WinesShowcase.Card {
 /// A kind of drink: its bottle and its glass where they come from. The blur under the
 /// name is part of the picture.
 struct KindCard: View {
-    let kind: WinesShowcase.Kind
+    let level: WinesShowcase.KindLevel
     let onTapped: () -> Void
+
+    private var kind: WinesShowcase.Kind { level.kind }
 
     var body: some View {
         Button(action: onTapped) {
-            Text(verbatim: kind.name)
-                .font(.system(size: 14, weight: .bold))
-                .tracking(-0.3)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: kind.name)
+                    .font(.system(size: 14, weight: .bold))
+                    .tracking(-0.3)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                if let average = level.average {
+                    AverageRating(average: average, size: 12.5, star: AverageRating.overPicture)
+                }
+            }
                 .foregroundStyle(.white)
                 .shadow(color: .black.opacity(0.35), radius: 1.5, y: 1)
                 .padding(10)
@@ -223,6 +270,7 @@ struct KindCard: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("wines-kind-\(kind.rawValue)")
     }
 }
@@ -240,9 +288,9 @@ struct KindCard: View {
 #Preview("Landscapes") {
     ScrollView(.horizontal) {
         VStack(alignment: .leading) {
-            HStack { ForEach(WinesShowcase.Kind.allCases) { KindCard(kind: $0) {} } }
+            HStack { ForEach(WinesShowcase.previewEverything.kinds) { KindCard(level: $0) {} } }
             ForEach(WinesShowcase.previewStyles.sections) { section in
-                HStack { LandscapeColumns(cards: section.cards) {} }
+                HStack { LandscapeColumns(places: section.places) { _ in } }
             }
         }
         .padding(20)

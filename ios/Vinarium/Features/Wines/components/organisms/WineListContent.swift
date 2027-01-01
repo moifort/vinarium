@@ -1,158 +1,152 @@
 import SwiftUI
 
+/// The drinks, in groups that follow the order asked.
 struct WineListContent: View {
-    let mode: WineListMode
     let groups: [Group]
-    var hasMore: Bool = false
-    var isLoading: Bool = false
-    var loadMoreFailed: Bool = false
-    /// The first page failed: with nothing from last time, the list stays blank.
-    var loadFailed: Bool = false
-    var onWineTapped: (String) -> Void
-    var onPrefetch: (String) -> Void = { _ in }
-    var onLoadMore: () async -> Void = {}
+    var hasMore = false
+    let onAction: (Action) -> Void
 
-    private var isEmpty: Bool { groups.allSatisfy { $0.items.isEmpty } }
-
-    var body: some View {
-        if isEmpty && isLoading {
-            LoadingStateView()
-        } else if isEmpty && loadFailed {
-            // A network failure must not disguise itself as an empty list: nothing
-            // shows, and a pull tries again.
-            PullToRefreshSpace()
-        } else if isEmpty && !hasMore {
-            PullToRefreshSpace { emptyState }
-        } else {
-            List {
-                ForEach(groups) { group in
-                    Section {
-                        ForEach(group.items) { item in
-                            Button {
-                                onWineTapped(item.id)
-                            } label: {
-                                WineListRow(
-                                    beverageType: item.beverageType,
-                                    color: item.color,
-                                    domain: item.domain,
-                                    name: item.name,
-                                    subtitle: item.subtitle,
-                                    rating: item.rating,
-                                    isFavorite: item.isFavorite,
-                                    isInCellar: item.isInCellar,
-                                    ownerName: item.ownerName
-                                )
-                            }
-                            .tint(.primary)
-                            .onAppear { onPrefetch(item.id) }
-                        }
-                    } header: {
-                        Text(group.label)
-                    }
-                }
-
-                if hasMore && !loadMoreFailed {
-                    LoadMoreRow(
-                        loadingLabel: "Chargement de plus de vins",
-                        onLoadMore: onLoadMore
-                    )
-                }
-            }
-            .listStyle(.insetGrouped)
-        }
+    enum Action {
+        case open(String)
+        /// A row came on screen.
+        case reached(String)
+        case loadMore
     }
 
-    @ViewBuilder
-    private var emptyState: some View {
-        switch mode {
-        case .favorites:
-            ContentUnavailableView("Aucun favori", systemImage: "heart", description: Text("Ajoutez vos coups de c\u{0153}ur en favoris"))
-        case .gifted:
-            ContentUnavailableView("Aucun vin offert", systemImage: "gift", description: Text("Les vins qu'on vous a offerts appara\u{00EE}tront ici"))
-        case .recommended:
-            ContentUnavailableView("Aucun vin conseillé", systemImage: "person.2.badge", description: Text("Les vins conseillés par vos amis apparaîtront ici"))
-        case .all:
-            ContentUnavailableView("Aucun vin", systemImage: "wineglass", description: Text("Aucun vin ne correspond \u{00E0} ce filtre"))
+    private static let radius: CGFloat = 20
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(groups) { group in
+                    WineListHeader(header: group.header)
+                        .padding(.top, group.id == groups.first?.id ? 8 : 22)
+                        .padding(.bottom, 8)
+                    ForEach(group.rows) { row($0) }
+                }
+                if hasMore {
+                    LoadMoreRow(loadingLabel: "Chargement de plus de vins") { onAction(.loadMore) }
+                        .padding(.vertical, 20)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 32)
         }
+        .accessibilityIdentifier("winelist-rows")
+    }
+
+    private func row(_ row: Row) -> some View {
+        Button { onAction(.open(row.item.id)) } label: { WineListRow(item: row.item) }
+            .buttonStyle(.plain)
+            .overlay(alignment: .bottomTrailing) {
+                if !row.isLast { Divider().padding(.leading, WineListRow.textLeading) }
+            }
+            .clipShape(UnevenRoundedRectangle(
+                topLeadingRadius: row.isFirst ? Self.radius : 0, bottomLeadingRadius: row.isLast ? Self.radius : 0,
+                bottomTrailingRadius: row.isLast ? Self.radius : 0, topTrailingRadius: row.isFirst ? Self.radius : 0,
+                style: .continuous
+            ))
+            .onAppear { onAction(.reached(row.item.id)) }
+    }
+}
+
+private struct WineListHeader: View {
+    let header: WineSort.Header
+
+    var body: some View {
+        SwiftUI.Group {
+            switch header {
+            case let .title(title):
+                Text(verbatim: title)
+                    .font(.system(size: 20, weight: .bold))
+                    .tracking(-0.45)
+            case let .stars(stars):
+                HStack(spacing: 2) {
+                    ForEach(0..<max(stars, 0), id: \.self) { _ in Image(systemName: "star.fill") }
+                }
+                .font(.system(size: 15))
+                .foregroundStyle(.yellow)
+                .frame(minHeight: 25)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Note : \(stars) sur \(5)"))
+            }
+        }
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
 extension WineListContent {
     struct Group: Identifiable, Equatable {
-        let label: String
+        let header: WineSort.Header
         let items: [Item]
-        var id: String { label }
+        var id: WineSort.Header { header }
+
+        /// The group and the place in it are part of the row's identity: a lazy stack reuses
+        /// as it was a row that moved to another group, old corners and old stars included.
+        var rows: [Row] {
+            items.enumerated().map { Row(header: header, item: $1, isFirst: $0 == 0, isLast: $0 == items.count - 1) }
+        }
+    }
+
+    struct Row: Identifiable, Equatable {
+        let header: WineSort.Header
+        let item: Item
+        let isFirst: Bool
+        let isLast: Bool
+        var id: [AnyHashable] { [header, item.id, isFirst, isLast] }
     }
 
     struct Item: Identifiable, Equatable {
-        let id: String
-        var beverageType: BeverageType = .wine
-        let color: WineColor?
-        var domain: String? = nil
-        let name: String
-        let subtitle: String?
-        let rating: Int?
-        let isFavorite: Bool
-        var isInCellar: Bool = false
-        /// The household member this wine belongs to; nil for the viewer's own.
-        var ownerName: String? = nil
+        let bottle: WinesShowcase.Bottle
+        var isFavorite = false
+        var note: Note?
+        var place: BottlePlace?
+        var id: String { bottle.id }
+    }
+
+    /// The one thing worth knowing about a drink, the first that applies.
+    enum Note: Hashable {
+        /// The household member it belongs to.
+        case owner(String)
+        case stars(Int)
+        case advice(String)
+        /// Tasted, without stars yet.
+        case toRate
+        case drinkBefore(Int)
+    }
+
+    nonisolated static func groups(of wines: [Wine], sort: WineSort) -> [Group] {
+        sort.groups(of: wines).map { Group(header: $0.header, items: $0.wines.map(Item.init)) }
     }
 }
 
-#Preview("With wines") {
-    WineListContent(
-        mode: .all,
-        groups: [
-            .init(label: "2018", items: [
-                .init(id: "1", color: .red, name: "Château La Sauvageonne Cuvée Les Oliviers", subtitle: "2018 \u{2022} Bordeaux", rating: 4, isFavorite: true, isInCellar: true),
-                .init(id: "3", color: .red, name: "Chauteau Poupchette", subtitle: "2018 \u{2022} Poupchaux", rating: 4, isFavorite: false),
-            ]),
-            .init(label: "2021", items: [
-                .init(id: "2", color: .white, domain: "Didier Dagueneau", name: "Pouilly-Fum\u{00E9}", subtitle: "2021", rating: 5, isFavorite: true),
-                .init(id: "4", color: .red, name: "Pauillac Grand Cru", subtitle: "2021 \u{2022} Bordeaux", rating: 4, isFavorite: false, isInCellar: true, ownerName: "Marie"),
-            ]),
-        ],
-        onWineTapped: { _ in }
-    )
+extension WineListContent.Item {
+    init(_ wine: Wine) {
+        bottle = .init(wine)
+        isFavorite = wine.isFavorite
+        note = if let owner = wine.ownerName {
+            .owner(owner)
+        } else if let rating = wine.rating {
+            .stars(rating)
+        } else if wine.consumedDate != nil {
+            .toRate
+        } else if wine.isRecommended, let person = wine.recommendedBy, !person.isEmpty {
+            .advice(person)
+        } else if wine.isInCellar, let year = wine.drinkUntil {
+            .drinkBefore(year)
+        } else {
+            nil
+        }
+        place = if let row = wine.cellarRowLabel, let column = wine.cellarColLabel, wine.cellarHasSlot != false {
+            .slot("\(row)\(column)")
+        } else if wine.isInCellar {
+            .cellar("")
+        } else {
+            nil
+        }
+    }
 }
 
-#Preview("Load failed") {
-    WineListContent(
-        mode: .all,
-        groups: [],
-        loadFailed: true,
-        onWineTapped: { _ in }
-    )
-}
-
-#Preview("Empty - all") {
-    WineListContent(
-        mode: .all,
-        groups: [],
-        onWineTapped: { _ in }
-    )
-}
-
-#Preview("Empty - favorites") {
-    WineListContent(
-        mode: .favorites,
-        groups: [],
-        onWineTapped: { _ in }
-    )
-}
-
-#Preview("Empty - gifted") {
-    WineListContent(
-        mode: .gifted,
-        groups: [],
-        onWineTapped: { _ in }
-    )
-}
-
-#Preview("Empty - recommended") {
-    WineListContent(
-        mode: .recommended,
-        groups: [],
-        onWineTapped: { _ in }
-    )
+#Preview("Rows") {
+    WineListContent(groups: WineListContent.Group.previews, hasMore: true) { _ in }
 }

@@ -11,7 +11,7 @@ final class WinesViewModel {
     private(set) var loadFailed = false
 
     /// Bump the version whenever `WinesShowcase` changes shape.
-    private let cache = SnapshotCache<WinesShowcase>("wines-showcase", version: 1)
+    private let cache = SnapshotCache<WinesShowcase>("wines-showcase", version: 2)
     private var inFlight: Task<Void, Never>?
 
     init() {
@@ -37,13 +37,12 @@ final class WinesViewModel {
     private func fetch() async {
         loadFailed = false
         do {
-            // Each of these views comes back whole, whatever the page size asked.
-            async let inCellar = wines(.all, status: .inCellar)
-            async let tasted = wines(.all, status: .consumed)
-            async let favorites = wines(.favorites)
-            async let gifted = wines(.gifted)
-            async let recommended = wines(.recommended)
-            let fetched = try await WinesShowcase(
+            async let inCellar = WineAPI.whole(.inCellar)
+            async let tasted = WineAPI.whole(.tasted)
+            async let favorites = WineAPI.whole(.favorites)
+            async let gifted = WineAPI.whole(.gifts)
+            async let recommended = WineAPI.whole(.wishes)
+            let fetched = try await Self.showcase(
                 inCellar: inCellar, tasted: tasted, favorites: favorites, gifted: gifted, recommended: recommended
             )
             withAnimation(showcase == nil ? nil : .smooth) { showcase = fetched }
@@ -58,11 +57,11 @@ final class WinesViewModel {
         await loadPortraits()
     }
 
-    private func wines(_ mode: WineListMode, status: WineStatusFilter = .all) async throws -> [Wine] {
-        try await WineAPI.list(
-            mode: mode, sort: .updatedAt, sortDescending: true, statusFilter: status,
-            color: nil, beverageType: nil, limit: 15, after: nil
-        ).items
+    /// Thousands of drinks to group and to average: away from the page being scrolled.
+    @concurrent private static func showcase(
+        inCellar: [Wine], tasted: [Wine], favorites: [Wine], gifted: [Wine], recommended: [Wine]
+    ) async -> WinesShowcase {
+        WinesShowcase(inCellar: inCellar, tasted: tasted, favorites: favorites, gifted: gifted, recommended: recommended)
     }
 
     private func loadPortraits() async {

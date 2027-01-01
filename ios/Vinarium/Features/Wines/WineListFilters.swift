@@ -1,74 +1,77 @@
 import Foundation
 
-/// What the wines tab opens the full list on.
-enum WineListOpening: String {
-    case all, favorites, recommended, tasted
+/// Which drinks the list shows: a view of its menu, or what a card of the first page opens.
+enum WineListScope: Hashable, Sendable {
+    case all, inCellar, tasted, favorites, wishes
+    case gifts
+    /// A region, a country or a style.
+    case card(WinesShowcase.Card)
+    case domain(String)
+
+    /// The views the menu offers, whatever the list was opened on.
+    static let views: [Self] = [.all, .inCellar, .tasted, .favorites, .wishes]
+
+    var name: String {
+        switch self {
+        case .all: String(localized: "Tout")
+        case .inCellar: String(localized: "En cave")
+        case .tasted: String(localized: "Goûtés")
+        case .favorites: String(localized: "Mes préférés")
+        case .wishes: String(localized: "Liste d’envies")
+        case .gifts: String(localized: "Cadeaux")
+        case let .card(card): card.name
+        case let .domain(name): name
+        }
+    }
+
+    /// Names the scope for a snapshot's file.
+    fileprivate var key: String {
+        switch self {
+        case .all: "all"
+        case .inCellar: "in-cellar"
+        case .tasted: "tasted"
+        case .favorites: "favorites"
+        case .wishes: "wishes"
+        case .gifts: "gifts"
+        case let .card(.region(name)): "region-" + Self.slug(name)
+        case let .card(.country(_, code, _)): "country-" + Self.slug(code)
+        case .card(.abroad): "abroad"
+        case let .card(.style(type, subtype)): "style-\(type.rawValue)-\(subtype.rawValue)"
+        case let .domain(name): "domain-" + Self.slug(name)
+        }
+    }
+
+    private static func slug(_ text: String) -> String {
+        String(VineyardAtlas.folded(text).replacing(" ", with: "-").prefix(60))
+    }
 }
 
-/// The view, sort and filters the wine list was left on, kept in `UserDefaults`. The list
-/// opens on the view its link names, sorted the way it was left.
-///
-/// Forgotten when the session ends, with the screen snapshots: the next account opens
-/// the list on its default view.
-struct WineListFilters: Codable, Equatable {
-    var mode: WineListMode = .all
-    var sort: WineSort = .updatedAt
-    var sortDescending = true
-    var statusFilter: WineStatusFilter = .all
-    var colorFilter: WineColor?
-    var beverageTypeFilter: BeverageType?
+/// What the list shows and in which order. A link gives the whole of it, so that none hides
+/// part of what it promised; the list keeps it while a drink opened from it is read.
+struct WineListFilters: Hashable, Sendable {
+    var scope: WineListScope = .all
+    var sort: WineSort = .recent
+    var kind: WinesShowcase.Kind?
 
-    /// Every wine, most recently modified first: what the list opens on the first time.
-    static let standard = WineListFilters()
+    static let all = Self()
+    static let tasted = Self(scope: .tasted)
+    static let favorites = Self(scope: .favorites)
+    static let wishes = Self(scope: .wishes)
 
-    /// These filters turned to the view a link opens: its sort is kept when that view has
-    /// it, and no filter hides part of what the link promised.
-    func opened(on opening: WineListOpening) -> WineListFilters {
-        let mode: WineListMode = switch opening {
-        case .all, .tasted: .all
-        case .favorites: .favorites
-        case .recommended: .recommended
-        }
-        let keepsSort = WineSort.available(for: mode).contains(sort)
-        return WineListFilters(
-            mode: mode,
-            sort: keepsSort ? sort : .updatedAt,
-            sortDescending: keepsSort ? sortDescending : true,
-            statusFilter: opening == .tasted ? .consumed : .all
-        )
+    /// The name of what was filtered, or of the whole list.
+    var title: String {
+        if scope != .all { return scope.name }
+        // A kind without a pill of its own has nowhere else to show.
+        if let kind, !WinesShowcase.Kind.pills.contains(kind) { return kind.name }
+        return String(localized: "Tous les alcools")
     }
 
-    /// Names the snapshot of the list under these filters: each view, sort and filter
-    /// keeps its own first page, so coming back to it shows its rows at once.
+    /// Whether the menu changed what the list opens on by default.
+    var isMenuActive: Bool { sort != .recent || (scope != .all && WineListScope.views.contains(scope)) }
+
+    /// Names the snapshot of the list under these filters: each keeps its own first page,
+    /// so coming back to it shows its rows at once.
     var cacheKey: String {
-        [
-            "wine-list",
-            mode.rawValue,
-            sort.rawValue,
-            sortDescending ? "desc" : "asc",
-            statusFilter.rawValue,
-            colorFilter?.rawValue ?? "any",
-            beverageTypeFilter?.rawValue ?? "any",
-        ].joined(separator: "-")
-    }
-
-    private static let key = "wine-list-filters"
-
-    /// The filters saved last time, or the standard ones when there are none or they no
-    /// longer decode — a case renamed since, for instance.
-    static func stored() -> WineListFilters {
-        guard let data = UserDefaults.standard.data(forKey: key),
-              let filters = try? JSONDecoder().decode(WineListFilters.self, from: data)
-        else { return .standard }
-        return filters
-    }
-
-    func save() {
-        guard let data = try? JSONEncoder().encode(self) else { return }
-        UserDefaults.standard.set(data, forKey: Self.key)
-    }
-
-    static func clear() {
-        UserDefaults.standard.removeObject(forKey: key)
+        ["wine-list", scope.key, sort.rawValue, kind?.rawValue ?? "any"].joined(separator: "-")
     }
 }

@@ -67,8 +67,8 @@ struct WinesShowcaseTests {
             favorites: [bottle("a"), bottle("b")],
             recommended: [wine("hearsay") { $0.country = "Italie" }]
         )
-        #expect(result.figures == .init(drinks: 2, tastings: 3, countries: 1, favorites: 1))
-        #expect(result.ratings == [.init(stars: 5, count: 1)])
+        #expect(result.figures == .init(drinks: 2, tastings: 3, countries: 1, favorites: 1, wishes: 1))
+        #expect(result.best == .drink(.init(bottle("a") { $0.rating = 5 }), stars: 5))
         #expect(result.recommended.map(\.id) == ["hearsay"])
     }
 
@@ -84,7 +84,7 @@ struct WinesShowcaseTests {
             wine("porto") { $0.color = .red; $0.subtype = .porto },
             wine("beer") { $0.beverageType = .beer }, wine("unknown"),
         ]
-        #expect(showcase(tasted: tasted).kinds == [.red, .white, .sparkling, .sweet, .beer, .other])
+        #expect(showcase(tasted: tasted).kinds.map(\.kind) == [.red, .white, .sparkling, .sweet, .beer, .other])
     }
 
     @Test func placesAreFrenchRegionsAndTheCountriesDrunkEnough() {
@@ -94,9 +94,9 @@ struct WinesShowcaseTests {
         let tasted = some(2, "rhone", from("France", "Rhône")) + some(1, "rhone-", from("France", "rhone"))
             + some(1, "bordeaux", from(nil, "Bordeaux")) + some(5, "it", from("Italie", "Toscane"))
             + some(4, "es", from("Espagne", "Rioja")) + some(1, "nowhere", from(nil, nil))
-        let cards = showcase(tasted: tasted).sections.first?.cards ?? []
+        let cards = showcase(tasted: tasted).sections.first?.places.map(\.card) ?? []
         #expect(cards.count == 4)
-        guard cards.count == 4, case let .country(_, italian) = cards[0], case let .abroad(spanish) = cards[3] else {
+        guard cards.count == 4, case let .country(_, "IT", italian) = cards[0], case let .abroad(spanish) = cards[3] else {
             Issue.record("unexpected cards: \(cards)")
             return
         }
@@ -112,10 +112,10 @@ struct WinesShowcaseTests {
         let result = showcase(tasted: wines + spirits + beers)
         #expect(result.mainDrink == .beer)
         #expect(result.sections == [
-            .init(drink: .beer, cards: [.style(.beer, .ipa), .style(.beer, .other)]),
-            .init(drink: .spirit, cards: [.style(.spirit, .rum)]),
+            .init(drink: .beer, places: [.init(card: .style(.beer, .ipa), count: 12), .init(card: .style(.beer, .other), count: 1)]),
+            .init(drink: .spirit, places: [.init(card: .style(.spirit, .rum), count: 10)]),
         ])
-        #expect(showcase(tasted: Array(wines.prefix(1))).sections == [.init(drink: .wine, cards: [.region("Alsace")])])
+        #expect(showcase(tasted: Array(wines.prefix(1))).sections == [.init(drink: .wine, places: [.init(card: .region("Alsace"), count: 1)])])
     }
 
     @Test func giftsAreTheLastTwoReceived() {
@@ -124,26 +124,70 @@ struct WinesShowcaseTests {
         #expect(showcase(gifted: gifted).gifts.map(\.id) == ["last", "before"])
     }
 
-    @Test func ratingsLeaveEmptyLevelsOut() {
-        let tasted = [5, 3, 5, nil].enumerated().map { index, stars in wine("\(index)") { $0.rating = stars } }
-        #expect(showcase(tasted: tasted).ratings == [.init(stars: 5, count: 2), .init(stars: 3, count: 1)])
+    @Test func ratingsAndTheGoodPriceWaitForFiveRatedDrinks() {
+        func rated(_ stars: [Int?]) -> [Wine] {
+            stars.enumerated().map { index, stars in
+                wine("\(index)") { $0.rating = stars; $0.purchasePrice = Double(10 * (index + 1)) }
+            }
+        }
+        let four = showcase(tasted: rated([5, 4, 5, 3, nil]))
+        #expect(four.ratings.isEmpty && four.goodPrice == nil && four.bargains.isEmpty)
+        let five = showcase(tasted: rated([5, 4, 5, 3, 3]))
+        #expect(five.ratings == [.init(stars: 5, count: 2), .init(stars: 4, count: 1), .init(stars: 3, count: 2)])
+        // The three rated 4 or 5 cost 10, 20 and 30 euros.
+        #expect(five.goodPrice == 20)
+        #expect(five.bargains.map(\.id) == ["0", "1"])
+    }
+
+    @Test func aGoodPriceNeedsThreePrices() {
+        let tasted = (0..<5).map { index in wine("\(index)") { $0.rating = 5; $0.purchasePrice = index < 2 ? 12 : nil } }
+        let result = showcase(tasted: tasted)
+        #expect(result.ratings.count == 1 && result.goodPrice == nil && result.bargains.isEmpty)
+    }
+
+    private func bourgogne(_ id: String, _ rating: Int?) -> Wine {
+        wine(id) { $0.country = "France"; $0.region = "Bourgogne"; $0.rating = rating; $0.color = .red; $0.domain = "Domaine Roulot" }
+    }
+
+    @Test func aPlaceIsRankedFromThreeRatings() {
+        let two = showcase(tasted: [bourgogne("a", 4), bourgogne("b", 5), bourgogne("c", nil)])
+        #expect(two.best == .drink(.init(bourgogne("b", 5)), stars: 5))
+        #expect(two.domains.isEmpty && two.kinds.first?.average == nil && two.sections.first?.places.first?.average == nil)
+
+        let alsace = wine("z") { $0.country = "France"; $0.region = "Alsace"; $0.rating = 5 }
+        let three = showcase(tasted: [bourgogne("a", 3), bourgogne("b", 5), bourgogne("c", 4), bourgogne("d", nil), alsace])
+        #expect(three.best == .place(.init(card: .region("Bourgogne"), count: 4, average: 4), bottle: .init(bourgogne("b", 5))))
+        #expect(three.domains.map(\.name) == ["Domaine Roulot"])
+        #expect(three.domains.first?.count == 4 && three.domains.first?.average == 4)
+        #expect(three.kinds.first { $0.kind == .red }?.average == 4)
+    }
+
+    @Test func nothingRatedHasNoBest() {
+        #expect(showcase(tasted: [bourgogne("a", nil)]).best == nil)
+    }
+
+    @Test func aCardOpensExactlyWhatItCounts() {
+        func from(_ country: String, _ region: String) -> (inout Wine) -> Void { { $0.country = country; $0.region = region } }
+        let tasted = some(3, "rhone", from("France", "Rhône")) + some(1, "rhone-", from("France", "rhone"))
+            + some(5, "it", from("Italie", "Toscane")) + some(2, "es", from("Espagne", "Rioja")) + some(1, "pt", from("Portugal", "Douro"))
+            + some(11, "ipa") { $0.beverageType = .beer; $0.subtype = .ipa }
+        let cellar = [wine("rhone0", from("France", "Rhône")), wine("new", from("France", "Rhône"))]
+        let known = WinesShowcase.known(inCellar: cellar, tasted: tasted, favorites: [], gifted: [])
+        let places = showcase(inCellar: cellar, tasted: tasted).sections.flatMap(\.places)
+        #expect(places.count == 4)
+        for place in places {
+            #expect(WinesShowcase.wines(known, in: place.card).count == place.count, "\(place.card)")
+        }
     }
 
     @Test func everyCardHasItsLandscape() {
         for showcase in [WinesShowcase.preview, .previewStyles] {
-            for card in showcase.sections.flatMap(\.cards) {
+            for card in showcase.sections.flatMap(\.places).map(\.card) {
                 #expect(card.landscape != nil, "\(card)")
             }
         }
         for kind in WinesShowcase.Kind.allCases {
             #expect(Bundle.main.url(forResource: "type-\(kind.rawValue).webp", withExtension: nil) != nil, "\(kind)")
         }
-    }
-
-    @Test func linkDropsFiltersAndKeepsAnAvailableSort() {
-        var left = WineListFilters(sort: .price, sortDescending: false, colorFilter: .red)
-        #expect(left.opened(on: .tasted) == WineListFilters(sort: .price, sortDescending: false, statusFilter: .consumed))
-        left.sort = .person
-        #expect(left.opened(on: .favorites) == WineListFilters(mode: .favorites))
     }
 }

@@ -51,7 +51,6 @@ final class AuthSession {
 
     private func forget() {
         SnapshotCaches.clear()
-        WineListFilters.clear()
         CellarSelection.clear()
     }
 }

@@ -41,6 +41,10 @@ struct SearchResults: Sendable {
     let totalCount: Int
 }
 
+enum WineStatusFilter: String, Sendable {
+    case all, inCellar, consumed
+}
+
 /// Combinable facet filters sent alongside the text query.
 struct SearchFilters: Equatable, Sendable {
     var colors: Set<WineColor> = []

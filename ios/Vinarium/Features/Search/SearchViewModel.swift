@@ -5,7 +5,7 @@ final class SearchViewModel {
     var query = "" { didSet { if oldValue != query { scheduleSearch() } } }
     var filters = SearchFilters() { didSet { if oldValue != filters { scheduleSearch() } } }
 
-    private(set) var sections: [WineListContent.Group] = []
+    private(set) var sections: [SearchResultList.Group] = []
     private(set) var isLoading = false
     private(set) var error: String?
     /// How many hits are displayed, and how many matched before the server's limit.
@@ -96,8 +96,8 @@ final class SearchViewModel {
         }
     }
 
-    private static func sections(from hits: [SearchHit]) -> [WineListContent.Group] {
-        var buckets: [Section: [WineListContent.Item]] = [:]
+    private static func sections(from hits: [SearchHit]) -> [SearchResultList.Group] {
+        var buckets: [Section: [SearchResultList.Item]] = [:]
         for hit in hits {
             buckets[section(for: hit), default: []].append(item(for: hit))
         }
@@ -105,7 +105,7 @@ final class SearchViewModel {
         // section.
         return Section.allCases.compactMap { section in
             guard let items = buckets[section], !items.isEmpty else { return nil }
-            return WineListContent.Group(label: section.label, items: items)
+            return SearchResultList.Group(label: section.label, items: items)
         }
     }
 
@@ -127,9 +127,9 @@ final class SearchViewModel {
         return .other
     }
 
-    private static func item(for hit: SearchHit) -> WineListContent.Item {
+    private static func item(for hit: SearchHit) -> SearchResultList.Item {
         let wine = hit.wine
-        return WineListContent.Item(
+        return SearchResultList.Item(
             id: wine.id,
             beverageType: wine.beverageType,
             color: wine.color,

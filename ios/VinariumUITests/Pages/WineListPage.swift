@@ -4,9 +4,9 @@ import XCTest
 struct WineListPage {
     let app: XCUIApplication
 
-    /// The title follows the view shown: "My Wines" for the whole list, else the filter's own name.
+    /// The title follows the view shown: "All drinks" for the whole list, else the filter's own name.
     @discardableResult
-    func verify(_ title: String = "My Wines") throws -> Self {
+    func verify(_ title: String = "All drinks") throws -> Self {
         try app.navigationBars[title].waitOrFail()
         return self
     }
@@ -28,18 +28,16 @@ struct WineListPage {
         XCTAssertFalse(element.waitForExistence(timeout: 2), "Wine '\(name)' should not be visible")
     }
 
-    func switchToFavorites() throws -> Self {
-        try app.buttons["winelist-mode-favorites"].tapOrFail()
-        return self
-    }
+    func switchToFavorites() throws -> Self { try show("My favorites") }
 
-    func switchToGifted() throws -> Self {
-        try app.buttons["winelist-mode-gifted"].tapOrFail()
-        return self
-    }
+    func switchToAll() throws -> Self { try show("All") }
 
-    func switchToAll() throws -> Self {
-        try app.buttons["winelist-mode-all"].tapOrFail()
+    /// Picks a view in the menu that also sorts.
+    private func show(_ view: String) throws -> Self {
+        try app.popUpButtons["winelist-sort-menu"].tapOrFail()
+        // A pill may carry the same word.
+        let rows = app.buttons.matching(NSPredicate(format: "label == %@ AND NOT identifier BEGINSWITH 'winelist-kind-'", view))
+        try rows.firstMatch.tapOrFail()
         return self
     }
 

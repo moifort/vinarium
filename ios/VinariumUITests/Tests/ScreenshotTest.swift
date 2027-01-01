@@ -102,7 +102,7 @@ final class ScreenshotTest: XCTestCase {
 
         try open("wines", at: 2)
         try app.buttons["wines-list-all"].tapOrFail()
-        let firstWine = app.collectionViews.buttons.firstMatch
+        let firstWine = app.scrollViews["winelist-rows"].buttons.firstMatch
         try firstWine.waitOrFail()
         save("wine-list")
 

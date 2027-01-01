@@ -22,7 +22,7 @@ final class FavoriteFlowTest: BaseUITest {
         try review.justSave()
 
         // 3. WINE LIST (FAVORIS): verify navigation to Vins tab with favorites segment selected
-        let wineList = try WineListPage(app: app).verify("Favorites")
+        let wineList = try WineListPage(app: app).verify("My favorites")
         try wineList.verifyWineVisible(wineName)
 
         // 4. DASHBOARD: go to Home, verify the "My favorites" section contains the wine
