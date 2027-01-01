@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   beverageStatus,
+  kindOf,
   labelFamily,
   readyToDrink,
   requiresColor,
@@ -325,5 +326,30 @@ describe('sameWineKey', () => {
       sameWineKey(wine({})),
     )
     expect(sameWineKey(wine({ producer: 'Coche-Dury' }))).not.toBe(sameWineKey(wine({})))
+  })
+})
+
+describe('kindOf', () => {
+  const kind = (beverageType: string, subtype?: string, color?: string) =>
+    kindOf({ beverageType, subtype, ...(color ? { wine: { color } } : {}) } as unknown as Beverage)
+
+  test('a still wine goes by its color', () => {
+    expect(kind('wine', undefined, 'red')).toBe('red')
+    expect(kind('wine', 'other', 'white')).toBe('white')
+    expect(kind('wine', undefined, 'rosé')).toBe('rosé')
+    expect(kind('wine')).toBe('other')
+  })
+
+  test('the style wins over the color', () => {
+    expect(kind('wine', 'sparkling', 'white')).toBe('sparkling')
+    for (const subtype of ['sweet', 'late-harvest', 'porto', 'fortified']) {
+      expect(kind('wine', subtype, 'red')).toBe('sweet')
+    }
+    expect(kind('wine', 'vin-jaune', 'rosé')).toBe('white')
+  })
+
+  test('anything else goes by its type, a sparkling sake included', () => {
+    expect(kind('sake', 'sparkling')).toBe('sake')
+    for (const type of ['beer', 'spirit', 'cider', 'other']) expect(kind(type)).toBe(type as never)
   })
 })

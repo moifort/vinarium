@@ -679,3 +679,104 @@ describe('WineList subset read model (WinesScreen 5-view budget)', () => {
     expect((await after).recommendations).toHaveLength(2)
   })
 })
+
+describe('the wine list by kind, rating and price, from the library read model', () => {
+  const page = async (args: string) => {
+    const result = await withRequestCacheScope(() =>
+      execute(`query { beverages(${args}) { items { id consumption { rating } } hasMore } }`),
+    )
+    expect(result.errors).toBeUndefined()
+    const { items, hasMore } = result.data?.beverages as {
+      items: { id: string }[]
+      hasMore: boolean
+    }
+    return { ids: items.map(({ id }) => id), hasMore }
+  }
+  const on = (day: number) => ({ updatedAt: new Date(Date.UTC(2026, 0, day)) })
+  const rate = (id: string, note: Record<string, unknown>) =>
+    fake.seed('tasting', `${userId}~${id}`, { userId, beverageId: id, ...note })
+
+  test('the rating sort puts the best first, then what waits for stars, page after page', async () => {
+    for (let n = 1; n <= 6; n++) seedWine(wid(n), on(n))
+    rate(wid(1), { rating: 5 })
+    rate(wid(2), { rating: 3, consumedDate: new Date('2026-02-01') })
+    rate(wid(3), { consumedDate: new Date('2026-02-02') })
+    rate(wid(6), { rating: 5 })
+    fake.seed('recommendation', `${userId}~${wid(5)}`, { userId, beverageId: wid(5) })
+
+    const first = await page('sort: RATING, order: DESC, limit: 4')
+    expect(first).toEqual({ ids: [wid(6), wid(1), wid(2), wid(3)], hasMore: true })
+    // wid(4) has no satellite at all: scanned, never kept, tasted nor advised.
+    expect(await page(`sort: RATING, order: DESC, limit: 4, after: "${wid(3)}"`)).toEqual({
+      ids: [wid(4), wid(5)],
+      hasMore: false,
+    })
+    expect((await page('sort: RATING, order: ASC, limit: 3')).ids).toEqual([wid(2), wid(6), wid(1)])
+  })
+
+  test('the unknown prices close the list in both orders when asked, and only then', async () => {
+    const red = { wine: { color: 'red' } }
+    seedWine(wid(1), { ...red, purchase: { price: 30 } })
+    seedWine(wid(2), red)
+    seedWine(wid(3), { ...red, purchase: { price: 12 } })
+
+    const up = 'sort: PRICE, order: ASC'
+    expect((await page(`${up}, unknownLast: true`)).ids).toEqual([wid(3), wid(1), wid(2)])
+    expect((await page('sort: PRICE, order: DESC, unknownLast: true')).ids).toEqual([
+      wid(1),
+      wid(3),
+      wid(2),
+    ])
+    expect((await page(`${up}, kind: RED`)).ids).toEqual([wid(2), wid(3), wid(1)])
+  })
+
+  test('a price the app never shows counts as unknown: a beer, a price of zero', async () => {
+    seedWine(wid(1), { beverageType: 'beer', purchase: { price: 3 }, ...on(3) })
+    seedWine(wid(2), { purchase: { price: 0 }, ...on(2) })
+    seedWine(wid(3), { purchase: { price: 12 }, ...on(1) })
+
+    const { ids } = await page('sort: PRICE, order: ASC, unknownLast: true')
+    expect(ids).toEqual([wid(3), wid(1), wid(2)])
+  })
+
+  test('a kind leaves a champagne out of the whites, alone or within a view', async () => {
+    seedWine(wid(1), { wine: { color: 'white' }, ...on(1) })
+    seedWine(wid(2), { wine: { color: 'white' }, subtype: 'sparkling', ...on(2) })
+    seedWine(wid(3), { beverageType: 'beer', ...on(3) })
+    for (const n of [1, 2, 3]) rate(wid(n), { favorite: true })
+
+    expect((await page('kind: WHITE')).ids).toEqual([wid(1)])
+    expect((await page('kind: SPARKLING')).ids).toEqual([wid(2)])
+    expect((await page('kind: BEER, mode: FAVORITES')).ids).toEqual([wid(3)])
+  })
+
+  test('shows a housemate’s wine only while it stands in the shared cellar', async () => {
+    const mate = 'user-2' as UserId
+    for (const [id, name] of [
+      [userId, 'Paul'],
+      [mate, 'Marie'],
+    ]) {
+      fake.seed('household-members', id, {
+        userId: id,
+        householdId: 'h1',
+        name,
+        joinedAt: new Date(),
+      })
+    }
+    seedWine(wid(1), { userId: mate })
+    seedWine(wid(2), { userId: mate })
+    fake.seed('cellar', `${mate}~${wid(1)}`, { userId: mate, beverageId: wid(1), row: 0, col: 0 })
+
+    expect((await page('sort: RATING')).ids).toEqual([wid(1)])
+  })
+
+  test('a warm page costs 3 doc reads and no query, whatever the library', async () => {
+    for (let n = 1; n <= 60; n++) seedWine(wid(n), on(n % 28))
+    await page('sort: RATING, limit: 15')
+    const before = { docs: fake.docReads, queries: fake.queryReads }
+    const warm = await page(`sort: RATING, limit: 15`)
+    expect(warm.ids).toHaveLength(15)
+    expect(fake.docReads - before.docs).toBe(3)
+    expect(fake.queryReads - before.queries).toBe(0)
+  })
+})

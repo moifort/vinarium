@@ -4,7 +4,7 @@ import { wineDetails } from '~/domain/beverage/business-rules'
 import type {
   Beverage,
   BeverageId,
-  BeverageSort,
+  BeverageStoredSort,
   LibraryProjection,
   LibraryStamp,
   SortOrder,
@@ -93,7 +93,7 @@ export const removeProjectionsForUser = async (
 // The Firestore field each sort option orders by. Optional fields route through
 // `_sort.*` (which always holds a value or explicit `null`) so cursor pagination
 // never drops beverages missing a vintage, region, color, or price.
-const sortField = (sort: BeverageSort) =>
+const sortField = (sort: BeverageStoredSort) =>
   sort === 'price'
     ? '_sort.price'
     : sort === 'vintage'
@@ -107,7 +107,12 @@ const sortField = (sort: BeverageSort) =>
 // `cursor` is the wine the page resumed after, when it still exists: a caller
 // merging other owners' wines into the page places them relative to it.
 export type BeveragePage = { beverages: Beverage[]; hasMore: boolean; cursor?: Beverage }
-export type PageArgs = { limit: number; after?: BeverageId; sort: BeverageSort; order: SortOrder }
+export type PageArgs = {
+  limit: number
+  after?: BeverageId
+  sort: BeverageStoredSort
+  order: SortOrder
+}
 
 const allCacheKey = (userId: UserId) => `beverages:all:${userId}`
 const DOC_MAP_KEY = 'beverages:docMap'

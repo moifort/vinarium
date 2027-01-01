@@ -341,6 +341,43 @@ Serves as the primary key of a bottle and as the pagination cursor on the `bever
 scalar BeverageId
 
 """
+The single kind a beverage falls into for a drinker.
+
+The style where it says more than the color (a white champagne is `SPARKLING`, a Sauternes `SWEET`), the color for a still wine, the beverage type for the rest.
+"""
+enum BeverageKind {
+  """Beer"""
+  BEER
+
+  """Cider"""
+  CIDER
+
+  """Anything that fits none of the above"""
+  OTHER
+
+  """Still red wine"""
+  RED
+
+  """Still rose wine"""
+  ROSE
+
+  """Sake, sparkling sake included"""
+  SAKE
+
+  """Sparkling wine of any color"""
+  SPARKLING
+
+  """Spirit"""
+  SPIRIT
+
+  """Sweet, late-harvest, port or fortified wine"""
+  SWEET
+
+  """Still white wine, vin jaune included"""
+  WHITE
+}
+
+"""
 The preset view of the beverage list to page through.
 
 Chooses which collection of beverages the `beverages` query returns, before the other facets are applied.
@@ -399,6 +436,11 @@ enum BeverageSort {
 
   """Order by purchase price"""
   PRICE
+
+  """
+  Order by the stars the viewer gave. Unrated beverages always come last: those tasted first, then those not tasted yet, then those only recommended
+  """
+  RATING
 
   """Order by region name"""
   REGION
@@ -3040,6 +3082,9 @@ type Query {
     """Facet: keep only this wine color"""
     color: WineColor
 
+    """Facet: keep only this kind (still red, sparkling, beer, ...)"""
+    kind: BeverageKind
+
     """Maximum beverages returned in the page, at most 100"""
     limit: Int = 40
 
@@ -3057,6 +3102,11 @@ type Query {
 
     """Facet: keep only this subtype"""
     subtype: BeverageSubtype
+
+    """
+    Place the beverages missing the sorted field (no price, no vintage, no region) at the end, whatever the order. Without it they open an ascending page.
+    """
+    unknownLast: Boolean = false
   ): Beverages!
 
   """

@@ -138,6 +138,25 @@ export const BeverageTypeEnum = builder.enumType('BeverageType', {
   } as const,
 })
 
+export const BeverageKindEnum = builder.enumType('BeverageKind', {
+  description:
+    'The single kind a beverage falls into for a drinker.\n\n' +
+    'The style where it says more than the color (a white champagne is `SPARKLING`, a ' +
+    'Sauternes `SWEET`), the color for a still wine, the beverage type for the rest.',
+  values: {
+    RED: { value: 'red', description: 'Still red wine' },
+    WHITE: { value: 'white', description: 'Still white wine, vin jaune included' },
+    ROSE: { value: 'rosé', description: 'Still rose wine' },
+    SPARKLING: { value: 'sparkling', description: 'Sparkling wine of any color' },
+    SWEET: { value: 'sweet', description: 'Sweet, late-harvest, port or fortified wine' },
+    BEER: { value: 'beer', description: 'Beer' },
+    SPIRIT: { value: 'spirit', description: 'Spirit' },
+    SAKE: { value: 'sake', description: 'Sake, sparkling sake included' },
+    CIDER: { value: 'cider', description: 'Cider' },
+    OTHER: { value: 'other', description: 'Anything that fits none of the above' },
+  } as const,
+})
+
 export const BeverageSortEnum = builder.enumType('BeverageSort', {
   description:
     'The field the beverage list is ordered by.\n\n' +
@@ -149,6 +168,12 @@ export const BeverageSortEnum = builder.enumType('BeverageSort', {
     REGION: { value: 'region', description: 'Order by region name' },
     COLOR: { value: 'color', description: 'Order by wine color' },
     PRICE: { value: 'price', description: 'Order by purchase price' },
+    RATING: {
+      value: 'rating',
+      description:
+        'Order by the stars the viewer gave. Unrated beverages always come last: those ' +
+        'tasted first, then those not tasted yet, then those only recommended',
+    },
   } as const,
 })
 

@@ -1,14 +1,16 @@
 import { gunzipSync, gzipSync } from 'node:zlib'
-import { sortBy, uniq } from 'lodash-es'
-import { wineDetails } from '~/domain/beverage/business-rules'
+import { sortBy } from 'lodash-es'
+import { kindOf, shownPrice, wineDetails } from '~/domain/beverage/business-rules'
 import { BeverageCommand } from '~/domain/beverage/command'
 import * as repository from '~/domain/beverage/infrastructure/repository'
 import type {
   Beverage,
   BeverageId,
+  BeverageKind,
   BeverageListMode,
   BeverageSort,
   BeverageStatusFilter,
+  BeverageStoredSort,
   BeverageSubtype,
   BeverageType,
   LibrarySnapshot,
@@ -22,13 +24,15 @@ import { HouseholdQuery } from '~/domain/household/query'
 import { RecommendationQuery } from '~/domain/recommendation/query'
 import type { UserId } from '~/domain/shared/types'
 import { TastingQuery } from '~/domain/tasting/query'
+import { createLogger } from '~/system/logger'
 import { memoizedPerRequest } from '~/system/request-cache'
 import { sharedRebuilds } from '~/system/shared-rebuild'
 
 // Firestore caps a document at 1 MiB; skip persisting an oversized projection.
 const MAX_PROJECTION_BYTES = 900_000
 // Raised whenever LibrarySnapshot changes shape, so cached projections rebuild.
-export const LIBRARY_PROJECTION_SHAPE = 1
+export const LIBRARY_PROJECTION_SHAPE = 2
+const logger = createLogger('beverage')
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 
 const packLibrary = (snapshot: LibrarySnapshot): string =>
@@ -54,13 +58,21 @@ export type BeverageListCriteria = {
   color?: WineColor
   beverageType?: BeverageType
   subtype?: BeverageSubtype
+  kind?: BeverageKind
+  unknownLast?: boolean
+}
+
+// What Firestore answers on its own: a sort stored on the wine, and the facets
+// its search index names.
+type StoredListCriteria = Omit<BeverageListCriteria, 'kind' | 'unknownLast' | 'sort'> & {
+  sort: BeverageStoredSort
 }
 
 // Timestamp sorts live directly on every beverage document and have composite
 // indexes with `searchIndex` for cursor-paginated facet views. Optional sort
 // fields (`vintage`, `region`, `color`, `price`) are stored under `_sort.*`
 // (explicit `null` when absent) so `pageVisibleTo` paginates all six sorts.
-const TIME_SORTS: readonly BeverageSort[] = ['createdAt', 'updatedAt']
+const TIME_SORTS: readonly BeverageStoredSort[] = ['createdAt', 'updatedAt']
 
 const matchesFacets = (
   beverage: Beverage,
@@ -68,13 +80,15 @@ const matchesFacets = (
     color,
     beverageType,
     subtype,
-  }: Pick<BeverageListCriteria, 'color' | 'beverageType' | 'subtype'>,
+    kind,
+  }: Pick<BeverageListCriteria, 'color' | 'beverageType' | 'subtype' | 'kind'>,
 ) =>
   (!color || (beverage.beverageType === 'wine' && beverage.wine.color === color)) &&
   (!beverageType || beverage.beverageType === beverageType) &&
-  (!subtype || beverage.subtype === subtype)
+  (!subtype || beverage.subtype === subtype) &&
+  (!kind || kindOf(beverage) === kind)
 
-const sortKeyOf = (beverage: Beverage, sort: BeverageSort): number | string | null => {
+const sortKeyOf = (beverage: Beverage, sort: BeverageStoredSort): number | string | null => {
   if (sort === 'createdAt') return beverage.createdAt.getTime()
   if (sort === 'updatedAt') return beverage.updatedAt.getTime()
   const details = wineDetails(beverage)
@@ -86,7 +100,12 @@ const sortKeyOf = (beverage: Beverage, sort: BeverageSort): number | string | nu
 
 // Mirror Firestore's exact sort order: `null` ranks before all non-null values
 // in ascending order (after in descending), with document id as tie-break.
-const compareBySort = (a: Beverage, b: Beverage, sort: BeverageSort, order: SortOrder): number => {
+const compareBySort = (
+  a: Beverage,
+  b: Beverage,
+  sort: BeverageStoredSort,
+  order: SortOrder,
+): number => {
   const left = sortKeyOf(a, sort)
   const right = sortKeyOf(b, sort)
   let primary = 0
@@ -174,10 +193,9 @@ export namespace BeverageQuery {
   export const byBeverageIdsForUsers = async (memberIds: UserId[], beverageIds: BeverageId[]) =>
     repository.findManyByBeverageIdsForUsers(memberIds, beverageIds)
 
-  // Read model for the unpaginated WineList subset views (`in-cellar`,
-  // `consumed`, `favorites`, `gifted`, `recommended`): two keyed reads
-  // (projection + scope stamp) when fresh, otherwise builds the union of those
-  // subsets once, stores it gzipped, and hydrates every per-request satellite
+  // Read model of the wine list: every wine the viewer may see. Two keyed reads
+  // (projection + scope stamp) when fresh, otherwise reads the library once,
+  // stores it gzipped, and hydrates every per-request satellite
   // cache (`cellar`, `tasting`, `gift`, `recommendation`, `comments`) so
   // `WineListFields` resolves at 0 extra Firestore reads.
   export const projectedLibrary = (
@@ -201,28 +219,14 @@ export namespace BeverageQuery {
       // stamping at or after this instant invalidates our write.
       const builtAt = now
       const build = async (): Promise<LibrarySnapshot> => {
-        const [scope, cellars, placements, tastings, gifts, recommendations] = await Promise.all([
-          HouseholdQuery.cellarScope(userId),
+        const [visible, cellars, placements, tastings, gifts, recommendations] = await Promise.all([
+          allVisibleTo(userId),
           CellarQuery.cellars(userId),
           CellarQuery.householdPlacements(userId),
           TastingQuery.all(userId),
           GiftQuery.all(userId),
           RecommendationQuery.all(userId),
         ])
-        const subsetIds = uniq([
-          ...placements.map(({ beverageId }) => beverageId),
-          ...tastings
-            .filter((t) => t.favorite === true || t.consumedDate !== undefined)
-            .map(({ beverageId }) => beverageId),
-          ...gifts.filter((g) => g.received !== undefined).map(({ beverageId }) => beverageId),
-          ...recommendations.map(({ beverageId }) => beverageId),
-        ])
-        const placedIds = new Set(placements.map(({ beverageId }) => beverageId))
-        const fetched =
-          subsetIds.length === 0
-            ? []
-            : await repository.findManyByBeverageIdsForUsers(scope.memberIds, subsetIds)
-        const visible = fetched.filter((wine) => wine.userId === userId || placedIds.has(wine.id))
         const visibleIds = visible.map(({ id }) => id)
         const comments = visibleIds.length === 0 ? [] : await CommentQuery.byBeverageIds(visibleIds)
         const visibleSet = new Set(visibleIds)
@@ -244,6 +248,9 @@ export namespace BeverageQuery {
             shape: LIBRARY_PROJECTION_SHAPE,
             payload,
           })
+        } else {
+          // Every page by kind or by rating then reads the whole library again.
+          logger.warn('library projection too large to keep', { beverages: visible.length })
         }
         return snapshot
       }
@@ -275,8 +282,12 @@ export namespace BeverageQuery {
   // warm hit) while keeping bounded paginated `mode === 'all' && status === 'all'`
   // queries on cursor-paginated Firestore reads.
   export const projectedList = async (userId: UserId, criteria: BeverageListCriteria) => {
-    const { mode, status } = criteria
-    if (mode === 'all' && status === 'all') return list(userId, criteria)
+    const { mode, status, kind, unknownLast, sort, ...stored } = criteria
+    if (mode === 'all' && status === 'all') {
+      return kind || unknownLast || sort === 'rating'
+        ? projectedPage(userId, criteria)
+        : list(userId, { ...stored, mode, status, sort })
+    }
     const snapshot = await projectedLibrary(userId)
     const ofMode =
       mode === 'favorites'
@@ -312,8 +323,47 @@ export namespace BeverageQuery {
     return { items, hasMore: false, totalCount: items.length }
   }
 
+  // One page of the whole library by kind, by rating, or with the unknown values
+  // last: what Firestore cannot order, since the stars live on the viewer's
+  // tasting notes and the kind is worked out. A cursor that no longer exists
+  // restarts from the top, as in `pageVisibleTo`.
+  const projectedPage = async (userId: UserId, criteria: BeverageListCriteria) => {
+    const { sort, order, limit, after } = criteria
+    const { beverages, tastings, recommendations } = await projectedLibrary(userId)
+    const notes = new Map(tastings.map((note) => [note.beverageId, note]))
+    const advised = new Set(recommendations.map(({ beverageId }) => beverageId))
+    const valueOf = (beverage: Beverage) => {
+      if (sort === 'rating') return notes.get(beverage.id)?.rating ?? null
+      // A price the app never shows is an unknown one: last with the others.
+      if (sort === 'price') return shownPrice(beverage) ?? null
+      return sortKeyOf(beverage, sort)
+    }
+    // Among the unrated: tasted and waiting for stars, not tasted yet, heard of.
+    const waiting = ({ id }: Beverage) =>
+      notes.get(id)?.consumedDate !== undefined ? 0 : advised.has(id) ? 2 : 1
+    const unknownLast = sort === 'rating' || criteria.unknownLast === true
+    const direction = order === 'desc' ? -1 : 1
+    const compare = (a: Beverage, b: Beverage) => {
+      const [left, right] = [valueOf(a), valueOf(b)]
+      if (left === null || right === null) {
+        if (left !== right) return (left === null ? 1 : -1) * (unknownLast ? 1 : -direction)
+        return sort === 'rating' ? waiting(a) - waiting(b) : 0
+      }
+      if (typeof left === 'string' && typeof right === 'string') {
+        return direction * left.localeCompare(right)
+      }
+      return left === right ? 0 : left < right ? -direction : direction
+    }
+    const ordered = beverages
+      .filter((beverage) => matchesFacets(beverage, criteria))
+      .sort((a, b) => compare(a, b) || compareBySort(a, b, 'updatedAt', 'desc'))
+    const start = after ? ordered.findIndex(({ id }) => id === after) + 1 : 0
+    const items = ordered.slice(start, start + limit)
+    return { items, hasMore: ordered.length > start + limit, totalCount: items.length }
+  }
+
   // A page of the beverage list, filtered and sorted per view.
-  export const list = async (userId: UserId, criteria: BeverageListCriteria) => {
+  export const list = async (userId: UserId, criteria: StoredListCriteria) => {
     const { mode, status, color, beverageType, subtype } = criteria
     const activeFacetCount =
       Number(color !== undefined) +
@@ -357,7 +407,7 @@ export namespace BeverageQuery {
   // grid — are placed around them in memory, in the same order Firestore uses
   // (sort value, then id). A cursor that no longer exists restarts from the top,
   // as Firestore does.
-  const pageVisibleTo = async (userId: UserId, criteria: BeverageListCriteria) => {
+  const pageVisibleTo = async (userId: UserId, criteria: StoredListCriteria) => {
     const { sort, order, limit } = criteria
     const [own, housemateWines] = await Promise.all([
       repository.findPage(userId, criteria),
@@ -377,7 +427,7 @@ export namespace BeverageQuery {
     return mergePageWithHousemates(own, housemateWines, sort, order, limit)
   }
 
-  const pageFacetVisibleTo = async (userId: UserId, criteria: BeverageListCriteria) => {
+  const pageFacetVisibleTo = async (userId: UserId, criteria: StoredListCriteria) => {
     const { sort, order, limit, color, beverageType, subtype } = criteria
     const term = subtype ? `subtype:${subtype}` : color ? `color:${color}` : `type:${beverageType}`
     const [own, housemateWines] = await Promise.all([
@@ -397,7 +447,7 @@ export namespace BeverageQuery {
   const mergePageWithHousemates = (
     own: repository.BeveragePage,
     housemateWines: Beverage[],
-    sort: BeverageSort,
+    sort: BeverageStoredSort,
     order: SortOrder,
     limit: number,
   ) => {
@@ -440,7 +490,7 @@ export namespace BeverageQuery {
 
   // A facet-only view: the viewer's wines carrying the most selective facet term,
   // plus the housemates' cellar wines; the other facets are settled by the caller.
-  const facetCandidates = async (userId: UserId, criteria: BeverageListCriteria) => {
+  const facetCandidates = async (userId: UserId, criteria: StoredListCriteria) => {
     const { color, beverageType, subtype } = criteria
     const term = subtype ? `subtype:${subtype}` : color ? `color:${color}` : `type:${beverageType}`
     const [own, housemateWines] = await Promise.all([

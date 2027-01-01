@@ -1,5 +1,6 @@
 import type { GraphQLResolveInfo, SelectionSetNode } from 'graphql'
 import {
+  BeverageKindEnum,
   BeverageListModeEnum,
   BeverageSortEnum,
   BeverageStatusFilterEnum,
@@ -59,6 +60,10 @@ builder.queryField('beverages', (t) =>
         description: 'Facet: keep only this beverage type (wine, beer, ...)',
       }),
       subtype: t.arg({ type: BeverageSubtypeEnum, description: 'Facet: keep only this subtype' }),
+      kind: t.arg({
+        type: BeverageKindEnum,
+        description: 'Facet: keep only this kind (still red, sparkling, beer, ...)',
+      }),
       sort: t.arg({
         type: BeverageSortEnum,
         defaultValue: 'updatedAt',
@@ -68,6 +73,12 @@ builder.queryField('beverages', (t) =>
         type: SortOrderEnum,
         defaultValue: 'desc',
         description: 'Sort direction',
+      }),
+      unknownLast: t.arg.boolean({
+        defaultValue: false,
+        description:
+          'Place the beverages missing the sorted field (no price, no vintage, no region) ' +
+          'at the end, whatever the order. Without it they open an ascending page.',
       }),
       limit: t.arg.int({
         defaultValue: 40,
@@ -89,6 +100,8 @@ builder.queryField('beverages', (t) =>
         color: args.color ?? undefined,
         beverageType: args.beverageType ?? undefined,
         subtype: args.subtype ?? undefined,
+        kind: args.kind ?? undefined,
+        unknownLast: args.unknownLast ?? false,
       }),
   }),
 )

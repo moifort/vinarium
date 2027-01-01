@@ -108,7 +108,17 @@ export type LabelFamily =
   | 'new-world'
   | 'sparkling'
 
-export type BeverageSort = 'createdAt' | 'updatedAt' | 'vintage' | 'region' | 'color' | 'price'
+// How a drinker sorts a bottle: the style where it says more than the color
+// (a champagne is bubbles before it is white), the color for a still wine, the
+// type for everything else. Every beverage falls into exactly one.
+export type BeverageKind =
+  'red' | 'white' | 'rosé' | 'sparkling' | 'sweet' | 'beer' | 'spirit' | 'sake' | 'cider' | 'other'
+
+// The sorts a beverage document answers by itself, and the viewer's own stars,
+// which live on their tasting notes.
+export type BeverageStoredSort =
+  'createdAt' | 'updatedAt' | 'vintage' | 'region' | 'color' | 'price'
+export type BeverageSort = BeverageStoredSort | 'rating'
 export type SortOrder = 'asc' | 'desc'
 export type BeverageStatus = 'in-cellar' | 'consumed' | 'gifted' | 'recommended'
 // Which view of the beverage list is shown, and an optional lifecycle filter on it.
@@ -281,10 +291,10 @@ export type BeverageData = {
   wine?: WineDetails
 }
 
-// Read model for the unpaginated WineList subset views (`in-cellar`, `consumed`,
-// `favorites`, `gifted`, `recommended`) that WinesScreen opens in parallel:
-// gzipped snapshot of the union of those subsets plus their satellites,
-// validated against a per-scope stamp.
+// Read model for the wine list: every wine the viewer may see plus its satellites,
+// gzipped, validated against a per-scope stamp. It answers the unpaginated subset
+// views (`in-cellar`, `consumed`, `favorites`, `gifted`, `recommended`) that
+// WinesScreen opens in parallel, and the pages by kind or by rating.
 export type LibraryProjection = {
   userId: UserId
   scopeKey: string

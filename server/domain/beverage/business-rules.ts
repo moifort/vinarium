@@ -8,6 +8,7 @@ import {
 } from '~/domain/beverage/primitives'
 import type {
   Beverage,
+  BeverageKind,
   BeverageStatus,
   BeverageSubtype,
   BeverageType,
@@ -127,6 +128,20 @@ export const requiresColor = (beverageType: BeverageType) => beverageType === 'w
 export const wineDetails = (beverage: Beverage): WineDetails | undefined =>
   beverage.beverageType === 'wine' ? beverage.wine : undefined
 
+// Wines served with dessert or after it.
+const SWEET_SUBTYPES: readonly BeverageSubtype[] = ['sweet', 'late-harvest', 'porto', 'fortified']
+
+// The one kind a beverage falls into. Mirrored in iOS WinesShowcase.Kind, which
+// averages the ratings of the very drinks the list then shows: keep both in sync.
+export const kindOf = (beverage: Beverage): BeverageKind => {
+  if (beverage.beverageType !== 'wine') return beverage.beverageType
+  const { subtype } = beverage
+  if (subtype === 'sparkling') return 'sparkling'
+  if (subtype && SWEET_SUBTYPES.includes(subtype)) return 'sweet'
+  if (subtype === 'vin-jaune') return 'white'
+  return wineDetails(beverage)?.color ?? 'other'
+}
+
 // Which subtype values make sense for each beverage type — derived from the
 // per-type sets in primitives.ts. 'sparkling' is shared by wine and sake (saké
 // pétillant); 'other' is the escape hatch everywhere. Mirrored in iOS
@@ -188,9 +203,6 @@ const REGION_FAMILIES: readonly [RegExp, LabelFamily][] = [
   [/loire|sancerre|vouvray|anjou|saumur|muscadet|touraine|chinon|pouilly-fume|ロワール/, 'loire'],
   [/languedoc|roussillon|provence|provenza|corse|corsica|corcega|ラングドック/, 'south'],
 ]
-
-// Wines drawn with the sweet label: what is served with dessert or after it.
-const SWEET_SUBTYPES: readonly BeverageSubtype[] = ['sweet', 'late-harvest', 'porto', 'fortified']
 
 // Where a sparkling wine says Champagne, in any of the seven languages.
 const CHAMPAGNE = /champagne|champana|champanhe|シャンパーニュ/

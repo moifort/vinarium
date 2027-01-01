@@ -317,7 +317,7 @@ export const BeverageSubtype = (value: unknown) =>
 
 export const BeverageSort = (value: unknown) =>
   z
-    .enum(['createdAt', 'updatedAt', 'vintage', 'region', 'color', 'price'])
+    .enum(['createdAt', 'updatedAt', 'vintage', 'region', 'color', 'price', 'rating'])
     .parse(value) as BeverageSortType
 
 export const SortOrder = (value: unknown) => z.enum(['asc', 'desc']).parse(value) as SortOrderType
