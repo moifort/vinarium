@@ -30,8 +30,9 @@ const executeAs = (userId: UserId, source: string) =>
 
 describe('dashboard stamping on household and scan mutations', () => {
   test('removeHouseholdMember stamps the removed member’s solo scope so stale pre-household cache rebuilds', async () => {
-    const year = new Date().getFullYear()
-    const beforeJoin = new Date(`${year}-01-01T10:00:00.000Z`)
+    // A moment ago: earlier than the removal's stamp, in the same year, so that only the
+    // stamp can make the cached dashboard stale.
+    const beforeJoin = new Date(Date.now() - 1000)
 
     // Member opens their solo dashboard before joining: cached with 0 bottles.
     const soloBefore = await withRequestCacheScope(() =>
