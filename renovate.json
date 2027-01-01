@@ -47,11 +47,11 @@
       "allowedVersions": "<4"
     },
     {
-      "description": "Keep the Android build on JDK 21: it is the JDK of jvmToolchain(21), of docs/android-guide.md and of stack/rules/19-android.md. Moving this file alone would run Gradle on 25 and still compile with 21, which setup-java would no longer install: it would only be found because the runner image happens to ship it. Revisit when the stack rule moves to 25, and change every place at once. The JDK of e2e.yml only runs the Firestore emulator and is not concerned.",
+      "description": "Keep the Android build on JDK 25: it is the JDK of jvmToolchain(25), of docs/android-guide.md and of stack/rules/19-android.md. Moving this file alone would run Gradle on one JDK and compile with another, which setup-java would not install: change every place at once. The JDK of e2e.yml only runs the Firestore emulator and is not concerned.",
       "matchManagers": ["github-actions"],
       "matchFileNames": [".github/workflows/build-android.yml"],
       "matchDepNames": ["java-jdk"],
-      "allowedVersions": "/^21(\\.|\\+|$)/"
+      "allowedVersions": "/^25(\\.|\\+|$)/"
     }
   ],
   "vulnerabilityAlerts": {

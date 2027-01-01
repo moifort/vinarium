@@ -17,7 +17,7 @@ SIMULATOR_LOCK=${SIMULATOR_LOCK:-$HOME/Code/shiori/build/ios-simulator.lock}
 DEVICE_HUB=/Applications/Xcode.app/Contents/Applications/DeviceHub.app
 PORTS="3000 8080 9099"
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
-export JAVA_HOME=${JAVA_HOME:-/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home}
+export JAVA_HOME=${JAVA_HOME:-/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home}
 export PATH=/opt/homebrew/bin:$JAVA_HOME/bin:/usr/bin:/bin:/usr/sbin:/sbin
 
 # "<udid> <state>" of the one iPhone 17 of this Mac. None, or several, is not for a night to settle.
