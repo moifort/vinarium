@@ -37,6 +37,7 @@ import type { Eur as EurType } from '~/domain/shared/types'
 import { config } from '~/system/config/index'
 import { callGemini, type GeminiUsage, responseTextOf } from '~/system/gemini/index'
 import { createLogger } from '~/system/logger'
+import { sharedCalls } from '~/system/shared-call'
 
 // Vision runs on Gemini 3.6 Flash (high media resolution, minimal thinking) for
 // sharper reading of ornate wine typography, vintages and label traits. Web
@@ -91,6 +92,18 @@ const hasEnrichFields = (enriched: EnrichResult): boolean =>
     Array.isArray(v) ? v.length > 0 : v !== undefined && v !== null,
   )
 
+type Reading<T> = { result: T; cacheHit: boolean; searched: boolean }
+
+// The same photo, or the same bottle, asked again while it is being read or looked up
+// waits for that answer, which no cache holds yet.
+const sharedReadings = sharedCalls<Reading<ScanResult>>()
+const sharedLookups = sharedCalls<Reading<EnrichResult>>()
+
+// To the request that waited, the answer is a cached one: it reached no model and made
+// no web lookup, so it spends nothing of the reader's allowance.
+const paidOnce = <T>({ answer, joined }: { answer: Reading<T>; joined: boolean }): Reading<T> =>
+  joined ? { ...answer, cacheHit: true, searched: false } : answer
+
 export namespace Scan {
   // `cacheHit` is what the quota is metered on: a cached label costs nothing, so
   // it must not spend anyone's allowance. Only a scan that really reached Gemini
@@ -105,7 +118,7 @@ export namespace Scan {
     language: ScanLanguage,
     description?: BottleDescription,
     options: { enrich?: boolean; webSearch?: boolean } = {},
-  ): Promise<{ result: ScanResult; cacheHit: boolean; searched: boolean }> => {
+  ): Promise<Reading<ScanResult>> => {
     // End-to-end runs answer with a fixed label instead of calling Gemini: the
     // models cost money, take seconds and never answer twice the same, none of
     // which a release gate can rely on. Counted as a real scan (cacheHit false)
@@ -116,8 +129,23 @@ export namespace Scan {
     // production. Same gate as the dev auth bypass in middleware/auth.ts.
     if (import.meta.dev && config().scanStub) return stubbed()
     const key = hashInput(description ? [imageBuffer, description] : [imageBuffer])
-    const cached = await repository.findBy(key, language)
     const enrich = options.enrich ?? true
+    const asked = `${key}~${language}~${enrich}~${options.webSearch !== false}`
+    return paidOnce(
+      await sharedReadings(asked, () =>
+        readOrCached(key, imageBuffer, language, description, { ...options, enrich }),
+      ),
+    )
+  }
+
+  const readOrCached = async (
+    key: ImageHashType,
+    imageBuffer: Buffer,
+    language: ScanLanguage,
+    description: BottleDescription | undefined,
+    { enrich, ...options }: { enrich: boolean; webSearch?: boolean },
+  ): Promise<Reading<ScanResult>> => {
+    const cached = await repository.findBy(key, language)
     if (cached)
       return enrich && options.webSearch !== false
         ? pricedAgain(cached, description)
@@ -167,7 +195,7 @@ export namespace Scan {
   const pricedAgain = async (
     { imageHash, language, result, cachedAt, awaitsWeb }: CachedScanResult,
     description?: BottleDescription,
-  ): Promise<{ result: ScanResult; cacheHit: boolean; searched: boolean }> => {
+  ): Promise<Reading<ScanResult>> => {
     // Re-parse cached results: entries written before multi-beverage support
     // have no beverageType and get the wine default.
     const label = ScanResultSchema.parse(result)
@@ -191,13 +219,26 @@ export namespace Scan {
     description: BottleDescription,
     language: ScanLanguage,
     { webSearch = true }: { webSearch?: boolean } = {},
-  ): Promise<{ result: ScanResult; cacheHit: boolean; searched: boolean }> => {
+  ): Promise<Reading<ScanResult>> => {
     if (import.meta.dev && config().scanStub) {
       const stub = stubbed()
       return { ...stub, result: withoutPhoto(stub.result) }
     }
     const normalized = description.toLocaleLowerCase('fr').replace(/\s+/g, ' ')
     const key = hashInput([TEXT_KEY_PREFIX, normalized])
+    return paidOnce(
+      await sharedReadings(`${key}~${language}~${webSearch}`, () =>
+        identifyOrCached(key, description, language, webSearch),
+      ),
+    )
+  }
+
+  const identifyOrCached = async (
+    key: ImageHashType,
+    description: BottleDescription,
+    language: ScanLanguage,
+    webSearch: boolean,
+  ): Promise<Reading<ScanResult>> => {
     const cached = await repository.findBy(key, language)
     if (cached) {
       const kept = webSearch
@@ -223,11 +264,23 @@ export namespace Scan {
     input: EnrichBeverageInput,
     language: ScanLanguage,
     { webSearch = true }: { webSearch?: boolean } = {},
-  ): Promise<{ result: EnrichResult; cacheHit: boolean; searched: boolean }> => {
+  ): Promise<Reading<EnrichResult>> => {
     if (import.meta.dev && config().scanStub)
       return { result: STUBBED_ENRICHMENT, cacheHit: false, searched: false }
 
     const key = enrichmentCacheKey(input)
+    const asked = `${key}~${language}~${webSearch}~${input.description ?? ''}`
+    return paidOnce(
+      await sharedLookups(asked, () => lookedUpOrCached(key, input, language, webSearch)),
+    )
+  }
+
+  const lookedUpOrCached = async (
+    key: ImageHashType,
+    input: EnrichBeverageInput,
+    language: ScanLanguage,
+    webSearch: boolean,
+  ): Promise<Reading<EnrichResult>> => {
     // A user note can narrow an ambiguous bottle (e.g. "cuvée vieilles vignes");
     // read/write the shared bottle cache only when no private note alters the query.
     if (!input.description) {
